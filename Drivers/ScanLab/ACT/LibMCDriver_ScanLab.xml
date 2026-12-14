@@ -255,6 +255,8 @@
 		<error name="INVALIDPOWERRAMPSUBDIVISION" code="1203" description="Invalid power ramp subdivision mode or tolerance." />
 		<error name="INVALIDPOWERRAMPINPROFILE" code="1204" description="Invalid power ramp step length, subdivision or tolerance in a segment profile." />
 
+		<error name="RECORDINGREADOUTNOTSTARTED" code="1205" description="The incremental readout of the recording has not been started." />
+							
 	</errors>
 
 
@@ -712,7 +714,17 @@ Custom implementation
 			<param name="ColumnIdentifierY" type="string" pass="in" description="Identifier of the X Column." />
 			<param name="ColumnDescriptionY" type="string" pass="in" description="Description of the X Column." />
 		</method>
-		
+
+		<method name="StartListWithRecording" description="Starts the execution of the list and the incremental readout of the recorded data. Returns immediately. ReadRecordedData MUST be called repeatedly afterwards until it reports that the recording is complete.">
+		</method>
+
+		<method name="ReadRecordedData" description="Reads the data that the RTC card has recorded since the last call into the channels. Does not wait for new data. Fails if StartListWithRecording has not been called.">
+			<param name="RecordingComplete" type="bool" pass="return" description="True if the list has finished and all recorded data has been read." />
+		</method>
+
+		<method name="DiscardRecords" description="Drops the record entries of all channels. The channels and the readout position are kept, so that the recorded data can be handed on piece by piece between calls to ReadRecordedData.">
+		</method>
+
 	</class>
 
 
@@ -1132,6 +1144,32 @@ Custom implementation
 			<param name="PrebufferFraction" type="double" pass="in" description="Fraction of the layer (0..1) that is downloaded before execution starts. 0 uses the built-in default of 0.4. Values below 0.25 risk margin aborts on download slowdowns and are only meant for testing the overrun detector." />
 		</method>
 
+		<method name="SetMicrovectorListSwitchingEnabled" description="Enables alternating List1/List2 execution for microvector layers that do not fit into one RTC6 list. AddMicrovectorMovement then splits the layer into segments, closes each full list with set_end_of_list, arms an automatic list change and continues in the other list while the laser keeps marking. Requires the streamed download (SetMicrovectorStreamingEnabled). Default is disabled.">
+			<param name="Enabled" type="bool" pass="in" description="True to execute oversized layers alternately from List1 and List2." />
+			<param name="ListCapacityLimit" type="uint32" pass="in" description="Test aid: maximum list positions used per segment, 0 = full configured list size. Values below the tail reserve plus 380000 (two check blocks and the minimum prebuffer of the first segment in the worst case, 384096 with the default tail reserve) are clamped to that minimum." />
+			<param name="TailReserve" type="uint32" pass="in" description="List positions kept free at the end of every segment for set_end_of_list and the layer epilogue. 0 = built-in default of 4096." />
+		</method>
+
+		<method name="GetMicrovectorListSwitchingStatistics" description="Returns counters of the last AddMicrovectorMovement call: number of segments the layer was split into, number of segments that had to be started explicitly because the card had already finished the previous one, the minimum observed download margin and the longest wait for a list to become free.">
+			<param name="SegmentCount" type="uint32" pass="out" description="Segments written (1 = no list switch)." />
+			<param name="FallbackCount" type="uint32" pass="out" description="Segments started explicitly instead of by automatic list change." />
+			<param name="MinMargin" type="uint64" pass="out" description="Minimum observed distance between input and output pointer in list positions." />
+			<param name="MaxListWaitInMS" type="uint64" pass="out" description="Longest wait for the previous list to be consumed before it could be reused, in milliseconds." />
+		</method>
+
+		<method name="BeginMicrovectorStreaming" description="Stepwise variant of AddMicrovectorMovement, same semantics and configuration. Writes the first part of the layer and, on the streamed path, starts list execution. The rest is written by ContinueMicrovectorStreaming calls; between two calls the caller is free to do other work, e.g. read out the RTC recording while the card is marking. The microvector buffer MUST stay valid and unchanged until ContinueMicrovectorStreaming has returned true or AbortMicrovectorStreaming has been called. Small layers and the sequential download are written completely by this call.">
+			<param name="MicrovectorArray" type="structarray" class="MicroVector" pass="in" description="Microvector array to execute. Must outlive the streaming session." />
+			<param name="ExecutionStarted" type="bool" pass="return" description="True if this call has started list execution (streamed download). False if the layer was written without starting execution; the caller executes the list as usual afterwards." />
+		</method>
+
+		<method name="ContinueMicrovectorStreaming" description="Writes the next part of the layer passed to BeginMicrovectorStreaming. Returns as soon as the time budget is used up, the download has to wait for the card to free a list, or the layer is complete. Never waits for the card. Fails if no streaming session has been begun.">
+			<param name="TimeBudgetInMS" type="uint32" pass="in" description="Upper bound for the time spent writing in this call, in milliseconds. 0 writes a single block." />
+			<param name="Complete" type="bool" pass="return" description="True once all microvectors have been written. The session is finished then; further calls return true without doing anything." />
+		</method>
+
+		<method name="AbortMicrovectorStreaming" description="Ends a streaming session before completion, e.g. when the caller fails between two ContinueMicrovectorStreaming calls. Stops list execution, consumes an armed list change and resets the segmentation state. Does nothing if no session is active.">
+		</method>
+
 
 		<method name="GetCurrentFreeVariable" description="Returns the currently set free variable.">
 			<param name="VariableNo" type="uint32" pass="in" description="Number of the variable (0-7)." />
@@ -1152,7 +1190,7 @@ Custom implementation
 			<param name="Value" type="int32" pass="return" description="Internal Value of that signal." />
 		</method>	
 
-		<method name="StopExecution" description="Stops the execution of the current list immediately.">
+		<method name="StopExecution" description="Stops the execution of the current list immediately. A microvector download session that is still active is aborted as by AbortMicrovectorStreaming, and a list change armed for the last segment of a list-switched layer is consumed.">
 		</method>	
 
 		<method name="DrawHatchesOIE" description="Writes a list of hatches into the open list with OIE Enabled.">

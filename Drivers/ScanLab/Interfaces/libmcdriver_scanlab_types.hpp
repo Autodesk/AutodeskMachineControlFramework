@@ -307,6 +307,7 @@ typedef void * LibMCDriver_ScanLab_pvoid;
 #define LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSTEPLENGTH 1202 /** Invalid power ramp step length. */
 #define LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSUBDIVISION 1203 /** Invalid power ramp subdivision mode or tolerance. */
 #define LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPINPROFILE 1204 /** Invalid power ramp step length, subdivision or tolerance in a segment profile. */
+#define LIBMCDRIVER_SCANLAB_ERROR_RECORDINGREADOUTNOTSTARTED 1205 /** The incremental readout of the recording has not been started. */
 
 /*************************************************************************************************************************
  Error strings for LibMCDriver_ScanLab
@@ -526,6 +527,7 @@ inline const char * LIBMCDRIVER_SCANLAB_GETERRORSTRING (LibMCDriver_ScanLabResul
     case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSTEPLENGTH: return "Invalid power ramp step length.";
     case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPSUBDIVISION: return "Invalid power ramp subdivision mode or tolerance.";
     case LIBMCDRIVER_SCANLAB_ERROR_INVALIDPOWERRAMPINPROFILE: return "Invalid power ramp step length, subdivision or tolerance in a segment profile.";
+    case LIBMCDRIVER_SCANLAB_ERROR_RECORDINGREADOUTNOTSTARTED: return "The incremental readout of the recording has not been started.";
     default: return "unknown error";
   }
 }
