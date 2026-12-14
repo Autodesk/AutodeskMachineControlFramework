@@ -106,7 +106,7 @@ namespace AMCUnitTest {
 			assertTrue(nCode == nExpectedCode, sMessage + ": unexpected error code " + std::to_string(nCode));
 		}
 
-		// Same declaration as the recoatingmode enumeration in the VisioS config.xml.
+		// One option of each status: active, deprecated and retired with a replacement.
 		static AMC::PEnumDefinition makeRecoatingModeEnum()
 		{
 			auto pDefinition = std::make_shared<AMC::CEnumDefinition>("recoatingmode", "Recoater travel strategy");
