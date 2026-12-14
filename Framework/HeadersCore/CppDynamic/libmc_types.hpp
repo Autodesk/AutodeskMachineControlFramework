@@ -804,6 +804,15 @@ typedef void * LibMC_pvoid;
 #define LIBMC_ERROR_INVALIDUUIDLIST 788 /** Invalid UUID list value. */
 #define LIBMC_ERROR_INVALIDUUIDLISTDEFINITION 789 /** Invalid UUID list parameter declaration. */
 #define LIBMC_ERROR_PARAMETERISNOTAUUIDLIST 790 /** Parameter is not a UUID list parameter. */
+#define LIBMC_ERROR_NOSTREAMRESULT 791 /** API response is not a stream. */
+#define LIBMC_ERROR_DOWNLOADCANCELLED 792 /** Download was cancelled. */
+#define LIBMC_ERROR_INVALIDSTREAMCHUNK 793 /** Invalid stream chunk range. */
+#define LIBMC_ERROR_DOWNLOADTICKETEXPIRED 794 /** Download ticket has expired or has been revoked. */
+#define LIBMC_ERROR_TOOMANYDOWNLOADS 795 /** Too many concurrent downloads. */
+#define LIBMC_ERROR_CLIENTACTIONNOTFOUND 796 /** Client action not found. */
+#define LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED 797 /** Client action has already been claimed. */
+#define LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS 798 /** Storage stream has active downloads. */
+#define LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE 799 /** Session handler is not available. */
 
 /*************************************************************************************************************************
  Error strings for LibMC
@@ -1520,6 +1529,15 @@ inline const char * LIBMC_GETERRORSTRING (LibMCResult nErrorCode) {
     case LIBMC_ERROR_INVALIDUUIDLIST: return "Invalid UUID list value.";
     case LIBMC_ERROR_INVALIDUUIDLISTDEFINITION: return "Invalid UUID list parameter declaration.";
     case LIBMC_ERROR_PARAMETERISNOTAUUIDLIST: return "Parameter is not a UUID list parameter.";
+    case LIBMC_ERROR_NOSTREAMRESULT: return "API response is not a stream.";
+    case LIBMC_ERROR_DOWNLOADCANCELLED: return "Download was cancelled.";
+    case LIBMC_ERROR_INVALIDSTREAMCHUNK: return "Invalid stream chunk range.";
+    case LIBMC_ERROR_DOWNLOADTICKETEXPIRED: return "Download ticket has expired or has been revoked.";
+    case LIBMC_ERROR_TOOMANYDOWNLOADS: return "Too many concurrent downloads.";
+    case LIBMC_ERROR_CLIENTACTIONNOTFOUND: return "Client action not found.";
+    case LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED: return "Client action has already been claimed.";
+    case LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS: return "Storage stream has active downloads.";
+    case LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE: return "Session handler is not available.";
     default: return "unknown error";
   }
 }

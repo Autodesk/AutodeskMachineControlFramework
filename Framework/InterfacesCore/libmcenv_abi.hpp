@@ -9065,6 +9065,14 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_zipstreamwriter_createzipentry(LibMCEn
 */
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_zipstreamwriter_createzipentryfromstream(LibMCEnv_ZIPStreamWriter pZIPStreamWriter, const char * pFileName, LibMCEnv_StreamReader pStreamReader);
 
+/**
+* Discards the unfinished ZIP stream. The file on disk and the stream entry are deleted. Fails if the stream has been finished already. A ZIP writer that is released without Finish is discarded automatically.
+*
+* @param[in] pZIPStreamWriter - ZIPStreamWriter instance.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_zipstreamwriter_discard(LibMCEnv_ZIPStreamWriter pZIPStreamWriter);
+
 /*************************************************************************************************************************
  Class definition for StreamReader
 **************************************************************************************************************************/
@@ -14675,6 +14683,62 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_hasdispatchedoperatio
 * @return error code or 0 (success)
 */
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_getdispatchedoperation(LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_DispatchedOperation * pOperation);
+
+/**
+* Starts a stream download in the browser of a client session. Creates a download ticket for the user of the session and queues the download action for delivery to the session. Returns false if the session does not exist or is not authorized.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pSessionUUID - UUID of the client session.
+* @param[in] pStreamUUID - Storage stream. Fails if the stream does not exist or is not finished.
+* @param[in] pFileName - File name offered to the browser. Fails if empty.
+* @param[out] pSuccess - True if the download action was queued for the session.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_startstreamdownloadforsession(LibMCEnv_StateEnvironment pStateEnvironment, const char * pSessionUUID, const char * pStreamUUID, const char * pFileName, bool * pSuccess);
+
+/**
+* Returns the delivery progress of all downloads of a storage stream.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pStreamUUID - Storage stream.
+* @param[out] pActiveConnections - Connections that are sending the stream right now.
+* @param[out] pDeliveredBytes - Bytes from the start of the stream that were sent without a gap.
+* @param[out] pTotalBytes - Size of the stream.
+* @param[out] pCompleted - The last byte was sent and its connection ended successfully.
+* @param[out] pMillisecondsSinceActivity - Time since the last chunk was sent or since the download was handed over.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_getstreamdownloadprogress(LibMCEnv_StateEnvironment pStateEnvironment, const char * pStreamUUID, LibMCEnv_uint32 * pActiveConnections, LibMCEnv_uint64 * pDeliveredBytes, LibMCEnv_uint64 * pTotalBytes, bool * pCompleted, LibMCEnv_uint64 * pMillisecondsSinceActivity);
+
+/**
+* Stops all running downloads of a storage stream, revokes its download tickets and drops its unclaimed download actions. Does nothing if the stream was already delivered completely.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pStreamUUID - Storage stream.
+* @param[out] pCancelled - False if the download had already completed and nothing was cancelled.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_cancelstreamdownloads(LibMCEnv_StateEnvironment pStateEnvironment, const char * pStreamUUID, bool * pCancelled);
+
+/**
+* Deletes a finished storage stream from disk and database, including its download tickets. Fails if the stream does not exist, is still being written or is being downloaded right now.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pUUID - UUID of the storage stream.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_deletestoragestream(LibMCEnv_StateEnvironment pStateEnvironment, const char * pUUID);
+
+/**
+* Deletes all finished streams with the given name except the newest ones. Streams with running downloads or pending download actions are kept. Returns the number of deleted streams.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pName - Name of the streams.
+* @param[in] nKeepCount - Number of newest streams to keep.
+* @param[out] pDeletedCount - Number of deleted streams.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_enforcestreamretention(LibMCEnv_StateEnvironment pStateEnvironment, const char * pName, LibMCEnv_uint32 nKeepCount, LibMCEnv_uint32 * pDeletedCount);
 
 /*************************************************************************************************************************
  Class definition for UIItem
