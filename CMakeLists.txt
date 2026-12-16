@@ -65,8 +65,10 @@ endif()
 if(ENABLE_COVERAGE)
 	if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 		message(STATUS "Coverage enabled")
-		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O0 -g --coverage")
-		set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O0 -g --coverage")
+		# Atomic counter updates, otherwise counters incremented concurrently by worker threads
+		# lose updates and lcov fails on the resulting negative hit counts.
+		set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O0 -g --coverage -fprofile-update=atomic")
+		set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O0 -g --coverage -fprofile-update=atomic")
 		set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} --coverage")
 		set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} --coverage")
 		if(UNIX AND NOT APPLE)
