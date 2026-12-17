@@ -123,6 +123,10 @@ const MODULE_SCHEMAS = {
 		required: ['uuid', 'type'],
 		optional: ['caption', 'visible', 'headers', 'entries', 'loadingtext', 'entriesperpage', 'selectevent', 'selectionvalueuuid', 'buttonvalueuuid', 'entrybuttons', 'schema'],
 	},
+	library: {
+		required: ['uuid', 'type'],
+		optional: ['caption', 'visible', 'kind', 'libraryheadid', 'canedit', 'canrelease', 'canselect'],
+	},
 	videostream: {
 		required: ['uuid', 'type'],
 		optional: ['caption', 'visible', 'streamresource', 'maxwidth', 'maxheight'],

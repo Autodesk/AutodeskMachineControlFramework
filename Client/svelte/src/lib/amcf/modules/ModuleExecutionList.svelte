@@ -5,11 +5,14 @@
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import Image from '@lucide/svelte/icons/image';
+	import Settings2 from '@lucide/svelte/icons/settings-2';
 
 	import { useModuleTick } from '$lib/amcf/poll.svelte';
 	import { paginate } from '$lib/amcf/paging';
 	import ListPager from '$lib/amcf/ListPager.svelte';
 	import { triggerSelectEvent, triggerButtonEvent } from '@core/modules/AMCModule_TableUtils.js';
+	import { parseJSONObject } from './library/libraryApi';
+	import type { ConfigurationSnapshot } from './library/libraryTypes';
 
 	let { module, app }: { module: any; app: any } = $props();
 	const poll = useModuleTick(() => module);
@@ -63,6 +66,50 @@
 	function triggerButton (btn: any, exec: any) {
 		triggerButtonEvent(app, module, btn, exec.executionUUID);
 	}
+
+	let snapshotExecution: any = $state(null);
+	let snapshotLoading = $state(false);
+	let snapshotError = $state('');
+	let snapshotStored = $state(false);
+	let snapshot: ConfigurationSnapshot | null = $state.raw(null);
+	let overrides: [string, string][] = $state.raw([]);
+	let snapshotRequest = 0;
+
+	async function openSnapshot (exec: any) {
+		const request = ++snapshotRequest;
+		snapshotExecution = exec;
+		snapshotLoading = true;
+		snapshotError = '';
+		snapshotStored = false;
+		snapshot = null;
+		overrides = [];
+		try {
+			const response = await app.axiosGetRequest(`/executions/configurationsnapshot?execution=${encodeURIComponent(exec.executionUUID)}`);
+			if (request !== snapshotRequest) return;
+			const snapshotText = String(response.data?.snapshot ?? '');
+			const overridesText = String(response.data?.overrides ?? '');
+			snapshotStored = snapshotText.trim() !== '';
+			snapshot = parseJSONObject<ConfigurationSnapshot>(snapshotText);
+			const overrideMap = parseJSONObject<Record<string, unknown>>(overridesText);
+			overrides = overrideMap
+				? Object.entries(overrideMap).map(([path, value]): [string, string] => [path, typeof value === 'string' ? value : JSON.stringify(value)])
+				: [];
+			if (snapshotStored && !snapshot) snapshotError = 'The stored configuration snapshot could not be read.';
+			else if (overridesText.trim() !== '' && !overrideMap) snapshotError = 'The stored parameter overrides could not be read.';
+		} catch (err: any) {
+			if (request !== snapshotRequest) return;
+			snapshotError = typeof err?.response?.data?.message === 'string'
+				? err.response.data.message
+				: (app?.extractErrorMessage ? app.extractErrorMessage(err) : String(err?.message ?? err));
+		} finally {
+			if (request === snapshotRequest) snapshotLoading = false;
+		}
+	}
+
+	function closeSnapshot () {
+		snapshotRequest++;
+		snapshotExecution = null;
+	}
 </script>
 
 {#if visible}
@@ -80,12 +127,13 @@
 						{#if entrybuttons.length > 0}
 							<Table.Head class="text-xs font-semibold uppercase tracking-wider w-[140px]">Actions</Table.Head>
 						{/if}
+						<Table.Head class="w-[44px]"></Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body>
 					{#if entries.length === 0}
 						<Table.Row>
-							<Table.Cell colspan={entrybuttons.length > 0 ? 5 : 4} class="text-center py-8 text-muted-foreground text-sm">
+							<Table.Cell colspan={entrybuttons.length > 0 ? 6 : 5} class="text-center py-8 text-muted-foreground text-sm">
 								{loaded ? 'No executions available.' : (module.loadingtext || 'Loading…')}
 							</Table.Cell>
 						</Table.Row>
@@ -130,6 +178,18 @@
 										</div>
 									</Table.Cell>
 								{/if}
+								<Table.Cell class="py-1.5">
+									<Button
+										variant="ghost"
+										size="icon"
+										class="size-7"
+										title="Configuration"
+										aria-label="Configuration"
+										onclick={(e: MouseEvent) => { e.stopPropagation(); openSnapshot(exec); }}
+									>
+										<Settings2 class="size-4" />
+									</Button>
+								</Table.Cell>
 							</Table.Row>
 						{/each}
 					{/if}
@@ -166,6 +226,138 @@
 			{/if}
 			<Dialog.Footer class="mt-4">
 				<Button variant="outline" onclick={() => { detailItem = null; }}>Close</Button>
+			</Dialog.Footer>
+		</Dialog.Content>
+	</Dialog.Root>
+
+	<!-- Configuration snapshot dialog -->
+	<Dialog.Root open={!!snapshotExecution} onOpenChange={(v) => { if (!v) closeSnapshot(); }}>
+		<Dialog.Content class="sm:max-w-[760px] max-h-[85vh] overflow-y-auto">
+			<Dialog.Header>
+				<Dialog.Title>Configuration · {snapshotExecution?.executionName || 'Execution'}</Dialog.Title>
+				<Dialog.Description>Machine configurations and library versions used by this build</Dialog.Description>
+			</Dialog.Header>
+
+			<div class="flex flex-col gap-4 text-sm">
+				{#if snapshotLoading}
+					<div class="text-muted-foreground">Loading…</div>
+				{:else}
+					{#if snapshotError}
+						<div class="rounded border border-red-500/40 px-3 py-1.5 text-xs text-red-700 dark:text-red-300">{snapshotError}</div>
+					{/if}
+
+					{#if !snapshotStored}
+						<div class="text-muted-foreground">No configuration snapshot was stored for this build.</div>
+					{:else if snapshot}
+						{#if snapshot.timestamp}
+							<div><span class="text-muted-foreground">Recorded:</span> {formatDate(snapshot.timestamp)}</div>
+						{/if}
+
+						<section class="flex flex-col gap-1">
+							<h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Machine configurations</h4>
+							{#if (snapshot.configurations ?? []).length === 0}
+								<div class="text-xs italic text-muted-foreground">None</div>
+							{:else}
+								<div class="rounded-md border">
+									<Table.Root>
+										<Table.Header>
+											<Table.Row>
+												<Table.Head class="text-xs">Name</Table.Head>
+												<Table.Head class="text-xs w-[100px]">Version</Table.Head>
+												<Table.Head class="text-xs w-[90px]">Schema</Table.Head>
+											</Table.Row>
+										</Table.Header>
+										<Table.Body>
+											{#each snapshot.configurations ?? [] as configuration, idx (`${configuration.schematype}-${idx}`)}
+												<Table.Row>
+													<Table.Cell class="py-1.5">
+														<div class="font-medium">{configuration.name || configuration.schematype}</div>
+														<div class="text-xs text-muted-foreground">{configuration.schematype}</div>
+													</Table.Cell>
+													<Table.Cell class="py-1.5 tabular-nums">
+														{configuration.versionuuid ? `version ${configuration.versionnumber ?? '?'}` : 'none'}
+													</Table.Cell>
+													<Table.Cell class="py-1.5 tabular-nums">
+														{configuration.schemaversion !== undefined ? `v${configuration.schemaversion}` : ''}
+													</Table.Cell>
+												</Table.Row>
+											{/each}
+										</Table.Body>
+									</Table.Root>
+								</div>
+							{/if}
+						</section>
+
+						<section class="flex flex-col gap-1">
+							<h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Library entries</h4>
+							{#if (snapshot.library ?? []).length === 0}
+								<div class="text-xs italic text-muted-foreground">None</div>
+							{:else}
+								<div class="rounded-md border">
+									<Table.Root>
+										<Table.Header>
+											<Table.Row>
+												<Table.Head class="text-xs">Kind</Table.Head>
+												<Table.Head class="text-xs">Entry</Table.Head>
+												<Table.Head class="text-xs">Version</Table.Head>
+												<Table.Head class="text-xs w-[90px]">Schema</Table.Head>
+											</Table.Row>
+										</Table.Header>
+										<Table.Body>
+											{#each snapshot.library ?? [] as item, idx (`${item.schematype}-${item.entryuuid}-${idx}`)}
+												<Table.Row>
+													<Table.Cell class="py-1.5 text-xs text-muted-foreground">{item.schematype}</Table.Cell>
+													<Table.Cell class="py-1.5 font-medium">{item.entryname}</Table.Cell>
+													<Table.Cell class="py-1.5">
+														<span class="tabular-nums">{item.versionnumber}</span>
+														{#if item.versionname}
+															<span class="text-muted-foreground">'{item.versionname}'</span>
+														{/if}
+														{#if item.migratedinmemory}
+															<Badge variant="outline" class="ml-1 text-[10px] text-amber-700 dark:text-amber-400">migrated in memory</Badge>
+														{/if}
+													</Table.Cell>
+													<Table.Cell class="py-1.5 tabular-nums">v{item.schemaversion}</Table.Cell>
+												</Table.Row>
+											{/each}
+										</Table.Body>
+									</Table.Root>
+								</div>
+							{/if}
+						</section>
+
+						{@const capabilities = Object.entries(snapshot.capabilities ?? {})}
+						{#if capabilities.length > 0}
+							<section class="flex flex-col gap-1">
+								<h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Capabilities</h4>
+								<div class="grid grid-cols-[minmax(120px,auto)_1fr] gap-x-4 gap-y-0.5 text-xs">
+									{#each capabilities as [key, value] (key)}
+										<span class="font-mono text-muted-foreground break-all">{key}</span>
+										<span class="break-all">{String(value)}</span>
+									{/each}
+								</div>
+							</section>
+						{/if}
+					{/if}
+
+					{#if overrides.length > 0}
+						<section class="flex flex-col gap-1">
+							<h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Parameter overrides</h4>
+							<div class="grid grid-cols-[minmax(120px,auto)_1fr] gap-x-4 gap-y-0.5 text-xs">
+								{#each overrides as [path, value] (path)}
+									<span class="font-mono text-muted-foreground break-all">{path}</span>
+									<span class="font-mono break-all">{value}</span>
+								{/each}
+							</div>
+						</section>
+					{:else if snapshotStored}
+						<div class="text-xs text-muted-foreground">No parameter overrides.</div>
+					{/if}
+				{/if}
+			</div>
+
+			<Dialog.Footer class="mt-4">
+				<Button variant="outline" onclick={closeSnapshot}>Close</Button>
 			</Dialog.Footer>
 		</Dialog.Content>
 	</Dialog.Root>

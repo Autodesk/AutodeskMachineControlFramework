@@ -65,6 +65,7 @@ import AMCApplicationModule_Separator from "../modules/AMCModule_Separator.js"
 import AMCApplicationModule_StatusBanner from "../modules/AMCModule_StatusBanner.js"
 import AMCApplicationModule_Workflow from "../modules/AMCModule_Workflow.js"
 import AMCApplicationModule_OperationSequenceEditor from "../modules/AMCModule_OperationSequenceEditor.js"
+import AMCApplicationModule_Library from "../modules/AMCModule_Library.js"
 
 import { validateModuleJSON } from "./AMCModuleSchema.js"
 
@@ -516,7 +517,7 @@ export default class AMCApplication extends Common.AMCObject {
 			(moduleType === "alertlist") || (moduleType === "buttongroup") || (moduleType === "parameterlist") ||
 			(moduleType === "statuslist") || (moduleType === "togglepanel") ||
 			(moduleType === "configurationlist") || (moduleType === "form") || (moduleType === "workflow") || (moduleType === "statemachinegraph") ||
-			(moduleType === "operationsequenceeditor");
+			(moduleType === "operationsequenceeditor") || (moduleType === "library");
 	}
 
 	// Detect whether a JSON object uses the v2 frontend format.
@@ -911,6 +912,8 @@ export default class AMCApplication extends Common.AMCObject {
 			return new AMCApplicationModule_StateMachineGraph (page, def);
 		if (def.type === "operationsequenceeditor")
 			return new AMCApplicationModule_OperationSequenceEditor (page, def);
+		if (def.type === "library")
+			return new AMCApplicationModule_Library (page, def);
 
 		return null;
 		

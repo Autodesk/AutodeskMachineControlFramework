@@ -88,6 +88,7 @@ export default class AMCApplicationModule_ConfigurationList extends Common.AMCAp
 		this.thumbnailwidth               = "";
 		this.entriesperpage               = 5;
 		this.configurationSchema          = "com.scanlab.ocmsmc";
+		this.runtimeSchemaVersion         = 0;
 		this.lastKnownHeadID              = -1;
 		this.hasFetchedEntries            = false;
 		this.configurationFetchInFlight   = false;
@@ -178,6 +179,8 @@ export default class AMCApplicationModule_ConfigurationList extends Common.AMCAp
 			this.hasFetchedEntries = true;
 
 			if (resultJSON.data && resultJSON.data.configurations) {
+				this.runtimeSchemaVersion = parseInt (resultJSON.data.runtimeschemaversion) || 0;
+
 				let newEntries = [];
 				for (let entry of resultJSON.data.configurations) {
 					newEntries.push({
@@ -187,6 +190,11 @@ export default class AMCApplicationModule_ConfigurationList extends Common.AMCAp
 						userName:               entry.username               || "",
 						configurationUUID:      entry.configurationuuid      || Common.nullUUID (),
 						configurationTimestamp: entry.configurationtimestamp || "",
+						schemaVersion:          entry.schemaversion          || 0,
+						parentUUID:             entry.parentuuid             || "",
+						restoredFromUUID:       entry.restoredfromuuid       || "",
+						elevatedFromUUID:       entry.elevatedfromuuid       || "",
+						branchHead:             !!entry.branchhead,
 					});
 				}
 
