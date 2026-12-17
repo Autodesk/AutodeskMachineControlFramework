@@ -93,6 +93,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_unittests_libmcdata_datamodel.hpp"
 #include "amc_unittests_libmcdata_installationinfo.hpp"
 #include "amc_unittests_libmcdata_machineconfig.hpp"
+#include "amc_unittests_libmcdata_library.hpp"
+#include "amc_unittests_configurationlineage.hpp"
 #include "amc_unittests_libmcdata_customdata.hpp"
 #include "amc_unittests_libmcdata_datacapture.hpp"
 #include "amc_unittests_libmcdata_executiondeletion.hpp"
@@ -167,6 +169,8 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerTestGroup(std::make_shared <CUnitTestGroup_LibMCData_DataModel>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_LibMCData_InstallationInfo>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_LibMCData_MachineConfig>());
+	registerTestGroup(std::make_shared <CUnitTestGroup_LibMCData_Library>());
+	registerTestGroup(std::make_shared <CUnitTestGroup_ConfigurationLineage>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_LibMCData_CustomData>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_LibMCData_DataCapture>());
 	registerTestGroup(std::make_shared <CUnitTestGroup_LibMCData_ExecutionDeletion>());

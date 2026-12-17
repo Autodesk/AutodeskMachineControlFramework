@@ -1266,6 +1266,12 @@ void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParamet
 {
     LibMCAssertNotNull(pGroup.get());
 
+    // Parameters without their own mapping are mapped to <configpath>/<parameter name> of the group schema.
+    std::string sGroupConfigurationSchema = xmlNode.attribute("configschema").as_string();
+    std::string sGroupConfigurationPath = xmlNode.attribute("configpath").as_string();
+    if (sGroupConfigurationSchema.empty() != sGroupConfigurationPath.empty())
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAM, "configschema and configpath must be specified together for parameter group " + pGroup->getName());
+
     auto parameterNodes = xmlNode.children("parameter");
     for (pugi::xml_node parameterNode : parameterNodes) {
         auto nameAttrib = parameterNode.attribute("name");
@@ -1295,6 +1301,10 @@ void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParamet
         std::string sPersistentUUID = persistentAttrib.as_string();
         std::string sConfigurationSchema = configurationSchemaAttrib.as_string();
         std::string sConfigurationPath = configurationPathAttrib.as_string();
+        if (sConfigurationSchema.empty() && sConfigurationPath.empty() && !sGroupConfigurationSchema.empty()) {
+            sConfigurationSchema = sGroupConfigurationSchema;
+            sConfigurationPath = sGroupConfigurationPath + "/" + sName;
+        }
        
         if (bIsScalarFunction) {
             pGroup->addNewScalarFunctionParameter(sName, descriptionAttrib.as_string(), readScalarFunctionDefinition(parameterNode, pGroup->getName() + "/" + sName));

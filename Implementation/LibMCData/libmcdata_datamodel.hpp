@@ -146,6 +146,14 @@ public:
 
 	IMachineConfigurationType* CreateConfigurationType(const std::string& sSchemaType, const std::string& sName) override;
 
+	ILibraryKindIterator* ListLibraryKinds() override;
+
+	ILibraryKind* FindLibraryKindBySchema(const std::string& sSchemaType) override;
+
+	ILibraryKind* FindLibraryKindByUUID(const std::string& sUUID) override;
+
+	ILibraryKind* CreateLibraryKind(const std::string& sSchemaType, const std::string& sName) override;
+
 
 };
 

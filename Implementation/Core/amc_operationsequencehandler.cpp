@@ -671,7 +671,7 @@ namespace AMC {
 				std::string sParameterName = sRawValue.substr(1);
 				if (!COperationParameterContainer::isValidIdentifier(sParameterName))
 					pResult->addError(sOperationUUID, sLabel, sLabel + ": invalid parameter reference \"" + sRawValue + "\"");
-				else if ((pGroup.get() != nullptr) && !pGroup->hasParameter(sParameterName))
+				else if ((pGroup.get() != nullptr) && !pGroup->hasParameter(sParameterName) && !hasCustomValue(sParameterName))
 					pResult->addError(sOperationUUID, sLabel, sLabel + ": " + unknownParameterMessage(sParameterName, sBindingGroup));
 				return;
 			}
@@ -709,6 +709,10 @@ namespace AMC {
 				pResult->addError(sOperationUUID, sLabel, sLabel + ": \"" + sRawValue + "\" is not a number, and formulas are not allowed");
 			return;
 		}
+
+		std::string sSingleReference;
+		if (COperationValues::isSingleReference(sRawValue, sSingleReference) && hasCustomValue(sSingleReference))
+			return;
 
 		std::vector<std::string> referencedNames;
 		std::string sExpanded = COperationValues::expandFormula(sRawValue, m_sInstanceName, sBindingGroup.empty() ? "unbound" : sBindingGroup, referencedNames);
@@ -937,12 +941,16 @@ namespace AMC {
 	bool COperationSequenceRegistry::hasSequence(const std::string& sSequenceName) const
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
-		return (m_LatestRevisions.find(sSequenceName) != m_LatestRevisions.end());
+		return (m_PinnedSequences.find(sSequenceName) != m_PinnedSequences.end()) || (m_LatestRevisions.find(sSequenceName) != m_LatestRevisions.end());
 	}
 
 	POperationSequence COperationSequenceRegistry::getSequence(const std::string& sSequenceName) const
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto iPinned = m_PinnedSequences.find(sSequenceName);
+		if (iPinned != m_PinnedSequences.end())
+			return iPinned->second;
+
 		auto iIter = m_LatestRevisions.find(sSequenceName);
 		if (iIter == m_LatestRevisions.end())
 			throw ELibMCCustomException(LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND, m_sInstanceName + "." + sSequenceName);
@@ -957,6 +965,54 @@ namespace AMC {
 		if (iIter == m_LatestRevisionNumbers.end())
 			return 0;
 		return iIter->second;
+	}
+
+	void COperationSequenceRegistry::pinSequence(const std::string& sSequenceName, POperationSequence pSequence)
+	{
+		if (!COperationParameterContainer::isValidIdentifier(sSequenceName) || (pSequence.get() == nullptr))
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAM, "invalid pinned sequence " + sSequenceName);
+
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		m_PinnedSequences[sSequenceName] = pSequence;
+	}
+
+	void COperationSequenceRegistry::unpinSequence(const std::string& sSequenceName)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		m_PinnedSequences.erase(sSequenceName);
+	}
+
+	bool COperationSequenceRegistry::isSequencePinned(const std::string& sSequenceName) const
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		return (m_PinnedSequences.find(sSequenceName) != m_PinnedSequences.end());
+	}
+
+	void COperationSequenceRegistry::setCustomValues(const std::map<std::string, std::string>& customValues)
+	{
+		for (auto& customValue : customValues) {
+			if (!COperationParameterContainer::isValidIdentifier(customValue.first))
+				throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAM, "invalid custom parameter name " + customValue.first);
+		}
+
+		std::lock_guard<std::mutex> lockGuard(m_CustomValueMutex);
+		m_CustomValues = customValues;
+	}
+
+	bool COperationSequenceRegistry::hasCustomValue(const std::string& sName) const
+	{
+		std::lock_guard<std::mutex> lockGuard(m_CustomValueMutex);
+		return (m_CustomValues.find(sName) != m_CustomValues.end());
+	}
+
+	bool COperationSequenceRegistry::getCustomValue(const std::string& sName, std::string& sValue) const
+	{
+		std::lock_guard<std::mutex> lockGuard(m_CustomValueMutex);
+		auto iIter = m_CustomValues.find(sName);
+		if (iIter == m_CustomValues.end())
+			return false;
+		sValue = iIter->second;
+		return true;
 	}
 
 	POperationSequence COperationSequenceRegistry::findCachedRevisionLocked(const std::string& sSequenceName, uint32_t nRevision)
@@ -1251,11 +1307,13 @@ namespace AMC {
 			std::string sResult = sValue;
 			if ((expressionMode != eOperationExpressionMode::LiteralOnly) && (!sValue.empty()) && (sValue[0] == '$')) {
 				std::string sParameterName = sValue.substr(1);
-				auto pGroup = findBindingGroup(m_pStateMachineData.get(), m_sInstanceName, sBindingGroup);
-				if ((pGroup.get() == nullptr) || !pGroup->hasParameter(sParameterName))
-					throw ELibMCCustomException(LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED, unknownParameterMessage(sParameterName, sBindingGroup));
+				if (!getCustomValue(sParameterName, sResult)) {
+					auto pGroup = findBindingGroup(m_pStateMachineData.get(), m_sInstanceName, sBindingGroup);
+					if ((pGroup.get() == nullptr) || !pGroup->hasParameter(sParameterName))
+						throw ELibMCCustomException(LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED, unknownParameterMessage(sParameterName, sBindingGroup));
 
-				sResult = pGroup->getParameterValueByName(sParameterName);
+					sResult = pGroup->getParameterValueByName(sParameterName);
+				}
 			}
 
 			if ((parameterType == eOperationParameterType::Enum) && !pDefinition->hasEnumOption(sResult))
@@ -1285,33 +1343,47 @@ namespace AMC {
 			if ((expressionMode == eOperationExpressionMode::LiteralOrReference) && !bIsSingleReference)
 				throw ELibMCCustomException(LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED, sErrorPrefix + "formulas are not allowed");
 
-			std::vector<std::string> referencedNames;
-			std::string sFormula = COperationValues::expandFormula(sValue, m_sInstanceName, sBindingGroup, referencedNames);
-
-			if (!referencedNames.empty()) {
-				auto pGroup = findBindingGroup(m_pStateMachineData.get(), m_sInstanceName, sBindingGroup);
-				for (auto& sReferencedName : referencedNames) {
-					if ((pGroup.get() == nullptr) || !pGroup->hasParameter(sReferencedName))
-						throw ELibMCCustomException(LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED, unknownParameterMessage(sReferencedName, sBindingGroup));
+			std::string sCustomValue;
+			if (bIsSingleReference && getCustomValue(sParameterName, sCustomValue)) {
+				std::string sCustomLower = AMCCommon::CUtils::toLowerString(AMCCommon::CUtils::trimString(sCustomValue));
+				if (COperationValues::tryParseNumber(sCustomValue, dValue)) {
+					// Custom number.
 				}
-			}
-
-			std::string sEvaluationError;
-			try {
-				CUIFormula formula(sFormula);
-				CUIExpressionFormulaResolver resolver(m_pStateMachineData.get(), nullptr);
-				auto formulaValue = formula.evaluate(&resolver);
-				if (parameterType == eOperationParameterType::Bool)
-					dValue = formulaValue.toBool() ? 1.0 : 0.0;
+				else if ((parameterType == eOperationParameterType::Bool) && ((sCustomLower == "true") || (sCustomLower == "false"))) {
+					dValue = (sCustomLower == "true") ? 1.0 : 0.0;
+				}
 				else
-					dValue = formulaValue.toDouble();
+					throw ELibMCCustomException(LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED, sErrorPrefix + "custom parameter " + sParameterName + "=\"" + sCustomValue + "\" is not a number");
 			}
-			catch (std::exception& E) {
-				sEvaluationError = E.what();
-			}
+			else {
+				std::vector<std::string> referencedNames;
+				std::string sFormula = COperationValues::expandFormula(sValue, m_sInstanceName, sBindingGroup, referencedNames);
 
-			if (!sEvaluationError.empty())
-				throw ELibMCCustomException(LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED, sErrorPrefix + sEvaluationError);
+				if (!referencedNames.empty()) {
+					auto pGroup = findBindingGroup(m_pStateMachineData.get(), m_sInstanceName, sBindingGroup);
+					for (auto& sReferencedName : referencedNames) {
+						if ((pGroup.get() == nullptr) || !pGroup->hasParameter(sReferencedName))
+							throw ELibMCCustomException(LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED, unknownParameterMessage(sReferencedName, sBindingGroup));
+					}
+				}
+
+				std::string sEvaluationError;
+				try {
+					CUIFormula formula(sFormula);
+					CUIExpressionFormulaResolver resolver(m_pStateMachineData.get(), nullptr);
+					auto formulaValue = formula.evaluate(&resolver);
+					if (parameterType == eOperationParameterType::Bool)
+						dValue = formulaValue.toBool() ? 1.0 : 0.0;
+					else
+						dValue = formulaValue.toDouble();
+				}
+				catch (std::exception& E) {
+					sEvaluationError = E.what();
+				}
+
+				if (!sEvaluationError.empty())
+					throw ELibMCCustomException(LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED, sErrorPrefix + sEvaluationError);
+			}
 		}
 
 		if (parameterType == eOperationParameterType::Bool) {

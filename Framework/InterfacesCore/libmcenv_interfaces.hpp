@@ -149,6 +149,16 @@ class IMachineConfiguration;
 class IMachineConfigurationType;
 class IMachineConfigurationTypeIterator;
 class IMachineConfigurationHandler;
+class ILibraryGroup;
+class ILibraryGroupIterator;
+class ILibraryEntryVersion;
+class ILibraryEntryVersionIterator;
+class ILibraryEntryWorkingCopy;
+class ILibraryEntry;
+class ILibraryEntryIterator;
+class ILibraryKind;
+class ILibraryKindIterator;
+class ILibraryHandler;
 class ITelemetryMarkerScope;
 class ITelemetryChannel;
 class IFormula;
@@ -8511,6 +8521,24 @@ public:
 	*/
 	virtual IMachineConfigurationVersion * MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName) = 0;
 
+	/**
+	* IMachineConfigurationVersion::GetSchemaVersion - Returns the schema version (XSD version) this configuration version was written with.
+	* @return Schema version.
+	*/
+	virtual LibMCEnv_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetRestoredFromUUID - Returns the version this version restores.
+	* @return UUID of the restored version, or an empty string.
+	*/
+	virtual std::string GetRestoredFromUUID() = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetElevatedFromUUID - Returns the version of an older schema whose changes this version carries over.
+	* @return UUID of the elevated version, or an empty string.
+	*/
+	virtual std::string GetElevatedFromUUID() = 0;
+
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationVersion> PIMachineConfigurationVersion;
@@ -8994,6 +9022,51 @@ public:
 	*/
 	virtual IMachineConfigurationVersionIterator * ListVersionsReferencingAsset(const std::string & sAssetUUID) = 0;
 
+	/**
+	* IMachineConfigurationType::GetRuntimeSchemaVersion - Returns the schema version this software writes, as passed to EnsureXSDVersion or EnsureXSDVersionFromParameterDefaults since the server started.
+	* @return Schema version, or 0 if it has not been registered yet.
+	*/
+	virtual LibMCEnv_uint32 GetRuntimeSchemaVersion() = 0;
+
+	/**
+	* IMachineConfigurationType::GetBranchHeadUUID - Returns the head version of the branch of a schema version. Every schema version has its own branch; older software keeps working on its own branch.
+	* @param[in] nSchemaVersion - Schema version.
+	* @return UUID of the branch head, or an empty string if the branch does not exist.
+	*/
+	virtual std::string GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion) = 0;
+
+	/**
+	* IMachineConfigurationType::SetXSDMinReaderVersion - Declares the oldest schema version that can read versions of a schema version. Newer versions are derived for older software if possible.
+	* @param[in] nXSDVersion - Schema version. MUST be registered.
+	* @param[in] nMinReaderVersion - Oldest reading schema version. MUST be between 1 and XSDVersion.
+	*/
+	virtual void SetXSDMinReaderVersion(const LibMCEnv_uint32 nXSDVersion, const LibMCEnv_uint32 nMinReaderVersion) = 0;
+
+	/**
+	* IMachineConfigurationType::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+	* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
+	* @param[in] sFromPath - Slash-separated path in the older schema.
+	* @param[in] sToPath - Slash-separated path in the target schema.
+	*/
+	virtual void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sFromPath, const std::string & sToPath) = 0;
+
+	/**
+	* IMachineConfigurationType::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+	* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
+	* @param[in] sPath - Slash-separated path, after preceding move steps have been applied.
+	* @param[in] dFactor - Factor.
+	* @param[in] dOffset - Offset.
+	*/
+	virtual void AddLinearConversionMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sPath, const LibMCEnv_double dFactor, const LibMCEnv_double dOffset) = 0;
+
+	/**
+	* IMachineConfigurationType::RestoreVersion - Creates a new version on top of the branch head of this software with the content of an earlier version, and activates it. Versions of other schemas are elevated or derived. History is never rewritten.
+	* @param[in] sVersionUUID - UUID of the version to restore.
+	* @param[in] sUserUUID - UUID of the user restoring the version.
+	* @return The new, active version.
+	*/
+	virtual IMachineConfigurationVersion * RestoreVersion(const std::string & sVersionUUID, const std::string & sUserUUID) = 0;
+
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationType> PIMachineConfigurationType;
@@ -9060,6 +9133,812 @@ public:
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationHandler> PIMachineConfigurationHandler;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryGroup 
+**************************************************************************************************************************/
+
+class ILibraryGroup : public virtual IBase {
+public:
+	/**
+	* ILibraryGroup::GetUUID - Returns the UUID of the group.
+	* @return UUID of the group.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryGroup::GetName - Returns the name of the group.
+	* @return Name of the group.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryGroup::GetSortOrder - Returns the sort order of the group.
+	* @return Sort order. Groups are listed ascending.
+	*/
+	virtual LibMCEnv_int64 GetSortOrder() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryGroup> PILibraryGroup;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryGroupIterator 
+**************************************************************************************************************************/
+
+class ILibraryGroupIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryGroupIterator::GetCurrent - Returns the current group.
+	* @return Current group.
+	*/
+	virtual ILibraryGroup * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryGroupIterator> PILibraryGroupIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryVersion 
+**************************************************************************************************************************/
+
+class ILibraryEntryVersion : public virtual IBase {
+public:
+	/**
+	* ILibraryEntryVersion::GetUUID - Returns the UUID of the version.
+	* @return UUID of the version.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetEntryUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetEntryUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetVersionNumber - Returns the version number. Unique within the entry, increasing with creation.
+	* @return Version number.
+	*/
+	virtual LibMCEnv_uint32 GetVersionNumber() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSchemaVersion - Returns the schema version the version was written with.
+	* @return Schema version.
+	*/
+	virtual LibMCEnv_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetParentUUID - Returns the parent version.
+	* @return UUID of the parent version, or an empty string for the first version.
+	*/
+	virtual std::string GetParentUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetRestoredFromUUID - Returns the version this version restores.
+	* @return UUID of the restored version, or an empty string.
+	*/
+	virtual std::string GetRestoredFromUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetElevatedFromUUID - Returns the version of an older schema whose changes this version carries over.
+	* @return UUID of the elevated version, or an empty string.
+	*/
+	virtual std::string GetElevatedFromUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetName - Returns the name of the version.
+	* @return Name of the version.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryEntryVersion::IsReleased - Returns if the version has been released for production.
+	* @return True if released.
+	*/
+	virtual bool IsReleased() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSettingsXML - Returns the settings document (declared parameters, custom parameters and requirements).
+	* @return Settings XML.
+	*/
+	virtual std::string GetSettingsXML() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSequencesXML - Returns the sequences document (one operation sequence per slot).
+	* @return Sequences XML.
+	*/
+	virtual std::string GetSequencesXML() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetUserUUID - Returns the user who created the version.
+	* @return UUID of the user.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetTimestamp - Returns the creation timestamp.
+	* @return ISO 8601 UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryVersion> PILibraryEntryVersion;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryVersionIterator 
+**************************************************************************************************************************/
+
+class ILibraryEntryVersionIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryEntryVersionIterator::GetCurrent - Returns the current version.
+	* @return Current version.
+	*/
+	virtual ILibraryEntryVersion * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryVersionIterator> PILibraryEntryVersionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryWorkingCopy 
+**************************************************************************************************************************/
+
+class ILibraryEntryWorkingCopy : public virtual IBase {
+public:
+	/**
+	* ILibraryEntryWorkingCopy::GetEntryUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetEntryUUID() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetBaseVersionUUID - Returns the version this working copy is based on.
+	* @return UUID of the base version.
+	*/
+	virtual std::string GetBaseVersionUUID() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetSchemaVersion - Returns the schema version of the working copy.
+	* @return Schema version.
+	*/
+	virtual LibMCEnv_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::HasParameter - Returns if a declared parameter exists.
+	* @param[in] sPath - Slash-separated path beneath the root, e.g. Parameters/Warmup/Temperature.
+	* @return True if the parameter exists.
+	*/
+	virtual bool HasParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetStringParameter - Returns the value of a declared parameter.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @return Value.
+	*/
+	virtual std::string GetStringParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetDoubleParameter - Returns the value of a declared parameter as double.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @return Value.
+	*/
+	virtual LibMCEnv_double GetDoubleParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetIntegerParameter - Returns the value of a declared parameter as integer.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @return Value.
+	*/
+	virtual LibMCEnv_int64 GetIntegerParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetBoolParameter - Returns the value of a declared parameter as bool.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @return Value.
+	*/
+	virtual bool GetBoolParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetStringParameter - Sets the value of a declared parameter. The parameter MUST exist.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @param[in] sValue - Value.
+	*/
+	virtual void SetStringParameter(const std::string & sPath, const std::string & sValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetDoubleParameter - Sets the value of a declared parameter. The parameter MUST exist.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @param[in] dValue - Value.
+	*/
+	virtual void SetDoubleParameter(const std::string & sPath, const LibMCEnv_double dValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetIntegerParameter - Sets the value of a declared parameter. The parameter MUST exist.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @param[in] nValue - Value.
+	*/
+	virtual void SetIntegerParameter(const std::string & sPath, const LibMCEnv_int64 nValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetBoolParameter - Sets the value of a declared parameter. The parameter MUST exist.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @param[in] bValue - Value.
+	*/
+	virtual void SetBoolParameter(const std::string & sPath, const bool bValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetCustomParameterCount - Returns the number of custom parameters. Custom parameters are free key/value pairs that operation sequences of the slots can reference by name with a leading dollar sign.
+	* @return Number of custom parameters.
+	*/
+	virtual LibMCEnv_uint32 GetCustomParameterCount() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetCustomParameterName - Returns the name of a custom parameter.
+	* @param[in] nIndex - Index, 0-based.
+	* @return Name.
+	*/
+	virtual std::string GetCustomParameterName(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::HasCustomParameter - Returns if a custom parameter exists.
+	* @param[in] sName - Name.
+	* @return True if it exists.
+	*/
+	virtual bool HasCustomParameter(const std::string & sName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetCustomParameter - Returns the value of a custom parameter. Fails if it does not exist.
+	* @param[in] sName - Name.
+	* @return Value.
+	*/
+	virtual std::string GetCustomParameter(const std::string & sName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetCustomParameter - Adds or changes a custom parameter.
+	* @param[in] sName - Name. MUST be alphanumeric.
+	* @param[in] sValue - Value.
+	*/
+	virtual void SetCustomParameter(const std::string & sName, const std::string & sValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::RemoveCustomParameter - Removes a custom parameter, if it exists.
+	* @param[in] sName - Name.
+	*/
+	virtual void RemoveCustomParameter(const std::string & sName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetRequirementCount - Returns the number of hardware requirements. Requirements are checked against the machine capabilities when the entry is loaded.
+	* @return Number of requirements.
+	*/
+	virtual LibMCEnv_uint32 GetRequirementCount() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetRequirementKey - Returns the capability key of a requirement.
+	* @param[in] nIndex - Index, 0-based.
+	* @return Capability key.
+	*/
+	virtual std::string GetRequirementKey(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetRequirement - Returns the required value of a capability. Fails if there is no requirement for the key.
+	* @param[in] sKey - Capability key.
+	* @return Required value.
+	*/
+	virtual std::string GetRequirement(const std::string & sKey) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetRequirement - Adds or changes a requirement.
+	* @param[in] sKey - Capability key. MUST be alphanumeric (dots allowed).
+	* @param[in] sValue - Required value.
+	*/
+	virtual void SetRequirement(const std::string & sKey, const std::string & sValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::RemoveRequirement - Removes a requirement, if it exists.
+	* @param[in] sKey - Capability key.
+	*/
+	virtual void RemoveRequirement(const std::string & sKey) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::HasSlotSequence - Returns if the entry carries a sequence for a slot.
+	* @param[in] sSlotName - Slot name.
+	* @return True if a sequence exists.
+	*/
+	virtual bool HasSlotSequence(const std::string & sSlotName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetSlotSequenceXML - Returns the operation sequence XML of a slot. Fails if there is none.
+	* @param[in] sSlotName - Slot name.
+	* @return Operation sequence XML.
+	*/
+	virtual std::string GetSlotSequenceXML(const std::string & sSlotName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetSlotSequenceXML - Sets the operation sequence of a slot. The slot MUST be registered.
+	* @param[in] sSlotName - Slot name.
+	* @param[in] sSequenceXML - Operation sequence XML. MUST parse.
+	*/
+	virtual void SetSlotSequenceXML(const std::string & sSlotName, const std::string & sSequenceXML) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetSettingsXML - Returns the current settings document.
+	* @return Settings XML.
+	*/
+	virtual std::string GetSettingsXML() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetSequencesXML - Returns the current sequences document.
+	* @return Sequences XML.
+	*/
+	virtual std::string GetSequencesXML() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::HasChanges - Returns if there are uncommitted changes.
+	* @return True if there are uncommitted changes.
+	*/
+	virtual bool HasChanges() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::Commit - Commits the working copy as a new version on top of the branch head. Fails with CONFIGURATIONBRANCHCONFLICT if the head has changed since the working copy was created. The working copy is rebased on the new version.
+	* @param[in] sUserUUID - UUID of the user.
+	* @param[in] sName - Name of the new version. MUST NOT be empty or longer than 256 characters.
+	* @param[in] bRelease - If true, the new version is released for production.
+	* @return The new version.
+	*/
+	virtual ILibraryEntryVersion * Commit(const std::string & sUserUUID, const std::string & sName, const bool bRelease) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryWorkingCopy> PILibraryEntryWorkingCopy;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntry 
+**************************************************************************************************************************/
+
+class ILibraryEntry : public virtual IBase {
+public:
+	/**
+	* ILibraryEntry::GetUUID - Returns the UUID of the entry. The UUID is kept on export and import.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetName - Returns the name of the entry.
+	* @return Name of the entry.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryEntry::GetDescription - Returns the description of the entry.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* ILibraryEntry::GetGroupUUID - Returns the group of the entry.
+	* @return UUID of the group, or an empty string.
+	*/
+	virtual std::string GetGroupUUID() = 0;
+
+	/**
+	* ILibraryEntry::IsArchived - Returns if the entry is archived. Archived entries can not be selected.
+	* @return True if archived.
+	*/
+	virtual bool IsArchived() = 0;
+
+	/**
+	* ILibraryEntry::GetTimestamp - Returns the creation timestamp.
+	* @return ISO 8601 UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* ILibraryEntry::Update - Changes the metadata of the entry. Metadata is not versioned.
+	* @param[in] sName - Name. MUST NOT be empty or longer than 256 characters.
+	* @param[in] sDescription - Description. MUST NOT be longer than 1024 characters.
+	* @param[in] sGroupUUID - UUID of the group, or an empty string.
+	* @param[in] bArchived - Archived flag.
+	*/
+	virtual void Update(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const bool bArchived) = 0;
+
+	/**
+	* ILibraryEntry::CreateWorkingCopy - Returns a working copy of the branch head of this software's schema version. A newer version of an older schema is elevated first.
+	* @return Working copy.
+	*/
+	virtual ILibraryEntryWorkingCopy * CreateWorkingCopy() = 0;
+
+	/**
+	* ILibraryEntry::ListVersions - Lists all versions of all branches, ascending by version number.
+	* @return Versions.
+	*/
+	virtual ILibraryEntryVersionIterator * ListVersions() = 0;
+
+	/**
+	* ILibraryEntry::FindVersion - Finds a version of the entry.
+	* @param[in] sVersionUUID - UUID of the version.
+	* @return Version, or null.
+	*/
+	virtual ILibraryEntryVersion * FindVersion(const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryEntry::GetBranchHeadUUID - Returns the head of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version.
+	* @return UUID of the head, or an empty string.
+	*/
+	virtual std::string GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion) = 0;
+
+	/**
+	* ILibraryEntry::GetReleasedVersionUUID - Returns the released version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version.
+	* @return UUID of the released version, or an empty string.
+	*/
+	virtual std::string GetReleasedVersionUUID(const LibMCEnv_uint32 nSchemaVersion) = 0;
+
+	/**
+	* ILibraryEntry::ReleaseVersion - Releases a version of this software's branch for production.
+	* @param[in] sVersionUUID - UUID of the version. MUST be on the branch of this software's schema version.
+	*/
+	virtual void ReleaseVersion(const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryEntry::RestoreVersion - Creates a new version on top of the branch head with the content of an earlier version. Versions of other schemas are elevated or derived.
+	* @param[in] sVersionUUID - UUID of the version to restore.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return The new version.
+	*/
+	virtual ILibraryEntryVersion * RestoreVersion(const std::string & sVersionUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryEntry::SwitchBranchHead - Makes another version of this software's branch the branch head, without creating a version.
+	* @param[in] sVersionUUID - UUID of the version. MUST be on the branch of this software's schema version.
+	*/
+	virtual void SwitchBranchHead(const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryEntry::Export - Exports a version as a self-contained package (settings, sequences and entry metadata). Importing keeps the entry UUID.
+	* @param[in] sVersionUUID - UUID of the version. An empty string exports the branch head of this software.
+	* @return Package XML.
+	*/
+	virtual std::string Export(const std::string & sVersionUUID) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntry> PILibraryEntry;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryIterator 
+**************************************************************************************************************************/
+
+class ILibraryEntryIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryEntryIterator::GetCurrent - Returns the current entry.
+	* @return Current entry.
+	*/
+	virtual ILibraryEntry * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryIterator> PILibraryEntryIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryKind 
+**************************************************************************************************************************/
+
+class ILibraryKind : public virtual IBase {
+public:
+	/**
+	* ILibraryKind::GetUUID - Returns the UUID of the kind.
+	* @return UUID of the kind.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryKind::GetSchemaType - Returns the schema type of the kind.
+	* @return Schema type.
+	*/
+	virtual std::string GetSchemaType() = 0;
+
+	/**
+	* ILibraryKind::GetName - Returns the display name of the kind.
+	* @return Display name.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryKind::EnsureXSDVersion - Registers the schema version this software writes, together with its default settings. Registers the XSD if it is not known yet.
+	* @param[in] sXSDString - XSD of the settings document.
+	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
+	* @param[in] nMinReaderVersion - Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion.
+	* @param[in] sDefaultSettingsXML - Default settings document of the schema version.
+	* @return True if the XSD was registered by this call.
+	*/
+	virtual bool EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion, const std::string & sDefaultSettingsXML) = 0;
+
+	/**
+	* ILibraryKind::EnsureXSDVersionFromParameterDefaults - Like EnsureXSDVersion, but generates the default settings from the state machine parameters mapped to this schema type (configschema/configpath).
+	* @param[in] sXSDString - XSD of the settings document.
+	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
+	* @param[in] nMinReaderVersion - Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion.
+	* @return True if the XSD was registered by this call.
+	*/
+	virtual bool EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion) = 0;
+
+	/**
+	* ILibraryKind::GetRuntimeSchemaVersion - Returns the schema version this software writes.
+	* @return Schema version, or 0 if EnsureXSDVersion has not been called yet.
+	*/
+	virtual LibMCEnv_uint32 GetRuntimeSchemaVersion() = 0;
+
+	/**
+	* ILibraryKind::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer.
+	* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
+	* @param[in] sFromPath - Slash-separated path in the older schema.
+	* @param[in] sToPath - Slash-separated path in the target schema.
+	*/
+	virtual void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sFromPath, const std::string & sToPath) = 0;
+
+	/**
+	* ILibraryKind::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset.
+	* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
+	* @param[in] sPath - Slash-separated path, after preceding move steps have been applied.
+	* @param[in] dFactor - Factor.
+	* @param[in] dOffset - Offset.
+	*/
+	virtual void AddLinearConversionMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sPath, const LibMCEnv_double dFactor, const LibMCEnv_double dOffset) = 0;
+
+	/**
+	* ILibraryKind::RegisterSlot - Registers a slot for an operation sequence. When an entry is loaded, its slot sequences are pinned into the operation sequence registry of the state machine under the slot name.
+	* @param[in] sSlotName - Slot name, also the sequence name in the state machine. MUST be alphanumeric.
+	* @param[in] sStateMachine - State machine instance that executes the sequence.
+	* @param[in] bRequired - If true, entries without a sequence for this slot can not be loaded.
+	* @param[in] sDefaultResourceName - Resource with the sequence of new entries. May be empty.
+	*/
+	virtual void RegisterSlot(const std::string & sSlotName, const std::string & sStateMachine, const bool bRequired, const std::string & sDefaultResourceName) = 0;
+
+	/**
+	* ILibraryKind::GetSlotCount - Returns the number of registered slots.
+	* @return Number of slots.
+	*/
+	virtual LibMCEnv_uint32 GetSlotCount() = 0;
+
+	/**
+	* ILibraryKind::GetSlotName - Returns the name of a slot.
+	* @param[in] nIndex - Index, 0-based.
+	* @return Slot name.
+	*/
+	virtual std::string GetSlotName(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* ILibraryKind::GetSlotStateMachine - Returns the state machine of a slot.
+	* @param[in] sSlotName - Slot name.
+	* @return State machine instance.
+	*/
+	virtual std::string GetSlotStateMachine(const std::string & sSlotName) = 0;
+
+	/**
+	* ILibraryKind::CreateGroup - Creates a group.
+	* @param[in] sName - Name.
+	* @param[in] nSortOrder - Sort order.
+	* @return UUID of the new group.
+	*/
+	virtual std::string CreateGroup(const std::string & sName, const LibMCEnv_int64 nSortOrder) = 0;
+
+	/**
+	* ILibraryKind::UpdateGroup - Renames or reorders a group.
+	* @param[in] sGroupUUID - UUID of the group.
+	* @param[in] sName - Name.
+	* @param[in] nSortOrder - Sort order.
+	*/
+	virtual void UpdateGroup(const std::string & sGroupUUID, const std::string & sName, const LibMCEnv_int64 nSortOrder) = 0;
+
+	/**
+	* ILibraryKind::DeleteGroup - Deletes an empty group.
+	* @param[in] sGroupUUID - UUID of the group.
+	*/
+	virtual void DeleteGroup(const std::string & sGroupUUID) = 0;
+
+	/**
+	* ILibraryKind::ListGroups - Lists the groups.
+	* @return Groups.
+	*/
+	virtual ILibraryGroupIterator * ListGroups() = 0;
+
+	/**
+	* ILibraryKind::CreateEntry - Creates an entry with a first version from the default settings and the default slot sequences.
+	* @param[in] sName - Name.
+	* @param[in] sDescription - Description.
+	* @param[in] sGroupUUID - UUID of the group, or an empty string.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return New entry.
+	*/
+	virtual ILibraryEntry * CreateEntry(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::DuplicateEntry - Creates an entry with a first version that copies the branch head of another entry.
+	* @param[in] sSourceEntryUUID - UUID of the entry to copy.
+	* @param[in] sName - Name of the new entry.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return New entry.
+	*/
+	virtual ILibraryEntry * DuplicateEntry(const std::string & sSourceEntryUUID, const std::string & sName, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::FindEntry - Finds an entry of this kind.
+	* @param[in] sEntryUUID - UUID of the entry.
+	* @return Entry, or null.
+	*/
+	virtual ILibraryEntry * FindEntry(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::ListEntries - Lists the entries, sorted by name.
+	* @param[in] bIncludeArchived - If true, archived entries are listed too.
+	* @return Entries.
+	*/
+	virtual ILibraryEntryIterator * ListEntries(const bool bIncludeArchived) = 0;
+
+	/**
+	* ILibraryKind::ImportEntry - Imports an export package. If the entry exists, the package becomes a new version on top of its branch head; otherwise the entry is created with the UUID of the package.
+	* @param[in] sPackageXML - Package XML created by LibraryEntry.Export.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return Imported entry.
+	*/
+	virtual ILibraryEntry * ImportEntry(const std::string & sPackageXML, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::GetSelectedEntryUUID - Returns the selected entry. The selection is persistent.
+	* @return UUID of the selected entry, or an empty string.
+	*/
+	virtual std::string GetSelectedEntryUUID() = 0;
+
+	/**
+	* ILibraryKind::SelectEntry - Persists the selection of an entry. Does not load it.
+	* @param[in] sEntryUUID - UUID of the entry, or an empty string to clear the selection. MUST NOT be archived.
+	*/
+	virtual void SelectEntry(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::LoadEntry - Loads the branch head (or the released version) of an entry: checks the requirements, applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters.
+	* @param[in] sEntryUUID - UUID of the entry.
+	* @param[in] bReleasedOnly - If true, the released version of this software's branch is loaded. Fails with LIBRARYNORELEASEDVERSION if there is none.
+	*/
+	virtual void LoadEntry(const std::string & sEntryUUID, const bool bReleasedOnly) = 0;
+
+	/**
+	* ILibraryKind::LoadSelectedEntry - Loads the selected entry like LoadEntry.
+	* @param[in] bReleasedOnly - If true, the released version is loaded.
+	* @return False if no entry is selected.
+	*/
+	virtual bool LoadSelectedEntry(const bool bReleasedOnly) = 0;
+
+	/**
+	* ILibraryKind::LoadEntryVersion - Loads a specific version of an entry. Versions of other schemas are elevated or derived in memory only.
+	* @param[in] sEntryUUID - UUID of the entry.
+	* @param[in] sVersionUUID - UUID of the version.
+	*/
+	virtual void LoadEntryVersion(const std::string & sEntryUUID, const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryKind::UnloadEntry - Unpins the slot sequences and clears the custom parameters. Declared parameters keep their values.
+	*/
+	virtual void UnloadEntry() = 0;
+
+	/**
+	* ILibraryKind::IsEntryLoaded - Returns if an entry is loaded.
+	* @return True if an entry is loaded.
+	*/
+	virtual bool IsEntryLoaded() = 0;
+
+	/**
+	* ILibraryKind::GetLoadedEntryUUID - Returns the loaded entry.
+	* @return UUID of the loaded entry, or an empty string.
+	*/
+	virtual std::string GetLoadedEntryUUID() = 0;
+
+	/**
+	* ILibraryKind::GetLoadedVersionUUID - Returns the loaded version.
+	* @return UUID of the loaded version, or an empty string.
+	*/
+	virtual std::string GetLoadedVersionUUID() = 0;
+
+	/**
+	* ILibraryKind::ElevateAllEntries - Opens the branch of this software's schema version for every entry, elevating newer versions of older schemas.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return Number of entries that received a new version.
+	*/
+	virtual LibMCEnv_uint32 ElevateAllEntries(const std::string & sUserUUID) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryKind> PILibraryKind;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryKindIterator 
+**************************************************************************************************************************/
+
+class ILibraryKindIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryKindIterator::GetCurrent - Returns the current kind.
+	* @return Current kind.
+	*/
+	virtual ILibraryKind * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryKindIterator> PILibraryKindIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryHandler 
+**************************************************************************************************************************/
+
+class ILibraryHandler : public virtual IBase {
+public:
+	/**
+	* ILibraryHandler::RegisterKind - Registers a kind or returns the existing one.
+	* @param[in] sSchemaType - Schema type, e.g. com.autodesk.visios.material.
+	* @param[in] sName - Display name.
+	* @return Kind.
+	*/
+	virtual ILibraryKind * RegisterKind(const std::string & sSchemaType, const std::string & sName) = 0;
+
+	/**
+	* ILibraryHandler::FindKind - Finds a kind.
+	* @param[in] sSchemaType - Schema type.
+	* @return Kind, or null.
+	*/
+	virtual ILibraryKind * FindKind(const std::string & sSchemaType) = 0;
+
+	/**
+	* ILibraryHandler::ListKinds - Lists the kinds.
+	* @return Kinds.
+	*/
+	virtual ILibraryKindIterator * ListKinds() = 0;
+
+	/**
+	* ILibraryHandler::SetCapability - Declares a machine capability. Requirements of library entries are checked against the capabilities.
+	* @param[in] sKey - Capability key. MUST be alphanumeric (dots allowed).
+	* @param[in] sValue - Value.
+	*/
+	virtual void SetCapability(const std::string & sKey, const std::string & sValue) = 0;
+
+	/**
+	* ILibraryHandler::HasCapability - Returns if a capability is declared.
+	* @param[in] sKey - Capability key.
+	* @return True if declared.
+	*/
+	virtual bool HasCapability(const std::string & sKey) = 0;
+
+	/**
+	* ILibraryHandler::GetCapability - Returns the value of a capability. Fails if it is not declared.
+	* @param[in] sKey - Capability key.
+	* @return Value.
+	*/
+	virtual std::string GetCapability(const std::string & sKey) = 0;
+
+	/**
+	* ILibraryHandler::CreateConfigurationSnapshot - Returns a JSON document with the active version of every machine configuration type and the loaded entry of every library kind. Store it with the build execution to make the build traceable.
+	* @return Snapshot JSON.
+	*/
+	virtual std::string CreateConfigurationSnapshot() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryHandler> PILibraryHandler;
 
 
 /*************************************************************************************************************************
@@ -10929,6 +11808,12 @@ public:
 	virtual IMachineConfigurationHandler * CreateMachineConfigurationHandler() = 0;
 
 	/**
+	* IStateEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.
+	* @return LibraryHandler instance.
+	*/
+	virtual ILibraryHandler * CreateLibraryHandler() = 0;
+
+	/**
 	* IStateEnvironment::CreateDiscreteField2D - Creates an empty discrete field.
 	* @param[in] nPixelCountX - Pixel count in X. MUST be positive.
 	* @param[in] nPixelCountY - Pixel count in Y. MUST be positive.
@@ -12239,6 +13124,12 @@ public:
 	* @return MachineConfigurationHandler instance.
 	*/
 	virtual IMachineConfigurationHandler * CreateMachineConfigurationHandler() = 0;
+
+	/**
+	* IUIEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.
+	* @return LibraryHandler instance.
+	*/
+	virtual ILibraryHandler * CreateLibraryHandler() = 0;
 
 	/**
 	* IUIEnvironment::CreateFormula - Compiles a formula over the parameters and states of all state machines and the session and user values of the client session that triggered the event. Fails with INVALIDFORMULA on syntax errors.

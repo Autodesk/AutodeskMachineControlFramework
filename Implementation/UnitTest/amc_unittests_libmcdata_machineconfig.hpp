@@ -807,7 +807,7 @@ namespace AMCUnitTest {
 
 			auto pNewVersion = pDefaultVersion->CreateNewVersion(getSimpleXML(), AMCCommon::CUtils::createUUID(), "  Tuned recoater speed  ");
 			assertTrue(pNewVersion->GetName() == "Tuned recoater speed", "New version name should be trimmed");
-			assertTrue(pNewVersion->GetNumericVersion() == 1, "New version should have numeric version 1");
+			assertTrue(pNewVersion->GetNumericVersion() == pDefaultVersion->GetNumericVersion() + 1, "Version numbers continue within the type");
 
 			auto pFound = pConfigType->FindConfigurationVersionByUUID(pNewVersion->GetVersionUUID());
 			assertAssigned(pFound.get(), "New version should be found by UUID");

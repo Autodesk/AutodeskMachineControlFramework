@@ -233,7 +233,91 @@ IMachineConfigurationXSD* CMachineConfigurationType::FindXSDByUUID(const std::st
 
 IMachineConfigurationXSD* CMachineConfigurationType::FindXSDByNumericVersion(const LibMCData_uint32 nXSDNumericVersion)
 {
-	return CMachineConfigurationXSD::findXSDByNumericVersion(m_pSQLHandler, nXSDNumericVersion);
+	return CMachineConfigurationXSD::findXSDByNumericVersion(m_pSQLHandler, m_sUUID, nXSDNumericVersion);
+}
+
+IMachineConfigurationXSD* CMachineConfigurationType::RegisterXSDVersion(const std::string& sXSDString, const LibMCData_uint32 nXSDVersion, const LibMCData_uint32 nMinReaderVersion)
+{
+	return CMachineConfigurationXSD::registerXSDVersionForType(m_pSQLHandler, m_sUUID, sXSDString, nXSDVersion, nMinReaderVersion);
+}
+
+bool CMachineConfigurationType::HasXSDVersion(const LibMCData_uint32 nXSDVersion)
+{
+	auto pStatement = m_pSQLHandler->prepareStatement("SELECT uuid FROM machineconfiguration_xsds WHERE typeuuid = ? AND schemaversionnumber = ?");
+	pStatement->setString(1, m_sUUID);
+	pStatement->setInt(2, nXSDVersion);
+	return pStatement->nextRow();
+}
+
+std::string CMachineConfigurationType::GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion)
+{
+	auto pStatement = m_pSQLHandler->prepareStatement("SELECT headversionuuid FROM machineconfiguration_branches WHERE typeuuid = ? AND schemaversion = ?");
+	pStatement->setString(1, m_sUUID);
+	pStatement->setInt(2, nSchemaVersion);
+	if (!pStatement->nextRow())
+		return "";
+
+	return AMCCommon::CUtils::normalizeUUIDString(pStatement->getColumnString(1));
+}
+
+void CMachineConfigurationType::SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string& sHeadVersionUUID)
+{
+	std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sHeadVersionUUID);
+
+	std::unique_ptr<CMachineConfigurationVersion> pVersion(CMachineConfigurationVersion::findConfigurationVersionByUUID(m_pSQLHandler, sNormalizedUUID));
+	if (pVersion.get() == nullptr)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONVERSIONBYUUID, sNormalizedUUID);
+
+	std::unique_ptr<CMachineConfigurationXSD> pXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, pVersion->GetXSDUUID()));
+	if (pXSD->GetTypeUUID() != m_sUUID)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_MACHINECONFIGURATIONTYPEMISMATCH, sNormalizedUUID);
+	if (pXSD->GetXSDVersion() != nSchemaVersion)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "version " + sNormalizedUUID + " has schema version " + std::to_string(pXSD->GetXSDVersion()) + ", not " + std::to_string(nSchemaVersion));
+
+	std::string sTimestamp = AMCCommon::CChrono().getUTCTimeInISO8601();
+
+	auto pTransaction = m_pSQLHandler->beginTransaction();
+
+	auto pDelete = pTransaction->prepareStatement("DELETE FROM machineconfiguration_branches WHERE typeuuid = ? AND schemaversion = ?");
+	pDelete->setString(1, m_sUUID);
+	pDelete->setInt(2, nSchemaVersion);
+	pDelete->execute();
+	pDelete = nullptr;
+
+	auto pInsert = pTransaction->prepareStatement("INSERT INTO machineconfiguration_branches (typeuuid, schemaversion, headversionuuid, timestamp) VALUES (?, ?, ?, ?)");
+	pInsert->setString(1, m_sUUID);
+	pInsert->setInt(2, nSchemaVersion);
+	pInsert->setString(3, sNormalizedUUID);
+	pInsert->setString(4, sTimestamp);
+	pInsert->execute();
+	pInsert = nullptr;
+
+	auto pActive = pTransaction->prepareStatement("UPDATE machineconfiguration_types SET activeversionuuid = ? WHERE uuid = ?");
+	pActive->setString(1, sNormalizedUUID);
+	pActive->setString(2, m_sUUID);
+	pActive->execute();
+	pActive = nullptr;
+
+	pTransaction->commit();
+}
+
+void CMachineConfigurationType::ListBranchSchemaVersions(LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32* pSchemaVersionsBuffer)
+{
+	std::vector<LibMCData_uint32> schemaVersions;
+	auto pStatement = m_pSQLHandler->prepareStatement("SELECT schemaversion FROM machineconfiguration_branches WHERE typeuuid = ? ORDER BY schemaversion ASC");
+	pStatement->setString(1, m_sUUID);
+	while (pStatement->nextRow())
+		schemaVersions.push_back(static_cast<LibMCData_uint32>(pStatement->getColumnInt(1)));
+
+	if (pSchemaVersionsNeededCount != nullptr)
+		*pSchemaVersionsNeededCount = schemaVersions.size();
+
+	if (pSchemaVersionsBuffer != nullptr) {
+		if (nSchemaVersionsBufferSize < schemaVersions.size())
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_BUFFERTOOSMALL);
+		for (size_t nIndex = 0; nIndex < schemaVersions.size(); nIndex++)
+			pSchemaVersionsBuffer[nIndex] = schemaVersions[nIndex];
+	}
 }
 
 IMachineConfigurationXSD* CMachineConfigurationType::RegisterNewXSD(const std::string & sXSDString, const LibMCData_uint32 nXSDVersion)

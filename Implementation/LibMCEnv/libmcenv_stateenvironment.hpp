@@ -239,6 +239,8 @@ public:
 
 	IMachineConfigurationHandler* CreateMachineConfigurationHandler() override;
 
+	ILibraryHandler* CreateLibraryHandler() override;
+
 	IScalarFunction* GetScalarFunctionParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
 
 	IMachineConfigurationAsset* GetAssetParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;

@@ -102,6 +102,17 @@ class CMachineConfigurationType;
 class CMachineConfigurationAsset;
 class CMachineConfigurationAssetIterator;
 class CMachineConfigurationTypeIterator;
+class CLibraryXSD;
+class CLibraryXSDIterator;
+class CLibraryGroup;
+class CLibraryGroupIterator;
+class CLibraryEntryVersion;
+class CLibraryEntryVersionIterator;
+class CLibraryEntry;
+class CLibraryEntryIterator;
+class CLibraryAsset;
+class CLibraryKind;
+class CLibraryKindIterator;
 class CInstallationInformation;
 class CDataModel;
 
@@ -152,6 +163,17 @@ typedef CMachineConfigurationType CLibMCDataMachineConfigurationType;
 typedef CMachineConfigurationAsset CLibMCDataMachineConfigurationAsset;
 typedef CMachineConfigurationAssetIterator CLibMCDataMachineConfigurationAssetIterator;
 typedef CMachineConfigurationTypeIterator CLibMCDataMachineConfigurationTypeIterator;
+typedef CLibraryXSD CLibMCDataLibraryXSD;
+typedef CLibraryXSDIterator CLibMCDataLibraryXSDIterator;
+typedef CLibraryGroup CLibMCDataLibraryGroup;
+typedef CLibraryGroupIterator CLibMCDataLibraryGroupIterator;
+typedef CLibraryEntryVersion CLibMCDataLibraryEntryVersion;
+typedef CLibraryEntryVersionIterator CLibMCDataLibraryEntryVersionIterator;
+typedef CLibraryEntry CLibMCDataLibraryEntry;
+typedef CLibraryEntryIterator CLibMCDataLibraryEntryIterator;
+typedef CLibraryAsset CLibMCDataLibraryAsset;
+typedef CLibraryKind CLibMCDataLibraryKind;
+typedef CLibraryKindIterator CLibMCDataLibraryKindIterator;
 typedef CInstallationInformation CLibMCDataInstallationInformation;
 typedef CDataModel CLibMCDataDataModel;
 
@@ -202,6 +224,17 @@ typedef std::shared_ptr<CMachineConfigurationType> PMachineConfigurationType;
 typedef std::shared_ptr<CMachineConfigurationAsset> PMachineConfigurationAsset;
 typedef std::shared_ptr<CMachineConfigurationAssetIterator> PMachineConfigurationAssetIterator;
 typedef std::shared_ptr<CMachineConfigurationTypeIterator> PMachineConfigurationTypeIterator;
+typedef std::shared_ptr<CLibraryXSD> PLibraryXSD;
+typedef std::shared_ptr<CLibraryXSDIterator> PLibraryXSDIterator;
+typedef std::shared_ptr<CLibraryGroup> PLibraryGroup;
+typedef std::shared_ptr<CLibraryGroupIterator> PLibraryGroupIterator;
+typedef std::shared_ptr<CLibraryEntryVersion> PLibraryEntryVersion;
+typedef std::shared_ptr<CLibraryEntryVersionIterator> PLibraryEntryVersionIterator;
+typedef std::shared_ptr<CLibraryEntry> PLibraryEntry;
+typedef std::shared_ptr<CLibraryEntryIterator> PLibraryEntryIterator;
+typedef std::shared_ptr<CLibraryAsset> PLibraryAsset;
+typedef std::shared_ptr<CLibraryKind> PLibraryKind;
+typedef std::shared_ptr<CLibraryKindIterator> PLibraryKindIterator;
 typedef std::shared_ptr<CInstallationInformation> PInstallationInformation;
 typedef std::shared_ptr<CDataModel> PDataModel;
 
@@ -252,6 +285,17 @@ typedef PMachineConfigurationType PLibMCDataMachineConfigurationType;
 typedef PMachineConfigurationAsset PLibMCDataMachineConfigurationAsset;
 typedef PMachineConfigurationAssetIterator PLibMCDataMachineConfigurationAssetIterator;
 typedef PMachineConfigurationTypeIterator PLibMCDataMachineConfigurationTypeIterator;
+typedef PLibraryXSD PLibMCDataLibraryXSD;
+typedef PLibraryXSDIterator PLibMCDataLibraryXSDIterator;
+typedef PLibraryGroup PLibMCDataLibraryGroup;
+typedef PLibraryGroupIterator PLibMCDataLibraryGroupIterator;
+typedef PLibraryEntryVersion PLibMCDataLibraryEntryVersion;
+typedef PLibraryEntryVersionIterator PLibMCDataLibraryEntryVersionIterator;
+typedef PLibraryEntry PLibMCDataLibraryEntry;
+typedef PLibraryEntryIterator PLibMCDataLibraryEntryIterator;
+typedef PLibraryAsset PLibMCDataLibraryAsset;
+typedef PLibraryKind PLibMCDataLibraryKind;
+typedef PLibraryKindIterator PLibMCDataLibraryKindIterator;
 typedef PInstallationInformation PLibMCDataInstallationInformation;
 typedef PDataModel PLibMCDataDataModel;
 
@@ -745,6 +789,24 @@ public:
 			case LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION: return "COULDNOTDELETEBUILDJOBEXECUTION";
 			case LIBMCDATA_ERROR_PARTIALSTREAMALREADYFINISHED: return "PARTIALSTREAMALREADYFINISHED";
 			case LIBMCDATA_ERROR_PARTIALSTREAMOFOTHERUSER: return "PARTIALSTREAMOFOTHERUSER";
+			case LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDALREADYEXISTS: return "MACHINECONFIGURATIONXSDALREADYEXISTS";
+			case LIBMCDATA_ERROR_INVALIDMINREADERVERSION: return "INVALIDMINREADERVERSION";
+			case LIBMCDATA_ERROR_INVALIDLIBRARYSCHEMATYPE: return "INVALIDLIBRARYSCHEMATYPE";
+			case LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS: return "LIBRARYKINDALREADYEXISTS";
+			case LIBMCDATA_ERROR_LIBRARYKINDNOTFOUND: return "LIBRARYKINDNOTFOUND";
+			case LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS: return "LIBRARYXSDALREADYEXISTS";
+			case LIBMCDATA_ERROR_LIBRARYXSDNOTFOUND: return "LIBRARYXSDNOTFOUND";
+			case LIBMCDATA_ERROR_INVALIDLIBRARYNAME: return "INVALIDLIBRARYNAME";
+			case LIBMCDATA_ERROR_LIBRARYGROUPNOTFOUND: return "LIBRARYGROUPNOTFOUND";
+			case LIBMCDATA_ERROR_LIBRARYGROUPNOTEMPTY: return "LIBRARYGROUPNOTEMPTY";
+			case LIBMCDATA_ERROR_LIBRARYENTRYNOTFOUND: return "LIBRARYENTRYNOTFOUND";
+			case LIBMCDATA_ERROR_LIBRARYENTRYALREADYEXISTS: return "LIBRARYENTRYALREADYEXISTS";
+			case LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND: return "LIBRARYENTRYVERSIONNOTFOUND";
+			case LIBMCDATA_ERROR_LIBRARYASSETALREADYEXISTS: return "LIBRARYASSETALREADYEXISTS";
+			case LIBMCDATA_ERROR_INVALIDLIBRARYDESCRIPTION: return "INVALIDLIBRARYDESCRIPTION";
+			case LIBMCDATA_ERROR_LIBRARYBRANCHCONFLICT: return "LIBRARYBRANCHCONFLICT";
+			case LIBMCDATA_ERROR_MACHINECONFIGURATIONBRANCHCONFLICT: return "MACHINECONFIGURATIONBRANCHCONFLICT";
+			case LIBMCDATA_ERROR_LIBRARYXSDKINDMISMATCH: return "LIBRARYXSDKINDMISMATCH";
 		}
 		return "UNKNOWN";
 	}
@@ -1165,6 +1227,24 @@ public:
 			case LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION: return "Build job execution could not be deleted completely.";
 			case LIBMCDATA_ERROR_PARTIALSTREAMALREADYFINISHED: return "Partial storage stream has been finished or is being finished.";
 			case LIBMCDATA_ERROR_PARTIALSTREAMOFOTHERUSER: return "Partial storage stream was started by another user.";
+			case LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDALREADYEXISTS: return "A machine configuration XSD with this version already exists.";
+			case LIBMCDATA_ERROR_INVALIDMINREADERVERSION: return "Invalid minimum reader version. It MUST NOT be larger than the schema version.";
+			case LIBMCDATA_ERROR_INVALIDLIBRARYSCHEMATYPE: return "Invalid library schema type.";
+			case LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS: return "A library kind with this schema type already exists.";
+			case LIBMCDATA_ERROR_LIBRARYKINDNOTFOUND: return "Library kind not found.";
+			case LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS: return "A library XSD with this schema version already exists.";
+			case LIBMCDATA_ERROR_LIBRARYXSDNOTFOUND: return "Library XSD not found.";
+			case LIBMCDATA_ERROR_INVALIDLIBRARYNAME: return "Invalid library name. Names MUST NOT be empty and MUST NOT be longer than 256 characters.";
+			case LIBMCDATA_ERROR_LIBRARYGROUPNOTFOUND: return "Library group not found.";
+			case LIBMCDATA_ERROR_LIBRARYGROUPNOTEMPTY: return "Library group still contains entries.";
+			case LIBMCDATA_ERROR_LIBRARYENTRYNOTFOUND: return "Library entry not found.";
+			case LIBMCDATA_ERROR_LIBRARYENTRYALREADYEXISTS: return "A library entry with this UUID already exists.";
+			case LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND: return "Library entry version not found.";
+			case LIBMCDATA_ERROR_LIBRARYASSETALREADYEXISTS: return "A library asset with the same content already exists for this kind.";
+			case LIBMCDATA_ERROR_INVALIDLIBRARYDESCRIPTION: return "Invalid library description. Descriptions MUST NOT be longer than 1024 characters.";
+			case LIBMCDATA_ERROR_LIBRARYBRANCHCONFLICT: return "The branch head has changed in the meantime. Reload the entry and apply the changes again.";
+			case LIBMCDATA_ERROR_MACHINECONFIGURATIONBRANCHCONFLICT: return "The machine configuration branch head has changed in the meantime. Reload the configuration and apply the changes again.";
+			case LIBMCDATA_ERROR_LIBRARYXSDKINDMISMATCH: return "The library XSD does not belong to the kind of the entry.";
 		}
 		return "unknown error";
 	}
@@ -1325,6 +1405,17 @@ private:
 	friend class CMachineConfigurationAsset;
 	friend class CMachineConfigurationAssetIterator;
 	friend class CMachineConfigurationTypeIterator;
+	friend class CLibraryXSD;
+	friend class CLibraryXSDIterator;
+	friend class CLibraryGroup;
+	friend class CLibraryGroupIterator;
+	friend class CLibraryEntryVersion;
+	friend class CLibraryEntryVersionIterator;
+	friend class CLibraryEntry;
+	friend class CLibraryEntryIterator;
+	friend class CLibraryAsset;
+	friend class CLibraryKind;
+	friend class CLibraryKindIterator;
 	friend class CInstallationInformation;
 	friend class CDataModel;
 
@@ -2277,6 +2368,10 @@ public:
 	inline PMachineConfigurationVersion CreateNewVersion(const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName);
 	inline PMachineConfigurationVersion MigrateToNewXSD(classParam<CMachineConfigurationXSD> pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName);
 	inline void AddAssetReference(const std::string & sPath, const std::string & sAssetUUID);
+	inline std::string GetRestoredFromUUID();
+	inline std::string GetElevatedFromUUID();
+	inline LibMCData_uint32 GetSchemaVersion();
+	inline PMachineConfigurationVersion CreateChildVersion(const std::string & sXSDUUID, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName, const std::string & sRestoredFromUUID, const std::string & sElevatedFromUUID);
 };
 	
 /*************************************************************************************************************************
@@ -2315,6 +2410,8 @@ public:
 	inline LibMCData_uint32 GetXSDVersion();
 	inline std::string GetXSDString();
 	inline std::string GetTimestamp();
+	inline LibMCData_uint32 GetMinReaderVersion();
+	inline void SetMinReaderVersion(const LibMCData_uint32 nMinReaderVersion);
 };
 	
 /*************************************************************************************************************************
@@ -2370,6 +2467,11 @@ public:
 	inline PMachineConfigurationAsset FindAssetBySHA256(const std::string & sSHA256);
 	inline PMachineConfigurationAssetIterator ListAssets(const std::string & sAssetClass);
 	inline PMachineConfigurationVersionIterator ListVersionsReferencingAsset(const std::string & sAssetUUID);
+	inline PMachineConfigurationXSD RegisterXSDVersion(const std::string & sXSDString, const LibMCData_uint32 nXSDVersion, const LibMCData_uint32 nMinReaderVersion);
+	inline bool HasXSDVersion(const LibMCData_uint32 nXSDVersion);
+	inline std::string GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion);
+	inline void SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string & sHeadVersionUUID);
+	inline void ListBranchSchemaVersions(std::vector<LibMCData_uint32> & SchemaVersionsBuffer);
 };
 	
 /*************************************************************************************************************************
@@ -2435,6 +2537,260 @@ public:
 };
 	
 /*************************************************************************************************************************
+ Class CLibraryXSD 
+**************************************************************************************************************************/
+class CLibraryXSD : public CBase {
+public:
+	
+	/**
+	* CLibraryXSD::CLibraryXSD - Constructor for LibraryXSD class.
+	*/
+	CLibraryXSD(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetUUID();
+	inline std::string GetKindUUID();
+	inline LibMCData_uint32 GetSchemaVersion();
+	inline LibMCData_uint32 GetMinReaderVersion();
+	inline std::string GetXSDString();
+	inline std::string GetTimestamp();
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryXSDIterator 
+**************************************************************************************************************************/
+class CLibraryXSDIterator : public CIterator {
+public:
+	
+	/**
+	* CLibraryXSDIterator::CLibraryXSDIterator - Constructor for LibraryXSDIterator class.
+	*/
+	CLibraryXSDIterator(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CIterator(pWrapper, pHandle)
+	{
+	}
+	
+	inline PLibraryXSD GetCurrent();
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryGroup 
+**************************************************************************************************************************/
+class CLibraryGroup : public CBase {
+public:
+	
+	/**
+	* CLibraryGroup::CLibraryGroup - Constructor for LibraryGroup class.
+	*/
+	CLibraryGroup(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetUUID();
+	inline std::string GetKindUUID();
+	inline std::string GetName();
+	inline LibMCData_int64 GetSortOrder();
+	inline std::string GetTimestamp();
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryGroupIterator 
+**************************************************************************************************************************/
+class CLibraryGroupIterator : public CIterator {
+public:
+	
+	/**
+	* CLibraryGroupIterator::CLibraryGroupIterator - Constructor for LibraryGroupIterator class.
+	*/
+	CLibraryGroupIterator(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CIterator(pWrapper, pHandle)
+	{
+	}
+	
+	inline PLibraryGroup GetCurrent();
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryEntryVersion 
+**************************************************************************************************************************/
+class CLibraryEntryVersion : public CBase {
+public:
+	
+	/**
+	* CLibraryEntryVersion::CLibraryEntryVersion - Constructor for LibraryEntryVersion class.
+	*/
+	CLibraryEntryVersion(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetUUID();
+	inline std::string GetEntryUUID();
+	inline std::string GetXSDUUID();
+	inline LibMCData_uint32 GetSchemaVersion();
+	inline LibMCData_uint32 GetVersionNumber();
+	inline std::string GetParentUUID();
+	inline std::string GetRestoredFromUUID();
+	inline std::string GetElevatedFromUUID();
+	inline std::string GetName();
+	inline bool IsReleased();
+	inline std::string GetSettingsXML();
+	inline std::string GetSequencesXML();
+	inline std::string GetSHA256();
+	inline std::string GetUserUUID();
+	inline std::string GetTimestamp();
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryEntryVersionIterator 
+**************************************************************************************************************************/
+class CLibraryEntryVersionIterator : public CIterator {
+public:
+	
+	/**
+	* CLibraryEntryVersionIterator::CLibraryEntryVersionIterator - Constructor for LibraryEntryVersionIterator class.
+	*/
+	CLibraryEntryVersionIterator(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CIterator(pWrapper, pHandle)
+	{
+	}
+	
+	inline PLibraryEntryVersion GetCurrent();
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryEntry 
+**************************************************************************************************************************/
+class CLibraryEntry : public CBase {
+public:
+	
+	/**
+	* CLibraryEntry::CLibraryEntry - Constructor for LibraryEntry class.
+	*/
+	CLibraryEntry(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetUUID();
+	inline std::string GetKindUUID();
+	inline std::string GetGroupUUID();
+	inline std::string GetName();
+	inline std::string GetDescription();
+	inline bool IsArchived();
+	inline std::string GetUserUUID();
+	inline std::string GetTimestamp();
+	inline void Update(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const bool bArchived);
+	inline PLibraryEntryVersion CreateVersion(const std::string & sXSDUUID, const std::string & sParentUUID, const std::string & sRestoredFromUUID, const std::string & sElevatedFromUUID, const std::string & sName, const std::string & sSettingsXML, const std::string & sSequencesXML, const std::string & sUserUUID, const bool bReleased, const bool bUpdateBranchHead);
+	inline PLibraryEntryVersionIterator ListVersions();
+	inline PLibraryEntryVersion FindVersion(const std::string & sVersionUUID);
+	inline std::string GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion);
+	inline void SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string & sHeadVersionUUID);
+	inline std::string GetReleasedVersionUUID(const LibMCData_uint32 nSchemaVersion);
+	inline void ReleaseVersion(const std::string & sVersionUUID);
+	inline void ListBranchSchemaVersions(std::vector<LibMCData_uint32> & SchemaVersionsBuffer);
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryEntryIterator 
+**************************************************************************************************************************/
+class CLibraryEntryIterator : public CIterator {
+public:
+	
+	/**
+	* CLibraryEntryIterator::CLibraryEntryIterator - Constructor for LibraryEntryIterator class.
+	*/
+	CLibraryEntryIterator(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CIterator(pWrapper, pHandle)
+	{
+	}
+	
+	inline PLibraryEntry GetCurrent();
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryAsset 
+**************************************************************************************************************************/
+class CLibraryAsset : public CBase {
+public:
+	
+	/**
+	* CLibraryAsset::CLibraryAsset - Constructor for LibraryAsset class.
+	*/
+	CLibraryAsset(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetUUID();
+	inline std::string GetKindUUID();
+	inline std::string GetStreamUUID();
+	inline std::string GetSHA256();
+	inline std::string GetFileName();
+	inline std::string GetMimeType();
+	inline LibMCData_uint64 GetSize();
+	inline std::string GetUserUUID();
+	inline std::string GetTimestamp();
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryKind 
+**************************************************************************************************************************/
+class CLibraryKind : public CBase {
+public:
+	
+	/**
+	* CLibraryKind::CLibraryKind - Constructor for LibraryKind class.
+	*/
+	CLibraryKind(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CBase(pWrapper, pHandle)
+	{
+	}
+	
+	inline std::string GetUUID();
+	inline std::string GetSchemaType();
+	inline std::string GetName();
+	inline std::string GetTimestamp();
+	inline std::string GetSelectedEntryUUID();
+	inline void SetSelectedEntryUUID(const std::string & sEntryUUID);
+	inline PLibraryXSD RegisterXSD(const std::string & sXSDString, const LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nMinReaderVersion);
+	inline PLibraryXSD FindXSDBySchemaVersion(const LibMCData_uint32 nSchemaVersion);
+	inline PLibraryXSD FindXSDByUUID(const std::string & sXSDUUID);
+	inline PLibraryXSDIterator ListXSDs();
+	inline PLibraryGroup CreateGroup(const std::string & sName, const LibMCData_int64 nSortOrder);
+	inline void UpdateGroup(const std::string & sGroupUUID, const std::string & sName, const LibMCData_int64 nSortOrder);
+	inline void DeleteGroup(const std::string & sGroupUUID);
+	inline PLibraryGroup FindGroup(const std::string & sGroupUUID);
+	inline PLibraryGroupIterator ListGroups();
+	inline PLibraryEntry CreateEntry(const std::string & sEntryUUID, const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const std::string & sUserUUID);
+	inline PLibraryEntry FindEntry(const std::string & sEntryUUID);
+	inline PLibraryEntryIterator ListEntries();
+	inline PLibraryAsset CreateAsset(const std::string & sStreamUUID, const std::string & sSHA256, const std::string & sFileName, const std::string & sMimeType, const LibMCData_uint64 nSize, const std::string & sUserUUID);
+	inline PLibraryAsset FindAssetByUUID(const std::string & sAssetUUID);
+	inline PLibraryAsset FindAssetBySHA256(const std::string & sSHA256);
+};
+	
+/*************************************************************************************************************************
+ Class CLibraryKindIterator 
+**************************************************************************************************************************/
+class CLibraryKindIterator : public CIterator {
+public:
+	
+	/**
+	* CLibraryKindIterator::CLibraryKindIterator - Constructor for LibraryKindIterator class.
+	*/
+	CLibraryKindIterator(CWrapper* pWrapper, LibMCDataHandle pHandle)
+		: CIterator(pWrapper, pHandle)
+	{
+	}
+	
+	inline PLibraryKind GetCurrent();
+};
+	
+/*************************************************************************************************************************
  Class CInstallationInformation 
 **************************************************************************************************************************/
 class CInstallationInformation : public CBase {
@@ -2495,6 +2851,10 @@ public:
 	inline PMachineConfigurationType FindConfigurationTypeBySchema(const std::string & sSchemaType);
 	inline PMachineConfigurationType FindConfigurationTypeByUUID(const std::string & sUUID);
 	inline PMachineConfigurationType CreateConfigurationType(const std::string & sSchemaType, const std::string & sName);
+	inline PLibraryKindIterator ListLibraryKinds();
+	inline PLibraryKind FindLibraryKindBySchema(const std::string & sSchemaType);
+	inline PLibraryKind FindLibraryKindByUUID(const std::string & sKindUUID);
+	inline PLibraryKind CreateLibraryKind(const std::string & sSchemaType, const std::string & sName);
 	inline void TriggerLogCallback(const std::string & sLogMessage, const std::string & sSubSystem, const eLogLevel eLogLevel, const std::string & sTimestamp);
 };
 	
@@ -2926,12 +3286,18 @@ public:
 		pWrapperTable->m_MachineConfigurationVersion_CreateNewVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationVersion_MigrateToNewXSD = nullptr;
 		pWrapperTable->m_MachineConfigurationVersion_AddAssetReference = nullptr;
+		pWrapperTable->m_MachineConfigurationVersion_GetRestoredFromUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationVersion_GetSchemaVersion = nullptr;
+		pWrapperTable->m_MachineConfigurationVersion_CreateChildVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetTypeUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetXSDVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetXSDString = nullptr;
 		pWrapperTable->m_MachineConfigurationXSD_GetTimestamp = nullptr;
+		pWrapperTable->m_MachineConfigurationXSD_GetMinReaderVersion = nullptr;
+		pWrapperTable->m_MachineConfigurationXSD_SetMinReaderVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationXSDIterator_GetCurrent = nullptr;
 		pWrapperTable->m_MachineConfigurationType_GetUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationType_GetName = nullptr;
@@ -2955,6 +3321,11 @@ public:
 		pWrapperTable->m_MachineConfigurationType_FindAssetBySHA256 = nullptr;
 		pWrapperTable->m_MachineConfigurationType_ListAssets = nullptr;
 		pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset = nullptr;
+		pWrapperTable->m_MachineConfigurationType_RegisterXSDVersion = nullptr;
+		pWrapperTable->m_MachineConfigurationType_HasXSDVersion = nullptr;
+		pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID = nullptr;
+		pWrapperTable->m_MachineConfigurationType_SetBranchHead = nullptr;
+		pWrapperTable->m_MachineConfigurationType_ListBranchSchemaVersions = nullptr;
 		pWrapperTable->m_MachineConfigurationAsset_GetUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationAsset_GetTypeUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationAsset_GetStreamUUID = nullptr;
@@ -2969,6 +3340,84 @@ public:
 		pWrapperTable->m_MachineConfigurationAsset_GetTimestamp = nullptr;
 		pWrapperTable->m_MachineConfigurationAssetIterator_GetCurrent = nullptr;
 		pWrapperTable->m_MachineConfigurationTypeIterator_GetCurrent = nullptr;
+		pWrapperTable->m_LibraryXSD_GetUUID = nullptr;
+		pWrapperTable->m_LibraryXSD_GetKindUUID = nullptr;
+		pWrapperTable->m_LibraryXSD_GetSchemaVersion = nullptr;
+		pWrapperTable->m_LibraryXSD_GetMinReaderVersion = nullptr;
+		pWrapperTable->m_LibraryXSD_GetXSDString = nullptr;
+		pWrapperTable->m_LibraryXSD_GetTimestamp = nullptr;
+		pWrapperTable->m_LibraryXSDIterator_GetCurrent = nullptr;
+		pWrapperTable->m_LibraryGroup_GetUUID = nullptr;
+		pWrapperTable->m_LibraryGroup_GetKindUUID = nullptr;
+		pWrapperTable->m_LibraryGroup_GetName = nullptr;
+		pWrapperTable->m_LibraryGroup_GetSortOrder = nullptr;
+		pWrapperTable->m_LibraryGroup_GetTimestamp = nullptr;
+		pWrapperTable->m_LibraryGroupIterator_GetCurrent = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetUUID = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetEntryUUID = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetXSDUUID = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetSchemaVersion = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetVersionNumber = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetParentUUID = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetRestoredFromUUID = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetName = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_IsReleased = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetSettingsXML = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetSequencesXML = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetSHA256 = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetUserUUID = nullptr;
+		pWrapperTable->m_LibraryEntryVersion_GetTimestamp = nullptr;
+		pWrapperTable->m_LibraryEntryVersionIterator_GetCurrent = nullptr;
+		pWrapperTable->m_LibraryEntry_GetUUID = nullptr;
+		pWrapperTable->m_LibraryEntry_GetKindUUID = nullptr;
+		pWrapperTable->m_LibraryEntry_GetGroupUUID = nullptr;
+		pWrapperTable->m_LibraryEntry_GetName = nullptr;
+		pWrapperTable->m_LibraryEntry_GetDescription = nullptr;
+		pWrapperTable->m_LibraryEntry_IsArchived = nullptr;
+		pWrapperTable->m_LibraryEntry_GetUserUUID = nullptr;
+		pWrapperTable->m_LibraryEntry_GetTimestamp = nullptr;
+		pWrapperTable->m_LibraryEntry_Update = nullptr;
+		pWrapperTable->m_LibraryEntry_CreateVersion = nullptr;
+		pWrapperTable->m_LibraryEntry_ListVersions = nullptr;
+		pWrapperTable->m_LibraryEntry_FindVersion = nullptr;
+		pWrapperTable->m_LibraryEntry_GetBranchHeadUUID = nullptr;
+		pWrapperTable->m_LibraryEntry_SetBranchHead = nullptr;
+		pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID = nullptr;
+		pWrapperTable->m_LibraryEntry_ReleaseVersion = nullptr;
+		pWrapperTable->m_LibraryEntry_ListBranchSchemaVersions = nullptr;
+		pWrapperTable->m_LibraryEntryIterator_GetCurrent = nullptr;
+		pWrapperTable->m_LibraryAsset_GetUUID = nullptr;
+		pWrapperTable->m_LibraryAsset_GetKindUUID = nullptr;
+		pWrapperTable->m_LibraryAsset_GetStreamUUID = nullptr;
+		pWrapperTable->m_LibraryAsset_GetSHA256 = nullptr;
+		pWrapperTable->m_LibraryAsset_GetFileName = nullptr;
+		pWrapperTable->m_LibraryAsset_GetMimeType = nullptr;
+		pWrapperTable->m_LibraryAsset_GetSize = nullptr;
+		pWrapperTable->m_LibraryAsset_GetUserUUID = nullptr;
+		pWrapperTable->m_LibraryAsset_GetTimestamp = nullptr;
+		pWrapperTable->m_LibraryKind_GetUUID = nullptr;
+		pWrapperTable->m_LibraryKind_GetSchemaType = nullptr;
+		pWrapperTable->m_LibraryKind_GetName = nullptr;
+		pWrapperTable->m_LibraryKind_GetTimestamp = nullptr;
+		pWrapperTable->m_LibraryKind_GetSelectedEntryUUID = nullptr;
+		pWrapperTable->m_LibraryKind_SetSelectedEntryUUID = nullptr;
+		pWrapperTable->m_LibraryKind_RegisterXSD = nullptr;
+		pWrapperTable->m_LibraryKind_FindXSDBySchemaVersion = nullptr;
+		pWrapperTable->m_LibraryKind_FindXSDByUUID = nullptr;
+		pWrapperTable->m_LibraryKind_ListXSDs = nullptr;
+		pWrapperTable->m_LibraryKind_CreateGroup = nullptr;
+		pWrapperTable->m_LibraryKind_UpdateGroup = nullptr;
+		pWrapperTable->m_LibraryKind_DeleteGroup = nullptr;
+		pWrapperTable->m_LibraryKind_FindGroup = nullptr;
+		pWrapperTable->m_LibraryKind_ListGroups = nullptr;
+		pWrapperTable->m_LibraryKind_CreateEntry = nullptr;
+		pWrapperTable->m_LibraryKind_FindEntry = nullptr;
+		pWrapperTable->m_LibraryKind_ListEntries = nullptr;
+		pWrapperTable->m_LibraryKind_CreateAsset = nullptr;
+		pWrapperTable->m_LibraryKind_FindAssetByUUID = nullptr;
+		pWrapperTable->m_LibraryKind_FindAssetBySHA256 = nullptr;
+		pWrapperTable->m_LibraryKindIterator_GetCurrent = nullptr;
 		pWrapperTable->m_InstallationInformation_GetInstallationUUID = nullptr;
 		pWrapperTable->m_InstallationInformation_GetInstallationSecret = nullptr;
 		pWrapperTable->m_InstallationInformation_GetBaseTempDirectory = nullptr;
@@ -3000,6 +3449,10 @@ public:
 		pWrapperTable->m_DataModel_FindConfigurationTypeBySchema = nullptr;
 		pWrapperTable->m_DataModel_FindConfigurationTypeByUUID = nullptr;
 		pWrapperTable->m_DataModel_CreateConfigurationType = nullptr;
+		pWrapperTable->m_DataModel_ListLibraryKinds = nullptr;
+		pWrapperTable->m_DataModel_FindLibraryKindBySchema = nullptr;
+		pWrapperTable->m_DataModel_FindLibraryKindByUUID = nullptr;
+		pWrapperTable->m_DataModel_CreateLibraryKind = nullptr;
 		pWrapperTable->m_DataModel_TriggerLogCallback = nullptr;
 		pWrapperTable->m_GetVersion = nullptr;
 		pWrapperTable->m_GetLastError = nullptr;
@@ -6046,6 +6499,42 @@ public:
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_GetRestoredFromUUID = (PLibMCDataMachineConfigurationVersion_GetRestoredFromUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationversion_getrestoredfromuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_GetRestoredFromUUID = (PLibMCDataMachineConfigurationVersion_GetRestoredFromUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationversion_getrestoredfromuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationVersion_GetRestoredFromUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID = (PLibMCDataMachineConfigurationVersion_GetElevatedFromUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationversion_getelevatedfromuuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID = (PLibMCDataMachineConfigurationVersion_GetElevatedFromUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationversion_getelevatedfromuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_GetSchemaVersion = (PLibMCDataMachineConfigurationVersion_GetSchemaVersionPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationversion_getschemaversion");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_GetSchemaVersion = (PLibMCDataMachineConfigurationVersion_GetSchemaVersionPtr) dlsym(hLibrary, "libmcdata_machineconfigurationversion_getschemaversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationVersion_GetSchemaVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_CreateChildVersion = (PLibMCDataMachineConfigurationVersion_CreateChildVersionPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationversion_createchildversion");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationVersion_CreateChildVersion = (PLibMCDataMachineConfigurationVersion_CreateChildVersionPtr) dlsym(hLibrary, "libmcdata_machineconfigurationversion_createchildversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationVersion_CreateChildVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = (PLibMCDataMachineConfigurationVersionIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationversioniterator_getcurrent");
 		#else // _WIN32
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = (PLibMCDataMachineConfigurationVersionIterator_GetCurrentPtr) dlsym(hLibrary, "libmcdata_machineconfigurationversioniterator_getcurrent");
@@ -6097,6 +6586,24 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_MachineConfigurationXSD_GetTimestamp == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationXSD_GetMinReaderVersion = (PLibMCDataMachineConfigurationXSD_GetMinReaderVersionPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationxsd_getminreaderversion");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationXSD_GetMinReaderVersion = (PLibMCDataMachineConfigurationXSD_GetMinReaderVersionPtr) dlsym(hLibrary, "libmcdata_machineconfigurationxsd_getminreaderversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationXSD_GetMinReaderVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationXSD_SetMinReaderVersion = (PLibMCDataMachineConfigurationXSD_SetMinReaderVersionPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationxsd_setminreaderversion");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationXSD_SetMinReaderVersion = (PLibMCDataMachineConfigurationXSD_SetMinReaderVersionPtr) dlsym(hLibrary, "libmcdata_machineconfigurationxsd_setminreaderversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationXSD_SetMinReaderVersion == nullptr)
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -6307,6 +6814,51 @@ public:
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_RegisterXSDVersion = (PLibMCDataMachineConfigurationType_RegisterXSDVersionPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_registerxsdversion");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_RegisterXSDVersion = (PLibMCDataMachineConfigurationType_RegisterXSDVersionPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_registerxsdversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_RegisterXSDVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_HasXSDVersion = (PLibMCDataMachineConfigurationType_HasXSDVersionPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_hasxsdversion");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_HasXSDVersion = (PLibMCDataMachineConfigurationType_HasXSDVersionPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_hasxsdversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_HasXSDVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID = (PLibMCDataMachineConfigurationType_GetBranchHeadUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_getbranchheaduuid");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID = (PLibMCDataMachineConfigurationType_GetBranchHeadUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_getbranchheaduuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_SetBranchHead = (PLibMCDataMachineConfigurationType_SetBranchHeadPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_setbranchhead");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_SetBranchHead = (PLibMCDataMachineConfigurationType_SetBranchHeadPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_setbranchhead");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_SetBranchHead == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListBranchSchemaVersions = (PLibMCDataMachineConfigurationType_ListBranchSchemaVersionsPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationtype_listbranchschemaversions");
+		#else // _WIN32
+		pWrapperTable->m_MachineConfigurationType_ListBranchSchemaVersions = (PLibMCDataMachineConfigurationType_ListBranchSchemaVersionsPtr) dlsym(hLibrary, "libmcdata_machineconfigurationtype_listbranchschemaversions");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MachineConfigurationType_ListBranchSchemaVersions == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_MachineConfigurationAsset_GetUUID = (PLibMCDataMachineConfigurationAsset_GetUUIDPtr) GetProcAddress(hLibrary, "libmcdata_machineconfigurationasset_getuuid");
 		#else // _WIN32
 		pWrapperTable->m_MachineConfigurationAsset_GetUUID = (PLibMCDataMachineConfigurationAsset_GetUUIDPtr) dlsym(hLibrary, "libmcdata_machineconfigurationasset_getuuid");
@@ -6430,6 +6982,708 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_MachineConfigurationTypeIterator_GetCurrent == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryXSD_GetUUID = (PLibMCDataLibraryXSD_GetUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryxsd_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryXSD_GetUUID = (PLibMCDataLibraryXSD_GetUUIDPtr) dlsym(hLibrary, "libmcdata_libraryxsd_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryXSD_GetUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryXSD_GetKindUUID = (PLibMCDataLibraryXSD_GetKindUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryxsd_getkinduuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryXSD_GetKindUUID = (PLibMCDataLibraryXSD_GetKindUUIDPtr) dlsym(hLibrary, "libmcdata_libraryxsd_getkinduuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryXSD_GetKindUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryXSD_GetSchemaVersion = (PLibMCDataLibraryXSD_GetSchemaVersionPtr) GetProcAddress(hLibrary, "libmcdata_libraryxsd_getschemaversion");
+		#else // _WIN32
+		pWrapperTable->m_LibraryXSD_GetSchemaVersion = (PLibMCDataLibraryXSD_GetSchemaVersionPtr) dlsym(hLibrary, "libmcdata_libraryxsd_getschemaversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryXSD_GetSchemaVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryXSD_GetMinReaderVersion = (PLibMCDataLibraryXSD_GetMinReaderVersionPtr) GetProcAddress(hLibrary, "libmcdata_libraryxsd_getminreaderversion");
+		#else // _WIN32
+		pWrapperTable->m_LibraryXSD_GetMinReaderVersion = (PLibMCDataLibraryXSD_GetMinReaderVersionPtr) dlsym(hLibrary, "libmcdata_libraryxsd_getminreaderversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryXSD_GetMinReaderVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryXSD_GetXSDString = (PLibMCDataLibraryXSD_GetXSDStringPtr) GetProcAddress(hLibrary, "libmcdata_libraryxsd_getxsdstring");
+		#else // _WIN32
+		pWrapperTable->m_LibraryXSD_GetXSDString = (PLibMCDataLibraryXSD_GetXSDStringPtr) dlsym(hLibrary, "libmcdata_libraryxsd_getxsdstring");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryXSD_GetXSDString == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryXSD_GetTimestamp = (PLibMCDataLibraryXSD_GetTimestampPtr) GetProcAddress(hLibrary, "libmcdata_libraryxsd_gettimestamp");
+		#else // _WIN32
+		pWrapperTable->m_LibraryXSD_GetTimestamp = (PLibMCDataLibraryXSD_GetTimestampPtr) dlsym(hLibrary, "libmcdata_libraryxsd_gettimestamp");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryXSD_GetTimestamp == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryXSDIterator_GetCurrent = (PLibMCDataLibraryXSDIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcdata_libraryxsditerator_getcurrent");
+		#else // _WIN32
+		pWrapperTable->m_LibraryXSDIterator_GetCurrent = (PLibMCDataLibraryXSDIterator_GetCurrentPtr) dlsym(hLibrary, "libmcdata_libraryxsditerator_getcurrent");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryXSDIterator_GetCurrent == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryGroup_GetUUID = (PLibMCDataLibraryGroup_GetUUIDPtr) GetProcAddress(hLibrary, "libmcdata_librarygroup_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryGroup_GetUUID = (PLibMCDataLibraryGroup_GetUUIDPtr) dlsym(hLibrary, "libmcdata_librarygroup_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryGroup_GetUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryGroup_GetKindUUID = (PLibMCDataLibraryGroup_GetKindUUIDPtr) GetProcAddress(hLibrary, "libmcdata_librarygroup_getkinduuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryGroup_GetKindUUID = (PLibMCDataLibraryGroup_GetKindUUIDPtr) dlsym(hLibrary, "libmcdata_librarygroup_getkinduuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryGroup_GetKindUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryGroup_GetName = (PLibMCDataLibraryGroup_GetNamePtr) GetProcAddress(hLibrary, "libmcdata_librarygroup_getname");
+		#else // _WIN32
+		pWrapperTable->m_LibraryGroup_GetName = (PLibMCDataLibraryGroup_GetNamePtr) dlsym(hLibrary, "libmcdata_librarygroup_getname");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryGroup_GetName == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryGroup_GetSortOrder = (PLibMCDataLibraryGroup_GetSortOrderPtr) GetProcAddress(hLibrary, "libmcdata_librarygroup_getsortorder");
+		#else // _WIN32
+		pWrapperTable->m_LibraryGroup_GetSortOrder = (PLibMCDataLibraryGroup_GetSortOrderPtr) dlsym(hLibrary, "libmcdata_librarygroup_getsortorder");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryGroup_GetSortOrder == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryGroup_GetTimestamp = (PLibMCDataLibraryGroup_GetTimestampPtr) GetProcAddress(hLibrary, "libmcdata_librarygroup_gettimestamp");
+		#else // _WIN32
+		pWrapperTable->m_LibraryGroup_GetTimestamp = (PLibMCDataLibraryGroup_GetTimestampPtr) dlsym(hLibrary, "libmcdata_librarygroup_gettimestamp");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryGroup_GetTimestamp == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryGroupIterator_GetCurrent = (PLibMCDataLibraryGroupIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcdata_librarygroupiterator_getcurrent");
+		#else // _WIN32
+		pWrapperTable->m_LibraryGroupIterator_GetCurrent = (PLibMCDataLibraryGroupIterator_GetCurrentPtr) dlsym(hLibrary, "libmcdata_librarygroupiterator_getcurrent");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryGroupIterator_GetCurrent == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetUUID = (PLibMCDataLibraryEntryVersion_GetUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetUUID = (PLibMCDataLibraryEntryVersion_GetUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetEntryUUID = (PLibMCDataLibraryEntryVersion_GetEntryUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getentryuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetEntryUUID = (PLibMCDataLibraryEntryVersion_GetEntryUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getentryuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetEntryUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetXSDUUID = (PLibMCDataLibraryEntryVersion_GetXSDUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getxsduuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetXSDUUID = (PLibMCDataLibraryEntryVersion_GetXSDUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getxsduuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetXSDUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetSchemaVersion = (PLibMCDataLibraryEntryVersion_GetSchemaVersionPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getschemaversion");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetSchemaVersion = (PLibMCDataLibraryEntryVersion_GetSchemaVersionPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getschemaversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetSchemaVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetVersionNumber = (PLibMCDataLibraryEntryVersion_GetVersionNumberPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getversionnumber");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetVersionNumber = (PLibMCDataLibraryEntryVersion_GetVersionNumberPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getversionnumber");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetVersionNumber == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetParentUUID = (PLibMCDataLibraryEntryVersion_GetParentUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getparentuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetParentUUID = (PLibMCDataLibraryEntryVersion_GetParentUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getparentuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetParentUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetRestoredFromUUID = (PLibMCDataLibraryEntryVersion_GetRestoredFromUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getrestoredfromuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetRestoredFromUUID = (PLibMCDataLibraryEntryVersion_GetRestoredFromUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getrestoredfromuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetRestoredFromUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID = (PLibMCDataLibraryEntryVersion_GetElevatedFromUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getelevatedfromuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID = (PLibMCDataLibraryEntryVersion_GetElevatedFromUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getelevatedfromuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetName = (PLibMCDataLibraryEntryVersion_GetNamePtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getname");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetName = (PLibMCDataLibraryEntryVersion_GetNamePtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getname");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetName == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_IsReleased = (PLibMCDataLibraryEntryVersion_IsReleasedPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_isreleased");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_IsReleased = (PLibMCDataLibraryEntryVersion_IsReleasedPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_isreleased");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_IsReleased == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetSettingsXML = (PLibMCDataLibraryEntryVersion_GetSettingsXMLPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getsettingsxml");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetSettingsXML = (PLibMCDataLibraryEntryVersion_GetSettingsXMLPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getsettingsxml");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetSettingsXML == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetSequencesXML = (PLibMCDataLibraryEntryVersion_GetSequencesXMLPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getsequencesxml");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetSequencesXML = (PLibMCDataLibraryEntryVersion_GetSequencesXMLPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getsequencesxml");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetSequencesXML == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetSHA256 = (PLibMCDataLibraryEntryVersion_GetSHA256Ptr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getsha256");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetSHA256 = (PLibMCDataLibraryEntryVersion_GetSHA256Ptr) dlsym(hLibrary, "libmcdata_libraryentryversion_getsha256");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetSHA256 == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetUserUUID = (PLibMCDataLibraryEntryVersion_GetUserUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_getuseruuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetUserUUID = (PLibMCDataLibraryEntryVersion_GetUserUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_getuseruuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetUserUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetTimestamp = (PLibMCDataLibraryEntryVersion_GetTimestampPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversion_gettimestamp");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersion_GetTimestamp = (PLibMCDataLibraryEntryVersion_GetTimestampPtr) dlsym(hLibrary, "libmcdata_libraryentryversion_gettimestamp");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersion_GetTimestamp == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryVersionIterator_GetCurrent = (PLibMCDataLibraryEntryVersionIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryversioniterator_getcurrent");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryVersionIterator_GetCurrent = (PLibMCDataLibraryEntryVersionIterator_GetCurrentPtr) dlsym(hLibrary, "libmcdata_libraryentryversioniterator_getcurrent");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryVersionIterator_GetCurrent == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetUUID = (PLibMCDataLibraryEntry_GetUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetUUID = (PLibMCDataLibraryEntry_GetUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentry_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetKindUUID = (PLibMCDataLibraryEntry_GetKindUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_getkinduuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetKindUUID = (PLibMCDataLibraryEntry_GetKindUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentry_getkinduuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetKindUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetGroupUUID = (PLibMCDataLibraryEntry_GetGroupUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_getgroupuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetGroupUUID = (PLibMCDataLibraryEntry_GetGroupUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentry_getgroupuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetGroupUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetName = (PLibMCDataLibraryEntry_GetNamePtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_getname");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetName = (PLibMCDataLibraryEntry_GetNamePtr) dlsym(hLibrary, "libmcdata_libraryentry_getname");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetName == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetDescription = (PLibMCDataLibraryEntry_GetDescriptionPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_getdescription");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetDescription = (PLibMCDataLibraryEntry_GetDescriptionPtr) dlsym(hLibrary, "libmcdata_libraryentry_getdescription");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetDescription == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_IsArchived = (PLibMCDataLibraryEntry_IsArchivedPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_isarchived");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_IsArchived = (PLibMCDataLibraryEntry_IsArchivedPtr) dlsym(hLibrary, "libmcdata_libraryentry_isarchived");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_IsArchived == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetUserUUID = (PLibMCDataLibraryEntry_GetUserUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_getuseruuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetUserUUID = (PLibMCDataLibraryEntry_GetUserUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentry_getuseruuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetUserUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetTimestamp = (PLibMCDataLibraryEntry_GetTimestampPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_gettimestamp");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetTimestamp = (PLibMCDataLibraryEntry_GetTimestampPtr) dlsym(hLibrary, "libmcdata_libraryentry_gettimestamp");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetTimestamp == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_Update = (PLibMCDataLibraryEntry_UpdatePtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_update");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_Update = (PLibMCDataLibraryEntry_UpdatePtr) dlsym(hLibrary, "libmcdata_libraryentry_update");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_Update == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_CreateVersion = (PLibMCDataLibraryEntry_CreateVersionPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_createversion");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_CreateVersion = (PLibMCDataLibraryEntry_CreateVersionPtr) dlsym(hLibrary, "libmcdata_libraryentry_createversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_CreateVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_ListVersions = (PLibMCDataLibraryEntry_ListVersionsPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_listversions");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_ListVersions = (PLibMCDataLibraryEntry_ListVersionsPtr) dlsym(hLibrary, "libmcdata_libraryentry_listversions");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_ListVersions == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_FindVersion = (PLibMCDataLibraryEntry_FindVersionPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_findversion");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_FindVersion = (PLibMCDataLibraryEntry_FindVersionPtr) dlsym(hLibrary, "libmcdata_libraryentry_findversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_FindVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetBranchHeadUUID = (PLibMCDataLibraryEntry_GetBranchHeadUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_getbranchheaduuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetBranchHeadUUID = (PLibMCDataLibraryEntry_GetBranchHeadUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentry_getbranchheaduuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetBranchHeadUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_SetBranchHead = (PLibMCDataLibraryEntry_SetBranchHeadPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_setbranchhead");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_SetBranchHead = (PLibMCDataLibraryEntry_SetBranchHeadPtr) dlsym(hLibrary, "libmcdata_libraryentry_setbranchhead");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_SetBranchHead == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID = (PLibMCDataLibraryEntry_GetReleasedVersionUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_getreleasedversionuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID = (PLibMCDataLibraryEntry_GetReleasedVersionUUIDPtr) dlsym(hLibrary, "libmcdata_libraryentry_getreleasedversionuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_ReleaseVersion = (PLibMCDataLibraryEntry_ReleaseVersionPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_releaseversion");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_ReleaseVersion = (PLibMCDataLibraryEntry_ReleaseVersionPtr) dlsym(hLibrary, "libmcdata_libraryentry_releaseversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_ReleaseVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntry_ListBranchSchemaVersions = (PLibMCDataLibraryEntry_ListBranchSchemaVersionsPtr) GetProcAddress(hLibrary, "libmcdata_libraryentry_listbranchschemaversions");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntry_ListBranchSchemaVersions = (PLibMCDataLibraryEntry_ListBranchSchemaVersionsPtr) dlsym(hLibrary, "libmcdata_libraryentry_listbranchschemaversions");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntry_ListBranchSchemaVersions == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryEntryIterator_GetCurrent = (PLibMCDataLibraryEntryIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcdata_libraryentryiterator_getcurrent");
+		#else // _WIN32
+		pWrapperTable->m_LibraryEntryIterator_GetCurrent = (PLibMCDataLibraryEntryIterator_GetCurrentPtr) dlsym(hLibrary, "libmcdata_libraryentryiterator_getcurrent");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryEntryIterator_GetCurrent == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetUUID = (PLibMCDataLibraryAsset_GetUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryasset_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetUUID = (PLibMCDataLibraryAsset_GetUUIDPtr) dlsym(hLibrary, "libmcdata_libraryasset_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetKindUUID = (PLibMCDataLibraryAsset_GetKindUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryasset_getkinduuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetKindUUID = (PLibMCDataLibraryAsset_GetKindUUIDPtr) dlsym(hLibrary, "libmcdata_libraryasset_getkinduuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetKindUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetStreamUUID = (PLibMCDataLibraryAsset_GetStreamUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryasset_getstreamuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetStreamUUID = (PLibMCDataLibraryAsset_GetStreamUUIDPtr) dlsym(hLibrary, "libmcdata_libraryasset_getstreamuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetStreamUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetSHA256 = (PLibMCDataLibraryAsset_GetSHA256Ptr) GetProcAddress(hLibrary, "libmcdata_libraryasset_getsha256");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetSHA256 = (PLibMCDataLibraryAsset_GetSHA256Ptr) dlsym(hLibrary, "libmcdata_libraryasset_getsha256");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetSHA256 == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetFileName = (PLibMCDataLibraryAsset_GetFileNamePtr) GetProcAddress(hLibrary, "libmcdata_libraryasset_getfilename");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetFileName = (PLibMCDataLibraryAsset_GetFileNamePtr) dlsym(hLibrary, "libmcdata_libraryasset_getfilename");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetFileName == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetMimeType = (PLibMCDataLibraryAsset_GetMimeTypePtr) GetProcAddress(hLibrary, "libmcdata_libraryasset_getmimetype");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetMimeType = (PLibMCDataLibraryAsset_GetMimeTypePtr) dlsym(hLibrary, "libmcdata_libraryasset_getmimetype");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetMimeType == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetSize = (PLibMCDataLibraryAsset_GetSizePtr) GetProcAddress(hLibrary, "libmcdata_libraryasset_getsize");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetSize = (PLibMCDataLibraryAsset_GetSizePtr) dlsym(hLibrary, "libmcdata_libraryasset_getsize");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetSize == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetUserUUID = (PLibMCDataLibraryAsset_GetUserUUIDPtr) GetProcAddress(hLibrary, "libmcdata_libraryasset_getuseruuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetUserUUID = (PLibMCDataLibraryAsset_GetUserUUIDPtr) dlsym(hLibrary, "libmcdata_libraryasset_getuseruuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetUserUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryAsset_GetTimestamp = (PLibMCDataLibraryAsset_GetTimestampPtr) GetProcAddress(hLibrary, "libmcdata_libraryasset_gettimestamp");
+		#else // _WIN32
+		pWrapperTable->m_LibraryAsset_GetTimestamp = (PLibMCDataLibraryAsset_GetTimestampPtr) dlsym(hLibrary, "libmcdata_libraryasset_gettimestamp");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryAsset_GetTimestamp == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_GetUUID = (PLibMCDataLibraryKind_GetUUIDPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_getuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_GetUUID = (PLibMCDataLibraryKind_GetUUIDPtr) dlsym(hLibrary, "libmcdata_librarykind_getuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_GetUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_GetSchemaType = (PLibMCDataLibraryKind_GetSchemaTypePtr) GetProcAddress(hLibrary, "libmcdata_librarykind_getschematype");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_GetSchemaType = (PLibMCDataLibraryKind_GetSchemaTypePtr) dlsym(hLibrary, "libmcdata_librarykind_getschematype");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_GetSchemaType == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_GetName = (PLibMCDataLibraryKind_GetNamePtr) GetProcAddress(hLibrary, "libmcdata_librarykind_getname");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_GetName = (PLibMCDataLibraryKind_GetNamePtr) dlsym(hLibrary, "libmcdata_librarykind_getname");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_GetName == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_GetTimestamp = (PLibMCDataLibraryKind_GetTimestampPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_gettimestamp");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_GetTimestamp = (PLibMCDataLibraryKind_GetTimestampPtr) dlsym(hLibrary, "libmcdata_librarykind_gettimestamp");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_GetTimestamp == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_GetSelectedEntryUUID = (PLibMCDataLibraryKind_GetSelectedEntryUUIDPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_getselectedentryuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_GetSelectedEntryUUID = (PLibMCDataLibraryKind_GetSelectedEntryUUIDPtr) dlsym(hLibrary, "libmcdata_librarykind_getselectedentryuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_GetSelectedEntryUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_SetSelectedEntryUUID = (PLibMCDataLibraryKind_SetSelectedEntryUUIDPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_setselectedentryuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_SetSelectedEntryUUID = (PLibMCDataLibraryKind_SetSelectedEntryUUIDPtr) dlsym(hLibrary, "libmcdata_librarykind_setselectedentryuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_SetSelectedEntryUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_RegisterXSD = (PLibMCDataLibraryKind_RegisterXSDPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_registerxsd");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_RegisterXSD = (PLibMCDataLibraryKind_RegisterXSDPtr) dlsym(hLibrary, "libmcdata_librarykind_registerxsd");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_RegisterXSD == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_FindXSDBySchemaVersion = (PLibMCDataLibraryKind_FindXSDBySchemaVersionPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_findxsdbyschemaversion");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_FindXSDBySchemaVersion = (PLibMCDataLibraryKind_FindXSDBySchemaVersionPtr) dlsym(hLibrary, "libmcdata_librarykind_findxsdbyschemaversion");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_FindXSDBySchemaVersion == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_FindXSDByUUID = (PLibMCDataLibraryKind_FindXSDByUUIDPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_findxsdbyuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_FindXSDByUUID = (PLibMCDataLibraryKind_FindXSDByUUIDPtr) dlsym(hLibrary, "libmcdata_librarykind_findxsdbyuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_FindXSDByUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_ListXSDs = (PLibMCDataLibraryKind_ListXSDsPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_listxsds");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_ListXSDs = (PLibMCDataLibraryKind_ListXSDsPtr) dlsym(hLibrary, "libmcdata_librarykind_listxsds");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_ListXSDs == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_CreateGroup = (PLibMCDataLibraryKind_CreateGroupPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_creategroup");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_CreateGroup = (PLibMCDataLibraryKind_CreateGroupPtr) dlsym(hLibrary, "libmcdata_librarykind_creategroup");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_CreateGroup == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_UpdateGroup = (PLibMCDataLibraryKind_UpdateGroupPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_updategroup");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_UpdateGroup = (PLibMCDataLibraryKind_UpdateGroupPtr) dlsym(hLibrary, "libmcdata_librarykind_updategroup");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_UpdateGroup == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_DeleteGroup = (PLibMCDataLibraryKind_DeleteGroupPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_deletegroup");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_DeleteGroup = (PLibMCDataLibraryKind_DeleteGroupPtr) dlsym(hLibrary, "libmcdata_librarykind_deletegroup");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_DeleteGroup == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_FindGroup = (PLibMCDataLibraryKind_FindGroupPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_findgroup");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_FindGroup = (PLibMCDataLibraryKind_FindGroupPtr) dlsym(hLibrary, "libmcdata_librarykind_findgroup");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_FindGroup == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_ListGroups = (PLibMCDataLibraryKind_ListGroupsPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_listgroups");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_ListGroups = (PLibMCDataLibraryKind_ListGroupsPtr) dlsym(hLibrary, "libmcdata_librarykind_listgroups");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_ListGroups == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_CreateEntry = (PLibMCDataLibraryKind_CreateEntryPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_createentry");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_CreateEntry = (PLibMCDataLibraryKind_CreateEntryPtr) dlsym(hLibrary, "libmcdata_librarykind_createentry");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_CreateEntry == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_FindEntry = (PLibMCDataLibraryKind_FindEntryPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_findentry");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_FindEntry = (PLibMCDataLibraryKind_FindEntryPtr) dlsym(hLibrary, "libmcdata_librarykind_findentry");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_FindEntry == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_ListEntries = (PLibMCDataLibraryKind_ListEntriesPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_listentries");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_ListEntries = (PLibMCDataLibraryKind_ListEntriesPtr) dlsym(hLibrary, "libmcdata_librarykind_listentries");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_ListEntries == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_CreateAsset = (PLibMCDataLibraryKind_CreateAssetPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_createasset");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_CreateAsset = (PLibMCDataLibraryKind_CreateAssetPtr) dlsym(hLibrary, "libmcdata_librarykind_createasset");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_CreateAsset == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_FindAssetByUUID = (PLibMCDataLibraryKind_FindAssetByUUIDPtr) GetProcAddress(hLibrary, "libmcdata_librarykind_findassetbyuuid");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_FindAssetByUUID = (PLibMCDataLibraryKind_FindAssetByUUIDPtr) dlsym(hLibrary, "libmcdata_librarykind_findassetbyuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_FindAssetByUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKind_FindAssetBySHA256 = (PLibMCDataLibraryKind_FindAssetBySHA256Ptr) GetProcAddress(hLibrary, "libmcdata_librarykind_findassetbysha256");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKind_FindAssetBySHA256 = (PLibMCDataLibraryKind_FindAssetBySHA256Ptr) dlsym(hLibrary, "libmcdata_librarykind_findassetbysha256");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKind_FindAssetBySHA256 == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_LibraryKindIterator_GetCurrent = (PLibMCDataLibraryKindIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcdata_librarykinditerator_getcurrent");
+		#else // _WIN32
+		pWrapperTable->m_LibraryKindIterator_GetCurrent = (PLibMCDataLibraryKindIterator_GetCurrentPtr) dlsym(hLibrary, "libmcdata_librarykinditerator_getcurrent");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_LibraryKindIterator_GetCurrent == nullptr)
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -6709,6 +7963,42 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_DataModel_CreateConfigurationType == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_DataModel_ListLibraryKinds = (PLibMCDataDataModel_ListLibraryKindsPtr) GetProcAddress(hLibrary, "libmcdata_datamodel_listlibrarykinds");
+		#else // _WIN32
+		pWrapperTable->m_DataModel_ListLibraryKinds = (PLibMCDataDataModel_ListLibraryKindsPtr) dlsym(hLibrary, "libmcdata_datamodel_listlibrarykinds");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_DataModel_ListLibraryKinds == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_DataModel_FindLibraryKindBySchema = (PLibMCDataDataModel_FindLibraryKindBySchemaPtr) GetProcAddress(hLibrary, "libmcdata_datamodel_findlibrarykindbyschema");
+		#else // _WIN32
+		pWrapperTable->m_DataModel_FindLibraryKindBySchema = (PLibMCDataDataModel_FindLibraryKindBySchemaPtr) dlsym(hLibrary, "libmcdata_datamodel_findlibrarykindbyschema");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_DataModel_FindLibraryKindBySchema == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_DataModel_FindLibraryKindByUUID = (PLibMCDataDataModel_FindLibraryKindByUUIDPtr) GetProcAddress(hLibrary, "libmcdata_datamodel_findlibrarykindbyuuid");
+		#else // _WIN32
+		pWrapperTable->m_DataModel_FindLibraryKindByUUID = (PLibMCDataDataModel_FindLibraryKindByUUIDPtr) dlsym(hLibrary, "libmcdata_datamodel_findlibrarykindbyuuid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_DataModel_FindLibraryKindByUUID == nullptr)
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_DataModel_CreateLibraryKind = (PLibMCDataDataModel_CreateLibraryKindPtr) GetProcAddress(hLibrary, "libmcdata_datamodel_createlibrarykind");
+		#else // _WIN32
+		pWrapperTable->m_DataModel_CreateLibraryKind = (PLibMCDataDataModel_CreateLibraryKindPtr) dlsym(hLibrary, "libmcdata_datamodel_createlibrarykind");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_DataModel_CreateLibraryKind == nullptr)
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -8118,6 +9408,22 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_AddAssetReference == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationversion_getrestoredfromuuid", (void**)&(pWrapperTable->m_MachineConfigurationVersion_GetRestoredFromUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_GetRestoredFromUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationversion_getelevatedfromuuid", (void**)&(pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationversion_getschemaversion", (void**)&(pWrapperTable->m_MachineConfigurationVersion_GetSchemaVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_GetSchemaVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationversion_createchildversion", (void**)&(pWrapperTable->m_MachineConfigurationVersion_CreateChildVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_CreateChildVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcdata_machineconfigurationversioniterator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -8140,6 +9446,14 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdata_machineconfigurationxsd_gettimestamp", (void**)&(pWrapperTable->m_MachineConfigurationXSD_GetTimestamp));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationXSD_GetTimestamp == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationxsd_getminreaderversion", (void**)&(pWrapperTable->m_MachineConfigurationXSD_GetMinReaderVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationXSD_GetMinReaderVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationxsd_setminreaderversion", (void**)&(pWrapperTable->m_MachineConfigurationXSD_SetMinReaderVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationXSD_SetMinReaderVersion == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdata_machineconfigurationxsditerator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationXSDIterator_GetCurrent));
@@ -8234,6 +9548,26 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_registerxsdversion", (void**)&(pWrapperTable->m_MachineConfigurationType_RegisterXSDVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_RegisterXSDVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_hasxsdversion", (void**)&(pWrapperTable->m_MachineConfigurationType_HasXSDVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_HasXSDVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_getbranchheaduuid", (void**)&(pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_setbranchhead", (void**)&(pWrapperTable->m_MachineConfigurationType_SetBranchHead));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_SetBranchHead == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_machineconfigurationtype_listbranchschemaversions", (void**)&(pWrapperTable->m_MachineConfigurationType_ListBranchSchemaVersions));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_ListBranchSchemaVersions == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcdata_machineconfigurationasset_getuuid", (void**)&(pWrapperTable->m_MachineConfigurationAsset_GetUUID));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationAsset_GetUUID == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -8288,6 +9622,318 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdata_machineconfigurationtypeiterator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationTypeIterator_GetCurrent));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationTypeIterator_GetCurrent == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryxsd_getuuid", (void**)&(pWrapperTable->m_LibraryXSD_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryXSD_GetUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryxsd_getkinduuid", (void**)&(pWrapperTable->m_LibraryXSD_GetKindUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryXSD_GetKindUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryxsd_getschemaversion", (void**)&(pWrapperTable->m_LibraryXSD_GetSchemaVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryXSD_GetSchemaVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryxsd_getminreaderversion", (void**)&(pWrapperTable->m_LibraryXSD_GetMinReaderVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryXSD_GetMinReaderVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryxsd_getxsdstring", (void**)&(pWrapperTable->m_LibraryXSD_GetXSDString));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryXSD_GetXSDString == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryxsd_gettimestamp", (void**)&(pWrapperTable->m_LibraryXSD_GetTimestamp));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryXSD_GetTimestamp == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryxsditerator_getcurrent", (void**)&(pWrapperTable->m_LibraryXSDIterator_GetCurrent));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryXSDIterator_GetCurrent == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarygroup_getuuid", (void**)&(pWrapperTable->m_LibraryGroup_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryGroup_GetUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarygroup_getkinduuid", (void**)&(pWrapperTable->m_LibraryGroup_GetKindUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryGroup_GetKindUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarygroup_getname", (void**)&(pWrapperTable->m_LibraryGroup_GetName));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryGroup_GetName == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarygroup_getsortorder", (void**)&(pWrapperTable->m_LibraryGroup_GetSortOrder));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryGroup_GetSortOrder == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarygroup_gettimestamp", (void**)&(pWrapperTable->m_LibraryGroup_GetTimestamp));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryGroup_GetTimestamp == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarygroupiterator_getcurrent", (void**)&(pWrapperTable->m_LibraryGroupIterator_GetCurrent));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryGroupIterator_GetCurrent == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getuuid", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getentryuuid", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetEntryUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetEntryUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getxsduuid", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetXSDUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetXSDUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getschemaversion", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetSchemaVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetSchemaVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getversionnumber", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetVersionNumber));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetVersionNumber == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getparentuuid", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetParentUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetParentUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getrestoredfromuuid", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetRestoredFromUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetRestoredFromUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getelevatedfromuuid", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getname", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetName));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetName == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_isreleased", (void**)&(pWrapperTable->m_LibraryEntryVersion_IsReleased));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_IsReleased == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getsettingsxml", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetSettingsXML));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetSettingsXML == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getsequencesxml", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetSequencesXML));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetSequencesXML == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getsha256", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetSHA256));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetSHA256 == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_getuseruuid", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetUserUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetUserUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversion_gettimestamp", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetTimestamp));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetTimestamp == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryversioniterator_getcurrent", (void**)&(pWrapperTable->m_LibraryEntryVersionIterator_GetCurrent));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersionIterator_GetCurrent == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_getuuid", (void**)&(pWrapperTable->m_LibraryEntry_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_getkinduuid", (void**)&(pWrapperTable->m_LibraryEntry_GetKindUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetKindUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_getgroupuuid", (void**)&(pWrapperTable->m_LibraryEntry_GetGroupUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetGroupUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_getname", (void**)&(pWrapperTable->m_LibraryEntry_GetName));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetName == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_getdescription", (void**)&(pWrapperTable->m_LibraryEntry_GetDescription));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetDescription == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_isarchived", (void**)&(pWrapperTable->m_LibraryEntry_IsArchived));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_IsArchived == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_getuseruuid", (void**)&(pWrapperTable->m_LibraryEntry_GetUserUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetUserUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_gettimestamp", (void**)&(pWrapperTable->m_LibraryEntry_GetTimestamp));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetTimestamp == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_update", (void**)&(pWrapperTable->m_LibraryEntry_Update));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_Update == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_createversion", (void**)&(pWrapperTable->m_LibraryEntry_CreateVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_CreateVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_listversions", (void**)&(pWrapperTable->m_LibraryEntry_ListVersions));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_ListVersions == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_findversion", (void**)&(pWrapperTable->m_LibraryEntry_FindVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_FindVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_getbranchheaduuid", (void**)&(pWrapperTable->m_LibraryEntry_GetBranchHeadUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetBranchHeadUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_setbranchhead", (void**)&(pWrapperTable->m_LibraryEntry_SetBranchHead));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_SetBranchHead == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_getreleasedversionuuid", (void**)&(pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_releaseversion", (void**)&(pWrapperTable->m_LibraryEntry_ReleaseVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_ReleaseVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentry_listbranchschemaversions", (void**)&(pWrapperTable->m_LibraryEntry_ListBranchSchemaVersions));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_ListBranchSchemaVersions == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryentryiterator_getcurrent", (void**)&(pWrapperTable->m_LibraryEntryIterator_GetCurrent));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryIterator_GetCurrent == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_getuuid", (void**)&(pWrapperTable->m_LibraryAsset_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_getkinduuid", (void**)&(pWrapperTable->m_LibraryAsset_GetKindUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetKindUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_getstreamuuid", (void**)&(pWrapperTable->m_LibraryAsset_GetStreamUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetStreamUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_getsha256", (void**)&(pWrapperTable->m_LibraryAsset_GetSHA256));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetSHA256 == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_getfilename", (void**)&(pWrapperTable->m_LibraryAsset_GetFileName));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetFileName == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_getmimetype", (void**)&(pWrapperTable->m_LibraryAsset_GetMimeType));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetMimeType == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_getsize", (void**)&(pWrapperTable->m_LibraryAsset_GetSize));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetSize == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_getuseruuid", (void**)&(pWrapperTable->m_LibraryAsset_GetUserUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetUserUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_libraryasset_gettimestamp", (void**)&(pWrapperTable->m_LibraryAsset_GetTimestamp));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryAsset_GetTimestamp == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_getuuid", (void**)&(pWrapperTable->m_LibraryKind_GetUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_GetUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_getschematype", (void**)&(pWrapperTable->m_LibraryKind_GetSchemaType));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_GetSchemaType == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_getname", (void**)&(pWrapperTable->m_LibraryKind_GetName));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_GetName == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_gettimestamp", (void**)&(pWrapperTable->m_LibraryKind_GetTimestamp));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_GetTimestamp == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_getselectedentryuuid", (void**)&(pWrapperTable->m_LibraryKind_GetSelectedEntryUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_GetSelectedEntryUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_setselectedentryuuid", (void**)&(pWrapperTable->m_LibraryKind_SetSelectedEntryUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_SetSelectedEntryUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_registerxsd", (void**)&(pWrapperTable->m_LibraryKind_RegisterXSD));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_RegisterXSD == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_findxsdbyschemaversion", (void**)&(pWrapperTable->m_LibraryKind_FindXSDBySchemaVersion));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_FindXSDBySchemaVersion == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_findxsdbyuuid", (void**)&(pWrapperTable->m_LibraryKind_FindXSDByUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_FindXSDByUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_listxsds", (void**)&(pWrapperTable->m_LibraryKind_ListXSDs));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_ListXSDs == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_creategroup", (void**)&(pWrapperTable->m_LibraryKind_CreateGroup));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_CreateGroup == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_updategroup", (void**)&(pWrapperTable->m_LibraryKind_UpdateGroup));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_UpdateGroup == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_deletegroup", (void**)&(pWrapperTable->m_LibraryKind_DeleteGroup));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_DeleteGroup == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_findgroup", (void**)&(pWrapperTable->m_LibraryKind_FindGroup));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_FindGroup == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_listgroups", (void**)&(pWrapperTable->m_LibraryKind_ListGroups));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_ListGroups == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_createentry", (void**)&(pWrapperTable->m_LibraryKind_CreateEntry));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_CreateEntry == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_findentry", (void**)&(pWrapperTable->m_LibraryKind_FindEntry));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_FindEntry == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_listentries", (void**)&(pWrapperTable->m_LibraryKind_ListEntries));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_ListEntries == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_createasset", (void**)&(pWrapperTable->m_LibraryKind_CreateAsset));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_CreateAsset == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_findassetbyuuid", (void**)&(pWrapperTable->m_LibraryKind_FindAssetByUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_FindAssetByUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykind_findassetbysha256", (void**)&(pWrapperTable->m_LibraryKind_FindAssetBySHA256));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_FindAssetBySHA256 == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_librarykinditerator_getcurrent", (void**)&(pWrapperTable->m_LibraryKindIterator_GetCurrent));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKindIterator_GetCurrent == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdata_installationinformation_getinstallationuuid", (void**)&(pWrapperTable->m_InstallationInformation_GetInstallationUUID));
@@ -8412,6 +10058,22 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdata_datamodel_createconfigurationtype", (void**)&(pWrapperTable->m_DataModel_CreateConfigurationType));
 		if ( (eLookupError != 0) || (pWrapperTable->m_DataModel_CreateConfigurationType == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_datamodel_listlibrarykinds", (void**)&(pWrapperTable->m_DataModel_ListLibraryKinds));
+		if ( (eLookupError != 0) || (pWrapperTable->m_DataModel_ListLibraryKinds == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_datamodel_findlibrarykindbyschema", (void**)&(pWrapperTable->m_DataModel_FindLibraryKindBySchema));
+		if ( (eLookupError != 0) || (pWrapperTable->m_DataModel_FindLibraryKindBySchema == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_datamodel_findlibrarykindbyuuid", (void**)&(pWrapperTable->m_DataModel_FindLibraryKindByUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_DataModel_FindLibraryKindByUUID == nullptr) )
+			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdata_datamodel_createlibrarykind", (void**)&(pWrapperTable->m_DataModel_CreateLibraryKind));
+		if ( (eLookupError != 0) || (pWrapperTable->m_DataModel_CreateLibraryKind == nullptr) )
 			return LIBMCDATA_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdata_datamodel_triggerlogcallback", (void**)&(pWrapperTable->m_DataModel_TriggerLogCallback));
@@ -13307,6 +14969,69 @@ public:
 	}
 	
 	/**
+	* CMachineConfigurationVersion::GetRestoredFromUUID - Returns the version whose content was restored into this version.
+	* @return UUID of the restored version, or an empty string if this version is not a restore.
+	*/
+	std::string CMachineConfigurationVersion::GetRestoredFromUUID()
+	{
+		LibMCData_uint32 bytesNeededRestoredFromUUID = 0;
+		LibMCData_uint32 bytesWrittenRestoredFromUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_GetRestoredFromUUID(m_pHandle, 0, &bytesNeededRestoredFromUUID, nullptr));
+		std::vector<char> bufferRestoredFromUUID(bytesNeededRestoredFromUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_GetRestoredFromUUID(m_pHandle, bytesNeededRestoredFromUUID, &bytesWrittenRestoredFromUUID, &bufferRestoredFromUUID[0]));
+		
+		return std::string(&bufferRestoredFromUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationVersion::GetElevatedFromUUID - Returns the version of another branch that was elevated into this version.
+	* @return UUID of the elevated version, or an empty string if this version is not an elevation.
+	*/
+	std::string CMachineConfigurationVersion::GetElevatedFromUUID()
+	{
+		LibMCData_uint32 bytesNeededElevatedFromUUID = 0;
+		LibMCData_uint32 bytesWrittenElevatedFromUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_GetElevatedFromUUID(m_pHandle, 0, &bytesNeededElevatedFromUUID, nullptr));
+		std::vector<char> bufferElevatedFromUUID(bytesNeededElevatedFromUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_GetElevatedFromUUID(m_pHandle, bytesNeededElevatedFromUUID, &bytesWrittenElevatedFromUUID, &bufferElevatedFromUUID[0]));
+		
+		return std::string(&bufferElevatedFromUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationVersion::GetSchemaVersion - Returns the version of the XSD this version was written with.
+	* @return Schema version.
+	*/
+	LibMCData_uint32 CMachineConfigurationVersion::GetSchemaVersion()
+	{
+		LibMCData_uint32 resultSchemaVersion = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_GetSchemaVersion(m_pHandle, &resultSchemaVersion));
+		
+		return resultSchemaVersion;
+	}
+	
+	/**
+	* CMachineConfigurationVersion::CreateChildVersion - Creates a child version of this version. The XSD can be any XSD of the type, so that a version can start a branch of another schema version. The numeric version is unique within the type.
+	* @param[in] sXSDUUID - UUID of the XSD of the new version. MUST belong to the same type.
+	* @param[in] sXMLString - XML Configuration String. MUST conform to the XSD.
+	* @param[in] sUserUUID - User UUID for logging the user who initiated the change.
+	* @param[in] sName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
+	* @param[in] sRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+	* @param[in] sElevatedFromUUID - UUID of the version that is elevated, or an empty string.
+	* @return Returns the newly created MachineConfigurationVersion instance.
+	*/
+	PMachineConfigurationVersion CMachineConfigurationVersion::CreateChildVersion(const std::string & sXSDUUID, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName, const std::string & sRestoredFromUUID, const std::string & sElevatedFromUUID)
+	{
+		LibMCDataHandle hCurrentInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_CreateChildVersion(m_pHandle, sXSDUUID.c_str(), sXMLString.c_str(), sUserUUID.c_str(), sName.c_str(), sRestoredFromUUID.c_str(), sElevatedFromUUID.c_str(), &hCurrentInstance));
+		
+		if (!hCurrentInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationVersion>(m_pWrapper, hCurrentInstance);
+	}
+	
+	/**
 	 * Method definitions for class CMachineConfigurationVersionIterator
 	 */
 	
@@ -13399,6 +15124,27 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationXSD_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
 		
 		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	* CMachineConfigurationXSD::GetMinReaderVersion - Returns the oldest schema version whose reader can still interpret configurations of this XSD.
+	* @return Minimum reader version. Equals the XSD version if no compatibility has been declared.
+	*/
+	LibMCData_uint32 CMachineConfigurationXSD::GetMinReaderVersion()
+	{
+		LibMCData_uint32 resultMinReaderVersion = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationXSD_GetMinReaderVersion(m_pHandle, &resultMinReaderVersion));
+		
+		return resultMinReaderVersion;
+	}
+	
+	/**
+	* CMachineConfigurationXSD::SetMinReaderVersion - Declares the oldest schema version whose reader can still interpret configurations of this XSD.
+	* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than the XSD version.
+	*/
+	void CMachineConfigurationXSD::SetMinReaderVersion(const LibMCData_uint32 nMinReaderVersion)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationXSD_SetMinReaderVersion(m_pHandle, nMinReaderVersion));
 	}
 	
 	/**
@@ -13773,6 +15519,76 @@ public:
 	}
 	
 	/**
+	* CMachineConfigurationType::RegisterXSDVersion - Registers an XSD version that does not exist yet. Unlike RegisterNewXSD, the version does not need to be larger than the latest one, so that older software can register its schema in a database created by newer software.
+	* @param[in] sXSDString - XSD String of the version. MUST be a valid schema of this type.
+	* @param[in] nXSDVersion - Version to add. MUST be larger than 0 and MUST NOT exist.
+	* @param[in] nMinReaderVersion - Oldest schema version whose reader can still interpret configurations of this XSD. MUST be larger than 0 and MUST NOT be larger than XSDVersion.
+	* @return Returns the new XSD of the configuration type.
+	*/
+	PMachineConfigurationXSD CMachineConfigurationType::RegisterXSDVersion(const std::string & sXSDString, const LibMCData_uint32 nXSDVersion, const LibMCData_uint32 nMinReaderVersion)
+	{
+		LibMCDataHandle hXSDInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_RegisterXSDVersion(m_pHandle, sXSDString.c_str(), nXSDVersion, nMinReaderVersion, &hXSDInstance));
+		
+		if (!hXSDInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CMachineConfigurationXSD>(m_pWrapper, hXSDInstance);
+	}
+	
+	/**
+	* CMachineConfigurationType::HasXSDVersion - Returns if an XSD version exists for this type.
+	* @param[in] nXSDVersion - XSD version.
+	* @return True if the XSD version exists.
+	*/
+	bool CMachineConfigurationType::HasXSDVersion(const LibMCData_uint32 nXSDVersion)
+	{
+		bool resultExists = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_HasXSDVersion(m_pHandle, nXSDVersion, &resultExists));
+		
+		return resultExists;
+	}
+	
+	/**
+	* CMachineConfigurationType::GetBranchHeadUUID - Returns the head version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version of the branch.
+	* @return UUID of the head version, or an empty string if the branch does not exist.
+	*/
+	std::string CMachineConfigurationType::GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion)
+	{
+		LibMCData_uint32 bytesNeededHeadVersionUUID = 0;
+		LibMCData_uint32 bytesWrittenHeadVersionUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_GetBranchHeadUUID(m_pHandle, nSchemaVersion, 0, &bytesNeededHeadVersionUUID, nullptr));
+		std::vector<char> bufferHeadVersionUUID(bytesNeededHeadVersionUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_GetBranchHeadUUID(m_pHandle, nSchemaVersion, bytesNeededHeadVersionUUID, &bytesWrittenHeadVersionUUID, &bufferHeadVersionUUID[0]));
+		
+		return std::string(&bufferHeadVersionUUID[0]);
+	}
+	
+	/**
+	* CMachineConfigurationType::SetBranchHead - Sets the head version of the branch of a schema version. Also sets the active version of the type.
+	* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the XSD version of the head version.
+	* @param[in] sHeadVersionUUID - UUID of the head version. MUST belong to this type.
+	*/
+	void CMachineConfigurationType::SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string & sHeadVersionUUID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_SetBranchHead(m_pHandle, nSchemaVersion, sHeadVersionUUID.c_str()));
+	}
+	
+	/**
+	* CMachineConfigurationType::ListBranchSchemaVersions - Returns the schema versions of all branches of this type, ascending.
+	* @param[out] SchemaVersionsBuffer - Schema versions.
+	*/
+	void CMachineConfigurationType::ListBranchSchemaVersions(std::vector<LibMCData_uint32> & SchemaVersionsBuffer)
+	{
+		LibMCData_uint64 elementsNeededSchemaVersions = 0;
+		LibMCData_uint64 elementsWrittenSchemaVersions = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ListBranchSchemaVersions(m_pHandle, 0, &elementsNeededSchemaVersions, nullptr));
+		SchemaVersionsBuffer.resize((size_t) elementsNeededSchemaVersions);
+		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_ListBranchSchemaVersions(m_pHandle, elementsNeededSchemaVersions, &elementsWrittenSchemaVersions, SchemaVersionsBuffer.data()));
+	}
+	
+	/**
 	 * Method definitions for class CMachineConfigurationAsset
 	 */
 	
@@ -13989,6 +15805,1206 @@ public:
 			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
 		}
 		return std::make_shared<CMachineConfigurationType>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryXSD
+	 */
+	
+	/**
+	* CLibraryXSD::GetUUID - Returns the UUID of the XSD.
+	* @return UUID of the XSD.
+	*/
+	std::string CLibraryXSD::GetUUID()
+	{
+		LibMCData_uint32 bytesNeededXSDUUID = 0;
+		LibMCData_uint32 bytesWrittenXSDUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetUUID(m_pHandle, 0, &bytesNeededXSDUUID, nullptr));
+		std::vector<char> bufferXSDUUID(bytesNeededXSDUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetUUID(m_pHandle, bytesNeededXSDUUID, &bytesWrittenXSDUUID, &bufferXSDUUID[0]));
+		
+		return std::string(&bufferXSDUUID[0]);
+	}
+	
+	/**
+	* CLibraryXSD::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	std::string CLibraryXSD::GetKindUUID()
+	{
+		LibMCData_uint32 bytesNeededKindUUID = 0;
+		LibMCData_uint32 bytesWrittenKindUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetKindUUID(m_pHandle, 0, &bytesNeededKindUUID, nullptr));
+		std::vector<char> bufferKindUUID(bytesNeededKindUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetKindUUID(m_pHandle, bytesNeededKindUUID, &bytesWrittenKindUUID, &bufferKindUUID[0]));
+		
+		return std::string(&bufferKindUUID[0]);
+	}
+	
+	/**
+	* CLibraryXSD::GetSchemaVersion - Returns the schema version.
+	* @return Schema version.
+	*/
+	LibMCData_uint32 CLibraryXSD::GetSchemaVersion()
+	{
+		LibMCData_uint32 resultSchemaVersion = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetSchemaVersion(m_pHandle, &resultSchemaVersion));
+		
+		return resultSchemaVersion;
+	}
+	
+	/**
+	* CLibraryXSD::GetMinReaderVersion - Returns the oldest schema version whose reader can still interpret entries of this schema.
+	* @return Minimum reader version.
+	*/
+	LibMCData_uint32 CLibraryXSD::GetMinReaderVersion()
+	{
+		LibMCData_uint32 resultMinReaderVersion = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetMinReaderVersion(m_pHandle, &resultMinReaderVersion));
+		
+		return resultMinReaderVersion;
+	}
+	
+	/**
+	* CLibraryXSD::GetXSDString - Returns the XSD content.
+	* @return XSD String.
+	*/
+	std::string CLibraryXSD::GetXSDString()
+	{
+		LibMCData_uint32 bytesNeededXSDString = 0;
+		LibMCData_uint32 bytesWrittenXSDString = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetXSDString(m_pHandle, 0, &bytesNeededXSDString, nullptr));
+		std::vector<char> bufferXSDString(bytesNeededXSDString);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetXSDString(m_pHandle, bytesNeededXSDString, &bytesWrittenXSDString, &bufferXSDString[0]));
+		
+		return std::string(&bufferXSDString[0]);
+	}
+	
+	/**
+	* CLibraryXSD::GetTimestamp - Returns the registration timestamp.
+	* @return UTC timestamp.
+	*/
+	std::string CLibraryXSD::GetTimestamp()
+	{
+		LibMCData_uint32 bytesNeededTimeStampUTC = 0;
+		LibMCData_uint32 bytesWrittenTimeStampUTC = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetTimestamp(m_pHandle, 0, &bytesNeededTimeStampUTC, nullptr));
+		std::vector<char> bufferTimeStampUTC(bytesNeededTimeStampUTC);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSD_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
+		
+		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryXSDIterator
+	 */
+	
+	/**
+	* CLibraryXSDIterator::GetCurrent - Returns the current LibraryXSD instance.
+	* @return Current XSD.
+	*/
+	PLibraryXSD CLibraryXSDIterator::GetCurrent()
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryXSDIterator_GetCurrent(m_pHandle, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryXSD>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryGroup
+	 */
+	
+	/**
+	* CLibraryGroup::GetUUID - Returns the UUID of the group.
+	* @return UUID of the group.
+	*/
+	std::string CLibraryGroup::GetUUID()
+	{
+		LibMCData_uint32 bytesNeededGroupUUID = 0;
+		LibMCData_uint32 bytesWrittenGroupUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetUUID(m_pHandle, 0, &bytesNeededGroupUUID, nullptr));
+		std::vector<char> bufferGroupUUID(bytesNeededGroupUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetUUID(m_pHandle, bytesNeededGroupUUID, &bytesWrittenGroupUUID, &bufferGroupUUID[0]));
+		
+		return std::string(&bufferGroupUUID[0]);
+	}
+	
+	/**
+	* CLibraryGroup::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	std::string CLibraryGroup::GetKindUUID()
+	{
+		LibMCData_uint32 bytesNeededKindUUID = 0;
+		LibMCData_uint32 bytesWrittenKindUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetKindUUID(m_pHandle, 0, &bytesNeededKindUUID, nullptr));
+		std::vector<char> bufferKindUUID(bytesNeededKindUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetKindUUID(m_pHandle, bytesNeededKindUUID, &bytesWrittenKindUUID, &bufferKindUUID[0]));
+		
+		return std::string(&bufferKindUUID[0]);
+	}
+	
+	/**
+	* CLibraryGroup::GetName - Returns the name of the group.
+	* @return Name of the group.
+	*/
+	std::string CLibraryGroup::GetName()
+	{
+		LibMCData_uint32 bytesNeededName = 0;
+		LibMCData_uint32 bytesWrittenName = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetName(m_pHandle, 0, &bytesNeededName, nullptr));
+		std::vector<char> bufferName(bytesNeededName);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetName(m_pHandle, bytesNeededName, &bytesWrittenName, &bufferName[0]));
+		
+		return std::string(&bufferName[0]);
+	}
+	
+	/**
+	* CLibraryGroup::GetSortOrder - Returns the sort order of the group.
+	* @return Sort order. Groups are listed ascending.
+	*/
+	LibMCData_int64 CLibraryGroup::GetSortOrder()
+	{
+		LibMCData_int64 resultSortOrder = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetSortOrder(m_pHandle, &resultSortOrder));
+		
+		return resultSortOrder;
+	}
+	
+	/**
+	* CLibraryGroup::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	std::string CLibraryGroup::GetTimestamp()
+	{
+		LibMCData_uint32 bytesNeededTimeStampUTC = 0;
+		LibMCData_uint32 bytesWrittenTimeStampUTC = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetTimestamp(m_pHandle, 0, &bytesNeededTimeStampUTC, nullptr));
+		std::vector<char> bufferTimeStampUTC(bytesNeededTimeStampUTC);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroup_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
+		
+		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryGroupIterator
+	 */
+	
+	/**
+	* CLibraryGroupIterator::GetCurrent - Returns the current LibraryGroup instance.
+	* @return Current group.
+	*/
+	PLibraryGroup CLibraryGroupIterator::GetCurrent()
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryGroupIterator_GetCurrent(m_pHandle, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryGroup>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryEntryVersion
+	 */
+	
+	/**
+	* CLibraryEntryVersion::GetUUID - Returns the UUID of the version.
+	* @return UUID of the version.
+	*/
+	std::string CLibraryEntryVersion::GetUUID()
+	{
+		LibMCData_uint32 bytesNeededVersionUUID = 0;
+		LibMCData_uint32 bytesWrittenVersionUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetUUID(m_pHandle, 0, &bytesNeededVersionUUID, nullptr));
+		std::vector<char> bufferVersionUUID(bytesNeededVersionUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetUUID(m_pHandle, bytesNeededVersionUUID, &bytesWrittenVersionUUID, &bufferVersionUUID[0]));
+		
+		return std::string(&bufferVersionUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetEntryUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	std::string CLibraryEntryVersion::GetEntryUUID()
+	{
+		LibMCData_uint32 bytesNeededEntryUUID = 0;
+		LibMCData_uint32 bytesWrittenEntryUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetEntryUUID(m_pHandle, 0, &bytesNeededEntryUUID, nullptr));
+		std::vector<char> bufferEntryUUID(bytesNeededEntryUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetEntryUUID(m_pHandle, bytesNeededEntryUUID, &bytesWrittenEntryUUID, &bufferEntryUUID[0]));
+		
+		return std::string(&bufferEntryUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetXSDUUID - Returns the UUID of the XSD of the version.
+	* @return UUID of the XSD.
+	*/
+	std::string CLibraryEntryVersion::GetXSDUUID()
+	{
+		LibMCData_uint32 bytesNeededXSDUUID = 0;
+		LibMCData_uint32 bytesWrittenXSDUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetXSDUUID(m_pHandle, 0, &bytesNeededXSDUUID, nullptr));
+		std::vector<char> bufferXSDUUID(bytesNeededXSDUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetXSDUUID(m_pHandle, bytesNeededXSDUUID, &bytesWrittenXSDUUID, &bufferXSDUUID[0]));
+		
+		return std::string(&bufferXSDUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetSchemaVersion - Returns the schema version of the version, which is also its branch.
+	* @return Schema version.
+	*/
+	LibMCData_uint32 CLibraryEntryVersion::GetSchemaVersion()
+	{
+		LibMCData_uint32 resultSchemaVersion = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetSchemaVersion(m_pHandle, &resultSchemaVersion));
+		
+		return resultSchemaVersion;
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetVersionNumber - Returns the version number, unique within the entry.
+	* @return Version number, 1-based.
+	*/
+	LibMCData_uint32 CLibraryEntryVersion::GetVersionNumber()
+	{
+		LibMCData_uint32 resultVersionNumber = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetVersionNumber(m_pHandle, &resultVersionNumber));
+		
+		return resultVersionNumber;
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetParentUUID - Returns the parent version.
+	* @return UUID of the parent version, or an empty string for the first version.
+	*/
+	std::string CLibraryEntryVersion::GetParentUUID()
+	{
+		LibMCData_uint32 bytesNeededParentUUID = 0;
+		LibMCData_uint32 bytesWrittenParentUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetParentUUID(m_pHandle, 0, &bytesNeededParentUUID, nullptr));
+		std::vector<char> bufferParentUUID(bytesNeededParentUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetParentUUID(m_pHandle, bytesNeededParentUUID, &bytesWrittenParentUUID, &bufferParentUUID[0]));
+		
+		return std::string(&bufferParentUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetRestoredFromUUID - Returns the version whose content was restored into this version.
+	* @return UUID of the restored version, or an empty string.
+	*/
+	std::string CLibraryEntryVersion::GetRestoredFromUUID()
+	{
+		LibMCData_uint32 bytesNeededRestoredFromUUID = 0;
+		LibMCData_uint32 bytesWrittenRestoredFromUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetRestoredFromUUID(m_pHandle, 0, &bytesNeededRestoredFromUUID, nullptr));
+		std::vector<char> bufferRestoredFromUUID(bytesNeededRestoredFromUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetRestoredFromUUID(m_pHandle, bytesNeededRestoredFromUUID, &bytesWrittenRestoredFromUUID, &bufferRestoredFromUUID[0]));
+		
+		return std::string(&bufferRestoredFromUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetElevatedFromUUID - Returns the version of another branch that was elevated into this version.
+	* @return UUID of the elevated version, or an empty string.
+	*/
+	std::string CLibraryEntryVersion::GetElevatedFromUUID()
+	{
+		LibMCData_uint32 bytesNeededElevatedFromUUID = 0;
+		LibMCData_uint32 bytesWrittenElevatedFromUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetElevatedFromUUID(m_pHandle, 0, &bytesNeededElevatedFromUUID, nullptr));
+		std::vector<char> bufferElevatedFromUUID(bytesNeededElevatedFromUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetElevatedFromUUID(m_pHandle, bytesNeededElevatedFromUUID, &bytesWrittenElevatedFromUUID, &bufferElevatedFromUUID[0]));
+		
+		return std::string(&bufferElevatedFromUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetName - Returns the name of the version.
+	* @return Name of the version.
+	*/
+	std::string CLibraryEntryVersion::GetName()
+	{
+		LibMCData_uint32 bytesNeededName = 0;
+		LibMCData_uint32 bytesWrittenName = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetName(m_pHandle, 0, &bytesNeededName, nullptr));
+		std::vector<char> bufferName(bytesNeededName);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetName(m_pHandle, bytesNeededName, &bytesWrittenName, &bufferName[0]));
+		
+		return std::string(&bufferName[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::IsReleased - Returns if the version has been released.
+	* @return True if released.
+	*/
+	bool CLibraryEntryVersion::IsReleased()
+	{
+		bool resultReleased = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_IsReleased(m_pHandle, &resultReleased));
+		
+		return resultReleased;
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetSettingsXML - Returns the settings document.
+	* @return Settings XML string.
+	*/
+	std::string CLibraryEntryVersion::GetSettingsXML()
+	{
+		LibMCData_uint32 bytesNeededSettingsXML = 0;
+		LibMCData_uint32 bytesWrittenSettingsXML = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetSettingsXML(m_pHandle, 0, &bytesNeededSettingsXML, nullptr));
+		std::vector<char> bufferSettingsXML(bytesNeededSettingsXML);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetSettingsXML(m_pHandle, bytesNeededSettingsXML, &bytesWrittenSettingsXML, &bufferSettingsXML[0]));
+		
+		return std::string(&bufferSettingsXML[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetSequencesXML - Returns the sequences document.
+	* @return Sequences XML string.
+	*/
+	std::string CLibraryEntryVersion::GetSequencesXML()
+	{
+		LibMCData_uint32 bytesNeededSequencesXML = 0;
+		LibMCData_uint32 bytesWrittenSequencesXML = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetSequencesXML(m_pHandle, 0, &bytesNeededSequencesXML, nullptr));
+		std::vector<char> bufferSequencesXML(bytesNeededSequencesXML);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetSequencesXML(m_pHandle, bytesNeededSequencesXML, &bytesWrittenSequencesXML, &bufferSequencesXML[0]));
+		
+		return std::string(&bufferSequencesXML[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetSHA256 - Returns the SHA256 of settings and sequences.
+	* @return SHA256 checksum.
+	*/
+	std::string CLibraryEntryVersion::GetSHA256()
+	{
+		LibMCData_uint32 bytesNeededSHA256 = 0;
+		LibMCData_uint32 bytesWrittenSHA256 = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetSHA256(m_pHandle, 0, &bytesNeededSHA256, nullptr));
+		std::vector<char> bufferSHA256(bytesNeededSHA256);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetSHA256(m_pHandle, bytesNeededSHA256, &bytesWrittenSHA256, &bufferSHA256[0]));
+		
+		return std::string(&bufferSHA256[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetUserUUID - Returns the user that created the version.
+	* @return User UUID.
+	*/
+	std::string CLibraryEntryVersion::GetUserUUID()
+	{
+		LibMCData_uint32 bytesNeededUserUUID = 0;
+		LibMCData_uint32 bytesWrittenUserUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetUserUUID(m_pHandle, 0, &bytesNeededUserUUID, nullptr));
+		std::vector<char> bufferUserUUID(bytesNeededUserUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetUserUUID(m_pHandle, bytesNeededUserUUID, &bytesWrittenUserUUID, &bufferUserUUID[0]));
+		
+		return std::string(&bufferUserUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntryVersion::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	std::string CLibraryEntryVersion::GetTimestamp()
+	{
+		LibMCData_uint32 bytesNeededTimeStampUTC = 0;
+		LibMCData_uint32 bytesWrittenTimeStampUTC = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetTimestamp(m_pHandle, 0, &bytesNeededTimeStampUTC, nullptr));
+		std::vector<char> bufferTimeStampUTC(bytesNeededTimeStampUTC);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
+		
+		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryEntryVersionIterator
+	 */
+	
+	/**
+	* CLibraryEntryVersionIterator::GetCurrent - Returns the current LibraryEntryVersion instance.
+	* @return Current version.
+	*/
+	PLibraryEntryVersion CLibraryEntryVersionIterator::GetCurrent()
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersionIterator_GetCurrent(m_pHandle, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryEntryVersion>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryEntry
+	 */
+	
+	/**
+	* CLibraryEntry::GetUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	std::string CLibraryEntry::GetUUID()
+	{
+		LibMCData_uint32 bytesNeededEntryUUID = 0;
+		LibMCData_uint32 bytesWrittenEntryUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetUUID(m_pHandle, 0, &bytesNeededEntryUUID, nullptr));
+		std::vector<char> bufferEntryUUID(bytesNeededEntryUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetUUID(m_pHandle, bytesNeededEntryUUID, &bytesWrittenEntryUUID, &bufferEntryUUID[0]));
+		
+		return std::string(&bufferEntryUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntry::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	std::string CLibraryEntry::GetKindUUID()
+	{
+		LibMCData_uint32 bytesNeededKindUUID = 0;
+		LibMCData_uint32 bytesWrittenKindUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetKindUUID(m_pHandle, 0, &bytesNeededKindUUID, nullptr));
+		std::vector<char> bufferKindUUID(bytesNeededKindUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetKindUUID(m_pHandle, bytesNeededKindUUID, &bytesWrittenKindUUID, &bufferKindUUID[0]));
+		
+		return std::string(&bufferKindUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntry::GetGroupUUID - Returns the group of the entry.
+	* @return UUID of the group, or an empty string if the entry is not in a group.
+	*/
+	std::string CLibraryEntry::GetGroupUUID()
+	{
+		LibMCData_uint32 bytesNeededGroupUUID = 0;
+		LibMCData_uint32 bytesWrittenGroupUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetGroupUUID(m_pHandle, 0, &bytesNeededGroupUUID, nullptr));
+		std::vector<char> bufferGroupUUID(bytesNeededGroupUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetGroupUUID(m_pHandle, bytesNeededGroupUUID, &bytesWrittenGroupUUID, &bufferGroupUUID[0]));
+		
+		return std::string(&bufferGroupUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntry::GetName - Returns the name of the entry.
+	* @return Name of the entry.
+	*/
+	std::string CLibraryEntry::GetName()
+	{
+		LibMCData_uint32 bytesNeededName = 0;
+		LibMCData_uint32 bytesWrittenName = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetName(m_pHandle, 0, &bytesNeededName, nullptr));
+		std::vector<char> bufferName(bytesNeededName);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetName(m_pHandle, bytesNeededName, &bytesWrittenName, &bufferName[0]));
+		
+		return std::string(&bufferName[0]);
+	}
+	
+	/**
+	* CLibraryEntry::GetDescription - Returns the description of the entry.
+	* @return Description of the entry.
+	*/
+	std::string CLibraryEntry::GetDescription()
+	{
+		LibMCData_uint32 bytesNeededDescription = 0;
+		LibMCData_uint32 bytesWrittenDescription = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetDescription(m_pHandle, 0, &bytesNeededDescription, nullptr));
+		std::vector<char> bufferDescription(bytesNeededDescription);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetDescription(m_pHandle, bytesNeededDescription, &bytesWrittenDescription, &bufferDescription[0]));
+		
+		return std::string(&bufferDescription[0]);
+	}
+	
+	/**
+	* CLibraryEntry::IsArchived - Returns if the entry is archived.
+	* @return True if archived.
+	*/
+	bool CLibraryEntry::IsArchived()
+	{
+		bool resultArchived = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_IsArchived(m_pHandle, &resultArchived));
+		
+		return resultArchived;
+	}
+	
+	/**
+	* CLibraryEntry::GetUserUUID - Returns the user that created the entry.
+	* @return User UUID.
+	*/
+	std::string CLibraryEntry::GetUserUUID()
+	{
+		LibMCData_uint32 bytesNeededUserUUID = 0;
+		LibMCData_uint32 bytesWrittenUserUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetUserUUID(m_pHandle, 0, &bytesNeededUserUUID, nullptr));
+		std::vector<char> bufferUserUUID(bytesNeededUserUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetUserUUID(m_pHandle, bytesNeededUserUUID, &bytesWrittenUserUUID, &bufferUserUUID[0]));
+		
+		return std::string(&bufferUserUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntry::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	std::string CLibraryEntry::GetTimestamp()
+	{
+		LibMCData_uint32 bytesNeededTimeStampUTC = 0;
+		LibMCData_uint32 bytesWrittenTimeStampUTC = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetTimestamp(m_pHandle, 0, &bytesNeededTimeStampUTC, nullptr));
+		std::vector<char> bufferTimeStampUTC(bytesNeededTimeStampUTC);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
+		
+		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	* CLibraryEntry::Update - Updates the descriptive data of the entry.
+	* @param[in] sName - New name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sDescription - New description. MUST NOT be longer than 1024 characters.
+	* @param[in] sGroupUUID - New group, or an empty string. The group MUST belong to the kind of the entry.
+	* @param[in] bArchived - Archived flag.
+	*/
+	void CLibraryEntry::Update(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const bool bArchived)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_Update(m_pHandle, sName.c_str(), sDescription.c_str(), sGroupUUID.c_str(), bArchived));
+	}
+	
+	/**
+	* CLibraryEntry::CreateVersion - Creates a new version of the entry. The version number is the largest version number of the entry plus one.
+	* @param[in] sXSDUUID - UUID of the XSD of the version. MUST belong to the kind of the entry.
+	* @param[in] sParentUUID - UUID of the parent version, or an empty string for the first version.
+	* @param[in] sRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+	* @param[in] sElevatedFromUUID - UUID of the version that is elevated, or an empty string.
+	* @param[in] sName - Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sSettingsXML - Settings document.
+	* @param[in] sSequencesXML - Sequences document.
+	* @param[in] sUserUUID - User UUID.
+	* @param[in] bReleased - If true, the version is created as released and becomes the released version of its branch.
+	* @param[in] bUpdateBranchHead - If true, the version becomes the head of the branch of its schema version.
+	* @return New version.
+	*/
+	PLibraryEntryVersion CLibraryEntry::CreateVersion(const std::string & sXSDUUID, const std::string & sParentUUID, const std::string & sRestoredFromUUID, const std::string & sElevatedFromUUID, const std::string & sName, const std::string & sSettingsXML, const std::string & sSequencesXML, const std::string & sUserUUID, const bool bReleased, const bool bUpdateBranchHead)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_CreateVersion(m_pHandle, sXSDUUID.c_str(), sParentUUID.c_str(), sRestoredFromUUID.c_str(), sElevatedFromUUID.c_str(), sName.c_str(), sSettingsXML.c_str(), sSequencesXML.c_str(), sUserUUID.c_str(), bReleased, bUpdateBranchHead, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryEntryVersion>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	* CLibraryEntry::ListVersions - Lists all versions of the entry, ascending by version number.
+	* @return Versions.
+	*/
+	PLibraryEntryVersionIterator CLibraryEntry::ListVersions()
+	{
+		LibMCDataHandle hIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_ListVersions(m_pHandle, &hIterator));
+		
+		if (!hIterator) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryEntryVersionIterator>(m_pWrapper, hIterator);
+	}
+	
+	/**
+	* CLibraryEntry::FindVersion - Finds a version of the entry.
+	* @param[in] sVersionUUID - UUID of the version.
+	* @return Version, or null if it does not belong to the entry.
+	*/
+	PLibraryEntryVersion CLibraryEntry::FindVersion(const std::string & sVersionUUID)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_FindVersion(m_pHandle, sVersionUUID.c_str(), &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryEntryVersion>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CLibraryEntry::GetBranchHeadUUID - Returns the head version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version of the branch.
+	* @return UUID of the head version, or an empty string if the branch does not exist.
+	*/
+	std::string CLibraryEntry::GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion)
+	{
+		LibMCData_uint32 bytesNeededHeadVersionUUID = 0;
+		LibMCData_uint32 bytesWrittenHeadVersionUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetBranchHeadUUID(m_pHandle, nSchemaVersion, 0, &bytesNeededHeadVersionUUID, nullptr));
+		std::vector<char> bufferHeadVersionUUID(bytesNeededHeadVersionUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetBranchHeadUUID(m_pHandle, nSchemaVersion, bytesNeededHeadVersionUUID, &bytesWrittenHeadVersionUUID, &bufferHeadVersionUUID[0]));
+		
+		return std::string(&bufferHeadVersionUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntry::SetBranchHead - Sets the head version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the schema version of the head version.
+	* @param[in] sHeadVersionUUID - UUID of the head version. MUST belong to the entry.
+	*/
+	void CLibraryEntry::SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string & sHeadVersionUUID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_SetBranchHead(m_pHandle, nSchemaVersion, sHeadVersionUUID.c_str()));
+	}
+	
+	/**
+	* CLibraryEntry::GetReleasedVersionUUID - Returns the released version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version of the branch.
+	* @return UUID of the released version, or an empty string if nothing has been released on the branch.
+	*/
+	std::string CLibraryEntry::GetReleasedVersionUUID(const LibMCData_uint32 nSchemaVersion)
+	{
+		LibMCData_uint32 bytesNeededReleasedVersionUUID = 0;
+		LibMCData_uint32 bytesWrittenReleasedVersionUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetReleasedVersionUUID(m_pHandle, nSchemaVersion, 0, &bytesNeededReleasedVersionUUID, nullptr));
+		std::vector<char> bufferReleasedVersionUUID(bytesNeededReleasedVersionUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetReleasedVersionUUID(m_pHandle, nSchemaVersion, bytesNeededReleasedVersionUUID, &bytesWrittenReleasedVersionUUID, &bufferReleasedVersionUUID[0]));
+		
+		return std::string(&bufferReleasedVersionUUID[0]);
+	}
+	
+	/**
+	* CLibraryEntry::ReleaseVersion - Marks a version as released and makes it the released version of the branch of its schema version.
+	* @param[in] sVersionUUID - UUID of the version. MUST belong to the entry.
+	*/
+	void CLibraryEntry::ReleaseVersion(const std::string & sVersionUUID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_ReleaseVersion(m_pHandle, sVersionUUID.c_str()));
+	}
+	
+	/**
+	* CLibraryEntry::ListBranchSchemaVersions - Returns the schema versions of all branches of the entry, ascending.
+	* @param[out] SchemaVersionsBuffer - Schema versions.
+	*/
+	void CLibraryEntry::ListBranchSchemaVersions(std::vector<LibMCData_uint32> & SchemaVersionsBuffer)
+	{
+		LibMCData_uint64 elementsNeededSchemaVersions = 0;
+		LibMCData_uint64 elementsWrittenSchemaVersions = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_ListBranchSchemaVersions(m_pHandle, 0, &elementsNeededSchemaVersions, nullptr));
+		SchemaVersionsBuffer.resize((size_t) elementsNeededSchemaVersions);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_ListBranchSchemaVersions(m_pHandle, elementsNeededSchemaVersions, &elementsWrittenSchemaVersions, SchemaVersionsBuffer.data()));
+	}
+	
+	/**
+	 * Method definitions for class CLibraryEntryIterator
+	 */
+	
+	/**
+	* CLibraryEntryIterator::GetCurrent - Returns the current LibraryEntry instance.
+	* @return Current entry.
+	*/
+	PLibraryEntry CLibraryEntryIterator::GetCurrent()
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryIterator_GetCurrent(m_pHandle, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryEntry>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryAsset
+	 */
+	
+	/**
+	* CLibraryAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	std::string CLibraryAsset::GetUUID()
+	{
+		LibMCData_uint32 bytesNeededAssetUUID = 0;
+		LibMCData_uint32 bytesWrittenAssetUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetUUID(m_pHandle, 0, &bytesNeededAssetUUID, nullptr));
+		std::vector<char> bufferAssetUUID(bytesNeededAssetUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetUUID(m_pHandle, bytesNeededAssetUUID, &bytesWrittenAssetUUID, &bufferAssetUUID[0]));
+		
+		return std::string(&bufferAssetUUID[0]);
+	}
+	
+	/**
+	* CLibraryAsset::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	std::string CLibraryAsset::GetKindUUID()
+	{
+		LibMCData_uint32 bytesNeededKindUUID = 0;
+		LibMCData_uint32 bytesWrittenKindUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetKindUUID(m_pHandle, 0, &bytesNeededKindUUID, nullptr));
+		std::vector<char> bufferKindUUID(bytesNeededKindUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetKindUUID(m_pHandle, bytesNeededKindUUID, &bytesWrittenKindUUID, &bufferKindUUID[0]));
+		
+		return std::string(&bufferKindUUID[0]);
+	}
+	
+	/**
+	* CLibraryAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	std::string CLibraryAsset::GetStreamUUID()
+	{
+		LibMCData_uint32 bytesNeededStreamUUID = 0;
+		LibMCData_uint32 bytesWrittenStreamUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetStreamUUID(m_pHandle, 0, &bytesNeededStreamUUID, nullptr));
+		std::vector<char> bufferStreamUUID(bytesNeededStreamUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetStreamUUID(m_pHandle, bytesNeededStreamUUID, &bytesWrittenStreamUUID, &bufferStreamUUID[0]));
+		
+		return std::string(&bufferStreamUUID[0]);
+	}
+	
+	/**
+	* CLibraryAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	std::string CLibraryAsset::GetSHA256()
+	{
+		LibMCData_uint32 bytesNeededSHA256 = 0;
+		LibMCData_uint32 bytesWrittenSHA256 = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetSHA256(m_pHandle, 0, &bytesNeededSHA256, nullptr));
+		std::vector<char> bufferSHA256(bytesNeededSHA256);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetSHA256(m_pHandle, bytesNeededSHA256, &bytesWrittenSHA256, &bufferSHA256[0]));
+		
+		return std::string(&bufferSHA256[0]);
+	}
+	
+	/**
+	* CLibraryAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	std::string CLibraryAsset::GetFileName()
+	{
+		LibMCData_uint32 bytesNeededFileName = 0;
+		LibMCData_uint32 bytesWrittenFileName = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetFileName(m_pHandle, 0, &bytesNeededFileName, nullptr));
+		std::vector<char> bufferFileName(bytesNeededFileName);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetFileName(m_pHandle, bytesNeededFileName, &bytesWrittenFileName, &bufferFileName[0]));
+		
+		return std::string(&bufferFileName[0]);
+	}
+	
+	/**
+	* CLibraryAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	std::string CLibraryAsset::GetMimeType()
+	{
+		LibMCData_uint32 bytesNeededMimeType = 0;
+		LibMCData_uint32 bytesWrittenMimeType = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetMimeType(m_pHandle, 0, &bytesNeededMimeType, nullptr));
+		std::vector<char> bufferMimeType(bytesNeededMimeType);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetMimeType(m_pHandle, bytesNeededMimeType, &bytesWrittenMimeType, &bufferMimeType[0]));
+		
+		return std::string(&bufferMimeType[0]);
+	}
+	
+	/**
+	* CLibraryAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	LibMCData_uint64 CLibraryAsset::GetSize()
+	{
+		LibMCData_uint64 resultSize = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetSize(m_pHandle, &resultSize));
+		
+		return resultSize;
+	}
+	
+	/**
+	* CLibraryAsset::GetUserUUID - Returns the user that created the asset.
+	* @return User UUID.
+	*/
+	std::string CLibraryAsset::GetUserUUID()
+	{
+		LibMCData_uint32 bytesNeededUserUUID = 0;
+		LibMCData_uint32 bytesWrittenUserUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetUserUUID(m_pHandle, 0, &bytesNeededUserUUID, nullptr));
+		std::vector<char> bufferUserUUID(bytesNeededUserUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetUserUUID(m_pHandle, bytesNeededUserUUID, &bytesWrittenUserUUID, &bufferUserUUID[0]));
+		
+		return std::string(&bufferUserUUID[0]);
+	}
+	
+	/**
+	* CLibraryAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	std::string CLibraryAsset::GetTimestamp()
+	{
+		LibMCData_uint32 bytesNeededTimeStampUTC = 0;
+		LibMCData_uint32 bytesWrittenTimeStampUTC = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetTimestamp(m_pHandle, 0, &bytesNeededTimeStampUTC, nullptr));
+		std::vector<char> bufferTimeStampUTC(bytesNeededTimeStampUTC);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryAsset_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
+		
+		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	 * Method definitions for class CLibraryKind
+	 */
+	
+	/**
+	* CLibraryKind::GetUUID - Returns the UUID of the kind.
+	* @return UUID of the kind.
+	*/
+	std::string CLibraryKind::GetUUID()
+	{
+		LibMCData_uint32 bytesNeededKindUUID = 0;
+		LibMCData_uint32 bytesWrittenKindUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetUUID(m_pHandle, 0, &bytesNeededKindUUID, nullptr));
+		std::vector<char> bufferKindUUID(bytesNeededKindUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetUUID(m_pHandle, bytesNeededKindUUID, &bytesWrittenKindUUID, &bufferKindUUID[0]));
+		
+		return std::string(&bufferKindUUID[0]);
+	}
+	
+	/**
+	* CLibraryKind::GetSchemaType - Returns the schema type of the kind.
+	* @return Schema type.
+	*/
+	std::string CLibraryKind::GetSchemaType()
+	{
+		LibMCData_uint32 bytesNeededSchemaType = 0;
+		LibMCData_uint32 bytesWrittenSchemaType = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetSchemaType(m_pHandle, 0, &bytesNeededSchemaType, nullptr));
+		std::vector<char> bufferSchemaType(bytesNeededSchemaType);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetSchemaType(m_pHandle, bytesNeededSchemaType, &bytesWrittenSchemaType, &bufferSchemaType[0]));
+		
+		return std::string(&bufferSchemaType[0]);
+	}
+	
+	/**
+	* CLibraryKind::GetName - Returns the name of the kind.
+	* @return Name of the kind.
+	*/
+	std::string CLibraryKind::GetName()
+	{
+		LibMCData_uint32 bytesNeededName = 0;
+		LibMCData_uint32 bytesWrittenName = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetName(m_pHandle, 0, &bytesNeededName, nullptr));
+		std::vector<char> bufferName(bytesNeededName);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetName(m_pHandle, bytesNeededName, &bytesWrittenName, &bufferName[0]));
+		
+		return std::string(&bufferName[0]);
+	}
+	
+	/**
+	* CLibraryKind::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	std::string CLibraryKind::GetTimestamp()
+	{
+		LibMCData_uint32 bytesNeededTimeStampUTC = 0;
+		LibMCData_uint32 bytesWrittenTimeStampUTC = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetTimestamp(m_pHandle, 0, &bytesNeededTimeStampUTC, nullptr));
+		std::vector<char> bufferTimeStampUTC(bytesNeededTimeStampUTC);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetTimestamp(m_pHandle, bytesNeededTimeStampUTC, &bytesWrittenTimeStampUTC, &bufferTimeStampUTC[0]));
+		
+		return std::string(&bufferTimeStampUTC[0]);
+	}
+	
+	/**
+	* CLibraryKind::GetSelectedEntryUUID - Returns the entry that is selected for the machine. Read from the database on every call.
+	* @return UUID of the selected entry, or an empty string.
+	*/
+	std::string CLibraryKind::GetSelectedEntryUUID()
+	{
+		LibMCData_uint32 bytesNeededEntryUUID = 0;
+		LibMCData_uint32 bytesWrittenEntryUUID = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetSelectedEntryUUID(m_pHandle, 0, &bytesNeededEntryUUID, nullptr));
+		std::vector<char> bufferEntryUUID(bytesNeededEntryUUID);
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetSelectedEntryUUID(m_pHandle, bytesNeededEntryUUID, &bytesWrittenEntryUUID, &bufferEntryUUID[0]));
+		
+		return std::string(&bufferEntryUUID[0]);
+	}
+	
+	/**
+	* CLibraryKind::SetSelectedEntryUUID - Sets the entry that is selected for the machine.
+	* @param[in] sEntryUUID - UUID of the entry, or an empty string. The entry MUST belong to the kind.
+	*/
+	void CLibraryKind::SetSelectedEntryUUID(const std::string & sEntryUUID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_SetSelectedEntryUUID(m_pHandle, sEntryUUID.c_str()));
+	}
+	
+	/**
+	* CLibraryKind::RegisterXSD - Registers a schema version of the kind.
+	* @param[in] sXSDString - XSD String.
+	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0 and MUST NOT exist.
+	* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than SchemaVersion.
+	* @return New XSD.
+	*/
+	PLibraryXSD CLibraryKind::RegisterXSD(const std::string & sXSDString, const LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nMinReaderVersion)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_RegisterXSD(m_pHandle, sXSDString.c_str(), nSchemaVersion, nMinReaderVersion, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryXSD>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	* CLibraryKind::FindXSDBySchemaVersion - Finds an XSD by its schema version.
+	* @param[in] nSchemaVersion - Schema version.
+	* @return XSD, or null if it does not exist.
+	*/
+	PLibraryXSD CLibraryKind::FindXSDBySchemaVersion(const LibMCData_uint32 nSchemaVersion)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_FindXSDBySchemaVersion(m_pHandle, nSchemaVersion, &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryXSD>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CLibraryKind::FindXSDByUUID - Finds an XSD by its UUID.
+	* @param[in] sXSDUUID - UUID of the XSD.
+	* @return XSD, or null if it does not belong to the kind.
+	*/
+	PLibraryXSD CLibraryKind::FindXSDByUUID(const std::string & sXSDUUID)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_FindXSDByUUID(m_pHandle, sXSDUUID.c_str(), &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryXSD>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CLibraryKind::ListXSDs - Lists all XSDs of the kind, ascending by schema version.
+	* @return XSDs.
+	*/
+	PLibraryXSDIterator CLibraryKind::ListXSDs()
+	{
+		LibMCDataHandle hIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_ListXSDs(m_pHandle, &hIterator));
+		
+		if (!hIterator) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryXSDIterator>(m_pWrapper, hIterator);
+	}
+	
+	/**
+	* CLibraryKind::CreateGroup - Creates a group.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] nSortOrder - Sort order.
+	* @return New group.
+	*/
+	PLibraryGroup CLibraryKind::CreateGroup(const std::string & sName, const LibMCData_int64 nSortOrder)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_CreateGroup(m_pHandle, sName.c_str(), nSortOrder, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryGroup>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	* CLibraryKind::UpdateGroup - Renames and reorders a group.
+	* @param[in] sGroupUUID - UUID of the group. MUST belong to the kind.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] nSortOrder - Sort order.
+	*/
+	void CLibraryKind::UpdateGroup(const std::string & sGroupUUID, const std::string & sName, const LibMCData_int64 nSortOrder)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_UpdateGroup(m_pHandle, sGroupUUID.c_str(), sName.c_str(), nSortOrder));
+	}
+	
+	/**
+	* CLibraryKind::DeleteGroup - Deletes a group. Fails if entries are still in the group.
+	* @param[in] sGroupUUID - UUID of the group. MUST belong to the kind.
+	*/
+	void CLibraryKind::DeleteGroup(const std::string & sGroupUUID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_DeleteGroup(m_pHandle, sGroupUUID.c_str()));
+	}
+	
+	/**
+	* CLibraryKind::FindGroup - Finds a group.
+	* @param[in] sGroupUUID - UUID of the group.
+	* @return Group, or null if it does not belong to the kind.
+	*/
+	PLibraryGroup CLibraryKind::FindGroup(const std::string & sGroupUUID)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_FindGroup(m_pHandle, sGroupUUID.c_str(), &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryGroup>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CLibraryKind::ListGroups - Lists all groups of the kind, ascending by sort order and name.
+	* @return Groups.
+	*/
+	PLibraryGroupIterator CLibraryKind::ListGroups()
+	{
+		LibMCDataHandle hIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_ListGroups(m_pHandle, &hIterator));
+		
+		if (!hIterator) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryGroupIterator>(m_pWrapper, hIterator);
+	}
+	
+	/**
+	* CLibraryKind::CreateEntry - Creates an entry without versions.
+	* @param[in] sEntryUUID - UUID of the new entry, for example when importing. An empty string creates a new UUID. MUST NOT exist.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sDescription - Description. MUST NOT be longer than 1024 characters.
+	* @param[in] sGroupUUID - UUID of the group, or an empty string. The group MUST belong to the kind.
+	* @param[in] sUserUUID - User UUID.
+	* @return New entry.
+	*/
+	PLibraryEntry CLibraryKind::CreateEntry(const std::string & sEntryUUID, const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const std::string & sUserUUID)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_CreateEntry(m_pHandle, sEntryUUID.c_str(), sName.c_str(), sDescription.c_str(), sGroupUUID.c_str(), sUserUUID.c_str(), &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryEntry>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	* CLibraryKind::FindEntry - Finds an entry.
+	* @param[in] sEntryUUID - UUID of the entry.
+	* @return Entry, or null if it does not belong to the kind.
+	*/
+	PLibraryEntry CLibraryKind::FindEntry(const std::string & sEntryUUID)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_FindEntry(m_pHandle, sEntryUUID.c_str(), &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryEntry>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CLibraryKind::ListEntries - Lists all entries of the kind, sorted by name.
+	* @return Entries.
+	*/
+	PLibraryEntryIterator CLibraryKind::ListEntries()
+	{
+		LibMCDataHandle hIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_ListEntries(m_pHandle, &hIterator));
+		
+		if (!hIterator) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryEntryIterator>(m_pWrapper, hIterator);
+	}
+	
+	/**
+	* CLibraryKind::CreateAsset - Creates an asset from a finished storage stream. Fails if an asset with the same content exists for the kind.
+	* @param[in] sStreamUUID - UUID of the storage stream.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @param[in] sFileName - File name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type. MUST NOT be empty.
+	* @param[in] nSize - Size in bytes.
+	* @param[in] sUserUUID - User UUID.
+	* @return New asset.
+	*/
+	PLibraryAsset CLibraryKind::CreateAsset(const std::string & sStreamUUID, const std::string & sSHA256, const std::string & sFileName, const std::string & sMimeType, const LibMCData_uint64 nSize, const std::string & sUserUUID)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_CreateAsset(m_pHandle, sStreamUUID.c_str(), sSHA256.c_str(), sFileName.c_str(), sMimeType.c_str(), nSize, sUserUUID.c_str(), &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryAsset>(m_pWrapper, hInstance);
+	}
+	
+	/**
+	* CLibraryKind::FindAssetByUUID - Finds an asset of the kind.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset, or null if it does not belong to the kind.
+	*/
+	PLibraryAsset CLibraryKind::FindAssetByUUID(const std::string & sAssetUUID)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_FindAssetByUUID(m_pHandle, sAssetUUID.c_str(), &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryAsset>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CLibraryKind::FindAssetBySHA256 - Finds an asset of the kind by its content.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @return Asset, or null if no asset of the kind has this content.
+	*/
+	PLibraryAsset CLibraryKind::FindAssetBySHA256(const std::string & sSHA256)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_FindAssetBySHA256(m_pHandle, sSHA256.c_str(), &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryAsset>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	 * Method definitions for class CLibraryKindIterator
+	 */
+	
+	/**
+	* CLibraryKindIterator::GetCurrent - Returns the current LibraryKind instance.
+	* @return Current kind.
+	*/
+	PLibraryKind CLibraryKindIterator::GetCurrent()
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKindIterator_GetCurrent(m_pHandle, &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryKind>(m_pWrapper, hInstance);
 	}
 	
 	/**
@@ -14437,6 +17453,72 @@ public:
 			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
 		}
 		return std::make_shared<CMachineConfigurationType>(m_pWrapper, hIteratorInstance);
+	}
+	
+	/**
+	* CDataModel::ListLibraryKinds - Lists all library kinds.
+	* @return Library kinds.
+	*/
+	PLibraryKindIterator CDataModel::ListLibraryKinds()
+	{
+		LibMCDataHandle hIterator = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_DataModel_ListLibraryKinds(m_pHandle, &hIterator));
+		
+		if (!hIterator) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryKindIterator>(m_pWrapper, hIterator);
+	}
+	
+	/**
+	* CDataModel::FindLibraryKindBySchema - Retrieves a library kind by schema type.
+	* @param[in] sSchemaType - Schema type.
+	* @return Library kind, or null if it does not exist.
+	*/
+	PLibraryKind CDataModel::FindLibraryKindBySchema(const std::string & sSchemaType)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_DataModel_FindLibraryKindBySchema(m_pHandle, sSchemaType.c_str(), &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryKind>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CDataModel::FindLibraryKindByUUID - Retrieves a library kind by UUID.
+	* @param[in] sKindUUID - UUID of the library kind.
+	* @return Library kind, or null if it does not exist.
+	*/
+	PLibraryKind CDataModel::FindLibraryKindByUUID(const std::string & sKindUUID)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_DataModel_FindLibraryKindByUUID(m_pHandle, sKindUUID.c_str(), &hInstance));
+		
+		if (hInstance) {
+			return std::make_shared<CLibraryKind>(m_pWrapper, hInstance);
+		} else {
+			return nullptr;
+		}
+	}
+	
+	/**
+	* CDataModel::CreateLibraryKind - Creates a library kind. Fails if the schema type exists.
+	* @param[in] sSchemaType - Schema type. MUST NOT be empty.
+	* @param[in] sName - Name. MUST NOT be empty.
+	* @return New library kind.
+	*/
+	PLibraryKind CDataModel::CreateLibraryKind(const std::string & sSchemaType, const std::string & sName)
+	{
+		LibMCDataHandle hInstance = nullptr;
+		CheckError(m_pWrapper->m_WrapperTable.m_DataModel_CreateLibraryKind(m_pHandle, sSchemaType.c_str(), sName.c_str(), &hInstance));
+		
+		if (!hInstance) {
+			CheckError(LIBMCDATA_ERROR_INVALIDPARAM);
+		}
+		return std::make_shared<CLibraryKind>(m_pWrapper, hInstance);
 	}
 	
 	/**

@@ -146,8 +146,7 @@ CMachineConfigurationVersion* CMachineConfigurationVersion::createDefaultConfigu
     // Create UUID and timestamp
     std::string sNewUUID = AMCCommon::CUtils::createUUID();
 
-    // Insert new configuration version with 0 version number
-    uint32_t nConfigurationVersionNumber = 0;
+    uint32_t nConfigurationVersionNumber = getNextVersionNumberForTypeOfXSD(pSQLHandler, sNormalizedXSDUUID);
 
     // Insert new configuration version with null parent UUID
     std::string sParentUUID = "00000000-0000-0000-0000-000000000000";
@@ -196,6 +195,23 @@ LibMCData_uint32 CMachineConfigurationVersion::getLatestConfigurationNumericVers
         nLatestVersion = static_cast<LibMCData_uint32>(pStatement->getColumnInt(1));
 
     return nLatestVersion;
+}
+
+LibMCData_uint32 CMachineConfigurationVersion::getNextVersionNumberForTypeOfXSD(AMCData::PSQLHandler pSQLHandler, const std::string& sXSDUUID)
+{
+    if (pSQLHandler.get() == nullptr)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
+
+    auto pStatement = pSQLHandler->prepareStatement(
+        "SELECT MAX(versions.configurationversionnumber) FROM machineconfiguration_versions AS versions "
+        "INNER JOIN machineconfiguration_xsds AS xsds ON versions.xsduuid = xsds.uuid "
+        "WHERE xsds.typeuuid = (SELECT typeuuid FROM machineconfiguration_xsds WHERE uuid = ?)");
+    pStatement->setString(1, AMCCommon::CUtils::normalizeUUIDString(sXSDUUID));
+
+    if (pStatement->nextRow() && !pStatement->columnIsNull(1))
+        return static_cast<LibMCData_uint32>(pStatement->getColumnInt(1)) + 1;
+
+    return 1;
 }
 
 CMachineConfigurationVersion* CMachineConfigurationVersion::getLatestConfigurationVersionForXSD(AMCData::PSQLHandler pSQLHandler, const std::string& sXSDUUID)
@@ -364,8 +380,7 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::CreateNewVersion(con
     std::string sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
 
     // Create new version with incremented version number
-    auto nLatestNumericVersion = getLatestConfigurationNumericVersionForXSD(m_pSQLHandler, m_sXSDUUID);
-    LibMCData_uint32 nNewVersionNumber = nLatestNumericVersion + 1; //m_nConfigurationVersionNumber + 1;
+    LibMCData_uint32 nNewVersionNumber = getNextVersionNumberForTypeOfXSD(m_pSQLHandler, m_sXSDUUID);
     
     // Create new UUID
     std::string sNewUUID = AMCCommon::CUtils::createUUID();
@@ -417,7 +432,7 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::MigrateToNewXSD(IMac
     if (pNewXSD->GetXSDVersion() <= pCurrentXSD->GetXSDVersion())
         throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDVERSIONNOTINCREMENTING, "Cannot migrate configuration version " + m_sUUID + " from XSD version " + std::to_string(pCurrentXSD->GetXSDVersion()) + " to XSD version " + std::to_string(pNewXSD->GetXSDVersion()));
 
-    LibMCData_uint32 nNewVersionNumber = getLatestConfigurationNumericVersionForXSD(m_pSQLHandler, sNewXSDUUID) + 1;
+    LibMCData_uint32 nNewVersionNumber = getNextVersionNumberForTypeOfXSD(m_pSQLHandler, sNewXSDUUID);
     std::string sNewUUID = AMCCommon::CUtils::createUUID();
 
     AMCCommon::CChrono chrono;
@@ -437,6 +452,95 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::MigrateToNewXSD(IMac
     pInsert->setString(7, sTimeStampUTC);
     pInsert->setString(8, sCheckedName);
     pInsert->execute();
+
+    return new CMachineConfigurationVersion(m_pSQLHandler, sNewUUID, sNewXSDUUID, nNewVersionNumber, m_sUUID, sXMLString, sNormalizedUserUUID, sTimeStampUTC, sCheckedName);
+}
+
+std::string CMachineConfigurationVersion::readLineageColumn(const std::string& sColumnName)
+{
+    auto pStatement = m_pSQLHandler->prepareStatement("SELECT restoredfromuuid, elevatedfromuuid FROM machineconfiguration_versions WHERE uuid = ?");
+    pStatement->setString(1, m_sUUID);
+    if (!pStatement->nextRow())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONVERSIONBYUUID, m_sUUID);
+
+    std::string sValue = pStatement->getColumnString((sColumnName == "restoredfromuuid") ? 1 : 2);
+    if (sValue.empty())
+        return "";
+
+    return AMCCommon::CUtils::normalizeUUIDString(sValue);
+}
+
+std::string CMachineConfigurationVersion::GetRestoredFromUUID()
+{
+    return readLineageColumn("restoredfromuuid");
+}
+
+std::string CMachineConfigurationVersion::GetElevatedFromUUID()
+{
+    return readLineageColumn("elevatedfromuuid");
+}
+
+LibMCData_uint32 CMachineConfigurationVersion::GetSchemaVersion()
+{
+    auto pStatement = m_pSQLHandler->prepareStatement("SELECT schemaversionnumber FROM machineconfiguration_xsds WHERE uuid = ?");
+    pStatement->setString(1, m_sXSDUUID);
+    if (!pStatement->nextRow())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONXSDBYUUID, m_sXSDUUID);
+
+    return static_cast<LibMCData_uint32>(pStatement->getColumnInt(1));
+}
+
+IMachineConfigurationVersion* CMachineConfigurationVersion::CreateChildVersion(const std::string& sXSDUUID, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName, const std::string& sRestoredFromUUID, const std::string& sElevatedFromUUID)
+{
+    if (sXMLString.empty())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Empty configuration XML string");
+    if (sUserUUID.empty())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Empty user UUID");
+
+    std::string sCheckedName = checkVersionName(sName);
+    std::string sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
+    std::string sNewXSDUUID = AMCCommon::CUtils::normalizeUUIDString(sXSDUUID);
+    std::string sRestoredFrom = sRestoredFromUUID.empty() ? "" : AMCCommon::CUtils::normalizeUUIDString(sRestoredFromUUID);
+    std::string sElevatedFrom = sElevatedFromUUID.empty() ? "" : AMCCommon::CUtils::normalizeUUIDString(sElevatedFromUUID);
+
+    std::unique_ptr<CMachineConfigurationXSD> pCurrentXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, m_sXSDUUID));
+    std::unique_ptr<CMachineConfigurationXSD> pNewXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, sNewXSDUUID));
+    if (pNewXSD->GetTypeUUID() != pCurrentXSD->GetTypeUUID())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_MACHINECONFIGURATIONTYPEMISMATCH, "XSD " + sNewXSDUUID + " does not belong to the type of version " + m_sUUID);
+
+    auto pTransaction = m_pSQLHandler->beginTransaction();
+
+    // Version numbers are unique within the type, so that versions of different branches can be told apart.
+    auto pMaxStatement = pTransaction->prepareStatement(
+        "SELECT MAX(versions.configurationversionnumber) FROM machineconfiguration_versions AS versions "
+        "INNER JOIN machineconfiguration_xsds AS xsds ON versions.xsduuid = xsds.uuid WHERE xsds.typeuuid = ?");
+    pMaxStatement->setString(1, pNewXSD->GetTypeUUID());
+    LibMCData_uint32 nNewVersionNumber = 1;
+    if (pMaxStatement->nextRow() && !pMaxStatement->columnIsNull(1))
+        nNewVersionNumber = static_cast<LibMCData_uint32>(pMaxStatement->getColumnInt(1)) + 1;
+    pMaxStatement = nullptr;
+
+    std::string sNewUUID = AMCCommon::CUtils::createUUID();
+    std::string sTimeStampUTC = AMCCommon::CChrono().getUTCTimeInISO8601();
+
+    auto pInsert = pTransaction->prepareStatement(
+        "INSERT INTO machineconfiguration_versions "
+        "(uuid, xsduuid, configurationversionnumber, parentversionuuid, configurationxmlstring, useruuid, timestamp, name, restoredfromuuid, elevatedfromuuid) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    pInsert->setString(1, sNewUUID);
+    pInsert->setString(2, sNewXSDUUID);
+    pInsert->setInt(3, nNewVersionNumber);
+    pInsert->setString(4, m_sUUID);
+    pInsert->setString(5, sXMLString);
+    pInsert->setString(6, sNormalizedUserUUID);
+    pInsert->setString(7, sTimeStampUTC);
+    pInsert->setString(8, sCheckedName);
+    pInsert->setString(9, sRestoredFrom);
+    pInsert->setString(10, sElevatedFrom);
+    pInsert->execute();
+    pInsert = nullptr;
+
+    pTransaction->commit();
 
     return new CMachineConfigurationVersion(m_pSQLHandler, sNewUUID, sNewXSDUUID, nNewVersionNumber, m_sUUID, sXMLString, sNormalizedUserUUID, sTimeStampUTC, sCheckedName);
 }

@@ -75,10 +75,33 @@ void CAPIHandler_Configurations::handleListConfigurationsRequest(CJSONWriter& wr
 
 		if (pConfigurationType.get() != nullptr) {
 			auto pVersionIterator = pConfigurationType->ListAllConfigurationVersions();
-			auto pActiveVersion = pConfigurationType->GetActiveConfigurationVersion();
+			uint32_t nRuntimeSchemaVersion = m_pSystemState->getStateMachineData()->getConfigurationRegistry()->getRuntimeSchemaVersion(sSchema);
+
 			std::string sActiveUUID;
-			if (pActiveVersion.get() != nullptr)
-				sActiveUUID = pActiveVersion->GetVersionUUID();
+			if (nRuntimeSchemaVersion != 0) {
+				sActiveUUID = pConfigurationType->GetBranchHeadUUID(nRuntimeSchemaVersion);
+			}
+			else {
+				auto pActiveVersion = pConfigurationType->GetActiveConfigurationVersion();
+				if (pActiveVersion.get() != nullptr)
+					sActiveUUID = pActiveVersion->GetVersionUUID();
+			}
+
+			std::vector<LibMCData_uint32> branchSchemaVersions;
+			pConfigurationType->ListBranchSchemaVersions(branchSchemaVersions);
+			std::map<std::string, uint32_t> branchHeads;
+			CJSONWriterArray branchArray(writer);
+			for (auto nBranchSchemaVersion : branchSchemaVersions) {
+				std::string sHeadUUID = pConfigurationType->GetBranchHeadUUID(nBranchSchemaVersion);
+				branchHeads.insert(std::make_pair(sHeadUUID, nBranchSchemaVersion));
+
+				CJSONWriterObject branchObject(writer);
+				branchObject.addInteger("schemaversion", nBranchSchemaVersion);
+				branchObject.addString("headuuid", sHeadUUID);
+				branchArray.addObject(branchObject);
+			}
+			writer.addArray("branches", branchArray);
+			writer.addInteger("runtimeschemaversion", nRuntimeSchemaVersion);
 
 			// Resolve author user UUIDs to their (login) names for display. Unknown or
 			// system-created versions (empty/zero UUID) are reported as "system".
@@ -106,6 +129,11 @@ void CAPIHandler_Configurations::handleListConfigurationsRequest(CJSONWriter& wr
 				entryObject.addString("username", sUserName);
 				entryObject.addString("configurationuuid", pVersion->GetVersionUUID());
 				entryObject.addString("configurationtimestamp", pVersion->GetTimestamp());
+				entryObject.addInteger("schemaversion", pVersion->GetSchemaVersion());
+				entryObject.addString("parentuuid", pVersion->GetParentUUID());
+				entryObject.addString("restoredfromuuid", pVersion->GetRestoredFromUUID());
+				entryObject.addString("elevatedfromuuid", pVersion->GetElevatedFromUUID());
+				entryObject.addBool("branchhead", branchHeads.find(pVersion->GetVersionUUID()) != branchHeads.end());
 
 				configArray.addObject(entryObject);
 			}

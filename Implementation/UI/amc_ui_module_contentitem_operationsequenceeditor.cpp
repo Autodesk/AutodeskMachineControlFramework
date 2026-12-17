@@ -245,12 +245,12 @@ std::string CUIModule_ContentOperationSequenceEditor::resolveUserName(const std:
 	}
 }
 
-std::string CUIModule_ContentOperationSequenceEditor::resolveIconResource(const std::string& sResourceName)
+std::string CUIModule_ContentOperationSequenceEditor::resolveIconResource(PResourcePackage pResourcePackage, const std::string& sResourceName)
 {
-	if (sResourceName.empty() || (m_pResourcePackage.get() == nullptr))
+	if (sResourceName.empty() || (pResourcePackage.get() == nullptr))
 		return "";
 
-	auto pEntry = m_pResourcePackage->findEntryByName(sResourceName, false);
+	auto pEntry = pResourcePackage->findEntryByName(sResourceName, false);
 	if (pEntry.get() == nullptr)
 		return "";
 
@@ -285,7 +285,7 @@ void CUIModule_ContentOperationSequenceEditor::registerFrontendAttributes()
 
 	registerItemProviderAttribute("catalog", eUIFrontendDefinitionAttributeType::atArray, eUIFrontendDefinitionAttributeScope::asGlobal,
 		[this](CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName, CStateMachineData* pStateMachineData, CUIFrontendState* pFrontendState) {
-			writeCatalogToJSON(writer, object, sName);
+			writeCatalogToJSON(writer, object, sName, m_pOperationSequenceHandler->findRegistry(m_sStateMachineName, false), m_pResourcePackage);
 		});
 
 	registerItemProviderAttribute("sequences", eUIFrontendDefinitionAttributeType::atArray, eUIFrontendDefinitionAttributeScope::asGlobal,
@@ -383,11 +383,10 @@ void CUIModule_ContentOperationSequenceEditor::writeParameterDefinitionsToJSON(C
 	object.addArray("parameters", parametersArray);
 }
 
-void CUIModule_ContentOperationSequenceEditor::writeCatalogToJSON(CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName)
+void CUIModule_ContentOperationSequenceEditor::writeCatalogToJSON(CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName, POperationSequenceRegistry pRegistry, PResourcePackage pResourcePackage)
 {
 	CJSONWriterArray catalogArray(writer);
 
-	auto pRegistry = m_pOperationSequenceHandler->findRegistry(m_sStateMachineName, false);
 	if (pRegistry.get() != nullptr) {
 		for (auto& pType : pRegistry->listOperationTypes()) {
 			CJSONWriterObject typeObject(writer);
@@ -397,7 +396,7 @@ void CUIModule_ContentOperationSequenceEditor::writeCatalogToJSON(CJSONWriter& w
 				typeObject.addString("description", pType->getDescription());
 			typeObject.addString("category", pType->getCategory());
 
-			std::string sIconUUID = resolveIconResource(pType->getIconResource());
+			std::string sIconUUID = resolveIconResource(pResourcePackage, pType->getIconResource());
 			if (!sIconUUID.empty())
 				typeObject.addString("icon", sIconUUID);
 
@@ -460,18 +459,25 @@ void CUIModule_ContentOperationSequenceEditor::writeReferencesToJSON(CJSONWriter
 			if (!sequenceIsVisible(pSequence->getName()))
 				continue;
 
-			CJSONWriterArray parametersArray(writer);
-			for (auto& parameter : pRegistry->getBindingGroupParameters(pSequence->getBindingGroup())) {
-				CJSONWriterObject parameterObject(writer);
-				parameterObject.addString("name", parameter.first);
-				parameterObject.addString("description", parameter.second);
-				parametersArray.addObject(parameterObject);
-			}
-			referencesObject.addArray(pSequence->getName(), parametersArray);
+			writeBindingReferencesToJSON(writer, referencesObject, pSequence->getName(), pRegistry, pSequence->getBindingGroup());
 		}
 	}
 
 	object.addObject(sName, referencesObject);
+}
+
+void CUIModule_ContentOperationSequenceEditor::writeBindingReferencesToJSON(CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName, POperationSequenceRegistry pRegistry, const std::string& sBindingGroup)
+{
+	CJSONWriterArray parametersArray(writer);
+	if (pRegistry.get() != nullptr) {
+		for (auto& parameter : pRegistry->getBindingGroupParameters(sBindingGroup)) {
+			CJSONWriterObject parameterObject(writer);
+			parameterObject.addString("name", parameter.first);
+			parameterObject.addString("description", parameter.second);
+			parametersArray.addObject(parameterObject);
+		}
+	}
+	object.addArray(sName, parametersArray);
 }
 
 void CUIModule_ContentOperationSequenceEditor::writeValidationResultToJSON(CJSONWriter& writer, CJSONWriterObject& object, COperationSequenceValidationResult* pResult)

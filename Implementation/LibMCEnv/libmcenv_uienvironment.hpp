@@ -353,6 +353,8 @@ public:
 
 	IMachineConfigurationHandler* CreateMachineConfigurationHandler() override;
 
+	ILibraryHandler* CreateLibraryHandler() override;
+
 	IFormula* CreateFormula(const std::string& sFormula) override;
 
 	std::string EvaluateFormula(const std::string& sFormula) override;

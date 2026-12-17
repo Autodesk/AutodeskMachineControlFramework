@@ -33,6 +33,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "amc_parameterhandler.hpp"
 #include "amc_frontendchangecounter.hpp"
+#include "amc_configurationregistry.hpp"
 
 #include <memory>
 #include <vector>
@@ -64,6 +65,8 @@ namespace AMC {
 
 		PFrontendChangeCounter m_pFrontendChangeCounter;
 
+		PConfigurationRegistry m_pConfigurationRegistry;
+
 		StateMachineDataWarningHandler m_WarningHandler;
 
 		std::mutex m_Mutex;
@@ -75,6 +78,8 @@ namespace AMC {
 
 		// Bumped by state changes and by the parameter groups the frontend displays.
 		PFrontendChangeCounter getFrontendChangeCounter();
+
+		PConfigurationRegistry getConfigurationRegistry();
 
 		// Receives warnings of consumers that must not fail, e.g. UI formulas that cannot be evaluated.
 		void setWarningHandler(StateMachineDataWarningHandler warningHandler);

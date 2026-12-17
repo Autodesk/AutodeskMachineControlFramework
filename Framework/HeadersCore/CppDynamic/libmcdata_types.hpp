@@ -508,6 +508,24 @@ typedef void * LibMCData_pvoid;
 #define LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION 481 /** Build job execution could not be deleted completely. */
 #define LIBMCDATA_ERROR_PARTIALSTREAMALREADYFINISHED 482 /** Partial storage stream has been finished or is being finished. */
 #define LIBMCDATA_ERROR_PARTIALSTREAMOFOTHERUSER 483 /** Partial storage stream was started by another user. */
+#define LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDALREADYEXISTS 484 /** A machine configuration XSD with this version already exists. */
+#define LIBMCDATA_ERROR_INVALIDMINREADERVERSION 485 /** Invalid minimum reader version. It MUST NOT be larger than the schema version. */
+#define LIBMCDATA_ERROR_INVALIDLIBRARYSCHEMATYPE 486 /** Invalid library schema type. */
+#define LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS 487 /** A library kind with this schema type already exists. */
+#define LIBMCDATA_ERROR_LIBRARYKINDNOTFOUND 488 /** Library kind not found. */
+#define LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS 489 /** A library XSD with this schema version already exists. */
+#define LIBMCDATA_ERROR_LIBRARYXSDNOTFOUND 490 /** Library XSD not found. */
+#define LIBMCDATA_ERROR_INVALIDLIBRARYNAME 491 /** Invalid library name. Names MUST NOT be empty and MUST NOT be longer than 256 characters. */
+#define LIBMCDATA_ERROR_LIBRARYGROUPNOTFOUND 492 /** Library group not found. */
+#define LIBMCDATA_ERROR_LIBRARYGROUPNOTEMPTY 493 /** Library group still contains entries. */
+#define LIBMCDATA_ERROR_LIBRARYENTRYNOTFOUND 494 /** Library entry not found. */
+#define LIBMCDATA_ERROR_LIBRARYENTRYALREADYEXISTS 495 /** A library entry with this UUID already exists. */
+#define LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND 496 /** Library entry version not found. */
+#define LIBMCDATA_ERROR_LIBRARYASSETALREADYEXISTS 497 /** A library asset with the same content already exists for this kind. */
+#define LIBMCDATA_ERROR_INVALIDLIBRARYDESCRIPTION 498 /** Invalid library description. Descriptions MUST NOT be longer than 1024 characters. */
+#define LIBMCDATA_ERROR_LIBRARYBRANCHCONFLICT 499 /** The branch head has changed in the meantime. Reload the entry and apply the changes again. */
+#define LIBMCDATA_ERROR_MACHINECONFIGURATIONBRANCHCONFLICT 500 /** The machine configuration branch head has changed in the meantime. Reload the configuration and apply the changes again. */
+#define LIBMCDATA_ERROR_LIBRARYXSDKINDMISMATCH 501 /** The library XSD does not belong to the kind of the entry. */
 
 /*************************************************************************************************************************
  Error strings for LibMCData
@@ -928,6 +946,24 @@ inline const char * LIBMCDATA_GETERRORSTRING (LibMCDataResult nErrorCode) {
     case LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION: return "Build job execution could not be deleted completely.";
     case LIBMCDATA_ERROR_PARTIALSTREAMALREADYFINISHED: return "Partial storage stream has been finished or is being finished.";
     case LIBMCDATA_ERROR_PARTIALSTREAMOFOTHERUSER: return "Partial storage stream was started by another user.";
+    case LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDALREADYEXISTS: return "A machine configuration XSD with this version already exists.";
+    case LIBMCDATA_ERROR_INVALIDMINREADERVERSION: return "Invalid minimum reader version. It MUST NOT be larger than the schema version.";
+    case LIBMCDATA_ERROR_INVALIDLIBRARYSCHEMATYPE: return "Invalid library schema type.";
+    case LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS: return "A library kind with this schema type already exists.";
+    case LIBMCDATA_ERROR_LIBRARYKINDNOTFOUND: return "Library kind not found.";
+    case LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS: return "A library XSD with this schema version already exists.";
+    case LIBMCDATA_ERROR_LIBRARYXSDNOTFOUND: return "Library XSD not found.";
+    case LIBMCDATA_ERROR_INVALIDLIBRARYNAME: return "Invalid library name. Names MUST NOT be empty and MUST NOT be longer than 256 characters.";
+    case LIBMCDATA_ERROR_LIBRARYGROUPNOTFOUND: return "Library group not found.";
+    case LIBMCDATA_ERROR_LIBRARYGROUPNOTEMPTY: return "Library group still contains entries.";
+    case LIBMCDATA_ERROR_LIBRARYENTRYNOTFOUND: return "Library entry not found.";
+    case LIBMCDATA_ERROR_LIBRARYENTRYALREADYEXISTS: return "A library entry with this UUID already exists.";
+    case LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND: return "Library entry version not found.";
+    case LIBMCDATA_ERROR_LIBRARYASSETALREADYEXISTS: return "A library asset with the same content already exists for this kind.";
+    case LIBMCDATA_ERROR_INVALIDLIBRARYDESCRIPTION: return "Invalid library description. Descriptions MUST NOT be longer than 1024 characters.";
+    case LIBMCDATA_ERROR_LIBRARYBRANCHCONFLICT: return "The branch head has changed in the meantime. Reload the entry and apply the changes again.";
+    case LIBMCDATA_ERROR_MACHINECONFIGURATIONBRANCHCONFLICT: return "The machine configuration branch head has changed in the meantime. Reload the configuration and apply the changes again.";
+    case LIBMCDATA_ERROR_LIBRARYXSDKINDMISMATCH: return "The library XSD does not belong to the kind of the entry.";
     default: return "unknown error";
   }
 }
@@ -979,6 +1015,17 @@ typedef LibMCDataHandle LibMCData_MachineConfigurationType;
 typedef LibMCDataHandle LibMCData_MachineConfigurationAsset;
 typedef LibMCDataHandle LibMCData_MachineConfigurationAssetIterator;
 typedef LibMCDataHandle LibMCData_MachineConfigurationTypeIterator;
+typedef LibMCDataHandle LibMCData_LibraryXSD;
+typedef LibMCDataHandle LibMCData_LibraryXSDIterator;
+typedef LibMCDataHandle LibMCData_LibraryGroup;
+typedef LibMCDataHandle LibMCData_LibraryGroupIterator;
+typedef LibMCDataHandle LibMCData_LibraryEntryVersion;
+typedef LibMCDataHandle LibMCData_LibraryEntryVersionIterator;
+typedef LibMCDataHandle LibMCData_LibraryEntry;
+typedef LibMCDataHandle LibMCData_LibraryEntryIterator;
+typedef LibMCDataHandle LibMCData_LibraryAsset;
+typedef LibMCDataHandle LibMCData_LibraryKind;
+typedef LibMCDataHandle LibMCData_LibraryKindIterator;
 typedef LibMCDataHandle LibMCData_InstallationInformation;
 typedef LibMCDataHandle LibMCData_DataModel;
 

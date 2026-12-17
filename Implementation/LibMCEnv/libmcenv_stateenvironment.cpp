@@ -59,6 +59,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_streamreader.hpp"
 #include "libmcenv_datatable.hpp"
 #include "libmcenv_machineconfigurationhandler.hpp"
+#include "libmcenv_libraryhandler.hpp"
 #include "libmcenv_machineconfigurationasset.hpp"
 #include "libmcenv_scalarfunction.hpp"
 #include "libmcenv_enumeration.hpp"
@@ -903,6 +904,16 @@ IJSONObject* CStateEnvironment::ParseJSONData(const LibMCEnv_uint64 nJSONDataBuf
 IMachineConfigurationHandler* CStateEnvironment::CreateMachineConfigurationHandler()
 {
 	return new CMachineConfigurationHandler(m_pSystemState->getDataModelInstance (), m_pSystemState->getStateMachineData (), m_pSystemState->uiHandler()->getCoreResourcePackage());
+}
+
+ILibraryHandler* CStateEnvironment::CreateLibraryHandler()
+{
+	sLibraryEnvironment environment;
+	environment.m_pDataModel = m_pSystemState->getDataModelInstance();
+	environment.m_pStateMachineData = m_pSystemState->getStateMachineData();
+	environment.m_pResourcePackage = m_pSystemState->uiHandler()->getCoreResourcePackage();
+	environment.m_pOperationSequenceHandler = m_pSystemState->getOperationSequenceHandlerInstance();
+	return new CLibraryHandler(environment);
 }
 
 IScalarFunction* CStateEnvironment::GetScalarFunctionParameter(const std::string& sParameterGroup, const std::string& sParameterName)

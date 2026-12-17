@@ -73,13 +73,12 @@ namespace AMC {
 		void checkSequenceIsVisible(const std::string& sSequenceName);
 		bool userCanEdit(PAPIAuth pAuth);
 		std::string resolveUserName(const std::string& sUserUUID);
-		std::string resolveIconResource(const std::string& sResourceName);
 
-		void writeCatalogToJSON(CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName);
 		void writeSequencesToJSON(CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName);
 		void writeReferencesToJSON(CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName);
-		void writeParameterDefinitionsToJSON(CJSONWriter& writer, CJSONWriterObject& object, COperationParameterContainer* pContainer);
-		void writeValidationResultToJSON(CJSONWriter& writer, CJSONWriterObject& object, COperationSequenceValidationResult* pResult);
+
+		static std::string resolveIconResource(PResourcePackage pResourcePackage, const std::string& sResourceName);
+		static void writeParameterDefinitionsToJSON(CJSONWriter& writer, CJSONWriterObject& object, COperationParameterContainer* pContainer);
 
 		POperationSequence parseSequenceRequest(const CAPIJSONRequest& requestData);
 
@@ -110,6 +109,11 @@ namespace AMC {
 		// JSON form of a sequence, as used by the editor widget.
 		static void writeSequenceToJSON(CJSONWriter& writer, CJSONWriterObject& object, COperationSequence* pSequence);
 		static POperationSequence parseSequenceFromJSON(const rapidjson::Value& sequenceValue);
+
+		// Operation types of a registry, as used by the editor widget. pRegistry may be null.
+		static void writeCatalogToJSON(CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName, POperationSequenceRegistry pRegistry, PResourcePackage pResourcePackage);
+		static void writeBindingReferencesToJSON(CJSONWriter& writer, CJSONWriterObject& object, const std::string& sName, POperationSequenceRegistry pRegistry, const std::string& sBindingGroup);
+		static void writeValidationResultToJSON(CJSONWriter& writer, CJSONWriterObject& object, COperationSequenceValidationResult* pResult);
 
 	};
 

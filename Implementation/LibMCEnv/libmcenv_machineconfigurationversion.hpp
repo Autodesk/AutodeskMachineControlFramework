@@ -107,6 +107,12 @@ public:
 
 	virtual IMachineConfigurationVersion* MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName) override;
 
+	LibMCEnv_uint32 GetSchemaVersion() override;
+
+	std::string GetRestoredFromUUID() override;
+
+	std::string GetElevatedFromUUID() override;
+
 	// Trims the name and throws INVALIDCONFIGURATIONVERSIONNAME if it is empty or longer than 256 characters.
 	static std::string checkVersionName(const std::string& sName);
 

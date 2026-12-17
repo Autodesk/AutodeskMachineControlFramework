@@ -141,3 +141,18 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::MigrateToNewXSD(IMac
 
     return new CMachineConfigurationVersion(pNewConfigurationVersion);
 }
+
+LibMCEnv_uint32 CMachineConfigurationVersion::GetSchemaVersion()
+{
+    return m_pMachineConfigurationVersion->GetSchemaVersion();
+}
+
+std::string CMachineConfigurationVersion::GetRestoredFromUUID()
+{
+    return m_pMachineConfigurationVersion->GetRestoredFromUUID();
+}
+
+std::string CMachineConfigurationVersion::GetElevatedFromUUID()
+{
+    return m_pMachineConfigurationVersion->GetElevatedFromUUID();
+}

@@ -43,6 +43,7 @@ namespace AMC {
 		PSystemState m_pSystemState;
 
 		void handleListExecutionsRequest(CJSONWriter& writer, CAPIFormFields& pFormFields);
+		void handleConfigurationSnapshotRequest(CJSONWriter& writer, CAPIFormFields& pFormFields);
 
 	public:
 

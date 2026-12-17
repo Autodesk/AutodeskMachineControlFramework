@@ -38,9 +38,15 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 namespace AMC {
 
 	CStateMachineData::CStateMachineData()
-		: m_pFrontendChangeCounter(std::make_shared<CFrontendChangeCounter>())
+		: m_pFrontendChangeCounter(std::make_shared<CFrontendChangeCounter>()),
+		m_pConfigurationRegistry(std::make_shared<CConfigurationRegistry>())
 	{
 
+	}
+
+	PConfigurationRegistry CStateMachineData::getConfigurationRegistry()
+	{
+		return m_pConfigurationRegistry;
 	}
 
 	CStateMachineData::~CStateMachineData()

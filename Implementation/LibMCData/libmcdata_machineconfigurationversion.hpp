@@ -81,6 +81,8 @@ public:
 	// Trims the name and checks that it is not empty and at most 256 characters long.
 	static std::string checkVersionName(const std::string& sName);
 
+	static LibMCData_uint32 getNextVersionNumberForTypeOfXSD(AMCData::PSQLHandler pSQLHandler, const std::string& sXSDUUID);
+
 	virtual ~CMachineConfigurationVersion();
 
 	static CMachineConfigurationVersion* makeFrom(CMachineConfigurationVersion* pMachineConfigurationVersion);
@@ -120,6 +122,18 @@ public:
 	IMachineConfigurationVersion* MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName) override;
 
 	void AddAssetReference(const std::string& sPath, const std::string& sAssetUUID) override;
+
+	std::string GetRestoredFromUUID() override;
+
+	std::string GetElevatedFromUUID() override;
+
+	LibMCData_uint32 GetSchemaVersion() override;
+
+	IMachineConfigurationVersion* CreateChildVersion(const std::string& sXSDUUID, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName, const std::string& sRestoredFromUUID, const std::string& sElevatedFromUUID) override;
+
+private:
+
+	std::string readLineageColumn(const std::string& sColumnName);
 
 };
 

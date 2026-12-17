@@ -126,6 +126,16 @@ public:
 	IMachineConfigurationAssetIterator* ListAssets(const std::string& sAssetClass) override;
 
 	IMachineConfigurationVersionIterator* ListVersionsReferencingAsset(const std::string& sAssetUUID) override;
+
+	IMachineConfigurationXSD* RegisterXSDVersion(const std::string& sXSDString, const LibMCData_uint32 nXSDVersion, const LibMCData_uint32 nMinReaderVersion) override;
+
+	bool HasXSDVersion(const LibMCData_uint32 nXSDVersion) override;
+
+	std::string GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion) override;
+
+	void SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string& sHeadVersionUUID) override;
+
+	void ListBranchSchemaVersions(LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32* pSchemaVersionsBuffer) override;
 };
 
 } // namespace Impl

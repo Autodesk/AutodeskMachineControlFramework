@@ -51,6 +51,7 @@ Abstract: This is a stub class definition of CUIEnvironment
 #include "libmcenv_imageloader.hpp"
 #include "libmcenv_videostream.hpp"
 #include "libmcenv_machineconfigurationhandler.hpp"
+#include "libmcenv_libraryhandler.hpp"
 #include "libmcenv_scalarfunction.hpp"
 #include "libmcenv_enumeration.hpp"
 #include "libmcenv_uuidlist.hpp"
@@ -1576,6 +1577,16 @@ IJSONObject* CUIEnvironment::ParseJSONData(const LibMCEnv_uint64 nJSONDataBuffer
 IMachineConfigurationHandler* CUIEnvironment::CreateMachineConfigurationHandler()
 {
     return new CMachineConfigurationHandler(m_pUISystemState->getDataModel(), m_pUISystemState->getStateMachineData(), m_pUIHandler->getCoreResourcePackage());
+}
+
+ILibraryHandler* CUIEnvironment::CreateLibraryHandler()
+{
+    sLibraryEnvironment environment;
+    environment.m_pDataModel = m_pUISystemState->getDataModel();
+    environment.m_pStateMachineData = m_pUISystemState->getStateMachineData();
+    environment.m_pResourcePackage = m_pUIHandler->getCoreResourcePackage();
+    environment.m_pOperationSequenceHandler = m_pUISystemState->getOperationSequenceHandler();
+    return new CLibraryHandler(environment);
 }
 
 AMC::PUIFrontendState CUIEnvironment::getFormulaFrontendState()

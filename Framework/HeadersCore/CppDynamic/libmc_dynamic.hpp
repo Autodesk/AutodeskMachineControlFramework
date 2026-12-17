@@ -891,6 +891,12 @@ public:
 			case LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED: return "CLIENTACTIONALREADYCLAIMED";
 			case LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS: return "STREAMHASACTIVEDOWNLOADS";
 			case LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE: return "SESSIONHANDLERNOTAVAILABLE";
+			case LIBMC_ERROR_LIBRARYEDITNOTPERMITTED: return "LIBRARYEDITNOTPERMITTED";
+			case LIBMC_ERROR_LIBRARYRELEASENOTPERMITTED: return "LIBRARYRELEASENOTPERMITTED";
+			case LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED: return "LIBRARYSELECTNOTPERMITTED";
+			case LIBMC_ERROR_LIBRARYKINDNOTREGISTERED: return "LIBRARYKINDNOTREGISTERED";
+			case LIBMC_ERROR_INVALIDLIBRARYREQUEST: return "INVALIDLIBRARYREQUEST";
+			case LIBMC_ERROR_MISSINGLIBRARYKIND: return "MISSINGLIBRARYKIND";
 		}
 		return "UNKNOWN";
 	}
@@ -1616,6 +1622,12 @@ public:
 			case LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED: return "Client action has already been claimed.";
 			case LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS: return "Storage stream has active downloads.";
 			case LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE: return "Session handler is not available.";
+			case LIBMC_ERROR_LIBRARYEDITNOTPERMITTED: return "The user is not permitted to change library entries.";
+			case LIBMC_ERROR_LIBRARYRELEASENOTPERMITTED: return "The user is not permitted to release library entry versions.";
+			case LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED: return "The user is not permitted to select library entries.";
+			case LIBMC_ERROR_LIBRARYKINDNOTREGISTERED: return "Library kind is not registered.";
+			case LIBMC_ERROR_INVALIDLIBRARYREQUEST: return "Invalid library request.";
+			case LIBMC_ERROR_MISSINGLIBRARYKIND: return "Library widget has no kind.";
 		}
 		return "unknown error";
 	}

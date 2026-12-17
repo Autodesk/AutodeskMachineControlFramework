@@ -107,6 +107,25 @@ namespace AMCData {
 			break;
 		}
 
+		case 28: {
+			// 0 means that only readers of the same schema version can read configurations of this XSD.
+			pTransaction->executeStatement("ALTER TABLE `machineconfiguration_xsds` ADD `minreaderversion` INTEGER NOT NULL DEFAULT 0");
+
+			pTransaction->executeStatement("ALTER TABLE `machineconfiguration_versions` ADD `restoredfromuuid` varchar ( 64 ) NOT NULL DEFAULT ''");
+			pTransaction->executeStatement("ALTER TABLE `machineconfiguration_versions` ADD `elevatedfromuuid` varchar ( 64 ) NOT NULL DEFAULT ''");
+
+			// Versions form a tree: every software build works on the branch of the schema version it writes.
+			std::string sBranches = "CREATE TABLE `machineconfiguration_branches` (";
+			sBranches += "`typeuuid` varchar ( 64 ) NOT NULL,";
+			sBranches += "`schemaversion` INTEGER NOT NULL,";
+			sBranches += "`headversionuuid` varchar ( 64 ) NOT NULL,";
+			sBranches += "`timestamp` varchar ( 64 ) NOT NULL,";
+			sBranches += "UNIQUE (`typeuuid`, `schemaversion`))";
+			pTransaction->executeStatement(sBranches);
+
+			break;
+		}
+
 		}
 	}
 

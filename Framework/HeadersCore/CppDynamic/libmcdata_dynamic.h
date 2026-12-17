@@ -3821,6 +3821,52 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_MigrateToNewXSDP
 */
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_AddAssetReferencePtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pPath, const char * pAssetUUID);
 
+/**
+* Returns the version whose content was restored into this version.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] nRestoredFromUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pRestoredFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pRestoredFromUUIDBuffer -  buffer of UUID of the restored version, or an empty string if this version is not a restore., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetRestoredFromUUIDPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nRestoredFromUUIDBufferSize, LibMCData_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
+
+/**
+* Returns the version of another branch that was elevated into this version.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] nElevatedFromUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pElevatedFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pElevatedFromUUIDBuffer -  buffer of UUID of the elevated version, or an empty string if this version is not an elevation., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetElevatedFromUUIDPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nElevatedFromUUIDBufferSize, LibMCData_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer);
+
+/**
+* Returns the version of the XSD this version was written with.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetSchemaVersionPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_uint32 * pSchemaVersion);
+
+/**
+* Creates a child version of this version. The XSD can be any XSD of the type, so that a version can start a branch of another schema version. The numeric version is unique within the type.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] pXSDUUID - UUID of the XSD of the new version. MUST belong to the same type.
+* @param[in] pXMLString - XML Configuration String. MUST conform to the XSD.
+* @param[in] pUserUUID - User UUID for logging the user who initiated the change.
+* @param[in] pName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
+* @param[in] pRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+* @param[in] pElevatedFromUUID - UUID of the version that is elevated, or an empty string.
+* @param[out] pCurrentInstance - Returns the newly created MachineConfigurationVersion instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_CreateChildVersionPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXSDUUID, const char * pXMLString, const char * pUserUUID, const char * pName, const char * pRestoredFromUUID, const char * pElevatedFromUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance);
+
 /*************************************************************************************************************************
  Class definition for MachineConfigurationVersionIterator
 **************************************************************************************************************************/
@@ -3890,6 +3936,24 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationXSD_GetXSDStringPtr) (Li
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationXSD_GetTimestampPtr) (LibMCData_MachineConfigurationXSD pMachineConfigurationXSD, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/**
+* Returns the oldest schema version whose reader can still interpret configurations of this XSD.
+*
+* @param[in] pMachineConfigurationXSD - MachineConfigurationXSD instance.
+* @param[out] pMinReaderVersion - Minimum reader version. Equals the XSD version if no compatibility has been declared.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationXSD_GetMinReaderVersionPtr) (LibMCData_MachineConfigurationXSD pMachineConfigurationXSD, LibMCData_uint32 * pMinReaderVersion);
+
+/**
+* Declares the oldest schema version whose reader can still interpret configurations of this XSD.
+*
+* @param[in] pMachineConfigurationXSD - MachineConfigurationXSD instance.
+* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than the XSD version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationXSD_SetMinReaderVersionPtr) (LibMCData_MachineConfigurationXSD pMachineConfigurationXSD, LibMCData_uint32 nMinReaderVersion);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationXSDIterator
@@ -4136,6 +4200,61 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_ListAssetsPtr) (Lib
 */
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_ListVersionsReferencingAssetPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationVersionIterator * pVersionIterator);
 
+/**
+* Registers an XSD version that does not exist yet. Unlike RegisterNewXSD, the version does not need to be larger than the latest one, so that older software can register its schema in a database created by newer software.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pXSDString - XSD String of the version. MUST be a valid schema of this type.
+* @param[in] nXSDVersion - Version to add. MUST be larger than 0 and MUST NOT exist.
+* @param[in] nMinReaderVersion - Oldest schema version whose reader can still interpret configurations of this XSD. MUST be larger than 0 and MUST NOT be larger than XSDVersion.
+* @param[out] pXSDInstance - Returns the new XSD of the configuration type.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_RegisterXSDVersionPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCData_uint32 nXSDVersion, LibMCData_uint32 nMinReaderVersion, LibMCData_MachineConfigurationXSD * pXSDInstance);
+
+/**
+* Returns if an XSD version exists for this type.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nXSDVersion - XSD version.
+* @param[out] pExists - True if the XSD version exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_HasXSDVersionPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nXSDVersion, bool * pExists);
+
+/**
+* Returns the head version of the branch of a schema version.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nSchemaVersion - Schema version of the branch.
+* @param[in] nHeadVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pHeadVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pHeadVersionUUIDBuffer -  buffer of UUID of the head version, or an empty string if the branch does not exist., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_GetBranchHeadUUIDPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nHeadVersionUUIDBufferSize, LibMCData_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer);
+
+/**
+* Sets the head version of the branch of a schema version. Also sets the active version of the type.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the XSD version of the head version.
+* @param[in] pHeadVersionUUID - UUID of the head version. MUST belong to this type.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_SetBranchHeadPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nSchemaVersion, const char * pHeadVersionUUID);
+
+/**
+* Returns the schema versions of all branches of this type, ascending.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nSchemaVersionsBufferSize - Number of elements in buffer
+* @param[out] pSchemaVersionsNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pSchemaVersionsBuffer - uint32  buffer of Schema versions.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_ListBranchSchemaVersionsPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer);
+
 /*************************************************************************************************************************
  Class definition for MachineConfigurationAsset
 **************************************************************************************************************************/
@@ -4295,6 +4414,879 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationAssetIterator_GetCurrent
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationTypeIterator_GetCurrentPtr) (LibMCData_MachineConfigurationTypeIterator pMachineConfigurationTypeIterator, LibMCData_MachineConfigurationType * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryXSD
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the XSD.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[in] nXSDUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pXSDUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pXSDUUIDBuffer -  buffer of UUID of the XSD., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetUUIDPtr) (LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nXSDUUIDBufferSize, LibMCData_uint32* pXSDUUIDNeededChars, char * pXSDUUIDBuffer);
+
+/**
+* Returns the UUID of the library kind.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the library kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetKindUUIDPtr) (LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the schema version.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetSchemaVersionPtr) (LibMCData_LibraryXSD pLibraryXSD, LibMCData_uint32 * pSchemaVersion);
+
+/**
+* Returns the oldest schema version whose reader can still interpret entries of this schema.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[out] pMinReaderVersion - Minimum reader version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetMinReaderVersionPtr) (LibMCData_LibraryXSD pLibraryXSD, LibMCData_uint32 * pMinReaderVersion);
+
+/**
+* Returns the XSD content.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[in] nXSDStringBufferSize - size of the buffer (including trailing 0)
+* @param[out] pXSDStringNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pXSDStringBuffer -  buffer of XSD String., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetXSDStringPtr) (LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nXSDStringBufferSize, LibMCData_uint32* pXSDStringNeededChars, char * pXSDStringBuffer);
+
+/**
+* Returns the registration timestamp.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetTimestampPtr) (LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryXSDIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryXSD instance.
+*
+* @param[in] pLibraryXSDIterator - LibraryXSDIterator instance.
+* @param[out] pInstance - Current XSD.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSDIterator_GetCurrentPtr) (LibMCData_LibraryXSDIterator pLibraryXSDIterator, LibMCData_LibraryXSD * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryGroup
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nGroupUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupUUIDBuffer -  buffer of UUID of the group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetUUIDPtr) (LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nGroupUUIDBufferSize, LibMCData_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer);
+
+/**
+* Returns the UUID of the library kind.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the library kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetKindUUIDPtr) (LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the name of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetNamePtr) (LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the sort order of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[out] pSortOrder - Sort order. Groups are listed ascending.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetSortOrderPtr) (LibMCData_LibraryGroup pLibraryGroup, LibMCData_int64 * pSortOrder);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetTimestampPtr) (LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryGroupIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryGroup instance.
+*
+* @param[in] pLibraryGroupIterator - LibraryGroupIterator instance.
+* @param[out] pInstance - Current group.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroupIterator_GetCurrentPtr) (LibMCData_LibraryGroupIterator pLibraryGroupIterator, LibMCData_LibraryGroup * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryVersion
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/**
+* Returns the UUID of the entry.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetEntryUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Returns the UUID of the XSD of the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nXSDUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pXSDUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pXSDUUIDBuffer -  buffer of UUID of the XSD., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetXSDUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nXSDUUIDBufferSize, LibMCData_uint32* pXSDUUIDNeededChars, char * pXSDUUIDBuffer);
+
+/**
+* Returns the schema version of the version, which is also its branch.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetSchemaVersionPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, LibMCData_uint32 * pSchemaVersion);
+
+/**
+* Returns the version number, unique within the entry.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[out] pVersionNumber - Version number, 1-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetVersionNumberPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, LibMCData_uint32 * pVersionNumber);
+
+/**
+* Returns the parent version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nParentUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pParentUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pParentUUIDBuffer -  buffer of UUID of the parent version, or an empty string for the first version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetParentUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nParentUUIDBufferSize, LibMCData_uint32* pParentUUIDNeededChars, char * pParentUUIDBuffer);
+
+/**
+* Returns the version whose content was restored into this version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nRestoredFromUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pRestoredFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pRestoredFromUUIDBuffer -  buffer of UUID of the restored version, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetRestoredFromUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nRestoredFromUUIDBufferSize, LibMCData_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
+
+/**
+* Returns the version of another branch that was elevated into this version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nElevatedFromUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pElevatedFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pElevatedFromUUIDBuffer -  buffer of UUID of the elevated version, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetElevatedFromUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nElevatedFromUUIDBufferSize, LibMCData_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer);
+
+/**
+* Returns the name of the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetNamePtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns if the version has been released.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[out] pReleased - True if released.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_IsReleasedPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, bool * pReleased);
+
+/**
+* Returns the settings document.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nSettingsXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSettingsXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSettingsXMLBuffer -  buffer of Settings XML string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetSettingsXMLPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSettingsXMLBufferSize, LibMCData_uint32* pSettingsXMLNeededChars, char * pSettingsXMLBuffer);
+
+/**
+* Returns the sequences document.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nSequencesXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSequencesXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSequencesXMLBuffer -  buffer of Sequences XML string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetSequencesXMLPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSequencesXMLBufferSize, LibMCData_uint32* pSequencesXMLNeededChars, char * pSequencesXMLBuffer);
+
+/**
+* Returns the SHA256 of settings and sequences.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetSHA256Ptr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the user that created the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetUserUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetTimestampPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryVersionIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryEntryVersion instance.
+*
+* @param[in] pLibraryEntryVersionIterator - LibraryEntryVersionIterator instance.
+* @param[out] pInstance - Current version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersionIterator_GetCurrentPtr) (LibMCData_LibraryEntryVersionIterator pLibraryEntryVersionIterator, LibMCData_LibraryEntryVersion * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntry
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Returns the UUID of the library kind.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the library kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetKindUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the group of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nGroupUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupUUIDBuffer -  buffer of UUID of the group, or an empty string if the entry is not in a group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetGroupUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nGroupUUIDBufferSize, LibMCData_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer);
+
+/**
+* Returns the name of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetNamePtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the description of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetDescriptionPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns if the entry is archived.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[out] pArchived - True if archived.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_IsArchivedPtr) (LibMCData_LibraryEntry pLibraryEntry, bool * pArchived);
+
+/**
+* Returns the user that created the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetUserUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetTimestampPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/**
+* Updates the descriptive data of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pName - New name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] pDescription - New description. MUST NOT be longer than 1024 characters.
+* @param[in] pGroupUUID - New group, or an empty string. The group MUST belong to the kind of the entry.
+* @param[in] bArchived - Archived flag.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_UpdatePtr) (LibMCData_LibraryEntry pLibraryEntry, const char * pName, const char * pDescription, const char * pGroupUUID, bool bArchived);
+
+/**
+* Creates a new version of the entry. The version number is the largest version number of the entry plus one.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pXSDUUID - UUID of the XSD of the version. MUST belong to the kind of the entry.
+* @param[in] pParentUUID - UUID of the parent version, or an empty string for the first version.
+* @param[in] pRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+* @param[in] pElevatedFromUUID - UUID of the version that is elevated, or an empty string.
+* @param[in] pName - Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] pSettingsXML - Settings document.
+* @param[in] pSequencesXML - Sequences document.
+* @param[in] pUserUUID - User UUID.
+* @param[in] bReleased - If true, the version is created as released and becomes the released version of its branch.
+* @param[in] bUpdateBranchHead - If true, the version becomes the head of the branch of its schema version.
+* @param[out] pInstance - New version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_CreateVersionPtr) (LibMCData_LibraryEntry pLibraryEntry, const char * pXSDUUID, const char * pParentUUID, const char * pRestoredFromUUID, const char * pElevatedFromUUID, const char * pName, const char * pSettingsXML, const char * pSequencesXML, const char * pUserUUID, bool bReleased, bool bUpdateBranchHead, LibMCData_LibraryEntryVersion * pInstance);
+
+/**
+* Lists all versions of the entry, ascending by version number.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[out] pIterator - Versions.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_ListVersionsPtr) (LibMCData_LibraryEntry pLibraryEntry, LibMCData_LibraryEntryVersionIterator * pIterator);
+
+/**
+* Finds a version of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pVersionUUID - UUID of the version.
+* @param[out] pInstance - Version, or null if it does not belong to the entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_FindVersionPtr) (LibMCData_LibraryEntry pLibraryEntry, const char * pVersionUUID, LibMCData_LibraryEntryVersion * pInstance);
+
+/**
+* Returns the head version of the branch of a schema version.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nSchemaVersion - Schema version of the branch.
+* @param[in] nHeadVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pHeadVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pHeadVersionUUIDBuffer -  buffer of UUID of the head version, or an empty string if the branch does not exist., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetBranchHeadUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nHeadVersionUUIDBufferSize, LibMCData_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer);
+
+/**
+* Sets the head version of the branch of a schema version.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the schema version of the head version.
+* @param[in] pHeadVersionUUID - UUID of the head version. MUST belong to the entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_SetBranchHeadPtr) (LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const char * pHeadVersionUUID);
+
+/**
+* Returns the released version of the branch of a schema version.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nSchemaVersion - Schema version of the branch.
+* @param[in] nReleasedVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pReleasedVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pReleasedVersionUUIDBuffer -  buffer of UUID of the released version, or an empty string if nothing has been released on the branch., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetReleasedVersionUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nReleasedVersionUUIDBufferSize, LibMCData_uint32* pReleasedVersionUUIDNeededChars, char * pReleasedVersionUUIDBuffer);
+
+/**
+* Marks a version as released and makes it the released version of the branch of its schema version.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pVersionUUID - UUID of the version. MUST belong to the entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_ReleaseVersionPtr) (LibMCData_LibraryEntry pLibraryEntry, const char * pVersionUUID);
+
+/**
+* Returns the schema versions of all branches of the entry, ascending.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nSchemaVersionsBufferSize - Number of elements in buffer
+* @param[out] pSchemaVersionsNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pSchemaVersionsBuffer - uint32  buffer of Schema versions.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_ListBranchSchemaVersionsPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryEntry instance.
+*
+* @param[in] pLibraryEntryIterator - LibraryEntryIterator instance.
+* @param[out] pInstance - Current entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryIterator_GetCurrentPtr) (LibMCData_LibraryEntryIterator pLibraryEntryIterator, LibMCData_LibraryEntry * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryAsset
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the asset.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nAssetUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetUUIDBuffer -  buffer of UUID of the asset., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetUUIDPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nAssetUUIDBufferSize, LibMCData_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer);
+
+/**
+* Returns the UUID of the library kind.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the library kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetKindUUIDPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the UUID of the storage stream holding the content.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nStreamUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDBuffer -  buffer of UUID of the storage stream., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetStreamUUIDPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer);
+
+/**
+* Returns the SHA256 of the content.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetSHA256Ptr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the original file name.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nFileNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pFileNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pFileNameBuffer -  buffer of File name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetFileNamePtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nFileNameBufferSize, LibMCData_uint32* pFileNameNeededChars, char * pFileNameBuffer);
+
+/**
+* Returns the mime type.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nMimeTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMimeTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMimeTypeBuffer -  buffer of Mime type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetMimeTypePtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nMimeTypeBufferSize, LibMCData_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer);
+
+/**
+* Returns the content size in bytes.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[out] pSize - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetSizePtr) (LibMCData_LibraryAsset pLibraryAsset, LibMCData_uint64 * pSize);
+
+/**
+* Returns the user that created the asset.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetUserUUIDPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetTimestampPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryKind
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the schema type of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nSchemaTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSchemaTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSchemaTypeBuffer -  buffer of Schema type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetSchemaTypePtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nSchemaTypeBufferSize, LibMCData_uint32* pSchemaTypeNeededChars, char * pSchemaTypeBuffer);
+
+/**
+* Returns the name of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetNamePtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetTimestampPtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/**
+* Returns the entry that is selected for the machine. Read from the database on every call.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the selected entry, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetSelectedEntryUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Sets the entry that is selected for the machine.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the entry, or an empty string. The entry MUST belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_SetSelectedEntryUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID);
+
+/**
+* Registers a schema version of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pXSDString - XSD String.
+* @param[in] nSchemaVersion - Schema version. MUST be larger than 0 and MUST NOT exist.
+* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than SchemaVersion.
+* @param[out] pInstance - New XSD.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_RegisterXSDPtr) (LibMCData_LibraryKind pLibraryKind, const char * pXSDString, LibMCData_uint32 nSchemaVersion, LibMCData_uint32 nMinReaderVersion, LibMCData_LibraryXSD * pInstance);
+
+/**
+* Finds an XSD by its schema version.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nSchemaVersion - Schema version.
+* @param[out] pInstance - XSD, or null if it does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindXSDBySchemaVersionPtr) (LibMCData_LibraryKind pLibraryKind, LibMCData_uint32 nSchemaVersion, LibMCData_LibraryXSD * pInstance);
+
+/**
+* Finds an XSD by its UUID.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pXSDUUID - UUID of the XSD.
+* @param[out] pInstance - XSD, or null if it does not belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindXSDByUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const char * pXSDUUID, LibMCData_LibraryXSD * pInstance);
+
+/**
+* Lists all XSDs of the kind, ascending by schema version.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pIterator - XSDs.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_ListXSDsPtr) (LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryXSDIterator * pIterator);
+
+/**
+* Creates a group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] nSortOrder - Sort order.
+* @param[out] pInstance - New group.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_CreateGroupPtr) (LibMCData_LibraryKind pLibraryKind, const char * pName, LibMCData_int64 nSortOrder, LibMCData_LibraryGroup * pInstance);
+
+/**
+* Renames and reorders a group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pGroupUUID - UUID of the group. MUST belong to the kind.
+* @param[in] pName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] nSortOrder - Sort order.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_UpdateGroupPtr) (LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID, const char * pName, LibMCData_int64 nSortOrder);
+
+/**
+* Deletes a group. Fails if entries are still in the group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pGroupUUID - UUID of the group. MUST belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_DeleteGroupPtr) (LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID);
+
+/**
+* Finds a group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pGroupUUID - UUID of the group.
+* @param[out] pInstance - Group, or null if it does not belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindGroupPtr) (LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID, LibMCData_LibraryGroup * pInstance);
+
+/**
+* Lists all groups of the kind, ascending by sort order and name.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pIterator - Groups.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_ListGroupsPtr) (LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryGroupIterator * pIterator);
+
+/**
+* Creates an entry without versions.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the new entry, for example when importing. An empty string creates a new UUID. MUST NOT exist.
+* @param[in] pName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] pDescription - Description. MUST NOT be longer than 1024 characters.
+* @param[in] pGroupUUID - UUID of the group, or an empty string. The group MUST belong to the kind.
+* @param[in] pUserUUID - User UUID.
+* @param[out] pInstance - New entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_CreateEntryPtr) (LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID, const char * pName, const char * pDescription, const char * pGroupUUID, const char * pUserUUID, LibMCData_LibraryEntry * pInstance);
+
+/**
+* Finds an entry.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the entry.
+* @param[out] pInstance - Entry, or null if it does not belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindEntryPtr) (LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID, LibMCData_LibraryEntry * pInstance);
+
+/**
+* Lists all entries of the kind, sorted by name.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pIterator - Entries.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_ListEntriesPtr) (LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryEntryIterator * pIterator);
+
+/**
+* Creates an asset from a finished storage stream. Fails if an asset with the same content exists for the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pStreamUUID - UUID of the storage stream.
+* @param[in] pSHA256 - SHA256 of the content.
+* @param[in] pFileName - File name. MUST NOT be empty.
+* @param[in] pMimeType - Mime type. MUST NOT be empty.
+* @param[in] nSize - Size in bytes.
+* @param[in] pUserUUID - User UUID.
+* @param[out] pInstance - New asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_CreateAssetPtr) (LibMCData_LibraryKind pLibraryKind, const char * pStreamUUID, const char * pSHA256, const char * pFileName, const char * pMimeType, LibMCData_uint64 nSize, const char * pUserUUID, LibMCData_LibraryAsset * pInstance);
+
+/**
+* Finds an asset of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pInstance - Asset, or null if it does not belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindAssetByUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const char * pAssetUUID, LibMCData_LibraryAsset * pInstance);
+
+/**
+* Finds an asset of the kind by its content.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pSHA256 - SHA256 of the content.
+* @param[out] pInstance - Asset, or null if no asset of the kind has this content.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindAssetBySHA256Ptr) (LibMCData_LibraryKind pLibraryKind, const char * pSHA256, LibMCData_LibraryAsset * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryKindIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryKind instance.
+*
+* @param[in] pLibraryKindIterator - LibraryKindIterator instance.
+* @param[out] pInstance - Current kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKindIterator_GetCurrentPtr) (LibMCData_LibraryKindIterator pLibraryKindIterator, LibMCData_LibraryKind * pInstance);
 
 /*************************************************************************************************************************
  Class definition for InstallationInformation
@@ -4603,6 +5595,46 @@ typedef LibMCDataResult (*PLibMCDataDataModel_FindConfigurationTypeByUUIDPtr) (L
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataDataModel_CreateConfigurationTypePtr) (LibMCData_DataModel pDataModel, const char * pSchemaType, const char * pName, LibMCData_MachineConfigurationType * pIteratorInstance);
+
+/**
+* Lists all library kinds.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[out] pIterator - Library kinds.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_ListLibraryKindsPtr) (LibMCData_DataModel pDataModel, LibMCData_LibraryKindIterator * pIterator);
+
+/**
+* Retrieves a library kind by schema type.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[in] pSchemaType - Schema type.
+* @param[out] pInstance - Library kind, or null if it does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_FindLibraryKindBySchemaPtr) (LibMCData_DataModel pDataModel, const char * pSchemaType, LibMCData_LibraryKind * pInstance);
+
+/**
+* Retrieves a library kind by UUID.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[in] pKindUUID - UUID of the library kind.
+* @param[out] pInstance - Library kind, or null if it does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_FindLibraryKindByUUIDPtr) (LibMCData_DataModel pDataModel, const char * pKindUUID, LibMCData_LibraryKind * pInstance);
+
+/**
+* Creates a library kind. Fails if the schema type exists.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[in] pSchemaType - Schema type. MUST NOT be empty.
+* @param[in] pName - Name. MUST NOT be empty.
+* @param[out] pInstance - New library kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_CreateLibraryKindPtr) (LibMCData_DataModel pDataModel, const char * pSchemaType, const char * pName, LibMCData_LibraryKind * pInstance);
 
 /**
 * Triggers the log callback. Fails if no log callback has been set.
@@ -5012,12 +6044,18 @@ typedef struct {
 	PLibMCDataMachineConfigurationVersion_CreateNewVersionPtr m_MachineConfigurationVersion_CreateNewVersion;
 	PLibMCDataMachineConfigurationVersion_MigrateToNewXSDPtr m_MachineConfigurationVersion_MigrateToNewXSD;
 	PLibMCDataMachineConfigurationVersion_AddAssetReferencePtr m_MachineConfigurationVersion_AddAssetReference;
+	PLibMCDataMachineConfigurationVersion_GetRestoredFromUUIDPtr m_MachineConfigurationVersion_GetRestoredFromUUID;
+	PLibMCDataMachineConfigurationVersion_GetElevatedFromUUIDPtr m_MachineConfigurationVersion_GetElevatedFromUUID;
+	PLibMCDataMachineConfigurationVersion_GetSchemaVersionPtr m_MachineConfigurationVersion_GetSchemaVersion;
+	PLibMCDataMachineConfigurationVersion_CreateChildVersionPtr m_MachineConfigurationVersion_CreateChildVersion;
 	PLibMCDataMachineConfigurationVersionIterator_GetCurrentPtr m_MachineConfigurationVersionIterator_GetCurrent;
 	PLibMCDataMachineConfigurationXSD_GetUUIDPtr m_MachineConfigurationXSD_GetUUID;
 	PLibMCDataMachineConfigurationXSD_GetTypeUUIDPtr m_MachineConfigurationXSD_GetTypeUUID;
 	PLibMCDataMachineConfigurationXSD_GetXSDVersionPtr m_MachineConfigurationXSD_GetXSDVersion;
 	PLibMCDataMachineConfigurationXSD_GetXSDStringPtr m_MachineConfigurationXSD_GetXSDString;
 	PLibMCDataMachineConfigurationXSD_GetTimestampPtr m_MachineConfigurationXSD_GetTimestamp;
+	PLibMCDataMachineConfigurationXSD_GetMinReaderVersionPtr m_MachineConfigurationXSD_GetMinReaderVersion;
+	PLibMCDataMachineConfigurationXSD_SetMinReaderVersionPtr m_MachineConfigurationXSD_SetMinReaderVersion;
 	PLibMCDataMachineConfigurationXSDIterator_GetCurrentPtr m_MachineConfigurationXSDIterator_GetCurrent;
 	PLibMCDataMachineConfigurationType_GetUUIDPtr m_MachineConfigurationType_GetUUID;
 	PLibMCDataMachineConfigurationType_GetNamePtr m_MachineConfigurationType_GetName;
@@ -5041,6 +6079,11 @@ typedef struct {
 	PLibMCDataMachineConfigurationType_FindAssetBySHA256Ptr m_MachineConfigurationType_FindAssetBySHA256;
 	PLibMCDataMachineConfigurationType_ListAssetsPtr m_MachineConfigurationType_ListAssets;
 	PLibMCDataMachineConfigurationType_ListVersionsReferencingAssetPtr m_MachineConfigurationType_ListVersionsReferencingAsset;
+	PLibMCDataMachineConfigurationType_RegisterXSDVersionPtr m_MachineConfigurationType_RegisterXSDVersion;
+	PLibMCDataMachineConfigurationType_HasXSDVersionPtr m_MachineConfigurationType_HasXSDVersion;
+	PLibMCDataMachineConfigurationType_GetBranchHeadUUIDPtr m_MachineConfigurationType_GetBranchHeadUUID;
+	PLibMCDataMachineConfigurationType_SetBranchHeadPtr m_MachineConfigurationType_SetBranchHead;
+	PLibMCDataMachineConfigurationType_ListBranchSchemaVersionsPtr m_MachineConfigurationType_ListBranchSchemaVersions;
 	PLibMCDataMachineConfigurationAsset_GetUUIDPtr m_MachineConfigurationAsset_GetUUID;
 	PLibMCDataMachineConfigurationAsset_GetTypeUUIDPtr m_MachineConfigurationAsset_GetTypeUUID;
 	PLibMCDataMachineConfigurationAsset_GetStreamUUIDPtr m_MachineConfigurationAsset_GetStreamUUID;
@@ -5055,6 +6098,84 @@ typedef struct {
 	PLibMCDataMachineConfigurationAsset_GetTimestampPtr m_MachineConfigurationAsset_GetTimestamp;
 	PLibMCDataMachineConfigurationAssetIterator_GetCurrentPtr m_MachineConfigurationAssetIterator_GetCurrent;
 	PLibMCDataMachineConfigurationTypeIterator_GetCurrentPtr m_MachineConfigurationTypeIterator_GetCurrent;
+	PLibMCDataLibraryXSD_GetUUIDPtr m_LibraryXSD_GetUUID;
+	PLibMCDataLibraryXSD_GetKindUUIDPtr m_LibraryXSD_GetKindUUID;
+	PLibMCDataLibraryXSD_GetSchemaVersionPtr m_LibraryXSD_GetSchemaVersion;
+	PLibMCDataLibraryXSD_GetMinReaderVersionPtr m_LibraryXSD_GetMinReaderVersion;
+	PLibMCDataLibraryXSD_GetXSDStringPtr m_LibraryXSD_GetXSDString;
+	PLibMCDataLibraryXSD_GetTimestampPtr m_LibraryXSD_GetTimestamp;
+	PLibMCDataLibraryXSDIterator_GetCurrentPtr m_LibraryXSDIterator_GetCurrent;
+	PLibMCDataLibraryGroup_GetUUIDPtr m_LibraryGroup_GetUUID;
+	PLibMCDataLibraryGroup_GetKindUUIDPtr m_LibraryGroup_GetKindUUID;
+	PLibMCDataLibraryGroup_GetNamePtr m_LibraryGroup_GetName;
+	PLibMCDataLibraryGroup_GetSortOrderPtr m_LibraryGroup_GetSortOrder;
+	PLibMCDataLibraryGroup_GetTimestampPtr m_LibraryGroup_GetTimestamp;
+	PLibMCDataLibraryGroupIterator_GetCurrentPtr m_LibraryGroupIterator_GetCurrent;
+	PLibMCDataLibraryEntryVersion_GetUUIDPtr m_LibraryEntryVersion_GetUUID;
+	PLibMCDataLibraryEntryVersion_GetEntryUUIDPtr m_LibraryEntryVersion_GetEntryUUID;
+	PLibMCDataLibraryEntryVersion_GetXSDUUIDPtr m_LibraryEntryVersion_GetXSDUUID;
+	PLibMCDataLibraryEntryVersion_GetSchemaVersionPtr m_LibraryEntryVersion_GetSchemaVersion;
+	PLibMCDataLibraryEntryVersion_GetVersionNumberPtr m_LibraryEntryVersion_GetVersionNumber;
+	PLibMCDataLibraryEntryVersion_GetParentUUIDPtr m_LibraryEntryVersion_GetParentUUID;
+	PLibMCDataLibraryEntryVersion_GetRestoredFromUUIDPtr m_LibraryEntryVersion_GetRestoredFromUUID;
+	PLibMCDataLibraryEntryVersion_GetElevatedFromUUIDPtr m_LibraryEntryVersion_GetElevatedFromUUID;
+	PLibMCDataLibraryEntryVersion_GetNamePtr m_LibraryEntryVersion_GetName;
+	PLibMCDataLibraryEntryVersion_IsReleasedPtr m_LibraryEntryVersion_IsReleased;
+	PLibMCDataLibraryEntryVersion_GetSettingsXMLPtr m_LibraryEntryVersion_GetSettingsXML;
+	PLibMCDataLibraryEntryVersion_GetSequencesXMLPtr m_LibraryEntryVersion_GetSequencesXML;
+	PLibMCDataLibraryEntryVersion_GetSHA256Ptr m_LibraryEntryVersion_GetSHA256;
+	PLibMCDataLibraryEntryVersion_GetUserUUIDPtr m_LibraryEntryVersion_GetUserUUID;
+	PLibMCDataLibraryEntryVersion_GetTimestampPtr m_LibraryEntryVersion_GetTimestamp;
+	PLibMCDataLibraryEntryVersionIterator_GetCurrentPtr m_LibraryEntryVersionIterator_GetCurrent;
+	PLibMCDataLibraryEntry_GetUUIDPtr m_LibraryEntry_GetUUID;
+	PLibMCDataLibraryEntry_GetKindUUIDPtr m_LibraryEntry_GetKindUUID;
+	PLibMCDataLibraryEntry_GetGroupUUIDPtr m_LibraryEntry_GetGroupUUID;
+	PLibMCDataLibraryEntry_GetNamePtr m_LibraryEntry_GetName;
+	PLibMCDataLibraryEntry_GetDescriptionPtr m_LibraryEntry_GetDescription;
+	PLibMCDataLibraryEntry_IsArchivedPtr m_LibraryEntry_IsArchived;
+	PLibMCDataLibraryEntry_GetUserUUIDPtr m_LibraryEntry_GetUserUUID;
+	PLibMCDataLibraryEntry_GetTimestampPtr m_LibraryEntry_GetTimestamp;
+	PLibMCDataLibraryEntry_UpdatePtr m_LibraryEntry_Update;
+	PLibMCDataLibraryEntry_CreateVersionPtr m_LibraryEntry_CreateVersion;
+	PLibMCDataLibraryEntry_ListVersionsPtr m_LibraryEntry_ListVersions;
+	PLibMCDataLibraryEntry_FindVersionPtr m_LibraryEntry_FindVersion;
+	PLibMCDataLibraryEntry_GetBranchHeadUUIDPtr m_LibraryEntry_GetBranchHeadUUID;
+	PLibMCDataLibraryEntry_SetBranchHeadPtr m_LibraryEntry_SetBranchHead;
+	PLibMCDataLibraryEntry_GetReleasedVersionUUIDPtr m_LibraryEntry_GetReleasedVersionUUID;
+	PLibMCDataLibraryEntry_ReleaseVersionPtr m_LibraryEntry_ReleaseVersion;
+	PLibMCDataLibraryEntry_ListBranchSchemaVersionsPtr m_LibraryEntry_ListBranchSchemaVersions;
+	PLibMCDataLibraryEntryIterator_GetCurrentPtr m_LibraryEntryIterator_GetCurrent;
+	PLibMCDataLibraryAsset_GetUUIDPtr m_LibraryAsset_GetUUID;
+	PLibMCDataLibraryAsset_GetKindUUIDPtr m_LibraryAsset_GetKindUUID;
+	PLibMCDataLibraryAsset_GetStreamUUIDPtr m_LibraryAsset_GetStreamUUID;
+	PLibMCDataLibraryAsset_GetSHA256Ptr m_LibraryAsset_GetSHA256;
+	PLibMCDataLibraryAsset_GetFileNamePtr m_LibraryAsset_GetFileName;
+	PLibMCDataLibraryAsset_GetMimeTypePtr m_LibraryAsset_GetMimeType;
+	PLibMCDataLibraryAsset_GetSizePtr m_LibraryAsset_GetSize;
+	PLibMCDataLibraryAsset_GetUserUUIDPtr m_LibraryAsset_GetUserUUID;
+	PLibMCDataLibraryAsset_GetTimestampPtr m_LibraryAsset_GetTimestamp;
+	PLibMCDataLibraryKind_GetUUIDPtr m_LibraryKind_GetUUID;
+	PLibMCDataLibraryKind_GetSchemaTypePtr m_LibraryKind_GetSchemaType;
+	PLibMCDataLibraryKind_GetNamePtr m_LibraryKind_GetName;
+	PLibMCDataLibraryKind_GetTimestampPtr m_LibraryKind_GetTimestamp;
+	PLibMCDataLibraryKind_GetSelectedEntryUUIDPtr m_LibraryKind_GetSelectedEntryUUID;
+	PLibMCDataLibraryKind_SetSelectedEntryUUIDPtr m_LibraryKind_SetSelectedEntryUUID;
+	PLibMCDataLibraryKind_RegisterXSDPtr m_LibraryKind_RegisterXSD;
+	PLibMCDataLibraryKind_FindXSDBySchemaVersionPtr m_LibraryKind_FindXSDBySchemaVersion;
+	PLibMCDataLibraryKind_FindXSDByUUIDPtr m_LibraryKind_FindXSDByUUID;
+	PLibMCDataLibraryKind_ListXSDsPtr m_LibraryKind_ListXSDs;
+	PLibMCDataLibraryKind_CreateGroupPtr m_LibraryKind_CreateGroup;
+	PLibMCDataLibraryKind_UpdateGroupPtr m_LibraryKind_UpdateGroup;
+	PLibMCDataLibraryKind_DeleteGroupPtr m_LibraryKind_DeleteGroup;
+	PLibMCDataLibraryKind_FindGroupPtr m_LibraryKind_FindGroup;
+	PLibMCDataLibraryKind_ListGroupsPtr m_LibraryKind_ListGroups;
+	PLibMCDataLibraryKind_CreateEntryPtr m_LibraryKind_CreateEntry;
+	PLibMCDataLibraryKind_FindEntryPtr m_LibraryKind_FindEntry;
+	PLibMCDataLibraryKind_ListEntriesPtr m_LibraryKind_ListEntries;
+	PLibMCDataLibraryKind_CreateAssetPtr m_LibraryKind_CreateAsset;
+	PLibMCDataLibraryKind_FindAssetByUUIDPtr m_LibraryKind_FindAssetByUUID;
+	PLibMCDataLibraryKind_FindAssetBySHA256Ptr m_LibraryKind_FindAssetBySHA256;
+	PLibMCDataLibraryKindIterator_GetCurrentPtr m_LibraryKindIterator_GetCurrent;
 	PLibMCDataInstallationInformation_GetInstallationUUIDPtr m_InstallationInformation_GetInstallationUUID;
 	PLibMCDataInstallationInformation_GetInstallationSecretPtr m_InstallationInformation_GetInstallationSecret;
 	PLibMCDataInstallationInformation_GetBaseTempDirectoryPtr m_InstallationInformation_GetBaseTempDirectory;
@@ -5086,6 +6207,10 @@ typedef struct {
 	PLibMCDataDataModel_FindConfigurationTypeBySchemaPtr m_DataModel_FindConfigurationTypeBySchema;
 	PLibMCDataDataModel_FindConfigurationTypeByUUIDPtr m_DataModel_FindConfigurationTypeByUUID;
 	PLibMCDataDataModel_CreateConfigurationTypePtr m_DataModel_CreateConfigurationType;
+	PLibMCDataDataModel_ListLibraryKindsPtr m_DataModel_ListLibraryKinds;
+	PLibMCDataDataModel_FindLibraryKindBySchemaPtr m_DataModel_FindLibraryKindBySchema;
+	PLibMCDataDataModel_FindLibraryKindByUUIDPtr m_DataModel_FindLibraryKindByUUID;
+	PLibMCDataDataModel_CreateLibraryKindPtr m_DataModel_CreateLibraryKind;
 	PLibMCDataDataModel_TriggerLogCallbackPtr m_DataModel_TriggerLogCallback;
 	PLibMCDataGetVersionPtr m_GetVersion;
 	PLibMCDataGetLastErrorPtr m_GetLastError;

@@ -47,6 +47,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcdata_operationsequencestore.hpp"
 #include "libmcdata_installationinformation.hpp"
 #include "libmcdata_machineconfigurationtype.hpp"
+#include "libmcdata_library.hpp"
 
 #include "amcdata_databasemigrator.hpp"
 #include "amcdata_sqlhandler_sqlite.hpp"
@@ -60,6 +61,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amcdata_databasemigrator_sessions.hpp"
 #include "amcdata_databasemigrator_userpreferences.hpp"
 #include "amcdata_databasemigrator_operationsequences.hpp"
+#include "amcdata_databasemigrator_library.hpp"
 
 #include "common_utils.hpp"
 #include "common_chrono.hpp"
@@ -148,6 +150,7 @@ void CDataModel::InitialiseDatabase(const std::string & sDataDirectory, const Li
     migrator.addMigrationClass(std::make_shared<AMCData::CDatabaseMigrationClass_Sessions>());
 		migrator.addMigrationClass(std::make_shared<AMCData::CDatabaseMigrationClass_UserPreferences>());
 		migrator.addMigrationClass(std::make_shared<AMCData::CDatabaseMigrationClass_OperationSequences>());
+		migrator.addMigrationClass(std::make_shared<AMCData::CDatabaseMigrationClass_Library>());
     migrator.migrateDatabaseSchemas(m_pSQLHandler, m_sInstallationUUID, m_sInstallationSecret);
 
     // Store Database type after successful initialisation
@@ -374,4 +377,24 @@ IMachineConfigurationType* CDataModel::FindConfigurationTypeByUUID(const std::st
 IMachineConfigurationType* CDataModel::CreateConfigurationType(const std::string& sSchemaType, const std::string& sName)
 {
     return CMachineConfigurationType::createNewConfigurationType(m_pSQLHandler, sSchemaType, sName);
+}
+
+ILibraryKindIterator* CDataModel::ListLibraryKinds()
+{
+    return CLibraryKind::listKinds(m_pSQLHandler);
+}
+
+ILibraryKind* CDataModel::FindLibraryKindBySchema(const std::string& sSchemaType)
+{
+    return CLibraryKind::findKind(m_pSQLHandler, "schematype", sSchemaType);
+}
+
+ILibraryKind* CDataModel::FindLibraryKindByUUID(const std::string& sUUID)
+{
+    return CLibraryKind::findKind(m_pSQLHandler, "uuid", AMCCommon::CUtils::normalizeUUIDString(sUUID));
+}
+
+ILibraryKind* CDataModel::CreateLibraryKind(const std::string& sSchemaType, const std::string& sName)
+{
+    return CLibraryKind::createKind(m_pSQLHandler, sSchemaType, sName);
 }

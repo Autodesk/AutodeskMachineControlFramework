@@ -97,6 +97,17 @@ class IMachineConfigurationType;
 class IMachineConfigurationAsset;
 class IMachineConfigurationAssetIterator;
 class IMachineConfigurationTypeIterator;
+class ILibraryXSD;
+class ILibraryXSDIterator;
+class ILibraryGroup;
+class ILibraryGroupIterator;
+class ILibraryEntryVersion;
+class ILibraryEntryVersionIterator;
+class ILibraryEntry;
+class ILibraryEntryIterator;
+class ILibraryAsset;
+class ILibraryKind;
+class ILibraryKindIterator;
 class IInstallationInformation;
 class IDataModel;
 
@@ -3100,6 +3111,36 @@ public:
 	*/
 	virtual void AddAssetReference(const std::string & sPath, const std::string & sAssetUUID) = 0;
 
+	/**
+	* IMachineConfigurationVersion::GetRestoredFromUUID - Returns the version whose content was restored into this version.
+	* @return UUID of the restored version, or an empty string if this version is not a restore.
+	*/
+	virtual std::string GetRestoredFromUUID() = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetElevatedFromUUID - Returns the version of another branch that was elevated into this version.
+	* @return UUID of the elevated version, or an empty string if this version is not an elevation.
+	*/
+	virtual std::string GetElevatedFromUUID() = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetSchemaVersion - Returns the version of the XSD this version was written with.
+	* @return Schema version.
+	*/
+	virtual LibMCData_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* IMachineConfigurationVersion::CreateChildVersion - Creates a child version of this version. The XSD can be any XSD of the type, so that a version can start a branch of another schema version. The numeric version is unique within the type.
+	* @param[in] sXSDUUID - UUID of the XSD of the new version. MUST belong to the same type.
+	* @param[in] sXMLString - XML Configuration String. MUST conform to the XSD.
+	* @param[in] sUserUUID - User UUID for logging the user who initiated the change.
+	* @param[in] sName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
+	* @param[in] sRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+	* @param[in] sElevatedFromUUID - UUID of the version that is elevated, or an empty string.
+	* @return Returns the newly created MachineConfigurationVersion instance.
+	*/
+	virtual IMachineConfigurationVersion * CreateChildVersion(const std::string & sXSDUUID, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName, const std::string & sRestoredFromUUID, const std::string & sElevatedFromUUID) = 0;
+
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationVersion> PIMachineConfigurationVersion;
@@ -3157,6 +3198,18 @@ public:
 	* @return UTC timestamp of XSD creation.
 	*/
 	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* IMachineConfigurationXSD::GetMinReaderVersion - Returns the oldest schema version whose reader can still interpret configurations of this XSD.
+	* @return Minimum reader version. Equals the XSD version if no compatibility has been declared.
+	*/
+	virtual LibMCData_uint32 GetMinReaderVersion() = 0;
+
+	/**
+	* IMachineConfigurationXSD::SetMinReaderVersion - Declares the oldest schema version whose reader can still interpret configurations of this XSD.
+	* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than the XSD version.
+	*/
+	virtual void SetMinReaderVersion(const LibMCData_uint32 nMinReaderVersion) = 0;
 
 };
 
@@ -3340,6 +3393,44 @@ public:
 	*/
 	virtual IMachineConfigurationVersionIterator * ListVersionsReferencingAsset(const std::string & sAssetUUID) = 0;
 
+	/**
+	* IMachineConfigurationType::RegisterXSDVersion - Registers an XSD version that does not exist yet. Unlike RegisterNewXSD, the version does not need to be larger than the latest one, so that older software can register its schema in a database created by newer software.
+	* @param[in] sXSDString - XSD String of the version. MUST be a valid schema of this type.
+	* @param[in] nXSDVersion - Version to add. MUST be larger than 0 and MUST NOT exist.
+	* @param[in] nMinReaderVersion - Oldest schema version whose reader can still interpret configurations of this XSD. MUST be larger than 0 and MUST NOT be larger than XSDVersion.
+	* @return Returns the new XSD of the configuration type.
+	*/
+	virtual IMachineConfigurationXSD * RegisterXSDVersion(const std::string & sXSDString, const LibMCData_uint32 nXSDVersion, const LibMCData_uint32 nMinReaderVersion) = 0;
+
+	/**
+	* IMachineConfigurationType::HasXSDVersion - Returns if an XSD version exists for this type.
+	* @param[in] nXSDVersion - XSD version.
+	* @return True if the XSD version exists.
+	*/
+	virtual bool HasXSDVersion(const LibMCData_uint32 nXSDVersion) = 0;
+
+	/**
+	* IMachineConfigurationType::GetBranchHeadUUID - Returns the head version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version of the branch.
+	* @return UUID of the head version, or an empty string if the branch does not exist.
+	*/
+	virtual std::string GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion) = 0;
+
+	/**
+	* IMachineConfigurationType::SetBranchHead - Sets the head version of the branch of a schema version. Also sets the active version of the type.
+	* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the XSD version of the head version.
+	* @param[in] sHeadVersionUUID - UUID of the head version. MUST belong to this type.
+	*/
+	virtual void SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string & sHeadVersionUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::ListBranchSchemaVersions - Returns the schema versions of all branches of this type, ascending.
+	* @param[in] nSchemaVersionsBufferSize - Number of elements in buffer
+	* @param[out] pSchemaVersionsNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pSchemaVersionsBuffer - uint32 buffer of Schema versions.
+	*/
+	virtual void ListBranchSchemaVersions(LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer) = 0;
+
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationType> PIMachineConfigurationType;
@@ -3460,6 +3551,638 @@ public:
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationTypeIterator> PIMachineConfigurationTypeIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryXSD 
+**************************************************************************************************************************/
+
+class ILibraryXSD : public virtual IBase {
+public:
+	/**
+	* ILibraryXSD::GetUUID - Returns the UUID of the XSD.
+	* @return UUID of the XSD.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryXSD::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	virtual std::string GetKindUUID() = 0;
+
+	/**
+	* ILibraryXSD::GetSchemaVersion - Returns the schema version.
+	* @return Schema version.
+	*/
+	virtual LibMCData_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* ILibraryXSD::GetMinReaderVersion - Returns the oldest schema version whose reader can still interpret entries of this schema.
+	* @return Minimum reader version.
+	*/
+	virtual LibMCData_uint32 GetMinReaderVersion() = 0;
+
+	/**
+	* ILibraryXSD::GetXSDString - Returns the XSD content.
+	* @return XSD String.
+	*/
+	virtual std::string GetXSDString() = 0;
+
+	/**
+	* ILibraryXSD::GetTimestamp - Returns the registration timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryXSD> PILibraryXSD;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryXSDIterator 
+**************************************************************************************************************************/
+
+class ILibraryXSDIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryXSDIterator::GetCurrent - Returns the current LibraryXSD instance.
+	* @return Current XSD.
+	*/
+	virtual ILibraryXSD * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryXSDIterator> PILibraryXSDIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryGroup 
+**************************************************************************************************************************/
+
+class ILibraryGroup : public virtual IBase {
+public:
+	/**
+	* ILibraryGroup::GetUUID - Returns the UUID of the group.
+	* @return UUID of the group.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryGroup::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	virtual std::string GetKindUUID() = 0;
+
+	/**
+	* ILibraryGroup::GetName - Returns the name of the group.
+	* @return Name of the group.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryGroup::GetSortOrder - Returns the sort order of the group.
+	* @return Sort order. Groups are listed ascending.
+	*/
+	virtual LibMCData_int64 GetSortOrder() = 0;
+
+	/**
+	* ILibraryGroup::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryGroup> PILibraryGroup;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryGroupIterator 
+**************************************************************************************************************************/
+
+class ILibraryGroupIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryGroupIterator::GetCurrent - Returns the current LibraryGroup instance.
+	* @return Current group.
+	*/
+	virtual ILibraryGroup * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryGroupIterator> PILibraryGroupIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryVersion 
+**************************************************************************************************************************/
+
+class ILibraryEntryVersion : public virtual IBase {
+public:
+	/**
+	* ILibraryEntryVersion::GetUUID - Returns the UUID of the version.
+	* @return UUID of the version.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetEntryUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetEntryUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetXSDUUID - Returns the UUID of the XSD of the version.
+	* @return UUID of the XSD.
+	*/
+	virtual std::string GetXSDUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSchemaVersion - Returns the schema version of the version, which is also its branch.
+	* @return Schema version.
+	*/
+	virtual LibMCData_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetVersionNumber - Returns the version number, unique within the entry.
+	* @return Version number, 1-based.
+	*/
+	virtual LibMCData_uint32 GetVersionNumber() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetParentUUID - Returns the parent version.
+	* @return UUID of the parent version, or an empty string for the first version.
+	*/
+	virtual std::string GetParentUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetRestoredFromUUID - Returns the version whose content was restored into this version.
+	* @return UUID of the restored version, or an empty string.
+	*/
+	virtual std::string GetRestoredFromUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetElevatedFromUUID - Returns the version of another branch that was elevated into this version.
+	* @return UUID of the elevated version, or an empty string.
+	*/
+	virtual std::string GetElevatedFromUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetName - Returns the name of the version.
+	* @return Name of the version.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryEntryVersion::IsReleased - Returns if the version has been released.
+	* @return True if released.
+	*/
+	virtual bool IsReleased() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSettingsXML - Returns the settings document.
+	* @return Settings XML string.
+	*/
+	virtual std::string GetSettingsXML() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSequencesXML - Returns the sequences document.
+	* @return Sequences XML string.
+	*/
+	virtual std::string GetSequencesXML() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSHA256 - Returns the SHA256 of settings and sequences.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetUserUUID - Returns the user that created the version.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryVersion> PILibraryEntryVersion;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryVersionIterator 
+**************************************************************************************************************************/
+
+class ILibraryEntryVersionIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryEntryVersionIterator::GetCurrent - Returns the current LibraryEntryVersion instance.
+	* @return Current version.
+	*/
+	virtual ILibraryEntryVersion * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryVersionIterator> PILibraryEntryVersionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntry 
+**************************************************************************************************************************/
+
+class ILibraryEntry : public virtual IBase {
+public:
+	/**
+	* ILibraryEntry::GetUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	virtual std::string GetKindUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetGroupUUID - Returns the group of the entry.
+	* @return UUID of the group, or an empty string if the entry is not in a group.
+	*/
+	virtual std::string GetGroupUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetName - Returns the name of the entry.
+	* @return Name of the entry.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryEntry::GetDescription - Returns the description of the entry.
+	* @return Description of the entry.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* ILibraryEntry::IsArchived - Returns if the entry is archived.
+	* @return True if archived.
+	*/
+	virtual bool IsArchived() = 0;
+
+	/**
+	* ILibraryEntry::GetUserUUID - Returns the user that created the entry.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* ILibraryEntry::Update - Updates the descriptive data of the entry.
+	* @param[in] sName - New name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sDescription - New description. MUST NOT be longer than 1024 characters.
+	* @param[in] sGroupUUID - New group, or an empty string. The group MUST belong to the kind of the entry.
+	* @param[in] bArchived - Archived flag.
+	*/
+	virtual void Update(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const bool bArchived) = 0;
+
+	/**
+	* ILibraryEntry::CreateVersion - Creates a new version of the entry. The version number is the largest version number of the entry plus one.
+	* @param[in] sXSDUUID - UUID of the XSD of the version. MUST belong to the kind of the entry.
+	* @param[in] sParentUUID - UUID of the parent version, or an empty string for the first version.
+	* @param[in] sRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+	* @param[in] sElevatedFromUUID - UUID of the version that is elevated, or an empty string.
+	* @param[in] sName - Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sSettingsXML - Settings document.
+	* @param[in] sSequencesXML - Sequences document.
+	* @param[in] sUserUUID - User UUID.
+	* @param[in] bReleased - If true, the version is created as released and becomes the released version of its branch.
+	* @param[in] bUpdateBranchHead - If true, the version becomes the head of the branch of its schema version.
+	* @return New version.
+	*/
+	virtual ILibraryEntryVersion * CreateVersion(const std::string & sXSDUUID, const std::string & sParentUUID, const std::string & sRestoredFromUUID, const std::string & sElevatedFromUUID, const std::string & sName, const std::string & sSettingsXML, const std::string & sSequencesXML, const std::string & sUserUUID, const bool bReleased, const bool bUpdateBranchHead) = 0;
+
+	/**
+	* ILibraryEntry::ListVersions - Lists all versions of the entry, ascending by version number.
+	* @return Versions.
+	*/
+	virtual ILibraryEntryVersionIterator * ListVersions() = 0;
+
+	/**
+	* ILibraryEntry::FindVersion - Finds a version of the entry.
+	* @param[in] sVersionUUID - UUID of the version.
+	* @return Version, or null if it does not belong to the entry.
+	*/
+	virtual ILibraryEntryVersion * FindVersion(const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryEntry::GetBranchHeadUUID - Returns the head version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version of the branch.
+	* @return UUID of the head version, or an empty string if the branch does not exist.
+	*/
+	virtual std::string GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion) = 0;
+
+	/**
+	* ILibraryEntry::SetBranchHead - Sets the head version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the schema version of the head version.
+	* @param[in] sHeadVersionUUID - UUID of the head version. MUST belong to the entry.
+	*/
+	virtual void SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string & sHeadVersionUUID) = 0;
+
+	/**
+	* ILibraryEntry::GetReleasedVersionUUID - Returns the released version of the branch of a schema version.
+	* @param[in] nSchemaVersion - Schema version of the branch.
+	* @return UUID of the released version, or an empty string if nothing has been released on the branch.
+	*/
+	virtual std::string GetReleasedVersionUUID(const LibMCData_uint32 nSchemaVersion) = 0;
+
+	/**
+	* ILibraryEntry::ReleaseVersion - Marks a version as released and makes it the released version of the branch of its schema version.
+	* @param[in] sVersionUUID - UUID of the version. MUST belong to the entry.
+	*/
+	virtual void ReleaseVersion(const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryEntry::ListBranchSchemaVersions - Returns the schema versions of all branches of the entry, ascending.
+	* @param[in] nSchemaVersionsBufferSize - Number of elements in buffer
+	* @param[out] pSchemaVersionsNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pSchemaVersionsBuffer - uint32 buffer of Schema versions.
+	*/
+	virtual void ListBranchSchemaVersions(LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntry> PILibraryEntry;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryIterator 
+**************************************************************************************************************************/
+
+class ILibraryEntryIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryEntryIterator::GetCurrent - Returns the current LibraryEntry instance.
+	* @return Current entry.
+	*/
+	virtual ILibraryEntry * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryIterator> PILibraryEntryIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryAsset 
+**************************************************************************************************************************/
+
+class ILibraryAsset : public virtual IBase {
+public:
+	/**
+	* ILibraryAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryAsset::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	virtual std::string GetKindUUID() = 0;
+
+	/**
+	* ILibraryAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	virtual std::string GetStreamUUID() = 0;
+
+	/**
+	* ILibraryAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* ILibraryAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	virtual std::string GetFileName() = 0;
+
+	/**
+	* ILibraryAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	virtual std::string GetMimeType() = 0;
+
+	/**
+	* ILibraryAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	virtual LibMCData_uint64 GetSize() = 0;
+
+	/**
+	* ILibraryAsset::GetUserUUID - Returns the user that created the asset.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* ILibraryAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryAsset> PILibraryAsset;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryKind 
+**************************************************************************************************************************/
+
+class ILibraryKind : public virtual IBase {
+public:
+	/**
+	* ILibraryKind::GetUUID - Returns the UUID of the kind.
+	* @return UUID of the kind.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryKind::GetSchemaType - Returns the schema type of the kind.
+	* @return Schema type.
+	*/
+	virtual std::string GetSchemaType() = 0;
+
+	/**
+	* ILibraryKind::GetName - Returns the name of the kind.
+	* @return Name of the kind.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryKind::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* ILibraryKind::GetSelectedEntryUUID - Returns the entry that is selected for the machine. Read from the database on every call.
+	* @return UUID of the selected entry, or an empty string.
+	*/
+	virtual std::string GetSelectedEntryUUID() = 0;
+
+	/**
+	* ILibraryKind::SetSelectedEntryUUID - Sets the entry that is selected for the machine.
+	* @param[in] sEntryUUID - UUID of the entry, or an empty string. The entry MUST belong to the kind.
+	*/
+	virtual void SetSelectedEntryUUID(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::RegisterXSD - Registers a schema version of the kind.
+	* @param[in] sXSDString - XSD String.
+	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0 and MUST NOT exist.
+	* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than SchemaVersion.
+	* @return New XSD.
+	*/
+	virtual ILibraryXSD * RegisterXSD(const std::string & sXSDString, const LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nMinReaderVersion) = 0;
+
+	/**
+	* ILibraryKind::FindXSDBySchemaVersion - Finds an XSD by its schema version.
+	* @param[in] nSchemaVersion - Schema version.
+	* @return XSD, or null if it does not exist.
+	*/
+	virtual ILibraryXSD * FindXSDBySchemaVersion(const LibMCData_uint32 nSchemaVersion) = 0;
+
+	/**
+	* ILibraryKind::FindXSDByUUID - Finds an XSD by its UUID.
+	* @param[in] sXSDUUID - UUID of the XSD.
+	* @return XSD, or null if it does not belong to the kind.
+	*/
+	virtual ILibraryXSD * FindXSDByUUID(const std::string & sXSDUUID) = 0;
+
+	/**
+	* ILibraryKind::ListXSDs - Lists all XSDs of the kind, ascending by schema version.
+	* @return XSDs.
+	*/
+	virtual ILibraryXSDIterator * ListXSDs() = 0;
+
+	/**
+	* ILibraryKind::CreateGroup - Creates a group.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] nSortOrder - Sort order.
+	* @return New group.
+	*/
+	virtual ILibraryGroup * CreateGroup(const std::string & sName, const LibMCData_int64 nSortOrder) = 0;
+
+	/**
+	* ILibraryKind::UpdateGroup - Renames and reorders a group.
+	* @param[in] sGroupUUID - UUID of the group. MUST belong to the kind.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] nSortOrder - Sort order.
+	*/
+	virtual void UpdateGroup(const std::string & sGroupUUID, const std::string & sName, const LibMCData_int64 nSortOrder) = 0;
+
+	/**
+	* ILibraryKind::DeleteGroup - Deletes a group. Fails if entries are still in the group.
+	* @param[in] sGroupUUID - UUID of the group. MUST belong to the kind.
+	*/
+	virtual void DeleteGroup(const std::string & sGroupUUID) = 0;
+
+	/**
+	* ILibraryKind::FindGroup - Finds a group.
+	* @param[in] sGroupUUID - UUID of the group.
+	* @return Group, or null if it does not belong to the kind.
+	*/
+	virtual ILibraryGroup * FindGroup(const std::string & sGroupUUID) = 0;
+
+	/**
+	* ILibraryKind::ListGroups - Lists all groups of the kind, ascending by sort order and name.
+	* @return Groups.
+	*/
+	virtual ILibraryGroupIterator * ListGroups() = 0;
+
+	/**
+	* ILibraryKind::CreateEntry - Creates an entry without versions.
+	* @param[in] sEntryUUID - UUID of the new entry, for example when importing. An empty string creates a new UUID. MUST NOT exist.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sDescription - Description. MUST NOT be longer than 1024 characters.
+	* @param[in] sGroupUUID - UUID of the group, or an empty string. The group MUST belong to the kind.
+	* @param[in] sUserUUID - User UUID.
+	* @return New entry.
+	*/
+	virtual ILibraryEntry * CreateEntry(const std::string & sEntryUUID, const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::FindEntry - Finds an entry.
+	* @param[in] sEntryUUID - UUID of the entry.
+	* @return Entry, or null if it does not belong to the kind.
+	*/
+	virtual ILibraryEntry * FindEntry(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::ListEntries - Lists all entries of the kind, sorted by name.
+	* @return Entries.
+	*/
+	virtual ILibraryEntryIterator * ListEntries() = 0;
+
+	/**
+	* ILibraryKind::CreateAsset - Creates an asset from a finished storage stream. Fails if an asset with the same content exists for the kind.
+	* @param[in] sStreamUUID - UUID of the storage stream.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @param[in] sFileName - File name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type. MUST NOT be empty.
+	* @param[in] nSize - Size in bytes.
+	* @param[in] sUserUUID - User UUID.
+	* @return New asset.
+	*/
+	virtual ILibraryAsset * CreateAsset(const std::string & sStreamUUID, const std::string & sSHA256, const std::string & sFileName, const std::string & sMimeType, const LibMCData_uint64 nSize, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::FindAssetByUUID - Finds an asset of the kind.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset, or null if it does not belong to the kind.
+	*/
+	virtual ILibraryAsset * FindAssetByUUID(const std::string & sAssetUUID) = 0;
+
+	/**
+	* ILibraryKind::FindAssetBySHA256 - Finds an asset of the kind by its content.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @return Asset, or null if no asset of the kind has this content.
+	*/
+	virtual ILibraryAsset * FindAssetBySHA256(const std::string & sSHA256) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryKind> PILibraryKind;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryKindIterator 
+**************************************************************************************************************************/
+
+class ILibraryKindIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryKindIterator::GetCurrent - Returns the current LibraryKind instance.
+	* @return Current kind.
+	*/
+	virtual ILibraryKind * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryKindIterator> PILibraryKindIterator;
 
 
 /*************************************************************************************************************************
@@ -3673,6 +4396,34 @@ public:
 	* @return Returns the Configuration Type instance.
 	*/
 	virtual IMachineConfigurationType * CreateConfigurationType(const std::string & sSchemaType, const std::string & sName) = 0;
+
+	/**
+	* IDataModel::ListLibraryKinds - Lists all library kinds.
+	* @return Library kinds.
+	*/
+	virtual ILibraryKindIterator * ListLibraryKinds() = 0;
+
+	/**
+	* IDataModel::FindLibraryKindBySchema - Retrieves a library kind by schema type.
+	* @param[in] sSchemaType - Schema type.
+	* @return Library kind, or null if it does not exist.
+	*/
+	virtual ILibraryKind * FindLibraryKindBySchema(const std::string & sSchemaType) = 0;
+
+	/**
+	* IDataModel::FindLibraryKindByUUID - Retrieves a library kind by UUID.
+	* @param[in] sKindUUID - UUID of the library kind.
+	* @return Library kind, or null if it does not exist.
+	*/
+	virtual ILibraryKind * FindLibraryKindByUUID(const std::string & sKindUUID) = 0;
+
+	/**
+	* IDataModel::CreateLibraryKind - Creates a library kind. Fails if the schema type exists.
+	* @param[in] sSchemaType - Schema type. MUST NOT be empty.
+	* @param[in] sName - Name. MUST NOT be empty.
+	* @return New library kind.
+	*/
+	virtual ILibraryKind * CreateLibraryKind(const std::string & sSchemaType, const std::string & sName) = 0;
 
 	/**
 	* IDataModel::TriggerLogCallback - Triggers the log callback. Fails if no log callback has been set.

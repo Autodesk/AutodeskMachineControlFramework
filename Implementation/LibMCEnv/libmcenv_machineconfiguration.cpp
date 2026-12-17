@@ -63,6 +63,9 @@ CMachineConfiguration::CMachineConfiguration(LibMCData::PMachineConfigurationTyp
     if (pBaseVersion.get() == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
+    if (pDataType.get() != nullptr)
+        m_sSchemaType = pDataType->GetSchemaType();
+
     m_pXMLDocument = std::make_shared<AMC::CXMLDocumentInstance>();
     m_pXMLDocument->parseXMLString(pBaseVersion->GetConfigurationXMLString());
 
@@ -71,8 +74,24 @@ CMachineConfiguration::CMachineConfiguration(LibMCData::PMachineConfigurationTyp
         m_sDefaultNamespace = pDefaultNamespace->getNameSpaceName();
 }
 
+CMachineConfiguration::CMachineConfiguration(const std::string& sSchemaType, const std::string& sXMLString, AMC::PStateMachineData pStateMachineData, LibMCData::PMachineConfigurationType pDataType)
+    : m_pDataType(pDataType), m_sSchemaType(sSchemaType), m_bDirty(false), m_pStateMachineData(pStateMachineData)
+{
+    m_pXMLDocument = std::make_shared<AMC::CXMLDocumentInstance>();
+    m_pXMLDocument->parseXMLString(sXMLString);
+
+    auto pDefaultNamespace = m_pXMLDocument->GetDefaultNamespace();
+    if (pDefaultNamespace.get() != nullptr)
+        m_sDefaultNamespace = pDefaultNamespace->getNameSpaceName();
+}
+
 CMachineConfiguration::~CMachineConfiguration()
 {
+}
+
+std::string CMachineConfiguration::getXMLString()
+{
+    return m_pXMLDocument->SaveToString(true);
 }
 
 AMC::PXMLDocumentNodeInstance CMachineConfiguration::resolvePathNode(const std::string& sPath, bool bCreate)
@@ -108,16 +127,22 @@ AMC::PXMLDocumentNodeInstance CMachineConfiguration::resolvePathNode(const std::
 
 std::string CMachineConfiguration::GetVersionUUID()
 {
+    if (m_pBaseVersion.get() == nullptr)
+        return "";
     return m_pBaseVersion->GetVersionUUID();
 }
 
 LibMCEnv_uint32 CMachineConfiguration::GetNumericVersion()
 {
+    if (m_pBaseVersion.get() == nullptr)
+        return 0;
     return m_pBaseVersion->GetNumericVersion();
 }
 
 std::string CMachineConfiguration::GetXSDUUID()
 {
+    if (m_pBaseVersion.get() == nullptr)
+        return "";
     return m_pBaseVersion->GetXSDUUID();
 }
 
@@ -273,12 +298,12 @@ void CMachineConfiguration::findMappedDefinitions(const std::string& sPath, AMC:
     pScalarFunctionDefinition = nullptr;
     pAssetDefinition = nullptr;
 
-    if ((m_pStateMachineData.get() == nullptr) || (m_pDataType.get() == nullptr))
+    if ((m_pStateMachineData.get() == nullptr) || m_sSchemaType.empty())
         return;
 
     AMC::PParameterGroup pGroup;
     std::string sParameterName;
-    if (m_pStateMachineData->findConfigurationMappedParameter(m_pDataType->GetSchemaType(), sPath, pGroup, sParameterName)) {
+    if (m_pStateMachineData->findConfigurationMappedParameter(m_sSchemaType, sPath, pGroup, sParameterName)) {
         pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sParameterName);
         pAssetDefinition = pGroup->getAssetDefinitionByName(sParameterName);
     }
@@ -289,12 +314,12 @@ void CMachineConfiguration::findMappedListDefinitions(const std::string& sPath, 
     pEnumDefinition = nullptr;
     pUUIDListDefinition = nullptr;
 
-    if ((m_pStateMachineData.get() == nullptr) || (m_pDataType.get() == nullptr))
+    if ((m_pStateMachineData.get() == nullptr) || m_sSchemaType.empty())
         return;
 
     AMC::PParameterGroup pGroup;
     std::string sParameterName;
-    if (m_pStateMachineData->findConfigurationMappedParameter(m_pDataType->GetSchemaType(), sPath, pGroup, sParameterName)) {
+    if (m_pStateMachineData->findConfigurationMappedParameter(m_sSchemaType, sPath, pGroup, sParameterName)) {
         pEnumDefinition = pGroup->getEnumDefinitionByName(sParameterName);
         pUUIDListDefinition = pGroup->getUUIDListDefinitionByName(sParameterName);
     }
@@ -491,6 +516,9 @@ bool CMachineConfiguration::HasChanges()
 
 IMachineConfigurationVersion* CMachineConfiguration::commitInternal(const std::string& sUserUUID, const std::string& sName, bool bActivate)
 {
+    if (m_pBaseVersion.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "this configuration document can not be committed");
+
     std::string sCheckedName = CMachineConfigurationVersion::checkVersionName(sName);
 
     auto assetLeaves = CMachineConfigurationLeaf::collectAssetLeaves(m_pXMLDocument.get());
@@ -498,14 +526,33 @@ IMachineConfigurationVersion* CMachineConfiguration::commitInternal(const std::s
 
     std::string sXMLString = m_pXMLDocument->SaveToString(false);
 
-    auto pNewDataVersion = m_pBaseVersion->CreateNewVersion(sXMLString, sUserUUID, sCheckedName);
+    uint32_t nRuntimeSchemaVersion = 0;
+    if ((m_pStateMachineData.get() != nullptr) && !m_sSchemaType.empty())
+        nRuntimeSchemaVersion = m_pStateMachineData->getConfigurationRegistry()->getRuntimeSchemaVersion(m_sSchemaType);
+    uint32_t nBaseSchemaVersion = m_pBaseVersion->GetSchemaVersion();
+    bool bOnRuntimeBranch = (nRuntimeSchemaVersion != 0) && (nBaseSchemaVersion == nRuntimeSchemaVersion) && (m_pDataType.get() != nullptr);
+
+    if (bActivate && (nRuntimeSchemaVersion != 0) && !bOnRuntimeBranch)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONVERSIONNOTONBRANCH, "version " + m_pBaseVersion->GetVersionUUID() + " has schema version " + std::to_string(nBaseSchemaVersion) + ", this software writes " + std::to_string(nRuntimeSchemaVersion));
+
+    if (bActivate && bOnRuntimeBranch) {
+        std::string sHeadUUID = m_pDataType->GetBranchHeadUUID(nRuntimeSchemaVersion);
+        if (!sHeadUUID.empty() && (sHeadUUID != m_pBaseVersion->GetVersionUUID()))
+            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONBRANCHCONFLICT, m_sSchemaType + ": head is " + sHeadUUID + ", working copy is based on " + m_pBaseVersion->GetVersionUUID());
+    }
+
+    auto pNewDataVersion = m_pBaseVersion->CreateChildVersion(m_pBaseVersion->GetXSDUUID(), sXMLString, sUserUUID, sCheckedName, "", "");
     if (pNewDataVersion.get() == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "could not create new configuration version");
 
     CMachineConfigurationLeaf::recordAssetReferences(pNewDataVersion, assetLeaves);
 
-    if (bActivate && (m_pDataType.get() != nullptr))
-        m_pDataType->SetActiveConfigurationVersion(pNewDataVersion->GetVersionUUID());
+    if (bActivate && (m_pDataType.get() != nullptr)) {
+        if (bOnRuntimeBranch)
+            m_pDataType->SetBranchHead(nRuntimeSchemaVersion, pNewDataVersion->GetVersionUUID());
+        else
+            m_pDataType->SetActiveConfigurationVersion(pNewDataVersion->GetVersionUUID());
+    }
 
     // Rebase the working copy on the newly committed version so subsequent commits chain correctly.
     m_pBaseVersion = pNewDataVersion;

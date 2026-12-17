@@ -108,15 +108,43 @@ void CAPIHandler_Executions::handleListExecutionsRequest(CJSONWriter& writer, CA
 	}
 }
 
+void CAPIHandler_Executions::handleConfigurationSnapshotRequest(CJSONWriter& writer, CAPIFormFields& pFormFields)
+{
+	std::string sExecutionUUID = pFormFields.getRequestParameter("execution", true);
+	if (!AMCCommon::CUtils::stringIsNonEmptyUUIDString(sExecutionUUID))
+		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
+
+	auto pBuildJobHandler = m_pSystemState->getDataModelInstance()->CreateBuildJobHandler();
+	auto pExecution = pBuildJobHandler->RetrieveJobExecution(AMCCommon::CUtils::normalizeUUIDString(sExecutionUUID));
+
+	writer.addString("executionuuid", pExecution->GetExecutionUUID());
+	writer.addString("snapshot", pExecution->HasMetaDataString(AMC_API_KEY_EXECUTION_CONFIGURATIONSNAPSHOT) ? pExecution->GetMetaDataString(AMC_API_KEY_EXECUTION_CONFIGURATIONSNAPSHOT) : "");
+	writer.addString("overrides", pExecution->HasMetaDataString(AMC_API_KEY_EXECUTION_CONFIGURATIONOVERRIDES) ? pExecution->GetMetaDataString(AMC_API_KEY_EXECUTION_CONFIGURATIONOVERRIDES) : "");
+}
+
 PAPIResponse CAPIHandler_Executions::handleRequest(const std::string& sURI, const eAPIRequestType requestType, CAPIFormFields& pFormFields, const uint8_t* pBodyData, const size_t nBodyDataSize, PAPIAuth pAuth)
 {
 	if (pAuth.get() == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
 	if (requestType == eAPIRequestType::rtGet) {
+		std::string sSubPath = AMCCommon::CUtils::toLowerString(sURI);
+		auto nBaseStart = sSubPath.find(getBaseURI());
+		sSubPath = (nBaseStart != std::string::npos) ? sSubPath.substr(nBaseStart + getBaseURI().length()) : "";
+		auto nQueryStart = sSubPath.find('?');
+		if (nQueryStart != std::string::npos)
+			sSubPath = sSubPath.substr(0, nQueryStart);
+		if ((sSubPath.length() > 0) && (sSubPath.back() == '/'))
+			sSubPath.pop_back();
+
 		CJSONWriter writer;
 		writeJSONHeader(writer, AMC_API_PROTOCOL_BUILD);
-		handleListExecutionsRequest(writer, pFormFields);
+		if (sSubPath.empty())
+			handleListExecutionsRequest(writer, pFormFields);
+		else if (sSubPath == "/configurationsnapshot")
+			handleConfigurationSnapshotRequest(writer, pFormFields);
+		else
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 		return std::make_shared<CAPIStringResponse>(AMC_API_HTTP_SUCCESS, AMC_API_CONTENTTYPE, writer.saveToString());
 	}
 

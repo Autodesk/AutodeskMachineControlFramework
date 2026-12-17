@@ -218,6 +218,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define AMC_API_KEY_ALERTS_HEADID "alertlistheadid"
 #define AMC_API_KEY_EXECUTIONS_HEADID "executionlistheadid"
 #define AMC_API_KEY_CONFIGURATIONS_HEADID "configurationlistheadid"
+// Execution metadata written by plugins at build start: the JSON of ILibraryHandler::CreateConfigurationSnapshot
+// and a JSON object of the build-scoped overrides.
+#define AMC_API_KEY_EXECUTION_CONFIGURATIONSNAPSHOT "configurationsnapshot"
+#define AMC_API_KEY_EXECUTION_CONFIGURATIONOVERRIDES "configurationoverrides"
 #define AMC_API_KEY_LIST_SINCE "since"
 #define AMC_API_KEY_LIST_DELTA "delta"
 #define AMC_API_KEY_LIST_REMOVED "removed"

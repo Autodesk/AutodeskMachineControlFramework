@@ -57,6 +57,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_ui_module_contentitem_workflow.hpp"
 #include "amc_ui_module_contentitem_statemachinegraph.hpp"
 #include "amc_ui_module_contentitem_operationsequenceeditor.hpp"
+#include "amc_ui_module_contentitem_library.hpp"
 
 #include "amc_api_constants.hpp"
 
@@ -128,6 +129,8 @@ CUIModule_ContentLeaf::CUIModule_ContentLeaf(pugi::xml_node& xmlNode, const std:
 		m_pItem = CUIModule_ContentUserManagement::makeFromXML(xmlNode, m_sName, sPath);
 	if (m_sModuleType == "operationsequenceeditor")
 		m_pItem = CUIModule_ContentOperationSequenceEditor::makeFromXML(xmlNode, m_sName, sPath, pUIModuleEnvironment);
+	if (m_sModuleType == "library")
+		m_pItem = CUIModule_ContentLibrary::makeFromXML(xmlNode, m_sName, sPath, pUIModuleEnvironment);
 
 	LibMCAssertNotNull(m_pItem.get());
 
@@ -160,7 +163,7 @@ bool CUIModule_ContentLeaf::isSupportedModuleType(const std::string& sType)
 	return (sType == "paragraph") || (sType == "image") || (sType == "chart") || (sType == "videostream") ||
 		(sType == "upload") || (sType == "buildlist") || (sType == "partlist") || (sType == "executionlist") || (sType == "alertlist") ||
 		(sType == "buttongroup") || (sType == "parameterlist") || (sType == "statuslist") || (sType == "togglepanel") || (sType == "configurationlist") || (sType == "form") ||
-		(sType == "separator") || (sType == "statusbanner") || (sType == "workflow") || (sType == "statemachinegraph") || (sType == "journalhistory") || (sType == "operationsequenceeditor") || (sType == "usermanagement");
+		(sType == "separator") || (sType == "statusbanner") || (sType == "workflow") || (sType == "statemachinegraph") || (sType == "journalhistory") || (sType == "operationsequenceeditor") || (sType == "usermanagement") || (sType == "library");
 }
 
 std::string CUIModule_ContentLeaf::getType()

@@ -483,6 +483,24 @@
 		<error name="COULDNOTDELETEBUILDJOBEXECUTION" code="481" description="Build job execution could not be deleted completely." />
 		<error name="PARTIALSTREAMALREADYFINISHED" code="482" description="Partial storage stream has been finished or is being finished." />
 		<error name="PARTIALSTREAMOFOTHERUSER" code="483" description="Partial storage stream was started by another user." />
+		<error name="MACHINECONFIGURATIONXSDALREADYEXISTS" code="484" description="A machine configuration XSD with this version already exists." />
+		<error name="INVALIDMINREADERVERSION" code="485" description="Invalid minimum reader version. It MUST NOT be larger than the schema version." />
+		<error name="INVALIDLIBRARYSCHEMATYPE" code="486" description="Invalid library schema type." />
+		<error name="LIBRARYKINDALREADYEXISTS" code="487" description="A library kind with this schema type already exists." />
+		<error name="LIBRARYKINDNOTFOUND" code="488" description="Library kind not found." />
+		<error name="LIBRARYXSDALREADYEXISTS" code="489" description="A library XSD with this schema version already exists." />
+		<error name="LIBRARYXSDNOTFOUND" code="490" description="Library XSD not found." />
+		<error name="INVALIDLIBRARYNAME" code="491" description="Invalid library name. Names MUST NOT be empty and MUST NOT be longer than 256 characters." />
+		<error name="LIBRARYGROUPNOTFOUND" code="492" description="Library group not found." />
+		<error name="LIBRARYGROUPNOTEMPTY" code="493" description="Library group still contains entries." />
+		<error name="LIBRARYENTRYNOTFOUND" code="494" description="Library entry not found." />
+		<error name="LIBRARYENTRYALREADYEXISTS" code="495" description="A library entry with this UUID already exists." />
+		<error name="LIBRARYENTRYVERSIONNOTFOUND" code="496" description="Library entry version not found." />
+		<error name="LIBRARYASSETALREADYEXISTS" code="497" description="A library asset with the same content already exists for this kind." />
+		<error name="INVALIDLIBRARYDESCRIPTION" code="498" description="Invalid library description. Descriptions MUST NOT be longer than 1024 characters." />
+		<error name="LIBRARYBRANCHCONFLICT" code="499" description="The branch head has changed in the meantime. Reload the entry and apply the changes again." />
+		<error name="MACHINECONFIGURATIONBRANCHCONFLICT" code="500" description="The machine configuration branch head has changed in the meantime. Reload the configuration and apply the changes again." />
+		<error name="LIBRARYXSDKINDMISMATCH" code="501" description="The library XSD does not belong to the kind of the entry." />
 
 	</errors>
 	
@@ -2500,6 +2518,28 @@
 			<param name="AssetUUID" type="string" pass="in" description="UUID of the referenced asset. MUST belong to the type of this version." />
 		</method>
 
+		<method name="GetRestoredFromUUID" description="Returns the version whose content was restored into this version.">
+			<param name="RestoredFromUUID" type="string" pass="return" description="UUID of the restored version, or an empty string if this version is not a restore." />
+		</method>
+
+		<method name="GetElevatedFromUUID" description="Returns the version of another branch that was elevated into this version.">
+			<param name="ElevatedFromUUID" type="string" pass="return" description="UUID of the elevated version, or an empty string if this version is not an elevation." />
+		</method>
+
+		<method name="GetSchemaVersion" description="Returns the version of the XSD this version was written with.">
+			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
+		</method>
+
+		<method name="CreateChildVersion" description="Creates a child version of this version. The XSD can be any XSD of the type, so that a version can start a branch of another schema version. The numeric version is unique within the type.">
+			<param name="XSDUUID" type="string" pass="in" description="UUID of the XSD of the new version. MUST belong to the same type." />
+			<param name="XMLString" type="string" pass="in" description="XML Configuration String. MUST conform to the XSD." />
+			<param name="UserUUID" type="string" pass="in" description="User UUID for logging the user who initiated the change." />
+			<param name="Name" type="string" pass="in" description="Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters." />
+			<param name="RestoredFromUUID" type="string" pass="in" description="UUID of the version whose content is restored, or an empty string." />
+			<param name="ElevatedFromUUID" type="string" pass="in" description="UUID of the version that is elevated, or an empty string." />
+			<param name="CurrentInstance" type="class" class="MachineConfigurationVersion" pass="return" description="Returns the newly created MachineConfigurationVersion instance." />
+		</method>
+
 	</class>
 
     <!-- The MachineConfigurationVersionIterator class is not thread safe and MUST ONLY be used in a single thread context... -->
@@ -2532,6 +2572,14 @@
 
 		<method name="GetTimestamp" description="Returns the creation timestamp of the XSD version.">
 			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp of XSD creation." />
+		</method>
+
+		<method name="GetMinReaderVersion" description="Returns the oldest schema version whose reader can still interpret configurations of this XSD.">
+			<param name="MinReaderVersion" type="uint32" pass="return" description="Minimum reader version. Equals the XSD version if no compatibility has been declared." />
+		</method>
+
+		<method name="SetMinReaderVersion" description="Declares the oldest schema version whose reader can still interpret configurations of this XSD.">
+			<param name="MinReaderVersion" type="uint32" pass="in" description="Minimum reader version. MUST be larger than 0 and MUST NOT be larger than the XSD version." />
 		</method>
 
 		<!-- method name="ListVersions" description="Lists all configuration versions that are validated against this XSD.">
@@ -2670,6 +2718,34 @@
 			<param name="VersionIterator" type="class" class="MachineConfigurationVersionIterator" pass="return" description="Versions referencing the asset, in ascending version order." />
 		</method>
 
+		<!-- BRANCHES -->
+
+		<method name="RegisterXSDVersion" description="Registers an XSD version that does not exist yet. Unlike RegisterNewXSD, the version does not need to be larger than the latest one, so that older software can register its schema in a database created by newer software.">
+			<param name="XSDString" type="string" pass="in" description="XSD String of the version. MUST be a valid schema of this type." />
+			<param name="XSDVersion" type="uint32" pass="in" description="Version to add. MUST be larger than 0 and MUST NOT exist." />
+			<param name="MinReaderVersion" type="uint32" pass="in" description="Oldest schema version whose reader can still interpret configurations of this XSD. MUST be larger than 0 and MUST NOT be larger than XSDVersion." />
+			<param name="XSDInstance" type="class" class="MachineConfigurationXSD" pass="return" description="Returns the new XSD of the configuration type." />
+		</method>
+
+		<method name="HasXSDVersion" description="Returns if an XSD version exists for this type.">
+			<param name="XSDVersion" type="uint32" pass="in" description="XSD version." />
+			<param name="Exists" type="bool" pass="return" description="True if the XSD version exists." />
+		</method>
+
+		<method name="GetBranchHeadUUID" description="Returns the head version of the branch of a schema version.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch." />
+			<param name="HeadVersionUUID" type="string" pass="return" description="UUID of the head version, or an empty string if the branch does not exist." />
+		</method>
+
+		<method name="SetBranchHead" description="Sets the head version of the branch of a schema version. Also sets the active version of the type.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch. MUST equal the XSD version of the head version." />
+			<param name="HeadVersionUUID" type="string" pass="in" description="UUID of the head version. MUST belong to this type." />
+		</method>
+
+		<method name="ListBranchSchemaVersions" description="Returns the schema versions of all branches of this type, ascending.">
+			<param name="SchemaVersions" type="basicarray" class="uint32" pass="out" description="Schema versions." />
+		</method>
+
 	</class>
 
 	<class name="MachineConfigurationAsset" parent="Base" description="Immutable binary file referenced by machine configuration versions.">
@@ -2741,6 +2817,404 @@
 
 	</class>
 
+
+	<!-- The library classes are not thread safe and MUST ONLY be used in a single thread context. -->
+	<class name="LibraryXSD" parent="Base" description="Schema of a library kind. Immutable snapshot of a database row.">
+
+		<method name="GetUUID" description="Returns the UUID of the XSD.">
+			<param name="XSDUUID" type="string" pass="return" description="UUID of the XSD." />
+		</method>
+
+		<method name="GetKindUUID" description="Returns the UUID of the library kind.">
+			<param name="KindUUID" type="string" pass="return" description="UUID of the library kind." />
+		</method>
+
+		<method name="GetSchemaVersion" description="Returns the schema version.">
+			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
+		</method>
+
+		<method name="GetMinReaderVersion" description="Returns the oldest schema version whose reader can still interpret entries of this schema.">
+			<param name="MinReaderVersion" type="uint32" pass="return" description="Minimum reader version." />
+		</method>
+
+		<method name="GetXSDString" description="Returns the XSD content.">
+			<param name="XSDString" type="string" pass="return" description="XSD String." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the registration timestamp.">
+			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp." />
+		</method>
+
+	</class>
+
+	<class name="LibraryXSDIterator" parent="Iterator" description="Iterator over LibraryXSD instances.">
+
+		<method name="GetCurrent" description="Returns the current LibraryXSD instance.">
+			<param name="Instance" type="class" class="LibraryXSD" pass="return" description="Current XSD." />
+		</method>
+
+	</class>
+
+	<class name="LibraryGroup" parent="Base" description="Group of library entries. Immutable snapshot of a database row.">
+
+		<method name="GetUUID" description="Returns the UUID of the group.">
+			<param name="GroupUUID" type="string" pass="return" description="UUID of the group." />
+		</method>
+
+		<method name="GetKindUUID" description="Returns the UUID of the library kind.">
+			<param name="KindUUID" type="string" pass="return" description="UUID of the library kind." />
+		</method>
+
+		<method name="GetName" description="Returns the name of the group.">
+			<param name="Name" type="string" pass="return" description="Name of the group." />
+		</method>
+
+		<method name="GetSortOrder" description="Returns the sort order of the group.">
+			<param name="SortOrder" type="int64" pass="return" description="Sort order. Groups are listed ascending." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp." />
+		</method>
+
+	</class>
+
+	<class name="LibraryGroupIterator" parent="Iterator" description="Iterator over LibraryGroup instances.">
+
+		<method name="GetCurrent" description="Returns the current LibraryGroup instance.">
+			<param name="Instance" type="class" class="LibraryGroup" pass="return" description="Current group." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntryVersion" parent="Base" description="Version of a library entry. Immutable snapshot of a database row.">
+
+		<method name="GetUUID" description="Returns the UUID of the version.">
+			<param name="VersionUUID" type="string" pass="return" description="UUID of the version." />
+		</method>
+
+		<method name="GetEntryUUID" description="Returns the UUID of the entry.">
+			<param name="EntryUUID" type="string" pass="return" description="UUID of the entry." />
+		</method>
+
+		<method name="GetXSDUUID" description="Returns the UUID of the XSD of the version.">
+			<param name="XSDUUID" type="string" pass="return" description="UUID of the XSD." />
+		</method>
+
+		<method name="GetSchemaVersion" description="Returns the schema version of the version, which is also its branch.">
+			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
+		</method>
+
+		<method name="GetVersionNumber" description="Returns the version number, unique within the entry.">
+			<param name="VersionNumber" type="uint32" pass="return" description="Version number, 1-based." />
+		</method>
+
+		<method name="GetParentUUID" description="Returns the parent version.">
+			<param name="ParentUUID" type="string" pass="return" description="UUID of the parent version, or an empty string for the first version." />
+		</method>
+
+		<method name="GetRestoredFromUUID" description="Returns the version whose content was restored into this version.">
+			<param name="RestoredFromUUID" type="string" pass="return" description="UUID of the restored version, or an empty string." />
+		</method>
+
+		<method name="GetElevatedFromUUID" description="Returns the version of another branch that was elevated into this version.">
+			<param name="ElevatedFromUUID" type="string" pass="return" description="UUID of the elevated version, or an empty string." />
+		</method>
+
+		<method name="GetName" description="Returns the name of the version.">
+			<param name="Name" type="string" pass="return" description="Name of the version." />
+		</method>
+
+		<method name="IsReleased" description="Returns if the version has been released.">
+			<param name="Released" type="bool" pass="return" description="True if released." />
+		</method>
+
+		<method name="GetSettingsXML" description="Returns the settings document.">
+			<param name="SettingsXML" type="string" pass="return" description="Settings XML string." />
+		</method>
+
+		<method name="GetSequencesXML" description="Returns the sequences document.">
+			<param name="SequencesXML" type="string" pass="return" description="Sequences XML string." />
+		</method>
+
+		<method name="GetSHA256" description="Returns the SHA256 of settings and sequences.">
+			<param name="SHA256" type="string" pass="return" description="SHA256 checksum." />
+		</method>
+
+		<method name="GetUserUUID" description="Returns the user that created the version.">
+			<param name="UserUUID" type="string" pass="return" description="User UUID." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntryVersionIterator" parent="Iterator" description="Iterator over LibraryEntryVersion instances.">
+
+		<method name="GetCurrent" description="Returns the current LibraryEntryVersion instance.">
+			<param name="Instance" type="class" class="LibraryEntryVersion" pass="return" description="Current version." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntry" parent="Base" description="Entry of a library. The data getters return the state at creation of the instance.">
+
+		<method name="GetUUID" description="Returns the UUID of the entry.">
+			<param name="EntryUUID" type="string" pass="return" description="UUID of the entry." />
+		</method>
+
+		<method name="GetKindUUID" description="Returns the UUID of the library kind.">
+			<param name="KindUUID" type="string" pass="return" description="UUID of the library kind." />
+		</method>
+
+		<method name="GetGroupUUID" description="Returns the group of the entry.">
+			<param name="GroupUUID" type="string" pass="return" description="UUID of the group, or an empty string if the entry is not in a group." />
+		</method>
+
+		<method name="GetName" description="Returns the name of the entry.">
+			<param name="Name" type="string" pass="return" description="Name of the entry." />
+		</method>
+
+		<method name="GetDescription" description="Returns the description of the entry.">
+			<param name="Description" type="string" pass="return" description="Description of the entry." />
+		</method>
+
+		<method name="IsArchived" description="Returns if the entry is archived.">
+			<param name="Archived" type="bool" pass="return" description="True if archived." />
+		</method>
+
+		<method name="GetUserUUID" description="Returns the user that created the entry.">
+			<param name="UserUUID" type="string" pass="return" description="User UUID." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp." />
+		</method>
+
+		<method name="Update" description="Updates the descriptive data of the entry.">
+			<param name="Name" type="string" pass="in" description="New name. MUST NOT be empty and MUST NOT be longer than 256 characters." />
+			<param name="Description" type="string" pass="in" description="New description. MUST NOT be longer than 1024 characters." />
+			<param name="GroupUUID" type="string" pass="in" description="New group, or an empty string. The group MUST belong to the kind of the entry." />
+			<param name="Archived" type="bool" pass="in" description="Archived flag." />
+		</method>
+
+		<method name="CreateVersion" description="Creates a new version of the entry. The version number is the largest version number of the entry plus one.">
+			<param name="XSDUUID" type="string" pass="in" description="UUID of the XSD of the version. MUST belong to the kind of the entry." />
+			<param name="ParentUUID" type="string" pass="in" description="UUID of the parent version, or an empty string for the first version." />
+			<param name="RestoredFromUUID" type="string" pass="in" description="UUID of the version whose content is restored, or an empty string." />
+			<param name="ElevatedFromUUID" type="string" pass="in" description="UUID of the version that is elevated, or an empty string." />
+			<param name="Name" type="string" pass="in" description="Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters." />
+			<param name="SettingsXML" type="string" pass="in" description="Settings document." />
+			<param name="SequencesXML" type="string" pass="in" description="Sequences document." />
+			<param name="UserUUID" type="string" pass="in" description="User UUID." />
+			<param name="Released" type="bool" pass="in" description="If true, the version is created as released and becomes the released version of its branch." />
+			<param name="UpdateBranchHead" type="bool" pass="in" description="If true, the version becomes the head of the branch of its schema version." />
+			<param name="Instance" type="class" class="LibraryEntryVersion" pass="return" description="New version." />
+		</method>
+
+		<method name="ListVersions" description="Lists all versions of the entry, ascending by version number.">
+			<param name="Iterator" type="class" class="LibraryEntryVersionIterator" pass="return" description="Versions." />
+		</method>
+
+		<method name="FindVersion" description="Finds a version of the entry.">
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version." />
+			<param name="Instance" type="optionalclass" class="LibraryEntryVersion" pass="return" description="Version, or null if it does not belong to the entry." />
+		</method>
+
+		<method name="GetBranchHeadUUID" description="Returns the head version of the branch of a schema version.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch." />
+			<param name="HeadVersionUUID" type="string" pass="return" description="UUID of the head version, or an empty string if the branch does not exist." />
+		</method>
+
+		<method name="SetBranchHead" description="Sets the head version of the branch of a schema version.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch. MUST equal the schema version of the head version." />
+			<param name="HeadVersionUUID" type="string" pass="in" description="UUID of the head version. MUST belong to the entry." />
+		</method>
+
+		<method name="GetReleasedVersionUUID" description="Returns the released version of the branch of a schema version.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch." />
+			<param name="ReleasedVersionUUID" type="string" pass="return" description="UUID of the released version, or an empty string if nothing has been released on the branch." />
+		</method>
+
+		<method name="ReleaseVersion" description="Marks a version as released and makes it the released version of the branch of its schema version.">
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version. MUST belong to the entry." />
+		</method>
+
+		<method name="ListBranchSchemaVersions" description="Returns the schema versions of all branches of the entry, ascending.">
+			<param name="SchemaVersions" type="basicarray" class="uint32" pass="out" description="Schema versions." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntryIterator" parent="Iterator" description="Iterator over LibraryEntry instances.">
+
+		<method name="GetCurrent" description="Returns the current LibraryEntry instance.">
+			<param name="Instance" type="class" class="LibraryEntry" pass="return" description="Current entry." />
+		</method>
+
+	</class>
+
+	<class name="LibraryAsset" parent="Base" description="Immutable binary file of a library kind. Immutable snapshot of a database row.">
+
+		<method name="GetUUID" description="Returns the UUID of the asset.">
+			<param name="AssetUUID" type="string" pass="return" description="UUID of the asset." />
+		</method>
+
+		<method name="GetKindUUID" description="Returns the UUID of the library kind.">
+			<param name="KindUUID" type="string" pass="return" description="UUID of the library kind." />
+		</method>
+
+		<method name="GetStreamUUID" description="Returns the UUID of the storage stream holding the content.">
+			<param name="StreamUUID" type="string" pass="return" description="UUID of the storage stream." />
+		</method>
+
+		<method name="GetSHA256" description="Returns the SHA256 of the content.">
+			<param name="SHA256" type="string" pass="return" description="SHA256 checksum." />
+		</method>
+
+		<method name="GetFileName" description="Returns the original file name.">
+			<param name="FileName" type="string" pass="return" description="File name." />
+		</method>
+
+		<method name="GetMimeType" description="Returns the mime type.">
+			<param name="MimeType" type="string" pass="return" description="Mime type." />
+		</method>
+
+		<method name="GetSize" description="Returns the content size in bytes.">
+			<param name="Size" type="uint64" pass="return" description="Size in bytes." />
+		</method>
+
+		<method name="GetUserUUID" description="Returns the user that created the asset.">
+			<param name="UserUUID" type="string" pass="return" description="User UUID." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp." />
+		</method>
+
+	</class>
+
+	<class name="LibraryKind" parent="Base" description="Kind of a library, for example materials. The data getters return the state at creation of the instance.">
+
+		<method name="GetUUID" description="Returns the UUID of the kind.">
+			<param name="KindUUID" type="string" pass="return" description="UUID of the kind." />
+		</method>
+
+		<method name="GetSchemaType" description="Returns the schema type of the kind.">
+			<param name="SchemaType" type="string" pass="return" description="Schema type." />
+		</method>
+
+		<method name="GetName" description="Returns the name of the kind.">
+			<param name="Name" type="string" pass="return" description="Name of the kind." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp." />
+		</method>
+
+		<method name="GetSelectedEntryUUID" description="Returns the entry that is selected for the machine. Read from the database on every call.">
+			<param name="EntryUUID" type="string" pass="return" description="UUID of the selected entry, or an empty string." />
+		</method>
+
+		<method name="SetSelectedEntryUUID" description="Sets the entry that is selected for the machine.">
+			<param name="EntryUUID" type="string" pass="in" description="UUID of the entry, or an empty string. The entry MUST belong to the kind." />
+		</method>
+
+		<method name="RegisterXSD" description="Registers a schema version of the kind.">
+			<param name="XSDString" type="string" pass="in" description="XSD String." />
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version. MUST be larger than 0 and MUST NOT exist." />
+			<param name="MinReaderVersion" type="uint32" pass="in" description="Minimum reader version. MUST be larger than 0 and MUST NOT be larger than SchemaVersion." />
+			<param name="Instance" type="class" class="LibraryXSD" pass="return" description="New XSD." />
+		</method>
+
+		<method name="FindXSDBySchemaVersion" description="Finds an XSD by its schema version.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version." />
+			<param name="Instance" type="optionalclass" class="LibraryXSD" pass="return" description="XSD, or null if it does not exist." />
+		</method>
+
+		<method name="FindXSDByUUID" description="Finds an XSD by its UUID.">
+			<param name="XSDUUID" type="string" pass="in" description="UUID of the XSD." />
+			<param name="Instance" type="optionalclass" class="LibraryXSD" pass="return" description="XSD, or null if it does not belong to the kind." />
+		</method>
+
+		<method name="ListXSDs" description="Lists all XSDs of the kind, ascending by schema version.">
+			<param name="Iterator" type="class" class="LibraryXSDIterator" pass="return" description="XSDs." />
+		</method>
+
+		<method name="CreateGroup" description="Creates a group.">
+			<param name="Name" type="string" pass="in" description="Name. MUST NOT be empty and MUST NOT be longer than 256 characters." />
+			<param name="SortOrder" type="int64" pass="in" description="Sort order." />
+			<param name="Instance" type="class" class="LibraryGroup" pass="return" description="New group." />
+		</method>
+
+		<method name="UpdateGroup" description="Renames and reorders a group.">
+			<param name="GroupUUID" type="string" pass="in" description="UUID of the group. MUST belong to the kind." />
+			<param name="Name" type="string" pass="in" description="Name. MUST NOT be empty and MUST NOT be longer than 256 characters." />
+			<param name="SortOrder" type="int64" pass="in" description="Sort order." />
+		</method>
+
+		<method name="DeleteGroup" description="Deletes a group. Fails if entries are still in the group.">
+			<param name="GroupUUID" type="string" pass="in" description="UUID of the group. MUST belong to the kind." />
+		</method>
+
+		<method name="FindGroup" description="Finds a group.">
+			<param name="GroupUUID" type="string" pass="in" description="UUID of the group." />
+			<param name="Instance" type="optionalclass" class="LibraryGroup" pass="return" description="Group, or null if it does not belong to the kind." />
+		</method>
+
+		<method name="ListGroups" description="Lists all groups of the kind, ascending by sort order and name.">
+			<param name="Iterator" type="class" class="LibraryGroupIterator" pass="return" description="Groups." />
+		</method>
+
+		<method name="CreateEntry" description="Creates an entry without versions.">
+			<param name="EntryUUID" type="string" pass="in" description="UUID of the new entry, for example when importing. An empty string creates a new UUID. MUST NOT exist." />
+			<param name="Name" type="string" pass="in" description="Name. MUST NOT be empty and MUST NOT be longer than 256 characters." />
+			<param name="Description" type="string" pass="in" description="Description. MUST NOT be longer than 1024 characters." />
+			<param name="GroupUUID" type="string" pass="in" description="UUID of the group, or an empty string. The group MUST belong to the kind." />
+			<param name="UserUUID" type="string" pass="in" description="User UUID." />
+			<param name="Instance" type="class" class="LibraryEntry" pass="return" description="New entry." />
+		</method>
+
+		<method name="FindEntry" description="Finds an entry.">
+			<param name="EntryUUID" type="string" pass="in" description="UUID of the entry." />
+			<param name="Instance" type="optionalclass" class="LibraryEntry" pass="return" description="Entry, or null if it does not belong to the kind." />
+		</method>
+
+		<method name="ListEntries" description="Lists all entries of the kind, sorted by name.">
+			<param name="Iterator" type="class" class="LibraryEntryIterator" pass="return" description="Entries." />
+		</method>
+
+		<method name="CreateAsset" description="Creates an asset from a finished storage stream. Fails if an asset with the same content exists for the kind.">
+			<param name="StreamUUID" type="string" pass="in" description="UUID of the storage stream." />
+			<param name="SHA256" type="string" pass="in" description="SHA256 of the content." />
+			<param name="FileName" type="string" pass="in" description="File name. MUST NOT be empty." />
+			<param name="MimeType" type="string" pass="in" description="Mime type. MUST NOT be empty." />
+			<param name="Size" type="uint64" pass="in" description="Size in bytes." />
+			<param name="UserUUID" type="string" pass="in" description="User UUID." />
+			<param name="Instance" type="class" class="LibraryAsset" pass="return" description="New asset." />
+		</method>
+
+		<method name="FindAssetByUUID" description="Finds an asset of the kind.">
+			<param name="AssetUUID" type="string" pass="in" description="UUID of the asset." />
+			<param name="Instance" type="optionalclass" class="LibraryAsset" pass="return" description="Asset, or null if it does not belong to the kind." />
+		</method>
+
+		<method name="FindAssetBySHA256" description="Finds an asset of the kind by its content.">
+			<param name="SHA256" type="string" pass="in" description="SHA256 of the content." />
+			<param name="Instance" type="optionalclass" class="LibraryAsset" pass="return" description="Asset, or null if no asset of the kind has this content." />
+		</method>
+
+	</class>
+
+	<class name="LibraryKindIterator" parent="Iterator" description="Iterator over LibraryKind instances.">
+
+		<method name="GetCurrent" description="Returns the current LibraryKind instance.">
+			<param name="Instance" type="class" class="LibraryKind" pass="return" description="Current kind." />
+		</method>
+
+	</class>
 
     <!-- The InstallationInformation class is not thread safe and MUST ONLY be used in a single thread context... -->
 	<class name="InstallationInformation" parent="Base" description="Installation information instance. Gives a snapshot of the installation information at creation of the instance. Does not update in the unlikely event of them changing.">
@@ -2882,6 +3356,26 @@
 			<param name="SchemaType" type="string" pass="in" description="Configuration Schema Type String" />	
 			<param name="Name" type="string" pass="in" description="Name of the type." />	
 			<param name="IteratorInstance" type="class" class="MachineConfigurationType" pass="return" description="Returns the Configuration Type instance." />
+		</method>
+
+		<method name="ListLibraryKinds" description="Lists all library kinds.">
+			<param name="Iterator" type="class" class="LibraryKindIterator" pass="return" description="Library kinds." />
+		</method>
+
+		<method name="FindLibraryKindBySchema" description="Retrieves a library kind by schema type.">
+			<param name="SchemaType" type="string" pass="in" description="Schema type." />
+			<param name="Instance" type="optionalclass" class="LibraryKind" pass="return" description="Library kind, or null if it does not exist." />
+		</method>
+
+		<method name="FindLibraryKindByUUID" description="Retrieves a library kind by UUID.">
+			<param name="KindUUID" type="string" pass="in" description="UUID of the library kind." />
+			<param name="Instance" type="optionalclass" class="LibraryKind" pass="return" description="Library kind, or null if it does not exist." />
+		</method>
+
+		<method name="CreateLibraryKind" description="Creates a library kind. Fails if the schema type exists.">
+			<param name="SchemaType" type="string" pass="in" description="Schema type. MUST NOT be empty." />
+			<param name="Name" type="string" pass="in" description="Name. MUST NOT be empty." />
+			<param name="Instance" type="class" class="LibraryKind" pass="return" description="New library kind." />
 		</method>
 		
 		<method name="TriggerLogCallback" description="Triggers the log callback. Fails if no log callback has been set.">

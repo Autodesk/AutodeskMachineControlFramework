@@ -406,6 +406,20 @@
 		<error name="EXECUTIONHASRECORDINGCAPTURE" code="10366" description="Build execution has a data capture that is still recording." />
 		<error name="EXECUTIONHASACTIVEDOWNLOADS" code="10367" description="A storage stream of the build execution is being downloaded." />
 		<error name="COULDNOTDELETEEXECUTION" code="10368" description="Build execution could not be deleted completely." />
+		<error name="CONFIGURATIONBRANCHCONFLICT" code="10369" description="The branch head has changed in the meantime. Reload and apply the changes again." />
+		<error name="CONFIGURATIONSCHEMANOTREGISTERED" code="10370" description="The schema version of this software is not registered. Call EnsureXSDVersion first." />
+		<error name="CONFIGURATIONSCHEMANOTREADABLE" code="10371" description="The version was written with a schema this software can not read." />
+		<error name="CONFIGURATIONVERSIONNOTONBRANCH" code="10372" description="The version is not on the branch of the schema version of this software." />
+		<error name="LIBRARYKINDNOTFOUND" code="10373" description="Library kind not found." />
+		<error name="LIBRARYENTRYNOTFOUND" code="10374" description="Library entry not found." />
+		<error name="LIBRARYENTRYVERSIONNOTFOUND" code="10375" description="Library entry version not found." />
+		<error name="LIBRARYSLOTNOTFOUND" code="10376" description="Library slot not found." />
+		<error name="LIBRARYREQUIREMENTNOTMET" code="10377" description="The library entry requires a machine capability that is not available." />
+		<error name="LIBRARYNOENTRYLOADED" code="10378" description="No library entry is loaded." />
+		<error name="LIBRARYNORELEASEDVERSION" code="10379" description="The library entry has no released version for the schema version of this software." />
+		<error name="INVALIDLIBRARYPACKAGE" code="10380" description="Invalid library export package." />
+		<error name="INVALIDLIBRARYPARAMETERNAME" code="10381" description="Invalid library parameter name. Names MUST be alphanumeric." />
+		<error name="LIBRARYENTRYARCHIVED" code="10382" description="The library entry is archived." />
 		
 	</errors>
 
@@ -6133,6 +6147,18 @@
 			<param name="CurrentInstance" type="class" class="MachineConfigurationVersion" pass="return" description="Returns the newly created MachineConfigurationVersion instance." />
 		</method>
 
+		<method name="GetSchemaVersion" description="Returns the schema version (XSD version) this configuration version was written with.">
+			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
+		</method>
+
+		<method name="GetRestoredFromUUID" description="Returns the version this version restores.">
+			<param name="RestoredFromUUID" type="string" pass="return" description="UUID of the restored version, or an empty string." />
+		</method>
+
+		<method name="GetElevatedFromUUID" description="Returns the version of an older schema whose changes this version carries over.">
+			<param name="ElevatedFromUUID" type="string" pass="return" description="UUID of the elevated version, or an empty string." />
+		</method>
+
 	</class>
 
 	<class name="MachineConfigurationVersionIterator" parent="Iterator" description="Iterator over MachineConfigurationVersion instances.">
@@ -6493,6 +6519,41 @@
 			<param name="VersionIterator" type="class" class="MachineConfigurationVersionIterator" pass="return" description="Versions referencing the asset." />
 		</method>
 
+		<!-- BRANCHES -->
+
+		<method name="GetRuntimeSchemaVersion" description="Returns the schema version this software writes, as passed to EnsureXSDVersion or EnsureXSDVersionFromParameterDefaults since the server started.">
+			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version, or 0 if it has not been registered yet." />
+		</method>
+
+		<method name="GetBranchHeadUUID" description="Returns the head version of the branch of a schema version. Every schema version has its own branch; older software keeps working on its own branch.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version." />
+			<param name="HeadVersionUUID" type="string" pass="return" description="UUID of the branch head, or an empty string if the branch does not exist." />
+		</method>
+
+		<method name="SetXSDMinReaderVersion" description="Declares the oldest schema version that can read versions of a schema version. Newer versions are derived for older software if possible.">
+			<param name="XSDVersion" type="uint32" pass="in" description="Schema version. MUST be registered." />
+			<param name="MinReaderVersion" type="uint32" pass="in" description="Oldest reading schema version. MUST be between 1 and XSDVersion." />
+		</method>
+
+		<method name="AddMoveMigrationStep" description="Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.">
+			<param name="TargetSchemaVersion" type="uint32" pass="in" description="First schema version with the new path. MUST be at least 2." />
+			<param name="FromPath" type="string" pass="in" description="Slash-separated path in the older schema." />
+			<param name="ToPath" type="string" pass="in" description="Slash-separated path in the target schema." />
+		</method>
+
+		<method name="AddLinearConversionMigrationStep" description="Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.">
+			<param name="TargetSchemaVersion" type="uint32" pass="in" description="First schema version with the new unit. MUST be at least 2." />
+			<param name="Path" type="string" pass="in" description="Slash-separated path, after preceding move steps have been applied." />
+			<param name="Factor" type="double" pass="in" description="Factor." />
+			<param name="Offset" type="double" pass="in" description="Offset." />
+		</method>
+
+		<method name="RestoreVersion" description="Creates a new version on top of the branch head of this software with the content of an earlier version, and activates it. Versions of other schemas are elevated or derived. History is never rewritten.">
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version to restore." />
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user restoring the version." />
+			<param name="VersionInstance" type="class" class="MachineConfigurationVersion" pass="return" description="The new, active version." />
+		</method>
+
 	</class>
 
 	<class name="MachineConfigurationTypeIterator" parent="Iterator" description="Iterator over MachineConfigurationType instances.">
@@ -6528,6 +6589,536 @@
 		<method name="FindConfigurationTypeBySchema" description="Returns configuration type by Schema Type.">
 			<param name="SchemaType" type="string" pass="in" description="Schema Type of the configuration type." />
 			<param name="TypeInstance" type="optionalclass" class="MachineConfigurationType" pass="return" description="Configuration type if found." />
+		</method>
+
+	</class>
+
+	<!-- LIBRARY -->
+
+	<class name="LibraryGroup" parent="Base" description="One level grouping of library entries.">
+
+		<method name="GetUUID" description="Returns the UUID of the group.">
+			<param name="GroupUUID" type="string" pass="return" description="UUID of the group." />
+		</method>
+
+		<method name="GetName" description="Returns the name of the group.">
+			<param name="Name" type="string" pass="return" description="Name of the group." />
+		</method>
+
+		<method name="GetSortOrder" description="Returns the sort order of the group.">
+			<param name="SortOrder" type="int64" pass="return" description="Sort order. Groups are listed ascending." />
+		</method>
+
+	</class>
+
+	<class name="LibraryGroupIterator" parent="Iterator" description="Iterator over library groups.">
+
+		<method name="GetCurrent" description="Returns the current group.">
+			<param name="Instance" type="class" class="LibraryGroup" pass="return" description="Current group." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntryVersion" parent="Base" description="Immutable version of a library entry.">
+
+		<method name="GetUUID" description="Returns the UUID of the version.">
+			<param name="VersionUUID" type="string" pass="return" description="UUID of the version." />
+		</method>
+
+		<method name="GetEntryUUID" description="Returns the UUID of the entry.">
+			<param name="EntryUUID" type="string" pass="return" description="UUID of the entry." />
+		</method>
+
+		<method name="GetVersionNumber" description="Returns the version number. Unique within the entry, increasing with creation.">
+			<param name="VersionNumber" type="uint32" pass="return" description="Version number." />
+		</method>
+
+		<method name="GetSchemaVersion" description="Returns the schema version the version was written with.">
+			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
+		</method>
+
+		<method name="GetParentUUID" description="Returns the parent version.">
+			<param name="ParentUUID" type="string" pass="return" description="UUID of the parent version, or an empty string for the first version." />
+		</method>
+
+		<method name="GetRestoredFromUUID" description="Returns the version this version restores.">
+			<param name="RestoredFromUUID" type="string" pass="return" description="UUID of the restored version, or an empty string." />
+		</method>
+
+		<method name="GetElevatedFromUUID" description="Returns the version of an older schema whose changes this version carries over.">
+			<param name="ElevatedFromUUID" type="string" pass="return" description="UUID of the elevated version, or an empty string." />
+		</method>
+
+		<method name="GetName" description="Returns the name of the version.">
+			<param name="Name" type="string" pass="return" description="Name of the version." />
+		</method>
+
+		<method name="IsReleased" description="Returns if the version has been released for production.">
+			<param name="Released" type="bool" pass="return" description="True if released." />
+		</method>
+
+		<method name="GetSettingsXML" description="Returns the settings document (declared parameters, custom parameters and requirements).">
+			<param name="SettingsXML" type="string" pass="return" description="Settings XML." />
+		</method>
+
+		<method name="GetSequencesXML" description="Returns the sequences document (one operation sequence per slot).">
+			<param name="SequencesXML" type="string" pass="return" description="Sequences XML." />
+		</method>
+
+		<method name="GetUserUUID" description="Returns the user who created the version.">
+			<param name="UserUUID" type="string" pass="return" description="UUID of the user." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimestampUTC" type="string" pass="return" description="ISO 8601 UTC timestamp." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntryVersionIterator" parent="Iterator" description="Iterator over library entry versions.">
+
+		<method name="GetCurrent" description="Returns the current version.">
+			<param name="Instance" type="class" class="LibraryEntryVersion" pass="return" description="Current version." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntryWorkingCopy" parent="Base" description="Editable copy of the branch head of a library entry. Changes are held in memory until committed.">
+
+		<method name="GetEntryUUID" description="Returns the UUID of the entry.">
+			<param name="EntryUUID" type="string" pass="return" description="UUID of the entry." />
+		</method>
+
+		<method name="GetBaseVersionUUID" description="Returns the version this working copy is based on.">
+			<param name="VersionUUID" type="string" pass="return" description="UUID of the base version." />
+		</method>
+
+		<method name="GetSchemaVersion" description="Returns the schema version of the working copy.">
+			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
+		</method>
+
+		<method name="HasParameter" description="Returns if a declared parameter exists.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root, e.g. Parameters/Warmup/Temperature." />
+			<param name="ParameterExists" type="bool" pass="return" description="True if the parameter exists." />
+		</method>
+
+		<method name="GetStringParameter" description="Returns the value of a declared parameter.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root." />
+			<param name="Value" type="string" pass="return" description="Value." />
+		</method>
+
+		<method name="GetDoubleParameter" description="Returns the value of a declared parameter as double.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root." />
+			<param name="Value" type="double" pass="return" description="Value." />
+		</method>
+
+		<method name="GetIntegerParameter" description="Returns the value of a declared parameter as integer.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root." />
+			<param name="Value" type="int64" pass="return" description="Value." />
+		</method>
+
+		<method name="GetBoolParameter" description="Returns the value of a declared parameter as bool.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root." />
+			<param name="Value" type="bool" pass="return" description="Value." />
+		</method>
+
+		<method name="SetStringParameter" description="Sets the value of a declared parameter. The parameter MUST exist.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root." />
+			<param name="Value" type="string" pass="in" description="Value." />
+		</method>
+
+		<method name="SetDoubleParameter" description="Sets the value of a declared parameter. The parameter MUST exist.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root." />
+			<param name="Value" type="double" pass="in" description="Value." />
+		</method>
+
+		<method name="SetIntegerParameter" description="Sets the value of a declared parameter. The parameter MUST exist.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root." />
+			<param name="Value" type="int64" pass="in" description="Value." />
+		</method>
+
+		<method name="SetBoolParameter" description="Sets the value of a declared parameter. The parameter MUST exist.">
+			<param name="Path" type="string" pass="in" description="Slash-separated path beneath the root." />
+			<param name="Value" type="bool" pass="in" description="Value." />
+		</method>
+
+		<method name="GetCustomParameterCount" description="Returns the number of custom parameters. Custom parameters are free key/value pairs that operation sequences of the slots can reference by name with a leading dollar sign.">
+			<param name="Count" type="uint32" pass="return" description="Number of custom parameters." />
+		</method>
+
+		<method name="GetCustomParameterName" description="Returns the name of a custom parameter.">
+			<param name="Index" type="uint32" pass="in" description="Index, 0-based." />
+			<param name="Name" type="string" pass="return" description="Name." />
+		</method>
+
+		<method name="HasCustomParameter" description="Returns if a custom parameter exists.">
+			<param name="Name" type="string" pass="in" description="Name." />
+			<param name="ParameterExists" type="bool" pass="return" description="True if it exists." />
+		</method>
+
+		<method name="GetCustomParameter" description="Returns the value of a custom parameter. Fails if it does not exist.">
+			<param name="Name" type="string" pass="in" description="Name." />
+			<param name="Value" type="string" pass="return" description="Value." />
+		</method>
+
+		<method name="SetCustomParameter" description="Adds or changes a custom parameter.">
+			<param name="Name" type="string" pass="in" description="Name. MUST be alphanumeric." />
+			<param name="Value" type="string" pass="in" description="Value." />
+		</method>
+
+		<method name="RemoveCustomParameter" description="Removes a custom parameter, if it exists.">
+			<param name="Name" type="string" pass="in" description="Name." />
+		</method>
+
+		<method name="GetRequirementCount" description="Returns the number of hardware requirements. Requirements are checked against the machine capabilities when the entry is loaded.">
+			<param name="Count" type="uint32" pass="return" description="Number of requirements." />
+		</method>
+
+		<method name="GetRequirementKey" description="Returns the capability key of a requirement.">
+			<param name="Index" type="uint32" pass="in" description="Index, 0-based." />
+			<param name="Key" type="string" pass="return" description="Capability key." />
+		</method>
+
+		<method name="GetRequirement" description="Returns the required value of a capability. Fails if there is no requirement for the key.">
+			<param name="Key" type="string" pass="in" description="Capability key." />
+			<param name="Value" type="string" pass="return" description="Required value." />
+		</method>
+
+		<method name="SetRequirement" description="Adds or changes a requirement.">
+			<param name="Key" type="string" pass="in" description="Capability key. MUST be alphanumeric (dots allowed)." />
+			<param name="Value" type="string" pass="in" description="Required value." />
+		</method>
+
+		<method name="RemoveRequirement" description="Removes a requirement, if it exists.">
+			<param name="Key" type="string" pass="in" description="Capability key." />
+		</method>
+
+		<method name="HasSlotSequence" description="Returns if the entry carries a sequence for a slot.">
+			<param name="SlotName" type="string" pass="in" description="Slot name." />
+			<param name="SequenceExists" type="bool" pass="return" description="True if a sequence exists." />
+		</method>
+
+		<method name="GetSlotSequenceXML" description="Returns the operation sequence XML of a slot. Fails if there is none.">
+			<param name="SlotName" type="string" pass="in" description="Slot name." />
+			<param name="SequenceXML" type="string" pass="return" description="Operation sequence XML." />
+		</method>
+
+		<method name="SetSlotSequenceXML" description="Sets the operation sequence of a slot. The slot MUST be registered.">
+			<param name="SlotName" type="string" pass="in" description="Slot name." />
+			<param name="SequenceXML" type="string" pass="in" description="Operation sequence XML. MUST parse." />
+		</method>
+
+		<method name="GetSettingsXML" description="Returns the current settings document.">
+			<param name="SettingsXML" type="string" pass="return" description="Settings XML." />
+		</method>
+
+		<method name="GetSequencesXML" description="Returns the current sequences document.">
+			<param name="SequencesXML" type="string" pass="return" description="Sequences XML." />
+		</method>
+
+		<method name="HasChanges" description="Returns if there are uncommitted changes.">
+			<param name="HasUncommittedChanges" type="bool" pass="return" description="True if there are uncommitted changes." />
+		</method>
+
+		<method name="Commit" description="Commits the working copy as a new version on top of the branch head. Fails with CONFIGURATIONBRANCHCONFLICT if the head has changed since the working copy was created. The working copy is rebased on the new version.">
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user." />
+			<param name="Name" type="string" pass="in" description="Name of the new version. MUST NOT be empty or longer than 256 characters." />
+			<param name="Release" type="bool" pass="in" description="If true, the new version is released for production." />
+			<param name="VersionInstance" type="class" class="LibraryEntryVersion" pass="return" description="The new version." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntry" parent="Base" description="A library entry, for example a material. Every entry has its own version tree with one branch per schema version.">
+
+		<method name="GetUUID" description="Returns the UUID of the entry. The UUID is kept on export and import.">
+			<param name="EntryUUID" type="string" pass="return" description="UUID of the entry." />
+		</method>
+
+		<method name="GetName" description="Returns the name of the entry.">
+			<param name="Name" type="string" pass="return" description="Name of the entry." />
+		</method>
+
+		<method name="GetDescription" description="Returns the description of the entry.">
+			<param name="Description" type="string" pass="return" description="Description." />
+		</method>
+
+		<method name="GetGroupUUID" description="Returns the group of the entry.">
+			<param name="GroupUUID" type="string" pass="return" description="UUID of the group, or an empty string." />
+		</method>
+
+		<method name="IsArchived" description="Returns if the entry is archived. Archived entries can not be selected.">
+			<param name="Archived" type="bool" pass="return" description="True if archived." />
+		</method>
+
+		<method name="GetTimestamp" description="Returns the creation timestamp.">
+			<param name="TimestampUTC" type="string" pass="return" description="ISO 8601 UTC timestamp." />
+		</method>
+
+		<method name="Update" description="Changes the metadata of the entry. Metadata is not versioned.">
+			<param name="Name" type="string" pass="in" description="Name. MUST NOT be empty or longer than 256 characters." />
+			<param name="Description" type="string" pass="in" description="Description. MUST NOT be longer than 1024 characters." />
+			<param name="GroupUUID" type="string" pass="in" description="UUID of the group, or an empty string." />
+			<param name="Archived" type="bool" pass="in" description="Archived flag." />
+		</method>
+
+		<method name="CreateWorkingCopy" description="Returns a working copy of the branch head of this software's schema version. A newer version of an older schema is elevated first.">
+			<param name="WorkingCopyInstance" type="class" class="LibraryEntryWorkingCopy" pass="return" description="Working copy." />
+		</method>
+
+		<method name="ListVersions" description="Lists all versions of all branches, ascending by version number.">
+			<param name="VersionIterator" type="class" class="LibraryEntryVersionIterator" pass="return" description="Versions." />
+		</method>
+
+		<method name="FindVersion" description="Finds a version of the entry.">
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version." />
+			<param name="VersionInstance" type="optionalclass" class="LibraryEntryVersion" pass="return" description="Version, or null." />
+		</method>
+
+		<method name="GetBranchHeadUUID" description="Returns the head of the branch of a schema version.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version." />
+			<param name="HeadVersionUUID" type="string" pass="return" description="UUID of the head, or an empty string." />
+		</method>
+
+		<method name="GetReleasedVersionUUID" description="Returns the released version of the branch of a schema version.">
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version." />
+			<param name="VersionUUID" type="string" pass="return" description="UUID of the released version, or an empty string." />
+		</method>
+
+		<method name="ReleaseVersion" description="Releases a version of this software's branch for production.">
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version. MUST be on the branch of this software's schema version." />
+		</method>
+
+		<method name="RestoreVersion" description="Creates a new version on top of the branch head with the content of an earlier version. Versions of other schemas are elevated or derived.">
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version to restore." />
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user." />
+			<param name="VersionInstance" type="class" class="LibraryEntryVersion" pass="return" description="The new version." />
+		</method>
+
+		<method name="SwitchBranchHead" description="Makes another version of this software's branch the branch head, without creating a version.">
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version. MUST be on the branch of this software's schema version." />
+		</method>
+
+		<method name="Export" description="Exports a version as a self-contained package (settings, sequences and entry metadata). Importing keeps the entry UUID.">
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version. An empty string exports the branch head of this software." />
+			<param name="PackageXML" type="string" pass="return" description="Package XML." />
+		</method>
+
+	</class>
+
+	<class name="LibraryEntryIterator" parent="Iterator" description="Iterator over library entries.">
+
+		<method name="GetCurrent" description="Returns the current entry.">
+			<param name="Instance" type="class" class="LibraryEntry" pass="return" description="Current entry." />
+		</method>
+
+	</class>
+
+	<class name="LibraryKind" parent="Base" description="A kind of library entries, for example materials. Each kind has its own settings schema and slots for operation sequences.">
+
+		<method name="GetUUID" description="Returns the UUID of the kind.">
+			<param name="KindUUID" type="string" pass="return" description="UUID of the kind." />
+		</method>
+
+		<method name="GetSchemaType" description="Returns the schema type of the kind.">
+			<param name="SchemaType" type="string" pass="return" description="Schema type." />
+		</method>
+
+		<method name="GetName" description="Returns the display name of the kind.">
+			<param name="Name" type="string" pass="return" description="Display name." />
+		</method>
+
+		<method name="EnsureXSDVersion" description="Registers the schema version this software writes, together with its default settings. Registers the XSD if it is not known yet.">
+			<param name="XSDString" type="string" pass="in" description="XSD of the settings document." />
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version. MUST be larger than 0." />
+			<param name="MinReaderVersion" type="uint32" pass="in" description="Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion." />
+			<param name="DefaultSettingsXML" type="string" pass="in" description="Default settings document of the schema version." />
+			<param name="NewlyRegistered" type="bool" pass="return" description="True if the XSD was registered by this call." />
+		</method>
+
+		<method name="EnsureXSDVersionFromParameterDefaults" description="Like EnsureXSDVersion, but generates the default settings from the state machine parameters mapped to this schema type (configschema/configpath).">
+			<param name="XSDString" type="string" pass="in" description="XSD of the settings document." />
+			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version. MUST be larger than 0." />
+			<param name="MinReaderVersion" type="uint32" pass="in" description="Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion." />
+			<param name="NewlyRegistered" type="bool" pass="return" description="True if the XSD was registered by this call." />
+		</method>
+
+		<method name="GetRuntimeSchemaVersion" description="Returns the schema version this software writes.">
+			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version, or 0 if EnsureXSDVersion has not been called yet." />
+		</method>
+
+		<method name="AddMoveMigrationStep" description="Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer.">
+			<param name="TargetSchemaVersion" type="uint32" pass="in" description="First schema version with the new path. MUST be at least 2." />
+			<param name="FromPath" type="string" pass="in" description="Slash-separated path in the older schema." />
+			<param name="ToPath" type="string" pass="in" description="Slash-separated path in the target schema." />
+		</method>
+
+		<method name="AddLinearConversionMigrationStep" description="Registers a migration step that converts a numeric setting to the old value times Factor plus Offset.">
+			<param name="TargetSchemaVersion" type="uint32" pass="in" description="First schema version with the new unit. MUST be at least 2." />
+			<param name="Path" type="string" pass="in" description="Slash-separated path, after preceding move steps have been applied." />
+			<param name="Factor" type="double" pass="in" description="Factor." />
+			<param name="Offset" type="double" pass="in" description="Offset." />
+		</method>
+
+		<method name="RegisterSlot" description="Registers a slot for an operation sequence. When an entry is loaded, its slot sequences are pinned into the operation sequence registry of the state machine under the slot name.">
+			<param name="SlotName" type="string" pass="in" description="Slot name, also the sequence name in the state machine. MUST be alphanumeric." />
+			<param name="StateMachine" type="string" pass="in" description="State machine instance that executes the sequence." />
+			<param name="Required" type="bool" pass="in" description="If true, entries without a sequence for this slot can not be loaded." />
+			<param name="DefaultResourceName" type="string" pass="in" description="Resource with the sequence of new entries. May be empty." />
+		</method>
+
+		<method name="GetSlotCount" description="Returns the number of registered slots.">
+			<param name="Count" type="uint32" pass="return" description="Number of slots." />
+		</method>
+
+		<method name="GetSlotName" description="Returns the name of a slot.">
+			<param name="Index" type="uint32" pass="in" description="Index, 0-based." />
+			<param name="SlotName" type="string" pass="return" description="Slot name." />
+		</method>
+
+		<method name="GetSlotStateMachine" description="Returns the state machine of a slot.">
+			<param name="SlotName" type="string" pass="in" description="Slot name." />
+			<param name="StateMachine" type="string" pass="return" description="State machine instance." />
+		</method>
+
+		<method name="CreateGroup" description="Creates a group.">
+			<param name="Name" type="string" pass="in" description="Name." />
+			<param name="SortOrder" type="int64" pass="in" description="Sort order." />
+			<param name="GroupUUID" type="string" pass="return" description="UUID of the new group." />
+		</method>
+
+		<method name="UpdateGroup" description="Renames or reorders a group.">
+			<param name="GroupUUID" type="string" pass="in" description="UUID of the group." />
+			<param name="Name" type="string" pass="in" description="Name." />
+			<param name="SortOrder" type="int64" pass="in" description="Sort order." />
+		</method>
+
+		<method name="DeleteGroup" description="Deletes an empty group.">
+			<param name="GroupUUID" type="string" pass="in" description="UUID of the group." />
+		</method>
+
+		<method name="ListGroups" description="Lists the groups.">
+			<param name="GroupIterator" type="class" class="LibraryGroupIterator" pass="return" description="Groups." />
+		</method>
+
+		<method name="CreateEntry" description="Creates an entry with a first version from the default settings and the default slot sequences.">
+			<param name="Name" type="string" pass="in" description="Name." />
+			<param name="Description" type="string" pass="in" description="Description." />
+			<param name="GroupUUID" type="string" pass="in" description="UUID of the group, or an empty string." />
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user." />
+			<param name="EntryInstance" type="class" class="LibraryEntry" pass="return" description="New entry." />
+		</method>
+
+		<method name="DuplicateEntry" description="Creates an entry with a first version that copies the branch head of another entry.">
+			<param name="SourceEntryUUID" type="string" pass="in" description="UUID of the entry to copy." />
+			<param name="Name" type="string" pass="in" description="Name of the new entry." />
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user." />
+			<param name="EntryInstance" type="class" class="LibraryEntry" pass="return" description="New entry." />
+		</method>
+
+		<method name="FindEntry" description="Finds an entry of this kind.">
+			<param name="EntryUUID" type="string" pass="in" description="UUID of the entry." />
+			<param name="EntryInstance" type="optionalclass" class="LibraryEntry" pass="return" description="Entry, or null." />
+		</method>
+
+		<method name="ListEntries" description="Lists the entries, sorted by name.">
+			<param name="IncludeArchived" type="bool" pass="in" description="If true, archived entries are listed too." />
+			<param name="EntryIterator" type="class" class="LibraryEntryIterator" pass="return" description="Entries." />
+		</method>
+
+		<method name="ImportEntry" description="Imports an export package. If the entry exists, the package becomes a new version on top of its branch head; otherwise the entry is created with the UUID of the package.">
+			<param name="PackageXML" type="string" pass="in" description="Package XML created by LibraryEntry.Export." />
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user." />
+			<param name="EntryInstance" type="class" class="LibraryEntry" pass="return" description="Imported entry." />
+		</method>
+
+		<method name="GetSelectedEntryUUID" description="Returns the selected entry. The selection is persistent.">
+			<param name="EntryUUID" type="string" pass="return" description="UUID of the selected entry, or an empty string." />
+		</method>
+
+		<method name="SelectEntry" description="Persists the selection of an entry. Does not load it.">
+			<param name="EntryUUID" type="string" pass="in" description="UUID of the entry, or an empty string to clear the selection. MUST NOT be archived." />
+		</method>
+
+		<method name="LoadEntry" description="Loads the branch head (or the released version) of an entry: checks the requirements, applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters.">
+			<param name="EntryUUID" type="string" pass="in" description="UUID of the entry." />
+			<param name="ReleasedOnly" type="bool" pass="in" description="If true, the released version of this software's branch is loaded. Fails with LIBRARYNORELEASEDVERSION if there is none." />
+		</method>
+
+		<method name="LoadSelectedEntry" description="Loads the selected entry like LoadEntry.">
+			<param name="ReleasedOnly" type="bool" pass="in" description="If true, the released version is loaded." />
+			<param name="EntryLoaded" type="bool" pass="return" description="False if no entry is selected." />
+		</method>
+
+		<method name="LoadEntryVersion" description="Loads a specific version of an entry. Versions of other schemas are elevated or derived in memory only.">
+			<param name="EntryUUID" type="string" pass="in" description="UUID of the entry." />
+			<param name="VersionUUID" type="string" pass="in" description="UUID of the version." />
+		</method>
+
+		<method name="UnloadEntry" description="Unpins the slot sequences and clears the custom parameters. Declared parameters keep their values.">
+		</method>
+
+		<method name="IsEntryLoaded" description="Returns if an entry is loaded.">
+			<param name="EntryLoaded" type="bool" pass="return" description="True if an entry is loaded." />
+		</method>
+
+		<method name="GetLoadedEntryUUID" description="Returns the loaded entry.">
+			<param name="EntryUUID" type="string" pass="return" description="UUID of the loaded entry, or an empty string." />
+		</method>
+
+		<method name="GetLoadedVersionUUID" description="Returns the loaded version.">
+			<param name="VersionUUID" type="string" pass="return" description="UUID of the loaded version, or an empty string." />
+		</method>
+
+		<method name="ElevateAllEntries" description="Opens the branch of this software's schema version for every entry, elevating newer versions of older schemas.">
+			<param name="UserUUID" type="string" pass="in" description="UUID of the user." />
+			<param name="ElevatedCount" type="uint32" pass="return" description="Number of entries that received a new version." />
+		</method>
+
+	</class>
+
+	<class name="LibraryKindIterator" parent="Iterator" description="Iterator over library kinds.">
+
+		<method name="GetCurrent" description="Returns the current kind.">
+			<param name="Instance" type="class" class="LibraryKind" pass="return" description="Current kind." />
+		</method>
+
+	</class>
+
+	<class name="LibraryHandler" parent="Base" description="Access to the library: kinds, entries, machine capabilities and configuration snapshots.">
+
+		<method name="RegisterKind" description="Registers a kind or returns the existing one.">
+			<param name="SchemaType" type="string" pass="in" description="Schema type, e.g. com.autodesk.visios.material." />
+			<param name="Name" type="string" pass="in" description="Display name." />
+			<param name="KindInstance" type="class" class="LibraryKind" pass="return" description="Kind." />
+		</method>
+
+		<method name="FindKind" description="Finds a kind.">
+			<param name="SchemaType" type="string" pass="in" description="Schema type." />
+			<param name="KindInstance" type="optionalclass" class="LibraryKind" pass="return" description="Kind, or null." />
+		</method>
+
+		<method name="ListKinds" description="Lists the kinds.">
+			<param name="KindIterator" type="class" class="LibraryKindIterator" pass="return" description="Kinds." />
+		</method>
+
+		<method name="SetCapability" description="Declares a machine capability. Requirements of library entries are checked against the capabilities.">
+			<param name="Key" type="string" pass="in" description="Capability key. MUST be alphanumeric (dots allowed)." />
+			<param name="Value" type="string" pass="in" description="Value." />
+		</method>
+
+		<method name="HasCapability" description="Returns if a capability is declared.">
+			<param name="Key" type="string" pass="in" description="Capability key." />
+			<param name="CapabilityExists" type="bool" pass="return" description="True if declared." />
+		</method>
+
+		<method name="GetCapability" description="Returns the value of a capability. Fails if it is not declared.">
+			<param name="Key" type="string" pass="in" description="Capability key." />
+			<param name="Value" type="string" pass="return" description="Value." />
+		</method>
+
+		<method name="CreateConfigurationSnapshot" description="Returns a JSON document with the active version of every machine configuration type and the loaded entry of every library kind. Store it with the build execution to make the build traceable.">
+			<param name="SnapshotJSON" type="string" pass="return" description="Snapshot JSON." />
 		</method>
 
 	</class>
@@ -7620,6 +8211,10 @@
 
 		<method name="CreateMachineConfigurationHandler" description="creates a machine configuration handler, dealing with all persistent machine settings that the user will store in the local database.">			
 			<param name="MachineConfigurationHandlerInstance" type="class" class="MachineConfigurationHandler" pass="return" description="MachineConfigurationHandler instance." />
+		</method>
+
+		<method name="CreateLibraryHandler" description="creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.">
+			<param name="LibraryHandlerInstance" type="class" class="LibraryHandler" pass="return" description="LibraryHandler instance." />
 		</method>		
 
 		<method name="CreateDiscreteField2D" description="Creates an empty discrete field.">
@@ -8565,6 +9160,10 @@
 
 		<method name="CreateMachineConfigurationHandler" description="creates a machine configuration handler, dealing with all persistent machine settings that the user will store in the local database.">			
 			<param name="MachineConfigurationHandlerInstance" type="class" class="MachineConfigurationHandler" pass="return" description="MachineConfigurationHandler instance." />
+		</method>
+
+		<method name="CreateLibraryHandler" description="creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.">
+			<param name="LibraryHandlerInstance" type="class" class="LibraryHandler" pass="return" description="LibraryHandler instance." />
 		</method>		
 
 		<method name="CreateFormula" description="Compiles a formula over the parameters and states of all state machines and the session and user values of the client session that triggered the event. Fails with INVALIDFORMULA on syntax errors.">

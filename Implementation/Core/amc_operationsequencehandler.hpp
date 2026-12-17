@@ -209,6 +209,13 @@ namespace AMC {
 		std::map<std::string, POperationSequenceExecution> m_Executions;
 		PDispatchedOperation m_pDispatchedOperation;
 
+		// Sequences of the loaded library entry. They take precedence over the stored revisions.
+		std::map<std::string, POperationSequence> m_PinnedSequences;
+
+		// Custom parameters of the loaded library entry, resolved before the binding group.
+		mutable std::mutex m_CustomValueMutex;
+		std::map<std::string, std::string> m_CustomValues;
+
 		POperationSequence publishLocked(POperationSequence pWorkingCopy, const std::string& sUserUUID, eOperationSequenceOrigin origin);
 		POperationSequence restoreStoredRevision(LibMCData::POperationSequenceRevision pRevision);
 		POperationSequence findCachedRevisionLocked(const std::string& sSequenceName, uint32_t nRevision);
@@ -258,6 +265,14 @@ namespace AMC {
 		std::vector<POperationSequence> listSequenceRevisions(const std::string& sSequenceName);
 		POperationSequence findSequenceRevisionByUUID(const std::string& sRevisionUUID, bool bFailIfNotExisting);
 		uint32_t getLatestRevisionNumber(const std::string& sSequenceName) const;
+
+		void pinSequence(const std::string& sSequenceName, POperationSequence pSequence);
+		void unpinSequence(const std::string& sSequenceName);
+		bool isSequencePinned(const std::string& sSequenceName) const;
+
+		void setCustomValues(const std::map<std::string, std::string>& customValues);
+		bool hasCustomValue(const std::string& sName) const;
+		bool getCustomValue(const std::string& sName, std::string& sValue) const;
 
 		bool hasFactoryDefault(const std::string& sSequenceName) const;
 		POperationSequence createFactoryDefault(const std::string& sSequenceName);

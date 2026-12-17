@@ -66,7 +66,11 @@ private:
 	LibMCData::PMachineConfigurationType m_pDataType;
 
 	// The configuration version this working copy is based on. Rebased after each commit.
+	// Null for documents that are not stored as configuration versions (e.g. library settings).
 	LibMCData::PMachineConfigurationVersion m_pBaseVersion;
+
+	// Schema type that parameters are mapped to with configschema.
+	std::string m_sSchemaType;
 
 	// In-memory, mutable copy of the configuration XML.
 	AMC::PXMLDocumentInstance m_pXMLDocument;
@@ -93,6 +97,12 @@ private:
 public:
 
 	CMachineConfiguration(LibMCData::PMachineConfigurationType pDataType, LibMCData::PMachineConfigurationVersion pBaseVersion, LibMCData::PDataModel pDataModel = nullptr, AMC::PStateMachineData pStateMachineData = nullptr);
+
+	// Read access to a document that is not a configuration version. Committing is not possible.
+	// Asset references can only be read if pDataType is given.
+	CMachineConfiguration(const std::string& sSchemaType, const std::string& sXMLString, AMC::PStateMachineData pStateMachineData, LibMCData::PMachineConfigurationType pDataType = nullptr);
+
+	std::string getXMLString();
 
 	// Returns true if the leaf node exists, regardless of its kind.
 	bool hasLeafNode(const std::string& sPath);
