@@ -3118,28 +3118,21 @@ public:
 	virtual std::string GetRestoredFromUUID() = 0;
 
 	/**
-	* IMachineConfigurationVersion::GetElevatedFromUUID - Returns the version of another branch that was elevated into this version.
-	* @return UUID of the elevated version, or an empty string if this version is not an elevation.
-	*/
-	virtual std::string GetElevatedFromUUID() = 0;
-
-	/**
 	* IMachineConfigurationVersion::GetSchemaVersion - Returns the version of the XSD this version was written with.
 	* @return Schema version.
 	*/
 	virtual LibMCData_uint32 GetSchemaVersion() = 0;
 
 	/**
-	* IMachineConfigurationVersion::CreateChildVersion - Creates a child version of this version. The XSD can be any XSD of the type, so that a version can start a branch of another schema version. The numeric version is unique within the type.
+	* IMachineConfigurationVersion::CreateChildVersion - Creates a child version of this version. The XSD can be any XSD of the type, so that a version of an older schema can be continued with a newer one. The numeric version is unique within the type.
 	* @param[in] sXSDUUID - UUID of the XSD of the new version. MUST belong to the same type.
 	* @param[in] sXMLString - XML Configuration String. MUST conform to the XSD.
 	* @param[in] sUserUUID - User UUID for logging the user who initiated the change.
 	* @param[in] sName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
 	* @param[in] sRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
-	* @param[in] sElevatedFromUUID - UUID of the version that is elevated, or an empty string.
 	* @return Returns the newly created MachineConfigurationVersion instance.
 	*/
-	virtual IMachineConfigurationVersion * CreateChildVersion(const std::string & sXSDUUID, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName, const std::string & sRestoredFromUUID, const std::string & sElevatedFromUUID) = 0;
+	virtual IMachineConfigurationVersion * CreateChildVersion(const std::string & sXSDUUID, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName, const std::string & sRestoredFromUUID) = 0;
 
 };
 
@@ -3198,18 +3191,6 @@ public:
 	* @return UTC timestamp of XSD creation.
 	*/
 	virtual std::string GetTimestamp() = 0;
-
-	/**
-	* IMachineConfigurationXSD::GetMinReaderVersion - Returns the oldest schema version whose reader can still interpret configurations of this XSD.
-	* @return Minimum reader version. Equals the XSD version if no compatibility has been declared.
-	*/
-	virtual LibMCData_uint32 GetMinReaderVersion() = 0;
-
-	/**
-	* IMachineConfigurationXSD::SetMinReaderVersion - Declares the oldest schema version whose reader can still interpret configurations of this XSD.
-	* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than the XSD version.
-	*/
-	virtual void SetMinReaderVersion(const LibMCData_uint32 nMinReaderVersion) = 0;
 
 };
 
@@ -3397,10 +3378,9 @@ public:
 	* IMachineConfigurationType::RegisterXSDVersion - Registers an XSD version that does not exist yet. Unlike RegisterNewXSD, the version does not need to be larger than the latest one, so that older software can register its schema in a database created by newer software.
 	* @param[in] sXSDString - XSD String of the version. MUST be a valid schema of this type.
 	* @param[in] nXSDVersion - Version to add. MUST be larger than 0 and MUST NOT exist.
-	* @param[in] nMinReaderVersion - Oldest schema version whose reader can still interpret configurations of this XSD. MUST be larger than 0 and MUST NOT be larger than XSDVersion.
 	* @return Returns the new XSD of the configuration type.
 	*/
-	virtual IMachineConfigurationXSD * RegisterXSDVersion(const std::string & sXSDString, const LibMCData_uint32 nXSDVersion, const LibMCData_uint32 nMinReaderVersion) = 0;
+	virtual IMachineConfigurationXSD * RegisterXSDVersion(const std::string & sXSDString, const LibMCData_uint32 nXSDVersion) = 0;
 
 	/**
 	* IMachineConfigurationType::HasXSDVersion - Returns if an XSD version exists for this type.
@@ -3410,26 +3390,11 @@ public:
 	virtual bool HasXSDVersion(const LibMCData_uint32 nXSDVersion) = 0;
 
 	/**
-	* IMachineConfigurationType::GetBranchHeadUUID - Returns the head version of the branch of a schema version.
-	* @param[in] nSchemaVersion - Schema version of the branch.
-	* @return UUID of the head version, or an empty string if the branch does not exist.
+	* IMachineConfigurationType::GetLatestEditedVersionUUID - Returns the newest version that is not a generated default version and whose schema version is at most ReaderSchemaVersion.
+	* @param[in] nReaderSchemaVersion - Newest schema version the reader knows.
+	* @return Version UUID, or an empty string if there is none.
 	*/
-	virtual std::string GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion) = 0;
-
-	/**
-	* IMachineConfigurationType::SetBranchHead - Sets the head version of the branch of a schema version. Also sets the active version of the type.
-	* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the XSD version of the head version.
-	* @param[in] sHeadVersionUUID - UUID of the head version. MUST belong to this type.
-	*/
-	virtual void SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string & sHeadVersionUUID) = 0;
-
-	/**
-	* IMachineConfigurationType::ListBranchSchemaVersions - Returns the schema versions of all branches of this type, ascending.
-	* @param[in] nSchemaVersionsBufferSize - Number of elements in buffer
-	* @param[out] pSchemaVersionsNeededCount - will be filled with the count of the written structs, or needed buffer size.
-	* @param[out] pSchemaVersionsBuffer - uint32 buffer of Schema versions.
-	*/
-	virtual void ListBranchSchemaVersions(LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer) = 0;
+	virtual std::string GetLatestEditedVersionUUID(const LibMCData_uint32 nReaderSchemaVersion) = 0;
 
 };
 
@@ -3578,12 +3543,6 @@ public:
 	virtual LibMCData_uint32 GetSchemaVersion() = 0;
 
 	/**
-	* ILibraryXSD::GetMinReaderVersion - Returns the oldest schema version whose reader can still interpret entries of this schema.
-	* @return Minimum reader version.
-	*/
-	virtual LibMCData_uint32 GetMinReaderVersion() = 0;
-
-	/**
 	* ILibraryXSD::GetXSDString - Returns the XSD content.
 	* @return XSD String.
 	*/
@@ -3700,7 +3659,7 @@ public:
 	virtual std::string GetXSDUUID() = 0;
 
 	/**
-	* ILibraryEntryVersion::GetSchemaVersion - Returns the schema version of the version, which is also its branch.
+	* ILibraryEntryVersion::GetSchemaVersion - Returns the schema version the version was written with.
 	* @return Schema version.
 	*/
 	virtual LibMCData_uint32 GetSchemaVersion() = 0;
@@ -3724,22 +3683,10 @@ public:
 	virtual std::string GetRestoredFromUUID() = 0;
 
 	/**
-	* ILibraryEntryVersion::GetElevatedFromUUID - Returns the version of another branch that was elevated into this version.
-	* @return UUID of the elevated version, or an empty string.
-	*/
-	virtual std::string GetElevatedFromUUID() = 0;
-
-	/**
 	* ILibraryEntryVersion::GetName - Returns the name of the version.
 	* @return Name of the version.
 	*/
 	virtual std::string GetName() = 0;
-
-	/**
-	* ILibraryEntryVersion::IsReleased - Returns if the version has been released.
-	* @return True if released.
-	*/
-	virtual bool IsReleased() = 0;
 
 	/**
 	* ILibraryEntryVersion::GetSettingsXML - Returns the settings document.
@@ -3861,16 +3808,14 @@ public:
 	* @param[in] sXSDUUID - UUID of the XSD of the version. MUST belong to the kind of the entry.
 	* @param[in] sParentUUID - UUID of the parent version, or an empty string for the first version.
 	* @param[in] sRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
-	* @param[in] sElevatedFromUUID - UUID of the version that is elevated, or an empty string.
 	* @param[in] sName - Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters.
 	* @param[in] sSettingsXML - Settings document.
 	* @param[in] sSequencesXML - Sequences document.
 	* @param[in] sUserUUID - User UUID.
-	* @param[in] bReleased - If true, the version is created as released and becomes the released version of its branch.
-	* @param[in] bUpdateBranchHead - If true, the version becomes the head of the branch of its schema version.
+	* @param[in] nReaderSchemaVersion - If larger than 0, the newest version whose schema version is not larger than ReaderSchemaVersion MUST be the parent, otherwise the call fails with LIBRARYVERSIONCONFLICT. Checked in the same transaction as the insert.
 	* @return New version.
 	*/
-	virtual ILibraryEntryVersion * CreateVersion(const std::string & sXSDUUID, const std::string & sParentUUID, const std::string & sRestoredFromUUID, const std::string & sElevatedFromUUID, const std::string & sName, const std::string & sSettingsXML, const std::string & sSequencesXML, const std::string & sUserUUID, const bool bReleased, const bool bUpdateBranchHead) = 0;
+	virtual ILibraryEntryVersion * CreateVersion(const std::string & sXSDUUID, const std::string & sParentUUID, const std::string & sRestoredFromUUID, const std::string & sName, const std::string & sSettingsXML, const std::string & sSequencesXML, const std::string & sUserUUID, const LibMCData_uint32 nReaderSchemaVersion) = 0;
 
 	/**
 	* ILibraryEntry::ListVersions - Lists all versions of the entry, ascending by version number.
@@ -3886,39 +3831,11 @@ public:
 	virtual ILibraryEntryVersion * FindVersion(const std::string & sVersionUUID) = 0;
 
 	/**
-	* ILibraryEntry::GetBranchHeadUUID - Returns the head version of the branch of a schema version.
-	* @param[in] nSchemaVersion - Schema version of the branch.
-	* @return UUID of the head version, or an empty string if the branch does not exist.
+	* ILibraryEntry::GetCurrentVersionUUID - Returns the newest version that a reader of a schema version can use.
+	* @param[in] nReaderSchemaVersion - Schema version of the reader. Versions of newer schema versions are skipped.
+	* @return UUID of the version, or an empty string if there is none.
 	*/
-	virtual std::string GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion) = 0;
-
-	/**
-	* ILibraryEntry::SetBranchHead - Sets the head version of the branch of a schema version.
-	* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the schema version of the head version.
-	* @param[in] sHeadVersionUUID - UUID of the head version. MUST belong to the entry.
-	*/
-	virtual void SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string & sHeadVersionUUID) = 0;
-
-	/**
-	* ILibraryEntry::GetReleasedVersionUUID - Returns the released version of the branch of a schema version.
-	* @param[in] nSchemaVersion - Schema version of the branch.
-	* @return UUID of the released version, or an empty string if nothing has been released on the branch.
-	*/
-	virtual std::string GetReleasedVersionUUID(const LibMCData_uint32 nSchemaVersion) = 0;
-
-	/**
-	* ILibraryEntry::ReleaseVersion - Marks a version as released and makes it the released version of the branch of its schema version.
-	* @param[in] sVersionUUID - UUID of the version. MUST belong to the entry.
-	*/
-	virtual void ReleaseVersion(const std::string & sVersionUUID) = 0;
-
-	/**
-	* ILibraryEntry::ListBranchSchemaVersions - Returns the schema versions of all branches of the entry, ascending.
-	* @param[in] nSchemaVersionsBufferSize - Number of elements in buffer
-	* @param[out] pSchemaVersionsNeededCount - will be filled with the count of the written structs, or needed buffer size.
-	* @param[out] pSchemaVersionsBuffer - uint32 buffer of Schema versions.
-	*/
-	virtual void ListBranchSchemaVersions(LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer) = 0;
+	virtual std::string GetCurrentVersionUUID(const LibMCData_uint32 nReaderSchemaVersion) = 0;
 
 };
 
@@ -4053,10 +3970,9 @@ public:
 	* ILibraryKind::RegisterXSD - Registers a schema version of the kind.
 	* @param[in] sXSDString - XSD String.
 	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0 and MUST NOT exist.
-	* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than SchemaVersion.
 	* @return New XSD.
 	*/
-	virtual ILibraryXSD * RegisterXSD(const std::string & sXSDString, const LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nMinReaderVersion) = 0;
+	virtual ILibraryXSD * RegisterXSD(const std::string & sXSDString, const LibMCData_uint32 nSchemaVersion) = 0;
 
 	/**
 	* ILibraryKind::FindXSDBySchemaVersion - Finds an XSD by its schema version.

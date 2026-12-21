@@ -125,15 +125,9 @@ public:
 
 	std::string GetRestoredFromUUID() override;
 
-	std::string GetElevatedFromUUID() override;
-
 	LibMCData_uint32 GetSchemaVersion() override;
 
-	IMachineConfigurationVersion* CreateChildVersion(const std::string& sXSDUUID, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName, const std::string& sRestoredFromUUID, const std::string& sElevatedFromUUID) override;
-
-private:
-
-	std::string readLineageColumn(const std::string& sColumnName);
+	IMachineConfigurationVersion* CreateChildVersion(const std::string& sXSDUUID, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName, const std::string& sRestoredFromUUID) override;
 
 };
 

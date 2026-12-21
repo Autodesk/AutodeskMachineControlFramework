@@ -111,8 +111,6 @@ public:
 
 	std::string GetRestoredFromUUID() override;
 
-	std::string GetElevatedFromUUID() override;
-
 	// Trims the name and throws INVALIDCONFIGURATIONVERSIONNAME if it is empty or longer than 256 characters.
 	static std::string checkVersionName(const std::string& sName);
 

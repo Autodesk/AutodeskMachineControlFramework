@@ -157,31 +157,6 @@ namespace AMC {
 		return true;
 	}
 
-	void CConfigurationRegistry::setCapability(const std::string& sKey, const std::string& sValue)
-	{
-		if (sKey.empty())
-			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-
-		std::lock_guard<std::mutex> lockGuard(m_Mutex);
-		m_Capabilities[sKey] = sValue;
-	}
-
-	bool CConfigurationRegistry::getCapability(const std::string& sKey, std::string& sValue)
-	{
-		std::lock_guard<std::mutex> lockGuard(m_Mutex);
-		auto iIter = m_Capabilities.find(sKey);
-		if (iIter == m_Capabilities.end())
-			return false;
-		sValue = iIter->second;
-		return true;
-	}
-
-	std::map<std::string, std::string> CConfigurationRegistry::getCapabilities()
-	{
-		std::lock_guard<std::mutex> lockGuard(m_Mutex);
-		return m_Capabilities;
-	}
-
 	void CConfigurationRegistry::setLoadedEntry(const std::string& sSchemaType, const sLoadedLibraryEntry& entry)
 	{
 		if (sSchemaType.empty())

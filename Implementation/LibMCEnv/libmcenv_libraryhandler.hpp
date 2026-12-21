@@ -64,12 +64,6 @@ public:
 
 	ILibraryKindIterator* ListKinds() override;
 
-	void SetCapability(const std::string& sKey, const std::string& sValue) override;
-
-	bool HasCapability(const std::string& sKey) override;
-
-	std::string GetCapability(const std::string& sKey) override;
-
 	std::string CreateConfigurationSnapshot() override;
 
 };

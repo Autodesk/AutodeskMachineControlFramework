@@ -72,7 +72,6 @@ namespace AMC {
 	protected:
 		std::string m_sKind;
 		std::string m_sEditPermission;
-		std::string m_sReleasePermission;
 		std::string m_sSelectPermission;
 		std::string m_sSelectEvent;
 
@@ -95,7 +94,7 @@ namespace AMC {
 		int64_t calculateHeadID();
 
 		void handleLoadEntryRequest(const CAPIJSONRequest& requestData, CJSONWriter& response);
-		void handleCommitRequest(PAPIAuth pAuth, const CAPIJSONRequest& requestData, CJSONWriter& response);
+		void handleCommitRequest(PAPIAuth pAuth, const CAPIJSONRequest& requestData, CJSONWriter& response, CUIModule_UIEventHandler* pEventHandler);
 		void handleSelectRequest(PAPIAuth pAuth, const CAPIJSONRequest& requestData, CJSONWriter& response, CUIModule_UIEventHandler* pEventHandler);
 
 	public:
@@ -106,7 +105,7 @@ namespace AMC {
 
 		virtual ~CUIModule_ContentLibrary();
 
-		void setPermissions(const std::string& sEditPermission, const std::string& sReleasePermission, const std::string& sSelectPermission);
+		void setPermissions(const std::string& sEditPermission, const std::string& sSelectPermission);
 		void setSelectEvent(const std::string& sSelectEvent);
 
 		virtual void populateClientVariables(CParameterHandler* pClientVariableHandler) override;

@@ -49,10 +49,10 @@ namespace AMCUnitTest {
 		}
 
 		void registerTests() override {
-			registerTest("PlanEmptyLineage", "A lineage without versions starts from the defaults", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanEmptyLineage, this));
-			registerTest("PlanFirstOpening", "Opening a branch for the first time carries over the newest version", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanFirstOpening, this));
-			registerTest("PlanNewerSchema", "Versions of a newer schema are only carried over if this schema can read them", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanNewerSchema, this));
-			registerTest("PlanElevateFromOlderBranch", "A newer edit on an older branch is elevated once, relative to its last elevation", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanElevateFromOlderBranch, this));
+			registerTest("PlanEmptyLineage", "A lineage without edits starts from the defaults", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanEmptyLineage, this));
+			registerTest("PlanNewestVersion", "The newest readable edit is current and is migrated if it has an older schema", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanNewestVersion, this));
+			registerTest("PlanNewerSchema", "Versions of a newer schema are not read", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanNewerSchema, this));
+			registerTest("PlanOlderEditAfterNewerEdit", "An edit of older software is migrated onto the newest version of the runtime schema", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanOlderEditAfterNewerEdit, this));
 			registerTest("PlanRejectsSchemaZero", "Schema version 0 is rejected", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testPlanRejectsSchemaZero, this));
 			registerTest("TransferLeaves", "Leaves are copied into another schema with migration steps", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testTransferLeaves, this));
 			registerTest("TransferChangedLeavesOnly", "With a change base only changed leaves are copied", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ConfigurationLineage::testTransferChangedLeavesOnly, this));
@@ -64,15 +64,12 @@ namespace AMCUnitTest {
 
 	private:
 
-		static AMC::sLineageVersion makeVersion(const std::string& sUUID, uint32_t nVersionNumber, uint32_t nSchemaVersion, const std::string& sParentUUID, const std::string& sElevatedFromUUID = "", bool bIsDefault = false, uint32_t nMinReaderVersion = 0)
+		static AMC::sLineageVersion makeVersion(const std::string& sUUID, uint32_t nVersionNumber, uint32_t nSchemaVersion, bool bIsDefault = false)
 		{
 			AMC::sLineageVersion version;
 			version.m_sUUID = sUUID;
 			version.m_nVersionNumber = nVersionNumber;
 			version.m_nSchemaVersion = nSchemaVersion;
-			version.m_nMinReaderVersion = (nMinReaderVersion == 0) ? nSchemaVersion : nMinReaderVersion;
-			version.m_sParentUUID = sParentUUID;
-			version.m_sElevatedFromUUID = sElevatedFromUUID;
 			version.m_bIsDefault = bIsDefault;
 			return version;
 		}
@@ -96,85 +93,86 @@ namespace AMCUnitTest {
 
 		void testPlanEmptyLineage()
 		{
-			auto plan = AMC::CConfigurationLineage::planBranchOpening(1, "", {});
+			auto plan = AMC::CConfigurationLineage::planOpening(1, {});
 			assertTrue(plan.m_Action == AMC::eLineageAction::UseDefaults, "no versions");
-
-			// Generated defaults are never carried over.
-			plan = AMC::CConfigurationLineage::planBranchOpening(2, "", { makeVersion("d1", 1, 1, "", "", true) });
-			assertTrue(plan.m_Action == AMC::eLineageAction::UseDefaults, "only a default version");
 			assertTrue(plan.m_sSourceUUID.empty(), "no source");
+
+			plan = AMC::CConfigurationLineage::planOpening(1, { makeVersion("d1", 1, 1, true) });
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, "the default version of the runtime schema is used");
+			assertTrue(plan.m_sSourceUUID == "d1", "the default version is the source");
 		}
 
-		void testPlanFirstOpening()
+		void testPlanNewestVersion()
 		{
 			std::vector<AMC::sLineageVersion> versions = {
-				makeVersion("d1", 1, 1, "", "", true),
-				makeVersion("a", 2, 1, "d1")
+				makeVersion("d1", 1, 1, true),
+				makeVersion("a", 2, 1),
+				makeVersion("b", 3, 1)
 			};
 
-			auto plan = AMC::CConfigurationLineage::planBranchOpening(2, "", versions);
-			assertTrue(plan.m_Action == AMC::eLineageAction::ElevateIntoDefaults, "an older newest version is elevated onto the defaults");
-			assertTrue(plan.m_sSourceUUID == "a", "the newest version is the source");
+			auto plan = AMC::CConfigurationLineage::planOpening(1, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, "a version of the runtime schema is used as it is");
+			assertTrue(plan.m_sSourceUUID == "b", "the newest version is current");
 
-			plan = AMC::CConfigurationLineage::planBranchOpening(1, "", versions);
-			assertTrue(plan.m_Action == AMC::eLineageAction::AdoptAsHead, "a version of the same schema becomes the head");
-			assertTrue(plan.m_sSourceUUID == "a", "the newest version is adopted");
+			// Registering schema 2 creates its default version, which must not hide the edits of schema 1.
+			versions.push_back(makeVersion("d2", 4, 2, true));
+			plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, "an older newest edit is migrated");
+			assertTrue(plan.m_sSourceUUID == "b", "the newest edit is the source");
+			assertTrue(plan.m_sBaseUUID == "d2", "the defaults of the runtime schema are the base");
+			assertTrue(plan.m_sChangeBaseUUID == "d1", "only changes to the defaults of the source schema are carried over");
+
+			// Once migrated, the runtime schema has the newest edit.
+			versions.push_back(makeVersion("c", 5, 2));
+			plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, "the migrated version is used");
+			assertTrue(plan.m_sSourceUUID == "c", "the migrated version is current");
+
+			// Older software keeps working with its own newest version.
+			plan = AMC::CConfigurationLineage::planOpening(1, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseVersion, "older software ignores newer schemas");
+			assertTrue(plan.m_sSourceUUID == "b", "older software uses its newest version");
 		}
 
 		void testPlanNewerSchema()
 		{
-			// Version 3 can be read by software of schema 2, version 4 can not.
-			std::vector<AMC::sLineageVersion> readable = { makeVersion("n", 1, 3, "", "", false, 2) };
-			auto plan = AMC::CConfigurationLineage::planBranchOpening(2, "", readable);
-			assertTrue(plan.m_Action == AMC::eLineageAction::DeriveIntoDefaults, "a readable newer version is derived");
-			assertTrue(plan.m_sSourceUUID == "n", "the newer version is the source");
-
-			std::vector<AMC::sLineageVersion> unreadable = { makeVersion("n", 1, 4, "", "", false, 3) };
-			plan = AMC::CConfigurationLineage::planBranchOpening(2, "", unreadable);
-			assertTrue(plan.m_Action == AMC::eLineageAction::UseDefaults, "an unreadable newer version is ignored");
+			std::vector<AMC::sLineageVersion> versions = { makeVersion("n", 1, 3) };
+			auto plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::UseDefaults, "versions of newer software can not be read");
 			assertTrue(plan.m_sSourceUUID.empty(), "no source");
+
+			versions.push_back(makeVersion("a", 2, 1));
+			versions.push_back(makeVersion("m", 3, 3));
+			plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, "the newest readable version is used");
+			assertTrue(plan.m_sSourceUUID == "a", "versions of newer software are skipped");
+			assertTrue(plan.m_sBaseUUID.empty(), "without a version of the runtime schema, the defaults are the base");
+			assertTrue(plan.m_sChangeBaseUUID.empty(), "without a default version, all leaves are carried over");
 		}
 
-		void testPlanElevateFromOlderBranch()
+		void testPlanOlderEditAfterNewerEdit()
 		{
-			// Software of schema 2 opened its branch by elevating "a" (schema 1) into "b".
+			// Older software saved "c" after software of schema 2 had saved "b".
 			std::vector<AMC::sLineageVersion> versions = {
-				makeVersion("d1", 1, 1, "", "", true),
-				makeVersion("a", 2, 1, "d1"),
-				makeVersion("d2", 3, 2, "", "", true),
-				makeVersion("b", 4, 2, "d2", "a")
+				makeVersion("d1", 1, 1, true),
+				makeVersion("a", 2, 1),
+				makeVersion("d2", 3, 2, true),
+				makeVersion("b", 4, 2),
+				makeVersion("c", 5, 1)
 			};
 
-			auto plan = AMC::CConfigurationLineage::planBranchOpening(2, "b", versions);
-			assertTrue(plan.m_Action == AMC::eLineageAction::UseHead, "nothing new on the older branch");
-
-			// Older software edits its own branch leaf.
-			versions.push_back(makeVersion("c", 5, 1, "a"));
-			plan = AMC::CConfigurationLineage::planBranchOpening(2, "b", versions);
-			assertTrue(plan.m_Action == AMC::eLineageAction::ElevateIntoHead, "the newer edit is elevated");
-			assertTrue(plan.m_sSourceUUID == "c", "the edit is the source");
-			assertTrue(plan.m_sChangeBaseUUID == "a", "only changes since the last elevation are carried over");
-
-			// Once elevated, it is not elevated again.
-			versions.push_back(makeVersion("e", 6, 2, "b", "c"));
-			plan = AMC::CConfigurationLineage::planBranchOpening(2, "e", versions);
-			assertTrue(plan.m_Action == AMC::eLineageAction::UseHead, "an elevated version is not elevated twice");
-
-			// A version that older software restored from this branch carries no changes of its own.
-			versions.push_back(makeVersion("f", 7, 1, "c", "e"));
-			plan = AMC::CConfigurationLineage::planBranchOpening(2, "e", versions);
-			assertTrue(plan.m_Action == AMC::eLineageAction::UseHead, "a version derived from this branch is no edit");
-
-			// The older branch keeps using its own leaf.
-			plan = AMC::CConfigurationLineage::planBranchOpening(1, "f", versions);
-			assertTrue(plan.m_Action == AMC::eLineageAction::UseHead, "older software stays on its branch");
+			auto plan = AMC::CConfigurationLineage::planOpening(2, versions);
+			assertTrue(plan.m_Action == AMC::eLineageAction::Migrate, "the newer edit of older software is migrated");
+			assertTrue(plan.m_sSourceUUID == "c", "the newest edit is the source");
+			assertTrue(plan.m_sBaseUUID == "b", "settings that only schema 2 knows keep the values of its newest version");
+			assertTrue(plan.m_sChangeBaseUUID == "d1", "only changed leaves are carried over");
 		}
 
 		void testPlanRejectsSchemaZero()
 		{
 			bool bThrown = false;
 			try {
-				AMC::CConfigurationLineage::planBranchOpening(0, "", {});
+				AMC::CConfigurationLineage::planOpening(0, {});
 			}
 			catch (std::exception&) {
 				bThrown = true;

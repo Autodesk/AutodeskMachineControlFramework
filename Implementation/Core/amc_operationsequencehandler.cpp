@@ -655,7 +655,14 @@ namespace AMC {
 		return parameters;
 	}
 
-	void COperationSequenceRegistry::validateValue(COperationSequenceValidationResult* pResult, const std::string& sOperationUUID, const std::string& sLabel, POperationParameterDefinition pDefinition, const std::string& sRawValue, const std::string& sBindingGroup, bool bBindingGroupExists)
+	bool COperationSequenceRegistry::hasCustomValue(const std::string& sName, const std::map<std::string, std::string>* pCustomValues) const
+	{
+		if (pCustomValues != nullptr)
+			return (pCustomValues->find(sName) != pCustomValues->end());
+		return hasCustomValue(sName);
+	}
+
+	void COperationSequenceRegistry::validateValue(COperationSequenceValidationResult* pResult, const std::string& sOperationUUID, const std::string& sLabel, POperationParameterDefinition pDefinition, const std::string& sRawValue, const std::string& sBindingGroup, bool bBindingGroupExists, const std::map<std::string, std::string>* pCustomValues)
 	{
 		auto parameterType = pDefinition->getParameterType();
 		auto expressionMode = pDefinition->getExpressionMode();
@@ -671,7 +678,7 @@ namespace AMC {
 				std::string sParameterName = sRawValue.substr(1);
 				if (!COperationParameterContainer::isValidIdentifier(sParameterName))
 					pResult->addError(sOperationUUID, sLabel, sLabel + ": invalid parameter reference \"" + sRawValue + "\"");
-				else if ((pGroup.get() != nullptr) && !pGroup->hasParameter(sParameterName) && !hasCustomValue(sParameterName))
+				else if ((pGroup.get() != nullptr) && !pGroup->hasParameter(sParameterName) && !hasCustomValue(sParameterName, pCustomValues))
 					pResult->addError(sOperationUUID, sLabel, sLabel + ": " + unknownParameterMessage(sParameterName, sBindingGroup));
 				return;
 			}
@@ -711,7 +718,7 @@ namespace AMC {
 		}
 
 		std::string sSingleReference;
-		if (COperationValues::isSingleReference(sRawValue, sSingleReference) && hasCustomValue(sSingleReference))
+		if (COperationValues::isSingleReference(sRawValue, sSingleReference) && hasCustomValue(sSingleReference, pCustomValues))
 			return;
 
 		std::vector<std::string> referencedNames;
@@ -731,7 +738,7 @@ namespace AMC {
 		}
 	}
 
-	void COperationSequenceRegistry::validateValueList(COperationSequenceValidationResult* pResult, const std::string& sOperationUUID, const std::string& sLabelPrefix, COperationParameterContainer* pContainer, const COperationValueList& values, const std::string& sBindingGroup, bool bBindingGroupExists)
+	void COperationSequenceRegistry::validateValueList(COperationSequenceValidationResult* pResult, const std::string& sOperationUUID, const std::string& sLabelPrefix, COperationParameterContainer* pContainer, const COperationValueList& values, const std::string& sBindingGroup, bool bBindingGroupExists, const std::map<std::string, std::string>* pCustomValues)
 	{
 		for (auto& value : values.getValues()) {
 			std::string sLabel = sLabelPrefix + value.first;
@@ -741,7 +748,7 @@ namespace AMC {
 				continue;
 			}
 
-			validateValue(pResult, sOperationUUID, sLabel, pDefinition, value.second, sBindingGroup, bBindingGroupExists);
+			validateValue(pResult, sOperationUUID, sLabel, pDefinition, value.second, sBindingGroup, bBindingGroupExists, pCustomValues);
 		}
 
 		for (auto& pDefinition : pContainer->getParameters()) {
@@ -758,7 +765,7 @@ namespace AMC {
 		}
 	}
 
-	POperationSequenceValidationResult COperationSequenceRegistry::validateSequence(POperationSequence pSequence)
+	POperationSequenceValidationResult COperationSequenceRegistry::validateSequence(POperationSequence pSequence, const std::map<std::string, std::string>* pCustomValues)
 	{
 		LibMCAssertNotNull(pSequence.get());
 
@@ -793,7 +800,7 @@ namespace AMC {
 					pResult->addError(sOperationUUID, "type", sMessage + ", not in " + sContext);
 			}
 
-			validateValueList(pResult.get(), sOperationUUID, "", pType.get(), pOperation->values(), sBindingGroup, bBindingGroupExists);
+			validateValueList(pResult.get(), sOperationUUID, "", pType.get(), pOperation->values(), sBindingGroup, bBindingGroupExists, pCustomValues);
 
 			for (auto& sListName : pOperation->getItemListNames()) {
 				auto pItemList = pType->findItemList(sListName, false);
@@ -808,7 +815,7 @@ namespace AMC {
 
 				for (uint32_t nItemIndex = 0; nItemIndex < nItemCount; nItemIndex++) {
 					auto pItem = pOperation->getItem(sListName, nItemIndex);
-					validateValueList(pResult.get(), sOperationUUID, sListName + "[" + std::to_string(nItemIndex) + "].", pItemList.get(), pItem->values(), sBindingGroup, bBindingGroupExists);
+					validateValueList(pResult.get(), sOperationUUID, sListName + "[" + std::to_string(nItemIndex) + "].", pItemList.get(), pItem->values(), sBindingGroup, bBindingGroupExists, pCustomValues);
 				}
 			}
 		}

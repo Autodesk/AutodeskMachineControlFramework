@@ -87,12 +87,15 @@ private:
 	// 0 if this software has not registered a schema version for the type yet.
 	uint32_t getRuntimeSchemaVersionInternal();
 
-	// The head of the runtime branch, or the stored active version if no runtime schema is known.
+	// The current version of the runtime schema, or the stored active version if no runtime schema is known.
 	LibMCData::PMachineConfigurationVersion getEffectiveActiveVersion();
 
-	// Creates the branch head of the runtime schema if needed and elevates newer versions of older branches into it.
-	// postProcess may rewrite a transferred document before it is stored.
-	LibMCData::PMachineConfigurationVersion openRuntimeBranch(uint32_t nRuntimeSchemaVersion, std::function<std::string(const std::string&)> postProcess);
+	// Keeps the stored active version pointer in sync for software that reads it directly.
+	void storeActiveVersion(LibMCData::PMachineConfigurationVersion pVersion);
+
+	// Returns the newest version this software can read. If it has an older schema, it is migrated and stored as a new version.
+	// postProcess may rewrite a migrated document before it is stored.
+	LibMCData::PMachineConfigurationVersion openCurrentVersion(uint32_t nRuntimeSchemaVersion, std::function<std::string(const std::string&)> postProcess);
 
 	static std::string transferIntoDocument(const std::string& sSourceXML, const std::string& sChangeBaseXML, const std::string& sTargetXML, const std::vector<AMC::sConfigurationMigrationStep>& steps, uint32_t* pTransferredCount);
 
@@ -183,10 +186,6 @@ public:
 	std::string GetSynchronizedVersionUUID() override;
 
 	LibMCEnv_uint32 GetRuntimeSchemaVersion() override;
-
-	std::string GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion) override;
-
-	void SetXSDMinReaderVersion(const LibMCEnv_uint32 nXSDVersion, const LibMCEnv_uint32 nMinReaderVersion) override;
 
 	void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string& sFromPath, const std::string& sToPath) override;
 

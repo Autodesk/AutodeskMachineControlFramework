@@ -57,6 +57,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_libraryentryversion.hpp"
 #include "libmcenv_libraryentryworkingcopy.hpp"
 #include "libmcenv_machineconfigurationtype.hpp"
+#include "libmcenv_interfaceexception.hpp"
 
 #include "RapidJSON/document.h"
 
@@ -171,7 +172,7 @@ namespace {
 		return std::unique_ptr<T>(pResult);
 	}
 
-	void writeSlotSequenceToJSON(CJSONWriter& writer, CJSONWriterObject& slotObject, POperationSequenceRegistry pRegistry, const std::string& sSlotName, const std::string& sSequenceXML)
+	void writeSlotSequenceToJSON(CJSONWriter& writer, CJSONWriterObject& slotObject, POperationSequenceRegistry pRegistry, const std::string& sSlotName, const std::string& sSequenceXML, const std::map<std::string, std::string>& customValues)
 	{
 		POperationSequence pSequence;
 		if ((pRegistry.get() != nullptr) && !sSequenceXML.empty()) {
@@ -192,7 +193,7 @@ namespace {
 			slotObject.addObject("sequence", sequenceObject);
 
 			CJSONWriterObject validationObject(writer);
-			CUIModule_ContentOperationSequenceEditor::writeValidationResultToJSON(writer, validationObject, pRegistry->validateSequence(pSequence).get());
+			CUIModule_ContentOperationSequenceEditor::writeValidationResultToJSON(writer, validationObject, pRegistry->validateSequence(pSequence, &customValues).get());
 			slotObject.addObject("validation", validationObject);
 		}
 
@@ -215,7 +216,7 @@ PUIModule_ContentLibrary CUIModule_ContentLibrary::makeFromXML(const pugi::xml_n
 		throw ELibMCCustomException(LIBMC_ERROR_INVALIDEVENTNAME, sSelectEvent);
 
 	auto pItem = std::make_shared<CUIModule_ContentLibrary>(sItemName, sModulePath, sKind, pUIModuleEnvironment);
-	pItem->setPermissions(xmlNode.attribute("editpermission").as_string(), xmlNode.attribute("releasepermission").as_string(), xmlNode.attribute("selectpermission").as_string());
+	pItem->setPermissions(xmlNode.attribute("editpermission").as_string(), xmlNode.attribute("selectpermission").as_string());
 	pItem->setSelectEvent(sSelectEvent);
 	return pItem;
 }
@@ -242,10 +243,9 @@ CUIModule_ContentLibrary::~CUIModule_ContentLibrary()
 {
 }
 
-void CUIModule_ContentLibrary::setPermissions(const std::string& sEditPermission, const std::string& sReleasePermission, const std::string& sSelectPermission)
+void CUIModule_ContentLibrary::setPermissions(const std::string& sEditPermission, const std::string& sSelectPermission)
 {
 	m_sEditPermission = sEditPermission;
-	m_sReleasePermission = sReleasePermission;
 	m_sSelectPermission = sSelectPermission;
 }
 
@@ -343,10 +343,8 @@ int64_t CUIModule_ContentLibrary::calculateHeadID()
 			fnv1aMix(nHash, pEntry->GetDescription());
 			fnv1aMix(nHash, pEntry->GetGroupUUID());
 			fnv1aMix(nHash, pEntry->IsArchived() ? "1" : "0");
-			if (nRuntimeSchemaVersion != 0) {
-				fnv1aMix(nHash, pEntry->GetBranchHeadUUID(nRuntimeSchemaVersion));
-				fnv1aMix(nHash, pEntry->GetReleasedVersionUUID(nRuntimeSchemaVersion));
-			}
+			if (nRuntimeSchemaVersion != 0)
+				fnv1aMix(nHash, pEntry->GetCurrentVersionUUID(nRuntimeSchemaVersion));
 		}
 	}
 
@@ -397,7 +395,6 @@ void CUIModule_ContentLibrary::registerFrontendAttributes()
 	};
 
 	registerPermissionAttribute("canedit", m_sEditPermission);
-	registerPermissionAttribute("canrelease", m_sReleasePermission);
 	registerPermissionAttribute("canselect", m_sSelectPermission);
 }
 
@@ -410,12 +407,12 @@ void CUIModule_ContentLibrary::handleLoadEntryRequest(const CAPIJSONRequest& req
 		throw ELibMCCustomException(LIBMC_ERROR_INVALIDLIBRARYREQUEST, "library entry not found");
 
 	uint32_t nRuntimeSchemaVersion = LibMCEnv::Impl::CLibraryCommon::requireRuntimeSchemaVersion(environment, pKind);
-	std::string sHeadUUID = pEntry->GetBranchHeadUUID(nRuntimeSchemaVersion);
+	std::string sCurrentUUID = pEntry->GetCurrentVersionUUID(nRuntimeSchemaVersion);
 	std::string sVersionUUID = getOptionalUUID(requestData, "versionuuid");
 
 	LibMCEnv::Impl::sResolvedLibraryVersion resolved;
 	if (sVersionUUID.empty())
-		resolved = LibMCEnv::Impl::CLibraryCommon::resolveRuntimeVersion(environment, pKind, pEntry, false, false, "");
+		resolved = LibMCEnv::Impl::CLibraryCommon::resolveRuntimeVersion(environment, pKind, pEntry, false, "");
 	else
 		resolved = LibMCEnv::Impl::CLibraryCommon::resolveSpecificVersion(environment, pKind, pEntry, sVersionUUID);
 
@@ -427,24 +424,28 @@ void CUIModule_ContentLibrary::handleLoadEntryRequest(const CAPIJSONRequest& req
 	entryObject.addBool("archived", pEntry->IsArchived());
 	response.addObject("entry", entryObject);
 
-	// Without a stored version, the content was elevated or derived in memory and becomes the head when it is committed.
-	bool bIsHead = (resolved.m_pVersion.get() != nullptr) ? (resolved.m_pVersion->GetUUID() == sHeadUUID) : sVersionUUID.empty();
+	// Without a stored version, the content was migrated in memory and is stored when it is saved.
+	bool bIsCurrent;
+	if (resolved.m_pVersion.get() != nullptr)
+		bIsCurrent = (resolved.m_pVersion->GetUUID() == sCurrentUUID);
+	else if (resolved.m_pSourceVersion.get() != nullptr)
+		bIsCurrent = (resolved.m_pSourceVersion->GetUUID() == sCurrentUUID);
+	else
+		bIsCurrent = sVersionUUID.empty();
 
 	CJSONWriterObject versionObject(response);
 	versionObject.addInteger("runtimeschemaversion", nRuntimeSchemaVersion);
-	versionObject.addBool("ishead", bIsHead);
+	versionObject.addBool("iscurrent", bIsCurrent);
 	if (resolved.m_pVersion.get() != nullptr) {
 		versionObject.addString("uuid", resolved.m_pVersion->GetUUID());
 		versionObject.addString("name", resolved.m_pVersion->GetName());
 		versionObject.addInteger("versionnumber", resolved.m_pVersion->GetVersionNumber());
 		versionObject.addInteger("schemaversion", resolved.m_pVersion->GetSchemaVersion());
-		versionObject.addBool("released", resolved.m_pVersion->IsReleased());
 		versionObject.addBool("migrated", false);
 	}
 	else {
 		versionObject.addString("uuid", "");
 		versionObject.addInteger("schemaversion", nRuntimeSchemaVersion);
-		versionObject.addBool("released", false);
 		versionObject.addBool("migrated", resolved.m_pSourceVersion.get() != nullptr);
 		if (resolved.m_pSourceVersion.get() != nullptr) {
 			versionObject.addString("sourceuuid", resolved.m_pSourceVersion->GetUUID());
@@ -487,23 +488,15 @@ void CUIModule_ContentLibrary::handleLoadEntryRequest(const CAPIJSONRequest& req
 	}
 	response.addArray("parameters", parameterArray);
 
+	auto customValues = LibMCEnv::Impl::CLibraryCommon::readItems(sSettingsXML, "Custom", "name");
 	CJSONWriterArray customArray(response);
-	for (auto& item : LibMCEnv::Impl::CLibraryCommon::readItems(sSettingsXML, "Custom", "name")) {
+	for (auto& item : customValues) {
 		CJSONWriterObject itemObject(response);
 		itemObject.addString("name", item.first);
 		itemObject.addString("value", item.second);
 		customArray.addObject(itemObject);
 	}
 	response.addArray("custom", customArray);
-
-	CJSONWriterArray requirementArray(response);
-	for (auto& item : LibMCEnv::Impl::CLibraryCommon::readItems(sSettingsXML, "Requirements", "key")) {
-		CJSONWriterObject itemObject(response);
-		itemObject.addString("key", item.first);
-		itemObject.addString("value", item.second);
-		requirementArray.addObject(itemObject);
-	}
-	response.addArray("requirements", requirementArray);
 
 	auto sequences = LibMCEnv::Impl::CLibraryCommon::readSequences(resolved.m_Content.m_sSequencesXML);
 	auto pConfigurationRegistry = m_pStateMachineData->getConfigurationRegistry();
@@ -522,7 +515,7 @@ void CUIModule_ContentLibrary::handleLoadEntryRequest(const CAPIJSONRequest& req
 			pRegistry = m_pOperationSequenceHandler->findRegistry(slot.m_sStateMachine, false);
 
 		auto iSequence = sequences.find(slot.m_sName);
-		writeSlotSequenceToJSON(response, slotObject, pRegistry, slot.m_sName, (iSequence != sequences.end()) ? iSequence->second : "");
+		writeSlotSequenceToJSON(response, slotObject, pRegistry, slot.m_sName, (iSequence != sequences.end()) ? iSequence->second : "", customValues);
 
 		stateMachines.insert(slot.m_sStateMachine);
 		slotArray.addObject(slotObject);
@@ -539,13 +532,9 @@ void CUIModule_ContentLibrary::handleLoadEntryRequest(const CAPIJSONRequest& req
 	response.addObject("catalogs", catalogObject);
 }
 
-void CUIModule_ContentLibrary::handleCommitRequest(PAPIAuth pAuth, const CAPIJSONRequest& requestData, CJSONWriter& response)
+void CUIModule_ContentLibrary::handleCommitRequest(PAPIAuth pAuth, const CAPIJSONRequest& requestData, CJSONWriter& response, CUIModule_UIEventHandler* pEventHandler)
 {
 	checkPermission(pAuth, m_sEditPermission, LIBMC_ERROR_LIBRARYEDITNOTPERMITTED);
-
-	bool bRelease = getOptionalFlag(requestData, "release");
-	if (bRelease)
-		checkPermission(pAuth, m_sReleasePermission, LIBMC_ERROR_LIBRARYRELEASENOTPERMITTED);
 
 	auto environment = getEnvironment();
 	auto pKind = findKind();
@@ -556,14 +545,16 @@ void CUIModule_ContentLibrary::handleCommitRequest(PAPIAuth pAuth, const CAPIJSO
 	if (pEntry.get() == nullptr)
 		throw ELibMCCustomException(LIBMC_ERROR_INVALIDLIBRARYREQUEST, "library entry not found");
 
-	auto pWorkingCopy = takeOwnership<LibMCEnv::Impl::CLibraryEntryWorkingCopy>(pEntry->CreateWorkingCopy());
-
+	// The client sends the version it edited, or the version it migrated in memory. Opening the working copy stores that migration.
 	std::string sBaseVersionUUID = getOptionalUUID(requestData, "baseversionuuid");
-	if (!sBaseVersionUUID.empty() && (sBaseVersionUUID != pWorkingCopy->GetBaseVersionUUID())) {
+	std::string sCurrentUUID = pEntry->GetCurrentVersionUUID();
+	if (!sBaseVersionUUID.empty() && (sBaseVersionUUID != sCurrentUUID)) {
 		response.addString("status", "conflict");
-		response.addString("headuuid", pWorkingCopy->GetBaseVersionUUID());
+		response.addString("currentuuid", sCurrentUUID);
 		return;
 	}
+
+	auto pWorkingCopy = takeOwnership<LibMCEnv::Impl::CLibraryEntryWorkingCopy>(pEntry->CreateWorkingCopy());
 
 	auto parameterValues = getStringMap(requestData, "parameters");
 	if (!parameterValues.empty())
@@ -575,14 +566,6 @@ void CUIModule_ContentLibrary::handleCommitRequest(PAPIAuth pAuth, const CAPIJSO
 			pWorkingCopy->RemoveCustomParameter(pWorkingCopy->GetCustomParameterName(0));
 		for (auto& item : customParameters)
 			pWorkingCopy->SetCustomParameter(item.first, item.second);
-	}
-
-	if (requestData.hasValue("requirements")) {
-		auto requirements = getStringMap(requestData, "requirements");
-		while (pWorkingCopy->GetRequirementCount() > 0)
-			pWorkingCopy->RemoveRequirement(pWorkingCopy->GetRequirementKey(0));
-		for (auto& item : requirements)
-			pWorkingCopy->SetRequirement(item.first, item.second);
 	}
 
 	if (requestData.hasValue("sequences")) {
@@ -602,23 +585,49 @@ void CUIModule_ContentLibrary::handleCommitRequest(PAPIAuth pAuth, const CAPIJSO
 	if (!pWorkingCopy->HasChanges()) {
 		response.addString("status", "nochanges");
 		response.addString("versionuuid", pWorkingCopy->GetBaseVersionUUID());
-		if (bRelease)
-			pEntry->ReleaseVersion(pWorkingCopy->GetBaseVersionUUID());
 		return;
 	}
 
-	auto pVersion = takeOwnership<LibMCEnv::Impl::CLibraryEntryVersion>(pWorkingCopy->Commit(sUserUUID, getOptionalString(requestData, "name"), bRelease));
+	std::unique_ptr<LibMCEnv::Impl::CLibraryEntryVersion> pVersion;
+	try {
+		pVersion = takeOwnership<LibMCEnv::Impl::CLibraryEntryVersion>(pWorkingCopy->Commit(sUserUUID, getOptionalString(requestData, "name")));
+	}
+	catch (ELibMCEnvInterfaceException& E) {
+		if (E.getErrorCode() != LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT)
+			throw;
+		response.addString("status", "conflict");
+		response.addString("currentuuid", pEntry->GetCurrentVersionUUID());
+		return;
+	}
+
 	response.addString("status", "committed");
 	response.addString("versionuuid", pVersion->GetUUID());
 	response.addInteger("versionnumber", pVersion->GetVersionNumber());
+
+	// An entry that is in use on the machine is reloaded through the select event, so the machine never runs an outdated version.
+	bool bReloaded = false;
+	sLoadedLibraryEntry loadedEntry;
+	bool bInUse = m_pStateMachineData->getConfigurationRegistry()->getLoadedEntry(CConfigurationRegistry::getLibraryKey(m_sKind), loadedEntry) && (loadedEntry.m_sEntryUUID == pEntry->GetUUID());
+	if (bInUse && !m_sSelectEvent.empty() && (pEventHandler != nullptr) && userHasPermission(pAuth, m_sSelectPermission)) {
+		CJSONWriter parameterWriter;
+		parameterWriter.addString(AMC_UI_LIBRARY_SELECTEDENTRY, pEntry->GetUUID());
+		parameterWriter.addString(AMC_UI_LIBRARY_SELECTEDVERSION, "");
+		parameterWriter.addString("kind", m_sKind);
+		auto eventResponse = pEventHandler->handleEvent(m_sSelectEvent, m_sUUID, "", parameterWriter.saveToString(), pAuth);
+		bReloaded = (eventResponse.getErrorCode() == 0);
+		if (!bReloaded)
+			response.addString("reloaderror", eventResponse.getErrorMessage());
+	}
+	response.addBoolean("reloaded", bReloaded);
 }
 
 void CUIModule_ContentLibrary::handleSelectRequest(PAPIAuth pAuth, const CAPIJSONRequest& requestData, CJSONWriter& response, CUIModule_UIEventHandler* pEventHandler)
 {
 	checkPermission(pAuth, m_sSelectPermission, LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED);
 
+	// The machine always uses the current version of the selected entry.
 	std::string sEntryUUID = getRequiredUUID(requestData, "entryuuid");
-	std::string sVersionUUID = getOptionalUUID(requestData, "versionuuid");
+	std::string sVersionUUID;
 
 	LibMCEnv::Impl::CLibraryKind kind(getEnvironment(), findKind());
 	kind.SelectEntry(sEntryUUID);
@@ -639,7 +648,13 @@ void CUIModule_ContentLibrary::handleSelectRequest(PAPIAuth pAuth, const CAPIJSO
 		parameterWriter.addString(AMC_UI_LIBRARY_SELECTEDENTRY, sEntryUUID);
 		parameterWriter.addString(AMC_UI_LIBRARY_SELECTEDVERSION, sVersionUUID);
 		parameterWriter.addString("kind", m_sKind);
-		pEventHandler->handleEvent(m_sSelectEvent, m_sUUID, "", parameterWriter.saveToString(), pAuth);
+		auto eventResponse = pEventHandler->handleEvent(m_sSelectEvent, m_sUUID, "", parameterWriter.saveToString(), pAuth);
+
+		// The selection is kept even if the plugin can not load the entry right now.
+		bool bLoaded = (eventResponse.getErrorCode() == 0);
+		response.addBoolean("loaded", bLoaded);
+		if (!bLoaded)
+			response.addString("loaderror", eventResponse.getErrorMessage());
 	}
 }
 
@@ -654,7 +669,7 @@ void CUIModule_ContentLibrary::handleCustomRequest(PAPIAuth pAuth, const std::st
 	}
 
 	if (requestType == "commit") {
-		handleCommitRequest(pAuth, requestData, response);
+		handleCommitRequest(pAuth, requestData, response, pEventHandler);
 		return;
 	}
 
@@ -677,7 +692,7 @@ void CUIModule_ContentLibrary::handleCustomRequest(PAPIAuth pAuth, const std::st
 			pRegistry = m_pOperationSequenceHandler->findRegistry(slot.m_sStateMachine, false);
 
 		CJSONWriterObject slotObject(response);
-		writeSlotSequenceToJSON(response, slotObject, pRegistry, slot.m_sName, (iSequence != defaultSequences.end()) ? iSequence->second : "");
+		writeSlotSequenceToJSON(response, slotObject, pRegistry, slot.m_sName, (iSequence != defaultSequences.end()) ? iSequence->second : "", getStringMap(requestData, "custom"));
 		response.addObject("slot", slotObject);
 		return;
 	}
@@ -696,9 +711,10 @@ void CUIModule_ContentLibrary::handleCustomRequest(PAPIAuth pAuth, const std::st
 		auto pSequence = CUIModule_ContentOperationSequenceEditor::parseSequenceFromJSON(document);
 		pSequence->setName(slot.m_sName);
 		auto pRegistry = m_pOperationSequenceHandler->findRegistry(slot.m_sStateMachine, true);
+		auto customValues = getStringMap(requestData, "custom");
 
 		CJSONWriterObject validationObject(response);
-		CUIModule_ContentOperationSequenceEditor::writeValidationResultToJSON(response, validationObject, pRegistry->validateSequence(pSequence).get());
+		CUIModule_ContentOperationSequenceEditor::writeValidationResultToJSON(response, validationObject, pRegistry->validateSequence(pSequence, &customValues).get());
 		response.addObject("validation", validationObject);
 		return;
 	}
@@ -741,11 +757,6 @@ void CUIModule_ContentLibrary::handleCustomRequest(PAPIAuth pAuth, const std::st
 		return;
 	}
 
-	if (requestType == "migrateall") {
-		response.addInteger("created", kind.ElevateAllEntries(sUserUUID));
-		return;
-	}
-
 	if (requestType == "creategroup") {
 		uint64_t nSortOrder = requestData.hasValue("sortorder") ? requestData.getUint64("sortorder", 0, AMC_UI_LIBRARY_MAXSORTORDER, LIBMC_ERROR_INVALIDLIBRARYREQUEST) : 0;
 		response.addString("groupuuid", kind.CreateGroup(requestData.getRawString("name", LIBMC_ERROR_INVALIDLIBRARYREQUEST), (int64_t)nSortOrder));
@@ -772,20 +783,9 @@ void CUIModule_ContentLibrary::handleCustomRequest(PAPIAuth pAuth, const std::st
 		return;
 	}
 
-	if (requestType == "releaseversion") {
-		checkPermission(pAuth, m_sReleasePermission, LIBMC_ERROR_LIBRARYRELEASENOTPERMITTED);
-		pEntry->ReleaseVersion(getRequiredUUID(requestData, "versionuuid"));
-		return;
-	}
-
 	if (requestType == "restoreversion") {
 		auto pVersion = takeOwnership<LibMCEnv::Impl::CLibraryEntryVersion>(pEntry->RestoreVersion(getRequiredUUID(requestData, "versionuuid"), sUserUUID));
 		response.addString("versionuuid", pVersion->GetUUID());
-		return;
-	}
-
-	if (requestType == "switchhead") {
-		pEntry->SwitchBranchHead(getRequiredUUID(requestData, "versionuuid"));
 		return;
 	}
 

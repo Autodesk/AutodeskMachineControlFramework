@@ -33,111 +33,69 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmc_exceptiontypes.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <sstream>
 #include <iomanip>
 #include <limits>
 
 namespace AMC {
 
-	sLineagePlan CConfigurationLineage::planBranchOpening(uint32_t nRuntimeSchemaVersion, const std::string& sHeadUUID, const std::vector<sLineageVersion>& versions)
+	sLineagePlan CConfigurationLineage::planOpening(uint32_t nRuntimeSchemaVersion, const std::vector<sLineageVersion>& versions)
 	{
 		if (nRuntimeSchemaVersion == 0)
 			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
-		std::map<std::string, const sLineageVersion*> versionMap;
-		std::set<std::string> elevatedSources;
-		for (auto& version : versions) {
-			versionMap.insert(std::make_pair(version.m_sUUID, &version));
-			if (!version.m_sElevatedFromUUID.empty())
-				elevatedSources.insert(version.m_sElevatedFromUUID);
-		}
-
-		uint32_t nNewestElevatedSourceNumber = 0;
-		for (auto& sElevatedSource : elevatedSources) {
-			auto iSource = versionMap.find(sElevatedSource);
-			if (iSource != versionMap.end())
-				nNewestElevatedSourceNumber = (std::max)(nNewestElevatedSourceNumber, iSource->second->m_nVersionNumber);
-		}
-
-		// A version that was derived from (or restored from) this branch or a newer one carries no changes of its own.
-		auto isSyncPoint = [&](const sLineageVersion* pVersion) -> bool {
-			if (pVersion->m_sElevatedFromUUID.empty())
-				return false;
-			auto iSource = versionMap.find(pVersion->m_sElevatedFromUUID);
-			return (iSource != versionMap.end()) && (iSource->second->m_nSchemaVersion >= nRuntimeSchemaVersion);
+		auto findNewest = [&versions](const std::function<bool(const sLineageVersion&)>& filter) -> const sLineageVersion* {
+			const sLineageVersion* pNewest = nullptr;
+			for (auto& version : versions) {
+				if (filter(version) && ((pNewest == nullptr) || (version.m_nVersionNumber > pNewest->m_nVersionNumber)))
+					pNewest = &version;
+			}
+			return pNewest;
 		};
 
+		// A default version that is generated when a newer schema is registered must not hide the edits of an older schema.
+		const sLineageVersion* pCurrent = findNewest([nRuntimeSchemaVersion](const sLineageVersion& version) {
+			return !version.m_bIsDefault && (version.m_nSchemaVersion <= nRuntimeSchemaVersion);
+		});
+		if (pCurrent == nullptr) {
+			pCurrent = findNewest([nRuntimeSchemaVersion](const sLineageVersion& version) {
+				return version.m_nSchemaVersion == nRuntimeSchemaVersion;
+			});
+		}
+		if (pCurrent == nullptr) {
+			pCurrent = findNewest([nRuntimeSchemaVersion](const sLineageVersion& version) {
+				return version.m_nSchemaVersion <= nRuntimeSchemaVersion;
+			});
+		}
+
 		sLineagePlan plan;
-
-		auto iHead = sHeadUUID.empty() ? versionMap.end() : versionMap.find(sHeadUUID);
-		if (iHead != versionMap.end()) {
-			plan.m_Action = eLineageAction::UseHead;
-
-			// Versions that existed before the branch was started were already taken into account when it was started.
-			uint32_t nBranchRootNumber = (std::numeric_limits<uint32_t>::max)();
-			for (auto& version : versions) {
-				if (version.m_nSchemaVersion == nRuntimeSchemaVersion)
-					nBranchRootNumber = (std::min)(nBranchRootNumber, version.m_nVersionNumber);
-			}
-
-			const sLineageVersion* pCandidate = nullptr;
-			for (auto& version : versions) {
-				if (version.m_bIsDefault || (version.m_nSchemaVersion >= nRuntimeSchemaVersion))
-					continue;
-				if ((pCandidate == nullptr) || (version.m_nVersionNumber > pCandidate->m_nVersionNumber))
-					pCandidate = &version;
-			}
-
-			if ((pCandidate == nullptr) || (elevatedSources.count(pCandidate->m_sUUID) > 0) || isSyncPoint(pCandidate) ||
-				(pCandidate->m_nVersionNumber <= nBranchRootNumber) || (pCandidate->m_nVersionNumber <= nNewestElevatedSourceNumber))
-				return plan;
-
-			plan.m_Action = eLineageAction::ElevateIntoHead;
-			plan.m_sSourceUUID = pCandidate->m_sUUID;
-
-			// Only what changed on the older branch since it was last elevated is carried over, so that
-			// edits made on this branch in the meantime are kept.
-			std::set<std::string> visited;
-			std::string sAncestorUUID = pCandidate->m_sParentUUID;
-			while (!sAncestorUUID.empty() && (visited.count(sAncestorUUID) == 0)) {
-				visited.insert(sAncestorUUID);
-				auto iAncestor = versionMap.find(sAncestorUUID);
-				if ((iAncestor == versionMap.end()) || (iAncestor->second->m_nSchemaVersion != pCandidate->m_nSchemaVersion))
-					break;
-				if ((elevatedSources.count(sAncestorUUID) > 0) || isSyncPoint(iAncestor->second) || (iAncestor->second->m_nVersionNumber < nBranchRootNumber)) {
-					plan.m_sChangeBaseUUID = sAncestorUUID;
-					break;
-				}
-				sAncestorUUID = iAncestor->second->m_sParentUUID;
-			}
-
-			return plan;
-		}
-
-		const sLineageVersion* pNewest = nullptr;
-		for (auto& version : versions) {
-			if (version.m_bIsDefault)
-				continue;
-			if ((pNewest == nullptr) || (version.m_nVersionNumber > pNewest->m_nVersionNumber))
-				pNewest = &version;
-		}
-
-		if (pNewest == nullptr) {
+		if (pCurrent == nullptr) {
 			plan.m_Action = eLineageAction::UseDefaults;
 			return plan;
 		}
 
-		plan.m_sSourceUUID = pNewest->m_sUUID;
-		if (pNewest->m_nSchemaVersion == nRuntimeSchemaVersion)
-			plan.m_Action = eLineageAction::AdoptAsHead;
-		else if (pNewest->m_nSchemaVersion < nRuntimeSchemaVersion)
-			plan.m_Action = eLineageAction::ElevateIntoDefaults;
-		else if (pNewest->m_nMinReaderVersion <= nRuntimeSchemaVersion)
-			plan.m_Action = eLineageAction::DeriveIntoDefaults;
-		else {
-			plan.m_Action = eLineageAction::UseDefaults;
-			plan.m_sSourceUUID = "";
+		plan.m_sSourceUUID = pCurrent->m_sUUID;
+		if (pCurrent->m_nSchemaVersion == nRuntimeSchemaVersion) {
+			plan.m_Action = eLineageAction::UseVersion;
+			return plan;
 		}
+
+		plan.m_Action = eLineageAction::Migrate;
+
+		// Settings that only exist in the runtime schema keep the values of its newest version.
+		auto pBase = findNewest([nRuntimeSchemaVersion](const sLineageVersion& version) {
+			return version.m_nSchemaVersion == nRuntimeSchemaVersion;
+		});
+		if (pBase != nullptr)
+			plan.m_sBaseUUID = pBase->m_sUUID;
+
+		uint32_t nSourceSchemaVersion = pCurrent->m_nSchemaVersion;
+		auto pChangeBase = findNewest([nSourceSchemaVersion](const sLineageVersion& version) {
+			return version.m_bIsDefault && (version.m_nSchemaVersion == nSourceSchemaVersion);
+		});
+		if ((pChangeBase != nullptr) && (pChangeBase != pCurrent))
+			plan.m_sChangeBaseUUID = pChangeBase->m_sUUID;
 
 		return plan;
 	}

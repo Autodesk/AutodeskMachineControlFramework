@@ -484,7 +484,6 @@
 		<error name="PARTIALSTREAMALREADYFINISHED" code="482" description="Partial storage stream has been finished or is being finished." />
 		<error name="PARTIALSTREAMOFOTHERUSER" code="483" description="Partial storage stream was started by another user." />
 		<error name="MACHINECONFIGURATIONXSDALREADYEXISTS" code="484" description="A machine configuration XSD with this version already exists." />
-		<error name="INVALIDMINREADERVERSION" code="485" description="Invalid minimum reader version. It MUST NOT be larger than the schema version." />
 		<error name="INVALIDLIBRARYSCHEMATYPE" code="486" description="Invalid library schema type." />
 		<error name="LIBRARYKINDALREADYEXISTS" code="487" description="A library kind with this schema type already exists." />
 		<error name="LIBRARYKINDNOTFOUND" code="488" description="Library kind not found." />
@@ -498,8 +497,7 @@
 		<error name="LIBRARYENTRYVERSIONNOTFOUND" code="496" description="Library entry version not found." />
 		<error name="LIBRARYASSETALREADYEXISTS" code="497" description="A library asset with the same content already exists for this kind." />
 		<error name="INVALIDLIBRARYDESCRIPTION" code="498" description="Invalid library description. Descriptions MUST NOT be longer than 1024 characters." />
-		<error name="LIBRARYBRANCHCONFLICT" code="499" description="The branch head has changed in the meantime. Reload the entry and apply the changes again." />
-		<error name="MACHINECONFIGURATIONBRANCHCONFLICT" code="500" description="The machine configuration branch head has changed in the meantime. Reload the configuration and apply the changes again." />
+		<error name="LIBRARYVERSIONCONFLICT" code="499" description="A newer version has been saved in the meantime. Reload the entry and apply the changes again." />
 		<error name="LIBRARYXSDKINDMISMATCH" code="501" description="The library XSD does not belong to the kind of the entry." />
 
 	</errors>
@@ -2522,21 +2520,16 @@
 			<param name="RestoredFromUUID" type="string" pass="return" description="UUID of the restored version, or an empty string if this version is not a restore." />
 		</method>
 
-		<method name="GetElevatedFromUUID" description="Returns the version of another branch that was elevated into this version.">
-			<param name="ElevatedFromUUID" type="string" pass="return" description="UUID of the elevated version, or an empty string if this version is not an elevation." />
-		</method>
-
 		<method name="GetSchemaVersion" description="Returns the version of the XSD this version was written with.">
 			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
 		</method>
 
-		<method name="CreateChildVersion" description="Creates a child version of this version. The XSD can be any XSD of the type, so that a version can start a branch of another schema version. The numeric version is unique within the type.">
+		<method name="CreateChildVersion" description="Creates a child version of this version. The XSD can be any XSD of the type, so that a version of an older schema can be continued with a newer one. The numeric version is unique within the type.">
 			<param name="XSDUUID" type="string" pass="in" description="UUID of the XSD of the new version. MUST belong to the same type." />
 			<param name="XMLString" type="string" pass="in" description="XML Configuration String. MUST conform to the XSD." />
 			<param name="UserUUID" type="string" pass="in" description="User UUID for logging the user who initiated the change." />
 			<param name="Name" type="string" pass="in" description="Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters." />
 			<param name="RestoredFromUUID" type="string" pass="in" description="UUID of the version whose content is restored, or an empty string." />
-			<param name="ElevatedFromUUID" type="string" pass="in" description="UUID of the version that is elevated, or an empty string." />
 			<param name="CurrentInstance" type="class" class="MachineConfigurationVersion" pass="return" description="Returns the newly created MachineConfigurationVersion instance." />
 		</method>
 
@@ -2572,14 +2565,6 @@
 
 		<method name="GetTimestamp" description="Returns the creation timestamp of the XSD version.">
 			<param name="TimeStampUTC" type="string" pass="return" description="UTC timestamp of XSD creation." />
-		</method>
-
-		<method name="GetMinReaderVersion" description="Returns the oldest schema version whose reader can still interpret configurations of this XSD.">
-			<param name="MinReaderVersion" type="uint32" pass="return" description="Minimum reader version. Equals the XSD version if no compatibility has been declared." />
-		</method>
-
-		<method name="SetMinReaderVersion" description="Declares the oldest schema version whose reader can still interpret configurations of this XSD.">
-			<param name="MinReaderVersion" type="uint32" pass="in" description="Minimum reader version. MUST be larger than 0 and MUST NOT be larger than the XSD version." />
 		</method>
 
 		<!-- method name="ListVersions" description="Lists all configuration versions that are validated against this XSD.">
@@ -2718,12 +2703,11 @@
 			<param name="VersionIterator" type="class" class="MachineConfigurationVersionIterator" pass="return" description="Versions referencing the asset, in ascending version order." />
 		</method>
 
-		<!-- BRANCHES -->
+		<!-- SCHEMA VERSIONS -->
 
 		<method name="RegisterXSDVersion" description="Registers an XSD version that does not exist yet. Unlike RegisterNewXSD, the version does not need to be larger than the latest one, so that older software can register its schema in a database created by newer software.">
 			<param name="XSDString" type="string" pass="in" description="XSD String of the version. MUST be a valid schema of this type." />
 			<param name="XSDVersion" type="uint32" pass="in" description="Version to add. MUST be larger than 0 and MUST NOT exist." />
-			<param name="MinReaderVersion" type="uint32" pass="in" description="Oldest schema version whose reader can still interpret configurations of this XSD. MUST be larger than 0 and MUST NOT be larger than XSDVersion." />
 			<param name="XSDInstance" type="class" class="MachineConfigurationXSD" pass="return" description="Returns the new XSD of the configuration type." />
 		</method>
 
@@ -2732,18 +2716,9 @@
 			<param name="Exists" type="bool" pass="return" description="True if the XSD version exists." />
 		</method>
 
-		<method name="GetBranchHeadUUID" description="Returns the head version of the branch of a schema version.">
-			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch." />
-			<param name="HeadVersionUUID" type="string" pass="return" description="UUID of the head version, or an empty string if the branch does not exist." />
-		</method>
-
-		<method name="SetBranchHead" description="Sets the head version of the branch of a schema version. Also sets the active version of the type.">
-			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch. MUST equal the XSD version of the head version." />
-			<param name="HeadVersionUUID" type="string" pass="in" description="UUID of the head version. MUST belong to this type." />
-		</method>
-
-		<method name="ListBranchSchemaVersions" description="Returns the schema versions of all branches of this type, ascending.">
-			<param name="SchemaVersions" type="basicarray" class="uint32" pass="out" description="Schema versions." />
+		<method name="GetLatestEditedVersionUUID" description="Returns the newest version that is not a generated default version and whose schema version is at most ReaderSchemaVersion.">
+			<param name="ReaderSchemaVersion" type="uint32" pass="in" description="Newest schema version the reader knows." />
+			<param name="VersionUUID" type="string" pass="return" description="Version UUID, or an empty string if there is none." />
 		</method>
 
 	</class>
@@ -2833,10 +2808,6 @@
 			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
 		</method>
 
-		<method name="GetMinReaderVersion" description="Returns the oldest schema version whose reader can still interpret entries of this schema.">
-			<param name="MinReaderVersion" type="uint32" pass="return" description="Minimum reader version." />
-		</method>
-
 		<method name="GetXSDString" description="Returns the XSD content.">
 			<param name="XSDString" type="string" pass="return" description="XSD String." />
 		</method>
@@ -2901,7 +2872,7 @@
 			<param name="XSDUUID" type="string" pass="return" description="UUID of the XSD." />
 		</method>
 
-		<method name="GetSchemaVersion" description="Returns the schema version of the version, which is also its branch.">
+		<method name="GetSchemaVersion" description="Returns the schema version the version was written with.">
 			<param name="SchemaVersion" type="uint32" pass="return" description="Schema version." />
 		</method>
 
@@ -2917,16 +2888,8 @@
 			<param name="RestoredFromUUID" type="string" pass="return" description="UUID of the restored version, or an empty string." />
 		</method>
 
-		<method name="GetElevatedFromUUID" description="Returns the version of another branch that was elevated into this version.">
-			<param name="ElevatedFromUUID" type="string" pass="return" description="UUID of the elevated version, or an empty string." />
-		</method>
-
 		<method name="GetName" description="Returns the name of the version.">
 			<param name="Name" type="string" pass="return" description="Name of the version." />
-		</method>
-
-		<method name="IsReleased" description="Returns if the version has been released.">
-			<param name="Released" type="bool" pass="return" description="True if released." />
 		</method>
 
 		<method name="GetSettingsXML" description="Returns the settings document.">
@@ -3004,13 +2967,11 @@
 			<param name="XSDUUID" type="string" pass="in" description="UUID of the XSD of the version. MUST belong to the kind of the entry." />
 			<param name="ParentUUID" type="string" pass="in" description="UUID of the parent version, or an empty string for the first version." />
 			<param name="RestoredFromUUID" type="string" pass="in" description="UUID of the version whose content is restored, or an empty string." />
-			<param name="ElevatedFromUUID" type="string" pass="in" description="UUID of the version that is elevated, or an empty string." />
 			<param name="Name" type="string" pass="in" description="Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters." />
 			<param name="SettingsXML" type="string" pass="in" description="Settings document." />
 			<param name="SequencesXML" type="string" pass="in" description="Sequences document." />
 			<param name="UserUUID" type="string" pass="in" description="User UUID." />
-			<param name="Released" type="bool" pass="in" description="If true, the version is created as released and becomes the released version of its branch." />
-			<param name="UpdateBranchHead" type="bool" pass="in" description="If true, the version becomes the head of the branch of its schema version." />
+			<param name="ReaderSchemaVersion" type="uint32" pass="in" description="If larger than 0, the newest version whose schema version is not larger than ReaderSchemaVersion MUST be the parent, otherwise the call fails with LIBRARYVERSIONCONFLICT. Checked in the same transaction as the insert." />
 			<param name="Instance" type="class" class="LibraryEntryVersion" pass="return" description="New version." />
 		</method>
 
@@ -3023,27 +2984,9 @@
 			<param name="Instance" type="optionalclass" class="LibraryEntryVersion" pass="return" description="Version, or null if it does not belong to the entry." />
 		</method>
 
-		<method name="GetBranchHeadUUID" description="Returns the head version of the branch of a schema version.">
-			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch." />
-			<param name="HeadVersionUUID" type="string" pass="return" description="UUID of the head version, or an empty string if the branch does not exist." />
-		</method>
-
-		<method name="SetBranchHead" description="Sets the head version of the branch of a schema version.">
-			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch. MUST equal the schema version of the head version." />
-			<param name="HeadVersionUUID" type="string" pass="in" description="UUID of the head version. MUST belong to the entry." />
-		</method>
-
-		<method name="GetReleasedVersionUUID" description="Returns the released version of the branch of a schema version.">
-			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version of the branch." />
-			<param name="ReleasedVersionUUID" type="string" pass="return" description="UUID of the released version, or an empty string if nothing has been released on the branch." />
-		</method>
-
-		<method name="ReleaseVersion" description="Marks a version as released and makes it the released version of the branch of its schema version.">
-			<param name="VersionUUID" type="string" pass="in" description="UUID of the version. MUST belong to the entry." />
-		</method>
-
-		<method name="ListBranchSchemaVersions" description="Returns the schema versions of all branches of the entry, ascending.">
-			<param name="SchemaVersions" type="basicarray" class="uint32" pass="out" description="Schema versions." />
+		<method name="GetCurrentVersionUUID" description="Returns the newest version that a reader of a schema version can use.">
+			<param name="ReaderSchemaVersion" type="uint32" pass="in" description="Schema version of the reader. Versions of newer schema versions are skipped." />
+			<param name="VersionUUID" type="string" pass="return" description="UUID of the version, or an empty string if there is none." />
 		</method>
 
 	</class>
@@ -3125,7 +3068,6 @@
 		<method name="RegisterXSD" description="Registers a schema version of the kind.">
 			<param name="XSDString" type="string" pass="in" description="XSD String." />
 			<param name="SchemaVersion" type="uint32" pass="in" description="Schema version. MUST be larger than 0 and MUST NOT exist." />
-			<param name="MinReaderVersion" type="uint32" pass="in" description="Minimum reader version. MUST be larger than 0 and MUST NOT be larger than SchemaVersion." />
 			<param name="Instance" type="class" class="LibraryXSD" pass="return" description="New XSD." />
 		</method>
 

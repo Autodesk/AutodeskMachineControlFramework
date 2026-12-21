@@ -33,6 +33,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_machineconfigurationtype.hpp"
 #include "libmcenv_interfaceexception.hpp"
 
+#include "amc_statemachinedata.hpp"
+#include "amc_configurationregistry.hpp"
+
 #include <limits>
 
 using namespace LibMCEnv::Impl;
@@ -57,7 +60,6 @@ void CLibraryEntryWorkingCopy::loadFromVersion(LibMCData::PLibraryEntryVersion p
 	m_pBaseVersion = pVersion;
 	m_pParameters = std::make_shared<CMachineConfiguration>(m_pKind->GetSchemaType(), CLibraryCommon::stripItemSections(sSettingsXML), m_Environment.m_pStateMachineData);
 	m_CustomParameters = CLibraryCommon::readItems(sSettingsXML, "Custom", "name");
-	m_Requirements = CLibraryCommon::readItems(sSettingsXML, "Requirements", "key");
 	m_Sequences = CLibraryCommon::readSequences(pVersion->GetSequencesXML());
 
 	m_sCommittedSettingsXML = GetSettingsXML();
@@ -186,36 +188,6 @@ void CLibraryEntryWorkingCopy::RemoveCustomParameter(const std::string& sName)
 	m_CustomParameters.erase(sName);
 }
 
-LibMCEnv_uint32 CLibraryEntryWorkingCopy::GetRequirementCount()
-{
-	return (LibMCEnv_uint32)m_Requirements.size();
-}
-
-std::string CLibraryEntryWorkingCopy::GetRequirementKey(const LibMCEnv_uint32 nIndex)
-{
-	return getItemByIndex(m_Requirements, nIndex);
-}
-
-std::string CLibraryEntryWorkingCopy::GetRequirement(const std::string& sKey)
-{
-	auto iIter = m_Requirements.find(sKey);
-	if (iIter == m_Requirements.end())
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME, "requirement not found: " + sKey);
-	return iIter->second;
-}
-
-void CLibraryEntryWorkingCopy::SetRequirement(const std::string& sKey, const std::string& sValue)
-{
-	CLibraryCommon::checkRequirementKey(sKey);
-	CLibraryCommon::checkItemValue(sValue);
-	m_Requirements[sKey] = sValue;
-}
-
-void CLibraryEntryWorkingCopy::RemoveRequirement(const std::string& sKey)
-{
-	m_Requirements.erase(sKey);
-}
-
 bool CLibraryEntryWorkingCopy::HasSlotSequence(const std::string& sSlotName)
 {
 	return (m_Sequences.find(sSlotName) != m_Sequences.end());
@@ -232,13 +204,13 @@ std::string CLibraryEntryWorkingCopy::GetSlotSequenceXML(const std::string& sSlo
 void CLibraryEntryWorkingCopy::SetSlotSequenceXML(const std::string& sSlotName, const std::string& sSequenceXML)
 {
 	auto slot = CLibraryCommon::findSlot(m_Environment, m_pKind, sSlotName);
-	auto pSequence = CLibraryCommon::parseSlotSequence(m_Environment, slot, sSequenceXML);
+	auto pSequence = CLibraryCommon::parseSlotSequence(m_Environment, slot, sSequenceXML, m_CustomParameters);
 	m_Sequences[sSlotName] = pSequence->serializeToXMLString();
 }
 
 std::string CLibraryEntryWorkingCopy::GetSettingsXML()
 {
-	return CLibraryCommon::writeSettings(m_pParameters->getXMLString(), m_CustomParameters, m_Requirements);
+	return CLibraryCommon::writeSettings(m_pParameters->getXMLString(), m_CustomParameters);
 }
 
 std::string CLibraryEntryWorkingCopy::GetSequencesXML()
@@ -251,16 +223,26 @@ bool CLibraryEntryWorkingCopy::HasChanges()
 	return (GetSettingsXML() != m_sCommittedSettingsXML) || (GetSequencesXML() != m_sCommittedSequencesXML);
 }
 
-ILibraryEntryVersion* CLibraryEntryWorkingCopy::Commit(const std::string& sUserUUID, const std::string& sName, const bool bRelease)
+ILibraryEntryVersion* CLibraryEntryWorkingCopy::Commit(const std::string& sUserUUID, const std::string& sName)
 {
 	std::string sCheckedName = CLibraryCommon::checkVersionName(sName);
 	uint32_t nSchemaVersion = m_pBaseVersion->GetSchemaVersion();
 
-	std::string sHeadUUID = m_pEntry->GetBranchHeadUUID(nSchemaVersion);
-	if (!sHeadUUID.empty() && (sHeadUUID != m_pBaseVersion->GetUUID()))
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONBRANCHCONFLICT, m_pEntry->GetName() + ": head is " + sHeadUUID + ", working copy is based on " + m_pBaseVersion->GetUUID());
+	// Checked again atomically when the version is created; this gives the caller a meaningful error in the common case.
+	std::string sCurrentUUID = m_pEntry->GetCurrentVersionUUID(nSchemaVersion);
+	if (sCurrentUUID != m_pBaseVersion->GetUUID())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT, m_pEntry->GetName() + ": current version is " + sCurrentUUID + ", working copy is based on " + m_pBaseVersion->GetUUID());
 
-	auto pNewVersion = m_pEntry->CreateVersion(m_pBaseVersion->GetXSDUUID(), m_pBaseVersion->GetUUID(), "", "", sCheckedName, GetSettingsXML(), GetSequencesXML(), sUserUUID, bRelease, true);
+	// Sequences may reference custom parameters by name, so removing or renaming one must not leave a sequence unloadable.
+	if ((m_Environment.m_pStateMachineData.get() != nullptr) && (CLibraryCommon::readItems(m_sCommittedSettingsXML, "Custom", "name") != m_CustomParameters)) {
+		for (auto& slot : m_Environment.m_pStateMachineData->getConfigurationRegistry()->getLibrarySlots(CLibraryCommon::registryKey(m_pKind->GetSchemaType()))) {
+			auto iSequence = m_Sequences.find(slot.m_sName);
+			if (iSequence != m_Sequences.end())
+				CLibraryCommon::parseSlotSequence(m_Environment, slot, iSequence->second, m_CustomParameters);
+		}
+	}
+
+	auto pNewVersion = m_pEntry->CreateVersion(m_pBaseVersion->GetXSDUUID(), m_pBaseVersion->GetUUID(), "", sCheckedName, GetSettingsXML(), GetSequencesXML(), sUserUUID, nSchemaVersion);
 
 	loadFromVersion(pNewVersion);
 

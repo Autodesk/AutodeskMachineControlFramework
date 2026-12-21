@@ -12293,54 +12293,6 @@ LibMCDataResult libmcdata_machineconfigurationversion_getrestoredfromuuid(LibMCD
 	}
 }
 
-LibMCDataResult libmcdata_machineconfigurationversion_getelevatedfromuuid(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nElevatedFromUUIDBufferSize, LibMCData_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
-
-	try {
-		if ( (!pElevatedFromUUIDBuffer) && !(pElevatedFromUUIDNeededChars) )
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		std::string sElevatedFromUUID("");
-		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
-		if (!pIMachineConfigurationVersion)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pElevatedFromUUIDBuffer == nullptr);
-		if (isCacheCall) {
-			sElevatedFromUUID = pIMachineConfigurationVersion->GetElevatedFromUUID();
-
-			pIMachineConfigurationVersion->_setCache (new ParameterCache_1<std::string> (sElevatedFromUUID));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationVersion->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-			cache->retrieveData (sElevatedFromUUID);
-			pIMachineConfigurationVersion->_setCache (nullptr);
-		}
-		
-		if (pElevatedFromUUIDNeededChars)
-			*pElevatedFromUUIDNeededChars = (LibMCData_uint32) (sElevatedFromUUID.size()+1);
-		if (pElevatedFromUUIDBuffer) {
-			if (sElevatedFromUUID.size() >= nElevatedFromUUIDBufferSize)
-				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
-			for (size_t iElevatedFromUUID = 0; iElevatedFromUUID < sElevatedFromUUID.size(); iElevatedFromUUID++)
-				pElevatedFromUUIDBuffer[iElevatedFromUUID] = sElevatedFromUUID[iElevatedFromUUID];
-			pElevatedFromUUIDBuffer[sElevatedFromUUID.size()] = 0;
-		}
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
 LibMCDataResult libmcdata_machineconfigurationversion_getschemaversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_uint32 * pSchemaVersion)
 {
 	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
@@ -12367,7 +12319,7 @@ LibMCDataResult libmcdata_machineconfigurationversion_getschemaversion(LibMCData
 	}
 }
 
-LibMCDataResult libmcdata_machineconfigurationversion_createchildversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXSDUUID, const char * pXMLString, const char * pUserUUID, const char * pName, const char * pRestoredFromUUID, const char * pElevatedFromUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance)
+LibMCDataResult libmcdata_machineconfigurationversion_createchildversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXSDUUID, const char * pXMLString, const char * pUserUUID, const char * pName, const char * pRestoredFromUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance)
 {
 	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
 
@@ -12382,8 +12334,6 @@ LibMCDataResult libmcdata_machineconfigurationversion_createchildversion(LibMCDa
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		if (pRestoredFromUUID == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		if (pElevatedFromUUID == nullptr)
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		if (pCurrentInstance == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		std::string sXSDUUID(pXSDUUID);
@@ -12391,13 +12341,12 @@ LibMCDataResult libmcdata_machineconfigurationversion_createchildversion(LibMCDa
 		std::string sUserUUID(pUserUUID);
 		std::string sName(pName);
 		std::string sRestoredFromUUID(pRestoredFromUUID);
-		std::string sElevatedFromUUID(pElevatedFromUUID);
 		IBase* pBaseCurrentInstance(nullptr);
 		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
 		if (!pIMachineConfigurationVersion)
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
-		pBaseCurrentInstance = pIMachineConfigurationVersion->CreateChildVersion(sXSDUUID, sXMLString, sUserUUID, sName, sRestoredFromUUID, sElevatedFromUUID);
+		pBaseCurrentInstance = pIMachineConfigurationVersion->CreateChildVersion(sXSDUUID, sXMLString, sUserUUID, sName, sRestoredFromUUID);
 
 		*pCurrentInstance = (IBase*)(pBaseCurrentInstance);
 		return LIBMCDATA_SUCCESS;
@@ -12654,56 +12603,6 @@ LibMCDataResult libmcdata_machineconfigurationxsd_gettimestamp(LibMCData_Machine
 				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
 			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
 		}
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_machineconfigurationxsd_getminreaderversion(LibMCData_MachineConfigurationXSD pMachineConfigurationXSD, LibMCData_uint32 * pMinReaderVersion)
-{
-	IBase* pIBaseClass = (IBase *)pMachineConfigurationXSD;
-
-	try {
-		if (pMinReaderVersion == nullptr)
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		IMachineConfigurationXSD* pIMachineConfigurationXSD = dynamic_cast<IMachineConfigurationXSD*>(pIBaseClass);
-		if (!pIMachineConfigurationXSD)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		*pMinReaderVersion = pIMachineConfigurationXSD->GetMinReaderVersion();
-
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_machineconfigurationxsd_setminreaderversion(LibMCData_MachineConfigurationXSD pMachineConfigurationXSD, LibMCData_uint32 nMinReaderVersion)
-{
-	IBase* pIBaseClass = (IBase *)pMachineConfigurationXSD;
-
-	try {
-		IMachineConfigurationXSD* pIMachineConfigurationXSD = dynamic_cast<IMachineConfigurationXSD*>(pIBaseClass);
-		if (!pIMachineConfigurationXSD)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		pIMachineConfigurationXSD->SetMinReaderVersion(nMinReaderVersion);
-
 		return LIBMCDATA_SUCCESS;
 	}
 	catch (ELibMCDataInterfaceException & Exception) {
@@ -13503,7 +13402,7 @@ LibMCDataResult libmcdata_machineconfigurationtype_listversionsreferencingasset(
 	}
 }
 
-LibMCDataResult libmcdata_machineconfigurationtype_registerxsdversion(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCData_uint32 nXSDVersion, LibMCData_uint32 nMinReaderVersion, LibMCData_MachineConfigurationXSD * pXSDInstance)
+LibMCDataResult libmcdata_machineconfigurationtype_registerxsdversion(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCData_uint32 nXSDVersion, LibMCData_MachineConfigurationXSD * pXSDInstance)
 {
 	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
 
@@ -13518,7 +13417,7 @@ LibMCDataResult libmcdata_machineconfigurationtype_registerxsdversion(LibMCData_
 		if (!pIMachineConfigurationType)
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
-		pBaseXSDInstance = pIMachineConfigurationType->RegisterXSDVersion(sXSDString, nXSDVersion, nMinReaderVersion);
+		pBaseXSDInstance = pIMachineConfigurationType->RegisterXSDVersion(sXSDString, nXSDVersion);
 
 		*pXSDInstance = (IBase*)(pBaseXSDInstance);
 		return LIBMCDATA_SUCCESS;
@@ -13560,94 +13459,41 @@ LibMCDataResult libmcdata_machineconfigurationtype_hasxsdversion(LibMCData_Machi
 	}
 }
 
-LibMCDataResult libmcdata_machineconfigurationtype_getbranchheaduuid(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nHeadVersionUUIDBufferSize, LibMCData_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer)
+LibMCDataResult libmcdata_machineconfigurationtype_getlatesteditedversionuuid(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nReaderSchemaVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
 
 	try {
-		if ( (!pHeadVersionUUIDBuffer) && !(pHeadVersionUUIDNeededChars) )
+		if ( (!pVersionUUIDBuffer) && !(pVersionUUIDNeededChars) )
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		std::string sHeadVersionUUID("");
+		std::string sVersionUUID("");
 		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
 		if (!pIMachineConfigurationType)
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
-		bool isCacheCall = (pHeadVersionUUIDBuffer == nullptr);
+		bool isCacheCall = (pVersionUUIDBuffer == nullptr);
 		if (isCacheCall) {
-			sHeadVersionUUID = pIMachineConfigurationType->GetBranchHeadUUID(nSchemaVersion);
+			sVersionUUID = pIMachineConfigurationType->GetLatestEditedVersionUUID(nReaderSchemaVersion);
 
-			pIMachineConfigurationType->_setCache (new ParameterCache_1<std::string> (sHeadVersionUUID));
+			pIMachineConfigurationType->_setCache (new ParameterCache_1<std::string> (sVersionUUID));
 		}
 		else {
 			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationType->_getCache ());
 			if (cache == nullptr)
 				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-			cache->retrieveData (sHeadVersionUUID);
+			cache->retrieveData (sVersionUUID);
 			pIMachineConfigurationType->_setCache (nullptr);
 		}
 		
-		if (pHeadVersionUUIDNeededChars)
-			*pHeadVersionUUIDNeededChars = (LibMCData_uint32) (sHeadVersionUUID.size()+1);
-		if (pHeadVersionUUIDBuffer) {
-			if (sHeadVersionUUID.size() >= nHeadVersionUUIDBufferSize)
+		if (pVersionUUIDNeededChars)
+			*pVersionUUIDNeededChars = (LibMCData_uint32) (sVersionUUID.size()+1);
+		if (pVersionUUIDBuffer) {
+			if (sVersionUUID.size() >= nVersionUUIDBufferSize)
 				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
-			for (size_t iHeadVersionUUID = 0; iHeadVersionUUID < sHeadVersionUUID.size(); iHeadVersionUUID++)
-				pHeadVersionUUIDBuffer[iHeadVersionUUID] = sHeadVersionUUID[iHeadVersionUUID];
-			pHeadVersionUUIDBuffer[sHeadVersionUUID.size()] = 0;
+			for (size_t iVersionUUID = 0; iVersionUUID < sVersionUUID.size(); iVersionUUID++)
+				pVersionUUIDBuffer[iVersionUUID] = sVersionUUID[iVersionUUID];
+			pVersionUUIDBuffer[sVersionUUID.size()] = 0;
 		}
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_machineconfigurationtype_setbranchhead(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nSchemaVersion, const char * pHeadVersionUUID)
-{
-	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
-
-	try {
-		if (pHeadVersionUUID == nullptr)
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		std::string sHeadVersionUUID(pHeadVersionUUID);
-		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
-		if (!pIMachineConfigurationType)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		pIMachineConfigurationType->SetBranchHead(nSchemaVersion, sHeadVersionUUID);
-
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_machineconfigurationtype_listbranchschemaversions(LibMCData_MachineConfigurationType pMachineConfigurationType, const LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
-
-	try {
-		if ((!pSchemaVersionsBuffer) && !(pSchemaVersionsNeededCount))
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
-		if (!pIMachineConfigurationType)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		pIMachineConfigurationType->ListBranchSchemaVersions(nSchemaVersionsBufferSize, pSchemaVersionsNeededCount, pSchemaVersionsBuffer);
-
 		return LIBMCDATA_SUCCESS;
 	}
 	catch (ELibMCDataInterfaceException & Exception) {
@@ -14409,32 +14255,6 @@ LibMCDataResult libmcdata_libraryxsd_getschemaversion(LibMCData_LibraryXSD pLibr
 	}
 }
 
-LibMCDataResult libmcdata_libraryxsd_getminreaderversion(LibMCData_LibraryXSD pLibraryXSD, LibMCData_uint32 * pMinReaderVersion)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryXSD;
-
-	try {
-		if (pMinReaderVersion == nullptr)
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		ILibraryXSD* pILibraryXSD = dynamic_cast<ILibraryXSD*>(pIBaseClass);
-		if (!pILibraryXSD)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		*pMinReaderVersion = pILibraryXSD->GetMinReaderVersion();
-
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
 LibMCDataResult libmcdata_libraryxsd_getxsdstring(LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nXSDStringBufferSize, LibMCData_uint32* pXSDStringNeededChars, char * pXSDStringBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryXSD;
@@ -15113,54 +14933,6 @@ LibMCDataResult libmcdata_libraryentryversion_getrestoredfromuuid(LibMCData_Libr
 	}
 }
 
-LibMCDataResult libmcdata_libraryentryversion_getelevatedfromuuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nElevatedFromUUIDBufferSize, LibMCData_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
-
-	try {
-		if ( (!pElevatedFromUUIDBuffer) && !(pElevatedFromUUIDNeededChars) )
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		std::string sElevatedFromUUID("");
-		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
-		if (!pILibraryEntryVersion)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pElevatedFromUUIDBuffer == nullptr);
-		if (isCacheCall) {
-			sElevatedFromUUID = pILibraryEntryVersion->GetElevatedFromUUID();
-
-			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sElevatedFromUUID));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-			cache->retrieveData (sElevatedFromUUID);
-			pILibraryEntryVersion->_setCache (nullptr);
-		}
-		
-		if (pElevatedFromUUIDNeededChars)
-			*pElevatedFromUUIDNeededChars = (LibMCData_uint32) (sElevatedFromUUID.size()+1);
-		if (pElevatedFromUUIDBuffer) {
-			if (sElevatedFromUUID.size() >= nElevatedFromUUIDBufferSize)
-				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
-			for (size_t iElevatedFromUUID = 0; iElevatedFromUUID < sElevatedFromUUID.size(); iElevatedFromUUID++)
-				pElevatedFromUUIDBuffer[iElevatedFromUUID] = sElevatedFromUUID[iElevatedFromUUID];
-			pElevatedFromUUIDBuffer[sElevatedFromUUID.size()] = 0;
-		}
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
 LibMCDataResult libmcdata_libraryentryversion_getname(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
@@ -15196,32 +14968,6 @@ LibMCDataResult libmcdata_libraryentryversion_getname(LibMCData_LibraryEntryVers
 				pNameBuffer[iName] = sName[iName];
 			pNameBuffer[sName.size()] = 0;
 		}
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_libraryentryversion_isreleased(LibMCData_LibraryEntryVersion pLibraryEntryVersion, bool * pReleased)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
-
-	try {
-		if (pReleased == nullptr)
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
-		if (!pILibraryEntryVersion)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		*pReleased = pILibraryEntryVersion->IsReleased();
-
 		return LIBMCDATA_SUCCESS;
 	}
 	catch (ELibMCDataInterfaceException & Exception) {
@@ -15906,7 +15652,7 @@ LibMCDataResult libmcdata_libraryentry_update(LibMCData_LibraryEntry pLibraryEnt
 	}
 }
 
-LibMCDataResult libmcdata_libraryentry_createversion(LibMCData_LibraryEntry pLibraryEntry, const char * pXSDUUID, const char * pParentUUID, const char * pRestoredFromUUID, const char * pElevatedFromUUID, const char * pName, const char * pSettingsXML, const char * pSequencesXML, const char * pUserUUID, bool bReleased, bool bUpdateBranchHead, LibMCData_LibraryEntryVersion * pInstance)
+LibMCDataResult libmcdata_libraryentry_createversion(LibMCData_LibraryEntry pLibraryEntry, const char * pXSDUUID, const char * pParentUUID, const char * pRestoredFromUUID, const char * pName, const char * pSettingsXML, const char * pSequencesXML, const char * pUserUUID, LibMCData_uint32 nReaderSchemaVersion, LibMCData_LibraryEntryVersion * pInstance)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryEntry;
 
@@ -15916,8 +15662,6 @@ LibMCDataResult libmcdata_libraryentry_createversion(LibMCData_LibraryEntry pLib
 		if (pParentUUID == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		if (pRestoredFromUUID == nullptr)
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		if (pElevatedFromUUID == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		if (pName == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
@@ -15932,7 +15676,6 @@ LibMCDataResult libmcdata_libraryentry_createversion(LibMCData_LibraryEntry pLib
 		std::string sXSDUUID(pXSDUUID);
 		std::string sParentUUID(pParentUUID);
 		std::string sRestoredFromUUID(pRestoredFromUUID);
-		std::string sElevatedFromUUID(pElevatedFromUUID);
 		std::string sName(pName);
 		std::string sSettingsXML(pSettingsXML);
 		std::string sSequencesXML(pSequencesXML);
@@ -15942,7 +15685,7 @@ LibMCDataResult libmcdata_libraryentry_createversion(LibMCData_LibraryEntry pLib
 		if (!pILibraryEntry)
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
-		pBaseInstance = pILibraryEntry->CreateVersion(sXSDUUID, sParentUUID, sRestoredFromUUID, sElevatedFromUUID, sName, sSettingsXML, sSequencesXML, sUserUUID, bReleased, bUpdateBranchHead);
+		pBaseInstance = pILibraryEntry->CreateVersion(sXSDUUID, sParentUUID, sRestoredFromUUID, sName, sSettingsXML, sSequencesXML, sUserUUID, nReaderSchemaVersion);
 
 		*pInstance = (IBase*)(pBaseInstance);
 		return LIBMCDATA_SUCCESS;
@@ -16017,169 +15760,41 @@ LibMCDataResult libmcdata_libraryentry_findversion(LibMCData_LibraryEntry pLibra
 	}
 }
 
-LibMCDataResult libmcdata_libraryentry_getbranchheaduuid(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nHeadVersionUUIDBufferSize, LibMCData_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer)
+LibMCDataResult libmcdata_libraryentry_getcurrentversionuuid(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nReaderSchemaVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryEntry;
 
 	try {
-		if ( (!pHeadVersionUUIDBuffer) && !(pHeadVersionUUIDNeededChars) )
+		if ( (!pVersionUUIDBuffer) && !(pVersionUUIDNeededChars) )
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		std::string sHeadVersionUUID("");
+		std::string sVersionUUID("");
 		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
 		if (!pILibraryEntry)
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
-		bool isCacheCall = (pHeadVersionUUIDBuffer == nullptr);
+		bool isCacheCall = (pVersionUUIDBuffer == nullptr);
 		if (isCacheCall) {
-			sHeadVersionUUID = pILibraryEntry->GetBranchHeadUUID(nSchemaVersion);
+			sVersionUUID = pILibraryEntry->GetCurrentVersionUUID(nReaderSchemaVersion);
 
-			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sHeadVersionUUID));
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sVersionUUID));
 		}
 		else {
 			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
 			if (cache == nullptr)
 				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-			cache->retrieveData (sHeadVersionUUID);
+			cache->retrieveData (sVersionUUID);
 			pILibraryEntry->_setCache (nullptr);
 		}
 		
-		if (pHeadVersionUUIDNeededChars)
-			*pHeadVersionUUIDNeededChars = (LibMCData_uint32) (sHeadVersionUUID.size()+1);
-		if (pHeadVersionUUIDBuffer) {
-			if (sHeadVersionUUID.size() >= nHeadVersionUUIDBufferSize)
+		if (pVersionUUIDNeededChars)
+			*pVersionUUIDNeededChars = (LibMCData_uint32) (sVersionUUID.size()+1);
+		if (pVersionUUIDBuffer) {
+			if (sVersionUUID.size() >= nVersionUUIDBufferSize)
 				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
-			for (size_t iHeadVersionUUID = 0; iHeadVersionUUID < sHeadVersionUUID.size(); iHeadVersionUUID++)
-				pHeadVersionUUIDBuffer[iHeadVersionUUID] = sHeadVersionUUID[iHeadVersionUUID];
-			pHeadVersionUUIDBuffer[sHeadVersionUUID.size()] = 0;
+			for (size_t iVersionUUID = 0; iVersionUUID < sVersionUUID.size(); iVersionUUID++)
+				pVersionUUIDBuffer[iVersionUUID] = sVersionUUID[iVersionUUID];
+			pVersionUUIDBuffer[sVersionUUID.size()] = 0;
 		}
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_libraryentry_setbranchhead(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const char * pHeadVersionUUID)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntry;
-
-	try {
-		if (pHeadVersionUUID == nullptr)
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		std::string sHeadVersionUUID(pHeadVersionUUID);
-		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
-		if (!pILibraryEntry)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		pILibraryEntry->SetBranchHead(nSchemaVersion, sHeadVersionUUID);
-
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_libraryentry_getreleasedversionuuid(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nReleasedVersionUUIDBufferSize, LibMCData_uint32* pReleasedVersionUUIDNeededChars, char * pReleasedVersionUUIDBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntry;
-
-	try {
-		if ( (!pReleasedVersionUUIDBuffer) && !(pReleasedVersionUUIDNeededChars) )
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		std::string sReleasedVersionUUID("");
-		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
-		if (!pILibraryEntry)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pReleasedVersionUUIDBuffer == nullptr);
-		if (isCacheCall) {
-			sReleasedVersionUUID = pILibraryEntry->GetReleasedVersionUUID(nSchemaVersion);
-
-			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sReleasedVersionUUID));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-			cache->retrieveData (sReleasedVersionUUID);
-			pILibraryEntry->_setCache (nullptr);
-		}
-		
-		if (pReleasedVersionUUIDNeededChars)
-			*pReleasedVersionUUIDNeededChars = (LibMCData_uint32) (sReleasedVersionUUID.size()+1);
-		if (pReleasedVersionUUIDBuffer) {
-			if (sReleasedVersionUUID.size() >= nReleasedVersionUUIDBufferSize)
-				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
-			for (size_t iReleasedVersionUUID = 0; iReleasedVersionUUID < sReleasedVersionUUID.size(); iReleasedVersionUUID++)
-				pReleasedVersionUUIDBuffer[iReleasedVersionUUID] = sReleasedVersionUUID[iReleasedVersionUUID];
-			pReleasedVersionUUIDBuffer[sReleasedVersionUUID.size()] = 0;
-		}
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_libraryentry_releaseversion(LibMCData_LibraryEntry pLibraryEntry, const char * pVersionUUID)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntry;
-
-	try {
-		if (pVersionUUID == nullptr)
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		std::string sVersionUUID(pVersionUUID);
-		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
-		if (!pILibraryEntry)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		pILibraryEntry->ReleaseVersion(sVersionUUID);
-
-		return LIBMCDATA_SUCCESS;
-	}
-	catch (ELibMCDataInterfaceException & Exception) {
-		return handleLibMCDataException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCDataResult libmcdata_libraryentry_listbranchschemaversions(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntry;
-
-	try {
-		if ((!pSchemaVersionsBuffer) && !(pSchemaVersionsNeededCount))
-			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
-		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
-		if (!pILibraryEntry)
-			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
-		
-		pILibraryEntry->ListBranchSchemaVersions(nSchemaVersionsBufferSize, pSchemaVersionsNeededCount, pSchemaVersionsBuffer);
-
 		return LIBMCDATA_SUCCESS;
 	}
 	catch (ELibMCDataInterfaceException & Exception) {
@@ -16910,7 +16525,7 @@ LibMCDataResult libmcdata_librarykind_setselectedentryuuid(LibMCData_LibraryKind
 	}
 }
 
-LibMCDataResult libmcdata_librarykind_registerxsd(LibMCData_LibraryKind pLibraryKind, const char * pXSDString, LibMCData_uint32 nSchemaVersion, LibMCData_uint32 nMinReaderVersion, LibMCData_LibraryXSD * pInstance)
+LibMCDataResult libmcdata_librarykind_registerxsd(LibMCData_LibraryKind pLibraryKind, const char * pXSDString, LibMCData_uint32 nSchemaVersion, LibMCData_LibraryXSD * pInstance)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryKind;
 
@@ -16925,7 +16540,7 @@ LibMCDataResult libmcdata_librarykind_registerxsd(LibMCData_LibraryKind pLibrary
 		if (!pILibraryKind)
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
-		pBaseInstance = pILibraryKind->RegisterXSD(sXSDString, nSchemaVersion, nMinReaderVersion);
+		pBaseInstance = pILibraryKind->RegisterXSD(sXSDString, nSchemaVersion);
 
 		*pInstance = (IBase*)(pBaseInstance);
 		return LIBMCDATA_SUCCESS;
@@ -19241,8 +18856,6 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_addassetreference;
 	if (sProcName == "libmcdata_machineconfigurationversion_getrestoredfromuuid") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getrestoredfromuuid;
-	if (sProcName == "libmcdata_machineconfigurationversion_getelevatedfromuuid") 
-		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getelevatedfromuuid;
 	if (sProcName == "libmcdata_machineconfigurationversion_getschemaversion") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getschemaversion;
 	if (sProcName == "libmcdata_machineconfigurationversion_createchildversion") 
@@ -19259,10 +18872,6 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationxsd_getxsdstring;
 	if (sProcName == "libmcdata_machineconfigurationxsd_gettimestamp") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationxsd_gettimestamp;
-	if (sProcName == "libmcdata_machineconfigurationxsd_getminreaderversion") 
-		*ppProcAddress = (void*) &libmcdata_machineconfigurationxsd_getminreaderversion;
-	if (sProcName == "libmcdata_machineconfigurationxsd_setminreaderversion") 
-		*ppProcAddress = (void*) &libmcdata_machineconfigurationxsd_setminreaderversion;
 	if (sProcName == "libmcdata_machineconfigurationxsditerator_getcurrent") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationxsditerator_getcurrent;
 	if (sProcName == "libmcdata_machineconfigurationtype_getuuid") 
@@ -19313,12 +18922,8 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_registerxsdversion;
 	if (sProcName == "libmcdata_machineconfigurationtype_hasxsdversion") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_hasxsdversion;
-	if (sProcName == "libmcdata_machineconfigurationtype_getbranchheaduuid") 
-		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_getbranchheaduuid;
-	if (sProcName == "libmcdata_machineconfigurationtype_setbranchhead") 
-		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_setbranchhead;
-	if (sProcName == "libmcdata_machineconfigurationtype_listbranchschemaversions") 
-		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_listbranchschemaversions;
+	if (sProcName == "libmcdata_machineconfigurationtype_getlatesteditedversionuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_getlatesteditedversionuuid;
 	if (sProcName == "libmcdata_machineconfigurationasset_getuuid") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getuuid;
 	if (sProcName == "libmcdata_machineconfigurationasset_gettypeuuid") 
@@ -19353,8 +18958,6 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_libraryxsd_getkinduuid;
 	if (sProcName == "libmcdata_libraryxsd_getschemaversion") 
 		*ppProcAddress = (void*) &libmcdata_libraryxsd_getschemaversion;
-	if (sProcName == "libmcdata_libraryxsd_getminreaderversion") 
-		*ppProcAddress = (void*) &libmcdata_libraryxsd_getminreaderversion;
 	if (sProcName == "libmcdata_libraryxsd_getxsdstring") 
 		*ppProcAddress = (void*) &libmcdata_libraryxsd_getxsdstring;
 	if (sProcName == "libmcdata_libraryxsd_gettimestamp") 
@@ -19387,12 +18990,8 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getparentuuid;
 	if (sProcName == "libmcdata_libraryentryversion_getrestoredfromuuid") 
 		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getrestoredfromuuid;
-	if (sProcName == "libmcdata_libraryentryversion_getelevatedfromuuid") 
-		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getelevatedfromuuid;
 	if (sProcName == "libmcdata_libraryentryversion_getname") 
 		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getname;
-	if (sProcName == "libmcdata_libraryentryversion_isreleased") 
-		*ppProcAddress = (void*) &libmcdata_libraryentryversion_isreleased;
 	if (sProcName == "libmcdata_libraryentryversion_getsettingsxml") 
 		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getsettingsxml;
 	if (sProcName == "libmcdata_libraryentryversion_getsequencesxml") 
@@ -19429,16 +19028,8 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_libraryentry_listversions;
 	if (sProcName == "libmcdata_libraryentry_findversion") 
 		*ppProcAddress = (void*) &libmcdata_libraryentry_findversion;
-	if (sProcName == "libmcdata_libraryentry_getbranchheaduuid") 
-		*ppProcAddress = (void*) &libmcdata_libraryentry_getbranchheaduuid;
-	if (sProcName == "libmcdata_libraryentry_setbranchhead") 
-		*ppProcAddress = (void*) &libmcdata_libraryentry_setbranchhead;
-	if (sProcName == "libmcdata_libraryentry_getreleasedversionuuid") 
-		*ppProcAddress = (void*) &libmcdata_libraryentry_getreleasedversionuuid;
-	if (sProcName == "libmcdata_libraryentry_releaseversion") 
-		*ppProcAddress = (void*) &libmcdata_libraryentry_releaseversion;
-	if (sProcName == "libmcdata_libraryentry_listbranchschemaversions") 
-		*ppProcAddress = (void*) &libmcdata_libraryentry_listbranchschemaversions;
+	if (sProcName == "libmcdata_libraryentry_getcurrentversionuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_getcurrentversionuuid;
 	if (sProcName == "libmcdata_libraryentryiterator_getcurrent") 
 		*ppProcAddress = (void*) &libmcdata_libraryentryiterator_getcurrent;
 	if (sProcName == "libmcdata_libraryasset_getuuid") 

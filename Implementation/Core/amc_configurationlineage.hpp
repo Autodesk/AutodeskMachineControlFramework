@@ -46,44 +46,38 @@ namespace AMC {
 	// One version of a lineage (a machine configuration type or a library entry).
 	struct sLineageVersion {
 		std::string m_sUUID;
-		std::string m_sParentUUID;
-		std::string m_sElevatedFromUUID;
 		uint32_t m_nSchemaVersion = 0;
-		uint32_t m_nMinReaderVersion = 0;
 		// Unique within the lineage and increasing with creation.
 		uint32_t m_nVersionNumber = 0;
-		// Generated default versions never act as a source for elevation.
+		// Generated default versions are created when a schema version is registered and carry no edits.
 		bool m_bIsDefault = false;
 	};
 
 	enum class eLineageAction : uint32_t {
-		// Branch head is up to date.
-		UseHead = 1,
-		// A newer version on an older branch is elevated on top of the branch head.
-		ElevateIntoHead = 2,
-		// No branch head yet. The newest version is of an older schema and is elevated onto the defaults.
-		ElevateIntoDefaults = 3,
-		// No branch head yet. The newest version is of a newer schema that this schema can read.
-		DeriveIntoDefaults = 4,
-		// No branch head yet, and nothing that can be carried over.
-		UseDefaults = 5,
-		// No branch head yet, but the newest version already has this schema (e.g. a database from before branches).
-		AdoptAsHead = 6
+		// The current version already has the runtime schema.
+		UseVersion = 1,
+		// The current version has an older schema and is migrated onto the newest version of the runtime schema.
+		Migrate = 2,
+		// There is no version that this software can read.
+		UseDefaults = 3
 	};
 
 	struct sLineagePlan {
 		eLineageAction m_Action = eLineageAction::UseDefaults;
+		// The current version: the newest version that this software can read.
 		std::string m_sSourceUUID;
-		// If not empty, only leaves that differ between this version and the source are carried over.
+		// Migrate only: the newest version of the runtime schema that the migrated settings are written onto, or empty for the defaults.
+		std::string m_sBaseUUID;
+		// Migrate only: if not empty, only leaves that differ between this version and the source are carried over.
 		std::string m_sChangeBaseUUID;
 	};
 
 	class CConfigurationLineage {
 	public:
 
-		// Decides how a lineage is opened on the branch of nRuntimeSchemaVersion. sHeadUUID is the current head of that
-		// branch, or empty.
-		static sLineagePlan planBranchOpening(uint32_t nRuntimeSchemaVersion, const std::string& sHeadUUID, const std::vector<sLineageVersion>& versions);
+		// Decides how software that writes nRuntimeSchemaVersion opens a linear version history: the current version is the newest
+		// version whose schema it knows. Default versions only count if there are no edits it can read.
+		static sLineagePlan planOpening(uint32_t nRuntimeSchemaVersion, const std::vector<sLineageVersion>& versions);
 
 		// A leaf is an element without element children, or an element whose children form a list
 		// (Point or Item children, or repeated child names). Lists are always carried over as a whole.

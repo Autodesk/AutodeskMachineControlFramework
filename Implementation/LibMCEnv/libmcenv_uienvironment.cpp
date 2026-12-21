@@ -746,6 +746,28 @@ void CUIEnvironment::HideHint()
     m_ClientActions.push_back(std::make_shared<AMC::CUIClientAction_HideHint>());
 }
 
+void CUIEnvironment::ShowNotification(const LibMCEnv::eNotificationSeverity eSeverity, const std::string& sTitle, const std::string& sMessage)
+{
+    std::string sSeverity;
+    switch (eSeverity) {
+    case LibMCEnv::eNotificationSeverity::Info:
+        sSeverity = "info"; break;
+    case LibMCEnv::eNotificationSeverity::Success:
+        sSeverity = "success"; break;
+    case LibMCEnv::eNotificationSeverity::Warning:
+        sSeverity = "warning"; break;
+    case LibMCEnv::eNotificationSeverity::Error:
+        sSeverity = "error"; break;
+    default:
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "invalid notification severity");
+    }
+
+    if (sTitle.empty() && sMessage.empty())
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "a notification needs a title or a message");
+
+    m_ClientActions.push_back(std::make_shared<AMC::CUIClientAction_ShowNotification>(sSeverity, sTitle, sMessage));
+}
+
 std::string CUIEnvironment::ShowMessageDlg(const std::string& sCaption, const std::string& sTitle, const LibMCEnv::eMessageDialogType eDialogType, const std::string& sYesEvent, const std::string& sNoEvent, const std::string& sCancelEvent)
 {
     std::string sDialogType;

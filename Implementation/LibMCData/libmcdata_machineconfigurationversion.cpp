@@ -456,28 +456,18 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::MigrateToNewXSD(IMac
     return new CMachineConfigurationVersion(m_pSQLHandler, sNewUUID, sNewXSDUUID, nNewVersionNumber, m_sUUID, sXMLString, sNormalizedUserUUID, sTimeStampUTC, sCheckedName);
 }
 
-std::string CMachineConfigurationVersion::readLineageColumn(const std::string& sColumnName)
+std::string CMachineConfigurationVersion::GetRestoredFromUUID()
 {
-    auto pStatement = m_pSQLHandler->prepareStatement("SELECT restoredfromuuid, elevatedfromuuid FROM machineconfiguration_versions WHERE uuid = ?");
+    auto pStatement = m_pSQLHandler->prepareStatement("SELECT restoredfromuuid FROM machineconfiguration_versions WHERE uuid = ?");
     pStatement->setString(1, m_sUUID);
     if (!pStatement->nextRow())
         throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONVERSIONBYUUID, m_sUUID);
 
-    std::string sValue = pStatement->getColumnString((sColumnName == "restoredfromuuid") ? 1 : 2);
+    std::string sValue = pStatement->getColumnString(1);
     if (sValue.empty())
         return "";
 
     return AMCCommon::CUtils::normalizeUUIDString(sValue);
-}
-
-std::string CMachineConfigurationVersion::GetRestoredFromUUID()
-{
-    return readLineageColumn("restoredfromuuid");
-}
-
-std::string CMachineConfigurationVersion::GetElevatedFromUUID()
-{
-    return readLineageColumn("elevatedfromuuid");
 }
 
 LibMCData_uint32 CMachineConfigurationVersion::GetSchemaVersion()
@@ -490,7 +480,7 @@ LibMCData_uint32 CMachineConfigurationVersion::GetSchemaVersion()
     return static_cast<LibMCData_uint32>(pStatement->getColumnInt(1));
 }
 
-IMachineConfigurationVersion* CMachineConfigurationVersion::CreateChildVersion(const std::string& sXSDUUID, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName, const std::string& sRestoredFromUUID, const std::string& sElevatedFromUUID)
+IMachineConfigurationVersion* CMachineConfigurationVersion::CreateChildVersion(const std::string& sXSDUUID, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName, const std::string& sRestoredFromUUID)
 {
     if (sXMLString.empty())
         throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Empty configuration XML string");
@@ -501,7 +491,6 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::CreateChildVersion(c
     std::string sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
     std::string sNewXSDUUID = AMCCommon::CUtils::normalizeUUIDString(sXSDUUID);
     std::string sRestoredFrom = sRestoredFromUUID.empty() ? "" : AMCCommon::CUtils::normalizeUUIDString(sRestoredFromUUID);
-    std::string sElevatedFrom = sElevatedFromUUID.empty() ? "" : AMCCommon::CUtils::normalizeUUIDString(sElevatedFromUUID);
 
     std::unique_ptr<CMachineConfigurationXSD> pCurrentXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, m_sXSDUUID));
     std::unique_ptr<CMachineConfigurationXSD> pNewXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, sNewXSDUUID));
@@ -510,7 +499,7 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::CreateChildVersion(c
 
     auto pTransaction = m_pSQLHandler->beginTransaction();
 
-    // Version numbers are unique within the type, so that versions of different branches can be told apart.
+    // Version numbers are unique within the type, also across schema versions.
     auto pMaxStatement = pTransaction->prepareStatement(
         "SELECT MAX(versions.configurationversionnumber) FROM machineconfiguration_versions AS versions "
         "INNER JOIN machineconfiguration_xsds AS xsds ON versions.xsduuid = xsds.uuid WHERE xsds.typeuuid = ?");
@@ -536,7 +525,7 @@ IMachineConfigurationVersion* CMachineConfigurationVersion::CreateChildVersion(c
     pInsert->setString(7, sTimeStampUTC);
     pInsert->setString(8, sCheckedName);
     pInsert->setString(9, sRestoredFrom);
-    pInsert->setString(10, sElevatedFrom);
+    pInsert->setString(10, "");
     pInsert->execute();
     pInsert = nullptr;
 

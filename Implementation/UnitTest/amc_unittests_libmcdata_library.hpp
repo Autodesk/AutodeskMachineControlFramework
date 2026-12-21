@@ -52,9 +52,8 @@ namespace AMCUnitTest {
 			registerTest("KindsAndSchemas", "Create library kinds and register schema versions", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_Library::testKindsAndSchemas, this));
 			registerTest("Groups", "Create, update and delete library groups", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_Library::testGroups, this));
 			registerTest("EntriesAndSelection", "Create, update and select library entries", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_Library::testEntriesAndSelection, this));
-			registerTest("VersionBranches", "Versions are numbered per entry and tracked per schema branch", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_Library::testVersionBranches, this));
-			registerTest("BranchConflict", "A commit that does not build on the branch head is rejected", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_Library::testBranchConflict, this));
-			registerTest("Release", "Released versions are tracked per branch", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_Library::testRelease, this));
+			registerTest("Versions", "Versions are numbered per entry; the newest readable version is current", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_Library::testVersions, this));
+			registerTest("VersionConflict", "A version that does not build on the current version is rejected", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_LibMCData_Library::testVersionConflict, this));
 		}
 
 		void initializeTests() override {
@@ -87,8 +86,8 @@ namespace AMCUnitTest {
 			fixture.m_pDataModel->InitialiseDatabase(sBasePath, LibMCData::eDataBaseType::SqLite, sBasePath + "/library.db");
 
 			fixture.m_pKind = fixture.m_pDataModel->CreateLibraryKind("com.autodesk.unittest.material", "Materials");
-			fixture.m_pXSD1 = fixture.m_pKind->RegisterXSD(getXSD(), 1, 1);
-			fixture.m_pXSD2 = fixture.m_pKind->RegisterXSD(getXSD(), 2, 1);
+			fixture.m_pXSD1 = fixture.m_pKind->RegisterXSD(getXSD(), 1);
+			fixture.m_pXSD2 = fixture.m_pKind->RegisterXSD(getXSD(), 2);
 
 			return fixture;
 		}
@@ -134,11 +133,9 @@ namespace AMCUnitTest {
 			auto pXSD = fixture.m_pKind->FindXSDBySchemaVersion(2);
 			assertAssigned(pXSD.get(), "the schema version is found");
 			assertTrue(pXSD->GetUUID() == fixture.m_pXSD2->GetUUID(), "same schema");
-			assertTrue((pXSD->GetSchemaVersion() == 2) && (pXSD->GetMinReaderVersion() == 1), "schema and min reader version");
+			assertTrue(pXSD->GetSchemaVersion() == 2, "schema version");
 
-			assertTrue(getErrorCode([&]() { fixture.m_pKind->RegisterXSD(getXSD(), 2, 1); }) == LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS, "a schema version exists only once");
-			assertTrue(getErrorCode([&]() { fixture.m_pKind->RegisterXSD(getXSD(), 3, 4); }) == LIBMCDATA_ERROR_INVALIDMINREADERVERSION, "the min reader version must not exceed the schema version");
-			assertTrue(getErrorCode([&]() { fixture.m_pKind->RegisterXSD(getXSD(), 3, 0); }) == LIBMCDATA_ERROR_INVALIDMINREADERVERSION, "the min reader version must not be 0");
+			assertTrue(getErrorCode([&]() { fixture.m_pKind->RegisterXSD(getXSD(), 2); }) == LIBMCDATA_ERROR_LIBRARYXSDALREADYEXISTS, "a schema version exists only once");
 		}
 
 		void testGroups()
@@ -194,85 +191,62 @@ namespace AMCUnitTest {
 			assertTrue(fixture.m_pDataModel->FindLibraryKindBySchema("com.autodesk.unittest.material")->GetSelectedEntryUUID() == pImported->GetUUID(), "the selection is stored");
 		}
 
-		void testVersionBranches()
+		void testVersions()
 		{
-			auto fixture = createFixture("branches");
+			auto fixture = createFixture("versions");
 			auto pEntry = fixture.m_pKind->CreateEntry("", "AlSi10Mg", "", "", "");
 			std::string sXSD1 = fixture.m_pXSD1->GetUUID();
 			std::string sXSD2 = fixture.m_pXSD2->GetUUID();
 
-			auto pV1 = pEntry->CreateVersion(sXSD1, "", "", "", "Initial", getSettings("1"), "", "", false, true);
-			auto pV2 = pEntry->CreateVersion(sXSD1, pV1->GetUUID(), "", "", "Faster", getSettings("2"), "<Sequences/>", "", false, true);
+			assertTrue(pEntry->GetCurrentVersionUUID(2).empty(), "a new entry has no current version");
+
+			auto pV1 = pEntry->CreateVersion(sXSD1, "", "", "Initial", getSettings("1"), "", "", 1);
+			auto pV2 = pEntry->CreateVersion(sXSD1, pV1->GetUUID(), "", "Faster", getSettings("2"), "<Sequences/>", "", 1);
 			assertTrue((pV1->GetVersionNumber() == 1) && (pV2->GetVersionNumber() == 2), "versions are numbered per entry");
 			assertTrue(pV2->GetParentUUID() == pV1->GetUUID(), "the parent is stored");
 			assertTrue(pV2->GetSequencesXML() == "<Sequences/>", "the sequences are stored");
 			assertFalse(pV2->GetSHA256().empty(), "a content hash is stored");
-			assertTrue(pEntry->GetBranchHeadUUID(1) == pV2->GetUUID(), "the head of branch 1 moves on");
+			assertTrue(pEntry->GetCurrentVersionUUID(1) == pV2->GetUUID(), "the newest version is current");
 
-			// Newer software elevates the head of branch 1 into its own branch.
-			auto pElevated = pEntry->CreateVersion(sXSD2, "", "", pV2->GetUUID(), "Elevated", getSettings("2"), "", "", false, true);
-			assertTrue(pElevated->GetSchemaVersion() == 2, "the version has the newer schema");
-			assertTrue(pElevated->GetElevatedFromUUID() == pV2->GetUUID(), "the elevation source is stored");
-			assertTrue(pElevated->GetVersionNumber() == 3, "numbering continues across branches");
-			assertTrue(pEntry->GetBranchHeadUUID(2) == pElevated->GetUUID(), "branch 2 is started");
-			assertTrue(pEntry->GetBranchHeadUUID(1) == pV2->GetUUID(), "branch 1 keeps its head");
+			// Newer software stores its migration of version 2.
+			auto pMigrated = pEntry->CreateVersion(sXSD2, pV2->GetUUID(), "", "Migrated", getSettings("2"), "", "", 2);
+			assertTrue(pMigrated->GetSchemaVersion() == 2, "the version has the newer schema");
+			assertTrue(pMigrated->GetVersionNumber() == 3, "numbering continues across schema versions");
+			assertTrue(pEntry->GetCurrentVersionUUID(2) == pMigrated->GetUUID(), "newer software uses its own version");
+			assertTrue(pEntry->GetCurrentVersionUUID(1) == pV2->GetUUID(), "older software skips versions it can not read");
 
-			std::vector<LibMCData_uint32> schemaVersions;
-			pEntry->ListBranchSchemaVersions(schemaVersions);
-			assertTrue(schemaVersions.size() == 2, "two branches");
-
-			// Restoring creates a new version on top of the head.
-			auto pRestored = pEntry->CreateVersion(sXSD2, pElevated->GetUUID(), pV1->GetUUID(), "", "Restored", getSettings("1"), "", "", false, true);
+			// Restoring creates a new version on top of the current one.
+			auto pRestored = pEntry->CreateVersion(sXSD2, pMigrated->GetUUID(), pV1->GetUUID(), "Restored", getSettings("1"), "", "", 2);
 			assertTrue(pRestored->GetRestoredFromUUID() == pV1->GetUUID(), "the restore source is stored");
+			assertTrue(pEntry->GetCurrentVersionUUID(2) == pRestored->GetUUID(), "the restored version is current");
 
-			// A version that is not made the head leaves the branch unchanged; the head can be moved explicitly.
-			auto pSide = pEntry->CreateVersion(sXSD2, pRestored->GetUUID(), "", "", "Side", getSettings("5"), "", "", false, false);
-			assertTrue(pEntry->GetBranchHeadUUID(2) == pRestored->GetUUID(), "the head is unchanged");
-			pEntry->SetBranchHead(2, pSide->GetUUID());
-			assertTrue(pEntry->GetBranchHeadUUID(2) == pSide->GetUUID(), "the head is moved");
-			assertTrue(getErrorCode([&]() { pEntry->SetBranchHead(1, pSide->GetUUID()); }) != 0, "a version can only head its own branch");
-
-			assertTrue(getErrorCode([&]() { pEntry->CreateVersion(sXSD2, AMCCommon::CUtils::createUUID(), "", "", "Orphan", getSettings("0"), "", "", false, false); }) == LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND, "the parent must belong to the entry");
+			assertTrue(getErrorCode([&]() { pEntry->CreateVersion(sXSD2, AMCCommon::CUtils::createUUID(), "", "Orphan", getSettings("0"), "", "", 0); }) == LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND, "the parent must belong to the entry");
 
 			uint32_t nCount = 0;
 			auto pIterator = pEntry->ListVersions();
 			while (pIterator->MoveNext())
 				nCount++;
-			assertTrue(nCount == 5, "all versions are listed");
+			assertTrue(nCount == 4, "all versions are listed");
 		}
 
-		void testBranchConflict()
+		void testVersionConflict()
 		{
 			auto fixture = createFixture("conflict");
 			auto pEntry = fixture.m_pKind->CreateEntry("", "CoCr", "", "", "");
 			std::string sXSD1 = fixture.m_pXSD1->GetUUID();
+			std::string sXSD2 = fixture.m_pXSD2->GetUUID();
 
-			auto pV1 = pEntry->CreateVersion(sXSD1, "", "", "", "Initial", getSettings("1"), "", "", false, true);
-			auto pV2 = pEntry->CreateVersion(sXSD1, pV1->GetUUID(), "", "", "Edit A", getSettings("2"), "", "", false, true);
+			auto pV1 = pEntry->CreateVersion(sXSD1, "", "", "Initial", getSettings("1"), "", "", 1);
+			auto pV2 = pEntry->CreateVersion(sXSD1, pV1->GetUUID(), "", "Edit A", getSettings("2"), "", "", 1);
 
 			// A second editor still works on version 1.
-			assertTrue(getErrorCode([&]() { pEntry->CreateVersion(sXSD1, pV1->GetUUID(), "", "", "Edit B", getSettings("3"), "", "", false, true); }) == LIBMCDATA_ERROR_LIBRARYBRANCHCONFLICT, "a lost update is rejected");
-			assertTrue(pEntry->GetBranchHeadUUID(1) == pV2->GetUUID(), "the head is unchanged");
-		}
+			assertTrue(getErrorCode([&]() { pEntry->CreateVersion(sXSD1, pV1->GetUUID(), "", "Edit B", getSettings("3"), "", "", 1); }) == LIBMCDATA_ERROR_LIBRARYVERSIONCONFLICT, "a lost update is rejected");
+			assertTrue(pEntry->GetCurrentVersionUUID(1) == pV2->GetUUID(), "the current version is unchanged");
 
-		void testRelease()
-		{
-			auto fixture = createFixture("release");
-			auto pEntry = fixture.m_pKind->CreateEntry("", "Inconel", "", "", "");
-			std::string sXSD1 = fixture.m_pXSD1->GetUUID();
-
-			auto pV1 = pEntry->CreateVersion(sXSD1, "", "", "", "Draft", getSettings("1"), "", "", false, true);
-			assertFalse(pV1->IsReleased(), "a draft is not released");
-			assertTrue(pEntry->GetReleasedVersionUUID(1).empty(), "nothing is released yet");
-
-			pEntry->ReleaseVersion(pV1->GetUUID());
-			assertTrue(pEntry->FindVersion(pV1->GetUUID())->IsReleased(), "the version is released");
-			assertTrue(pEntry->GetReleasedVersionUUID(1) == pV1->GetUUID(), "the branch points to the released version");
-
-			auto pV2 = pEntry->CreateVersion(sXSD1, pV1->GetUUID(), "", "", "Released directly", getSettings("2"), "", "", true, true);
-			assertTrue(pV2->IsReleased(), "a version can be released on commit");
-			assertTrue(pEntry->GetReleasedVersionUUID(1) == pV2->GetUUID(), "the newest release is tracked");
-			assertTrue(pEntry->GetReleasedVersionUUID(2).empty(), "releases are per branch");
+			// A version of newer software does not conflict with older software, which can not read it.
+			pEntry->CreateVersion(sXSD2, pV2->GetUUID(), "", "Newer", getSettings("4"), "", "", 2);
+			auto pV4 = pEntry->CreateVersion(sXSD1, pV2->GetUUID(), "", "Edit C", getSettings("5"), "", "", 1);
+			assertTrue(pEntry->GetCurrentVersionUUID(1) == pV4->GetUUID(), "older software continues its history");
 		}
 
 	};

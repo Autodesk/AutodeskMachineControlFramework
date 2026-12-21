@@ -46,7 +46,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <vector>
 
 #define LIBRARY_SECTION_CUSTOM "Custom"
-#define LIBRARY_SECTION_REQUIREMENTS "Requirements"
 #define LIBRARY_ITEM "Item"
 #define LIBRARY_ATTRIBUTE_NAME "name"
 #define LIBRARY_ATTRIBUTE_KEY "key"
@@ -79,14 +78,6 @@ namespace {
 			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, "invalid " + sDescription + ": " + e.what());
 		}
 		return pDocument;
-	}
-
-	uint32_t getMinReaderVersion(LibMCData::PLibraryKind pKind, uint32_t nSchemaVersion)
-	{
-		auto pXSD = pKind->FindXSDBySchemaVersion(nSchemaVersion);
-		if (pXSD.get() == nullptr)
-			return nSchemaVersion;
-		return pXSD->GetMinReaderVersion();
 	}
 
 }
@@ -126,13 +117,11 @@ std::string CLibraryCommon::normalizeSettings(const std::string& sSettingsXML)
 	auto pNameSpace = pDocument->GetDefaultNamespace();
 	auto pRoot = pDocument->GetRootNode();
 
-	for (auto sSection : { LIBRARY_SECTION_CUSTOM, LIBRARY_SECTION_REQUIREMENTS }) {
-		uint64_t nCount = pRoot->CountChildrenByName(pNameSpace.get(), sSection);
-		if (nCount > 1)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, std::string("library settings contain more than one section ") + sSection);
-		if (nCount == 0)
-			pRoot->AddChild(pNameSpace, sSection);
-	}
+	uint64_t nCount = pRoot->CountChildrenByName(pNameSpace.get(), LIBRARY_SECTION_CUSTOM);
+	if (nCount > 1)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, std::string("library settings contain more than one section ") + LIBRARY_SECTION_CUSTOM);
+	if (nCount == 0)
+		pRoot->AddChild(pNameSpace, LIBRARY_SECTION_CUSTOM);
 
 	return pDocument->SaveToString(true);
 }
@@ -192,30 +181,21 @@ std::string CLibraryCommon::stripItemSections(const std::string& sSettingsXML)
 	auto pNameSpace = pDocument->GetDefaultNamespace();
 	auto pRoot = pDocument->GetRootNode();
 	pRoot->RemoveChildrenWithName(pNameSpace.get(), LIBRARY_SECTION_CUSTOM);
-	pRoot->RemoveChildrenWithName(pNameSpace.get(), LIBRARY_SECTION_REQUIREMENTS);
 	return pDocument->SaveToString(true);
 }
 
-std::string CLibraryCommon::writeSettings(const std::string& sParametersXML, const std::map<std::string, std::string>& customParameters, const std::map<std::string, std::string>& requirements)
+std::string CLibraryCommon::writeSettings(const std::string& sParametersXML, const std::map<std::string, std::string>& customParameters)
 {
 	auto pDocument = parseDocument(sParametersXML, "library settings");
 	auto pNameSpace = pDocument->GetDefaultNamespace();
 	auto pRoot = pDocument->GetRootNode();
 	pRoot->RemoveChildrenWithName(pNameSpace.get(), LIBRARY_SECTION_CUSTOM);
-	pRoot->RemoveChildrenWithName(pNameSpace.get(), LIBRARY_SECTION_REQUIREMENTS);
 
 	auto pCustom = pRoot->AddChild(pNameSpace, LIBRARY_SECTION_CUSTOM);
 	for (auto& customParameter : customParameters) {
 		auto pItem = pCustom->AddChild(pNameSpace, LIBRARY_ITEM);
 		pItem->AddAttribute(pNameSpace, LIBRARY_ATTRIBUTE_NAME, customParameter.first);
 		pItem->AddAttribute(pNameSpace, LIBRARY_ATTRIBUTE_VALUE, customParameter.second);
-	}
-
-	auto pRequirements = pRoot->AddChild(pNameSpace, LIBRARY_SECTION_REQUIREMENTS);
-	for (auto& requirement : requirements) {
-		auto pItem = pRequirements->AddChild(pNameSpace, LIBRARY_ITEM);
-		pItem->AddAttribute(pNameSpace, LIBRARY_ATTRIBUTE_KEY, requirement.first);
-		pItem->AddAttribute(pNameSpace, LIBRARY_ATTRIBUTE_VALUE, requirement.second);
 	}
 
 	return pDocument->SaveToString(true);
@@ -263,18 +243,6 @@ void CLibraryCommon::checkCustomParameterName(const std::string& sName)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME, sName);
 }
 
-void CLibraryCommon::checkRequirementKey(const std::string& sKey)
-{
-	if (sKey.empty() || (sKey.length() > LIBRARY_MAXITEMNAMELENGTH))
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME, sKey);
-
-	for (char cChar : sKey) {
-		bool bValid = ((cChar >= 'a') && (cChar <= 'z')) || ((cChar >= 'A') && (cChar <= 'Z')) || ((cChar >= '0') && (cChar <= '9')) || (cChar == '_') || (cChar == '.') || (cChar == '-');
-		if (!bValid)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME, sKey);
-	}
-}
-
 void CLibraryCommon::checkItemValue(const std::string& sValue)
 {
 	if (sValue.length() > LIBRARY_MAXITEMVALUELENGTH)
@@ -303,7 +271,7 @@ AMC::sLibrarySlot CLibraryCommon::findSlot(const sLibraryEnvironment& environmen
 	throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND, pKind->GetSchemaType() + "/" + sSlotName);
 }
 
-AMC::POperationSequence CLibraryCommon::parseSlotSequence(const sLibraryEnvironment& environment, const AMC::sLibrarySlot& slot, const std::string& sSequenceXML)
+AMC::POperationSequence CLibraryCommon::parseSlotSequence(const sLibraryEnvironment& environment, const AMC::sLibrarySlot& slot, const std::string& sSequenceXML, const std::map<std::string, std::string>& customValues)
 {
 	AMC::POperationSequence pSequence;
 	try {
@@ -317,7 +285,7 @@ AMC::POperationSequence CLibraryCommon::parseSlotSequence(const sLibraryEnvironm
 	if (environment.m_pOperationSequenceHandler.get() != nullptr) {
 		auto pRegistry = environment.m_pOperationSequenceHandler->findRegistry(slot.m_sStateMachine, false);
 		if (pRegistry.get() != nullptr) {
-			auto pResult = pRegistry->validateSequence(pSequence);
+			auto pResult = pRegistry->validateSequence(pSequence, &customValues);
 			if (!pResult->isValid())
 				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, "sequence for slot " + slot.m_sName + " is invalid: " + pResult->getSummary(false));
 		}
@@ -329,11 +297,8 @@ AMC::POperationSequence CLibraryCommon::parseSlotSequence(const sLibraryEnvironm
 sLibraryContent CLibraryCommon::transferContent(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntryVersion pSource, const std::string& sChangeBaseUUID, LibMCData::PLibraryEntry pEntry, const sLibraryContent& baseContent, uint32_t nRuntimeSchemaVersion, uint32_t* pChangedCount)
 {
 	uint32_t nSourceSchemaVersion = pSource->GetSchemaVersion();
-	if (nSourceSchemaVersion > nRuntimeSchemaVersion) {
-		uint32_t nMinReaderVersion = getMinReaderVersion(pKind, nSourceSchemaVersion);
-		if (nMinReaderVersion > nRuntimeSchemaVersion)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, pKind->GetSchemaType() + " v" + std::to_string(nSourceSchemaVersion) + " requires at least schema v" + std::to_string(nMinReaderVersion));
-	}
+	if (nSourceSchemaVersion > nRuntimeSchemaVersion)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, pEntry->GetName() + " version " + std::to_string(pSource->GetVersionNumber()) + " was written by newer software (schema v" + std::to_string(nSourceSchemaVersion) + ")");
 
 	std::vector<AMC::sConfigurationMigrationStep> steps;
 	if ((nSourceSchemaVersion < nRuntimeSchemaVersion) && (environment.m_pStateMachineData.get() != nullptr))
@@ -378,31 +343,20 @@ sLibraryContent CLibraryCommon::transferContent(const sLibraryEnvironment& envir
 	return result;
 }
 
-sResolvedLibraryVersion CLibraryCommon::resolveRuntimeVersion(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntry pEntry, bool bPersist, bool bReleasedOnly, const std::string& sUserUUID)
+sResolvedLibraryVersion CLibraryCommon::resolveRuntimeVersion(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntry pEntry, bool bPersist, const std::string& sUserUUID)
 {
 	uint32_t nRuntimeSchemaVersion = requireRuntimeSchemaVersion(environment, pKind);
 
 	std::map<std::string, LibMCData::PLibraryEntryVersion> versionsByUUID;
-	std::map<uint32_t, uint32_t> minReaderVersions;
 	std::vector<AMC::sLineageVersion> lineageVersions;
 	{
 		auto pIterator = pEntry->ListVersions();
 		while (pIterator->MoveNext()) {
 			auto pVersion = pIterator->GetCurrent();
-			if (bReleasedOnly && !pVersion->IsReleased())
-				continue;
-
-			uint32_t nSchemaVersion = pVersion->GetSchemaVersion();
-			auto iMinReader = minReaderVersions.find(nSchemaVersion);
-			if (iMinReader == minReaderVersions.end())
-				iMinReader = minReaderVersions.insert(std::make_pair(nSchemaVersion, getMinReaderVersion(pKind, nSchemaVersion))).first;
 
 			AMC::sLineageVersion lineageVersion;
 			lineageVersion.m_sUUID = pVersion->GetUUID();
-			lineageVersion.m_sParentUUID = pVersion->GetParentUUID();
-			lineageVersion.m_sElevatedFromUUID = pVersion->GetElevatedFromUUID();
-			lineageVersion.m_nSchemaVersion = nSchemaVersion;
-			lineageVersion.m_nMinReaderVersion = iMinReader->second;
+			lineageVersion.m_nSchemaVersion = pVersion->GetSchemaVersion();
 			lineageVersion.m_nVersionNumber = pVersion->GetVersionNumber();
 			lineageVersions.push_back(lineageVersion);
 
@@ -417,77 +371,63 @@ sResolvedLibraryVersion CLibraryCommon::resolveRuntimeVersion(const sLibraryEnvi
 		return iIter->second;
 	};
 
-	std::string sHeadUUID = bReleasedOnly ? pEntry->GetReleasedVersionUUID(nRuntimeSchemaVersion) : pEntry->GetBranchHeadUUID(nRuntimeSchemaVersion);
-	auto plan = AMC::CConfigurationLineage::planBranchOpening(nRuntimeSchemaVersion, sHeadUUID, lineageVersions);
-
-	// Released versions are only ever created by an explicit release, so released-only resolution never writes.
-	bool bWrite = bPersist && !bReleasedOnly;
+	auto plan = AMC::CConfigurationLineage::planOpening(nRuntimeSchemaVersion, lineageVersions);
 	auto pRuntimeXSD = requireRuntimeXSD(environment, pKind);
 
 	sResolvedLibraryVersion resolved;
 
-	auto storeContent = [&](const std::string& sParentUUID, const std::string& sElevatedFromUUID, const std::string& sName) {
-		if (!bWrite)
-			return;
-		resolved.m_pVersion = pEntry->CreateVersion(pRuntimeXSD->GetUUID(), sParentUUID, "", sElevatedFromUUID, sName, resolved.m_Content.m_sSettingsXML, resolved.m_Content.m_sSequencesXML, sUserUUID, false, true);
-		resolved.m_pSourceVersion = nullptr;
-		resolved.m_bCreatedVersion = true;
-	};
-
 	switch (plan.m_Action) {
-	case AMC::eLineageAction::UseHead:
-	case AMC::eLineageAction::AdoptAsHead: {
-		std::string sVersionUUID = (plan.m_Action == AMC::eLineageAction::UseHead) ? sHeadUUID : plan.m_sSourceUUID;
-		resolved.m_pVersion = findVersion(sVersionUUID);
+	case AMC::eLineageAction::UseVersion:
+		resolved.m_pVersion = findVersion(plan.m_sSourceUUID);
 		resolved.m_Content.m_sSettingsXML = resolved.m_pVersion->GetSettingsXML();
 		resolved.m_Content.m_sSequencesXML = resolved.m_pVersion->GetSequencesXML();
-		if (bWrite && (plan.m_Action == AMC::eLineageAction::AdoptAsHead))
-			pEntry->SetBranchHead(nRuntimeSchemaVersion, sVersionUUID);
 		return resolved;
-	}
 
 	case AMC::eLineageAction::UseDefaults:
-		if (bReleasedOnly)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYNORELEASEDVERSION, pEntry->GetName());
+		// Starting over from the defaults would hide the versions of the newer software from itself.
+		if (!lineageVersions.empty())
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, pEntry->GetName() + " was written by newer software");
+
 		resolved.m_Content.m_sSettingsXML = getDefaultSettings(environment, pKind);
 		resolved.m_Content.m_sSequencesXML = getDefaultSequences(environment, pKind);
-		storeContent("", "", "Created from defaults");
+		if (bPersist) {
+			resolved.m_pVersion = pEntry->CreateVersion(pRuntimeXSD->GetUUID(), "", "", "Created from defaults", resolved.m_Content.m_sSettingsXML, resolved.m_Content.m_sSequencesXML, sUserUUID, nRuntimeSchemaVersion);
+			resolved.m_bCreatedVersion = true;
+		}
 		return resolved;
 
-	case AMC::eLineageAction::ElevateIntoDefaults:
-	case AMC::eLineageAction::DeriveIntoDefaults: {
-		auto pSource = findVersion(plan.m_sSourceUUID);
-		sLibraryContent defaults;
-		defaults.m_sSettingsXML = getDefaultSettings(environment, pKind);
-		defaults.m_sSequencesXML = getDefaultSequences(environment, pKind);
-
-		resolved.m_Content = transferContent(environment, pKind, pSource, "", pEntry, defaults, nRuntimeSchemaVersion, nullptr);
-		resolved.m_pSourceVersion = pSource;
-
-		bool bElevate = (plan.m_Action == AMC::eLineageAction::ElevateIntoDefaults);
-		storeContent("", pSource->GetUUID(), (bElevate ? "Elevated version " : "Derived from version ") + std::to_string(pSource->GetVersionNumber()) + " of schema v" + std::to_string(pSource->GetSchemaVersion()));
-		return resolved;
-	}
-
-	case AMC::eLineageAction::ElevateIntoHead: {
-		auto pHead = findVersion(sHeadUUID);
+	case AMC::eLineageAction::Migrate: {
 		auto pSource = findVersion(plan.m_sSourceUUID);
 
-		sLibraryContent headContent;
-		headContent.m_sSettingsXML = pHead->GetSettingsXML();
-		headContent.m_sSequencesXML = pHead->GetSequencesXML();
-
-		uint32_t nChangedCount = 0;
-		auto transferred = transferContent(environment, pKind, pSource, plan.m_sChangeBaseUUID, pEntry, headContent, nRuntimeSchemaVersion, &nChangedCount);
-		if (nChangedCount == 0) {
-			resolved.m_pVersion = pHead;
-			resolved.m_Content = headContent;
-			return resolved;
+		sLibraryContent baseContent;
+		if (!plan.m_sBaseUUID.empty()) {
+			auto pBase = findVersion(plan.m_sBaseUUID);
+			baseContent.m_sSettingsXML = pBase->GetSettingsXML();
+			baseContent.m_sSequencesXML = pBase->GetSequencesXML();
+		}
+		else {
+			baseContent.m_sSettingsXML = getDefaultSettings(environment, pKind);
+			baseContent.m_sSequencesXML = getDefaultSequences(environment, pKind);
 		}
 
-		resolved.m_Content = transferred;
+		std::string sName = "Migrated version " + std::to_string(pSource->GetVersionNumber()) + " from schema v" + std::to_string(pSource->GetSchemaVersion());
+		try {
+			resolved.m_Content = transferContent(environment, pKind, pSource, plan.m_sChangeBaseUUID, pEntry, baseContent, nRuntimeSchemaVersion, nullptr);
+		}
+		catch (std::exception& E) {
+			// Old data must not make the entry unusable: continue with the settings of the runtime schema.
+			if (environment.m_pStateMachineData.get() != nullptr)
+				environment.m_pStateMachineData->reportWarning(pEntry->GetName() + ": could not migrate version " + std::to_string(pSource->GetVersionNumber()) + " from schema v" + std::to_string(pSource->GetSchemaVersion()) + ": " + E.what());
+			resolved.m_Content = baseContent;
+			sName = "Version " + std::to_string(pSource->GetVersionNumber()) + " of schema v" + std::to_string(pSource->GetSchemaVersion()) + " could not be migrated";
+		}
 		resolved.m_pSourceVersion = pSource;
-		storeContent(pHead->GetUUID(), pSource->GetUUID(), "Elevated version " + std::to_string(pSource->GetVersionNumber()) + " of schema v" + std::to_string(pSource->GetSchemaVersion()) + " (" + std::to_string(nChangedCount) + " changed)");
+
+		if (bPersist) {
+			resolved.m_pVersion = pEntry->CreateVersion(pRuntimeXSD->GetUUID(), pSource->GetUUID(), "", sName, resolved.m_Content.m_sSettingsXML, resolved.m_Content.m_sSequencesXML, sUserUUID, nRuntimeSchemaVersion);
+			resolved.m_pSourceVersion = nullptr;
+			resolved.m_bCreatedVersion = true;
+		}
 		return resolved;
 	}
 
@@ -532,19 +472,15 @@ void CLibraryCommon::loadIntoMachine(const sLibraryEnvironment& environment, Lib
 	auto pConfigurationRegistry = environment.m_pStateMachineData->getConfigurationRegistry();
 	const auto& settingsXML = resolved.m_Content.m_sSettingsXML;
 
-	for (auto& requirement : readItems(settingsXML, LIBRARY_SECTION_REQUIREMENTS, LIBRARY_ATTRIBUTE_KEY)) {
-		std::string sCapability;
-		if (!pConfigurationRegistry->getCapability(requirement.first, sCapability))
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYREQUIREMENTNOTMET, pEntry->GetName() + " requires " + requirement.first + " = " + requirement.second + ", the machine does not declare " + requirement.first);
-		if (sCapability != requirement.second)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYREQUIREMENTNOTMET, pEntry->GetName() + " requires " + requirement.first + " = " + requirement.second + ", the machine has " + sCapability);
-	}
-
 	auto pVersion = (resolved.m_pVersion.get() != nullptr) ? resolved.m_pVersion : resolved.m_pSourceVersion;
 	if (pVersion.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND, pEntry->GetName());
 
 	// Parse and validate everything before the first change to the machine.
+	auto customValues = readItems(settingsXML, LIBRARY_SECTION_CUSTOM, LIBRARY_ATTRIBUTE_NAME);
+	for (auto& customValue : customValues)
+		checkCustomParameterName(customValue.first);
+
 	auto slots = pConfigurationRegistry->getLibrarySlots(sKey);
 	auto sequences = readSequences(resolved.m_Content.m_sSequencesXML);
 	std::string sTimestamp = AMCCommon::CChrono().getUTCTimeInISO8601();
@@ -564,13 +500,9 @@ void CLibraryCommon::loadIntoMachine(const sLibraryEnvironment& environment, Lib
 			continue;
 		}
 
-		auto pSequence = parseSlotSequence(environment, slot, sSequenceXML);
+		auto pSequence = parseSlotSequence(environment, slot, sSequenceXML, customValues);
 		slotSequences.push_back(std::make_pair(slot, pSequence->createPublishedCopy(pVersion->GetVersionNumber(), pVersion->GetUUID(), AMC::eOperationSequenceOrigin::Document, sTimestamp, pVersion->GetUserUUID())));
 	}
-
-	auto customValues = readItems(settingsXML, LIBRARY_SECTION_CUSTOM, LIBRARY_ATTRIBUTE_NAME);
-	for (auto& customValue : customValues)
-		checkCustomParameterName(customValue.first);
 
 	CMachineConfigurationType::applyDocumentToParameters(environment.m_pStateMachineData, sSchemaType, settingsXML, "library entry " + pEntry->GetName() + " version " + std::to_string(pVersion->GetVersionNumber()));
 
@@ -673,13 +605,12 @@ std::string CLibraryCommon::createSnapshot(const sLibraryEnvironment& environmen
 		uint32_t nRuntimeSchemaVersion = pConfigurationRegistry->getRuntimeSchemaVersion(sSchemaType);
 		LibMCData::PMachineConfigurationVersion pVersion;
 		if (nRuntimeSchemaVersion != 0) {
-			std::string sHeadUUID = pType->GetBranchHeadUUID(nRuntimeSchemaVersion);
-			if (!sHeadUUID.empty())
-				pVersion = pType->FindConfigurationVersionByUUID(sHeadUUID);
+			std::string sCurrentUUID = pType->GetLatestEditedVersionUUID(nRuntimeSchemaVersion);
+			if (!sCurrentUUID.empty())
+				pVersion = pType->FindConfigurationVersionByUUID(sCurrentUUID);
 		}
-		else {
+		if (pVersion.get() == nullptr)
 			pVersion = pType->GetActiveConfigurationVersion();
-		}
 
 		AMC::CJSONWriterObject configuration(writer);
 		configuration.addString("schematype", sSchemaType);
@@ -714,11 +645,6 @@ std::string CLibraryCommon::createSnapshot(const sLibraryEnvironment& environmen
 		library.addObject(entry);
 	}
 	writer.addArray("library", library);
-
-	AMC::CJSONWriterObject capabilities(writer);
-	for (auto& capability : pConfigurationRegistry->getCapabilities())
-		capabilities.addString(capability.first, capability.second);
-	writer.addObject("capabilities", capabilities);
 
 	return writer.saveToString();
 }

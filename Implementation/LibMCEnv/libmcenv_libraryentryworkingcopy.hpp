@@ -57,10 +57,9 @@ private:
 	LibMCData::PLibraryEntry m_pEntry;
 	LibMCData::PLibraryEntryVersion m_pBaseVersion;
 
-	// Declared parameters, without the Custom and Requirements sections.
+	// Declared parameters, without the Custom section.
 	std::shared_ptr<CMachineConfiguration> m_pParameters;
 	std::map<std::string, std::string> m_CustomParameters;
-	std::map<std::string, std::string> m_Requirements;
 	std::map<std::string, std::string> m_Sequences;
 
 	std::string m_sCommittedSettingsXML;
@@ -117,16 +116,6 @@ public:
 
 	void RemoveCustomParameter(const std::string& sName) override;
 
-	LibMCEnv_uint32 GetRequirementCount() override;
-
-	std::string GetRequirementKey(const LibMCEnv_uint32 nIndex) override;
-
-	std::string GetRequirement(const std::string& sKey) override;
-
-	void SetRequirement(const std::string& sKey, const std::string& sValue) override;
-
-	void RemoveRequirement(const std::string& sKey) override;
-
 	bool HasSlotSequence(const std::string& sSlotName) override;
 
 	std::string GetSlotSequenceXML(const std::string& sSlotName) override;
@@ -139,7 +128,7 @@ public:
 
 	bool HasChanges() override;
 
-	ILibraryEntryVersion* Commit(const std::string& sUserUUID, const std::string& sName, const bool bRelease) override;
+	ILibraryEntryVersion* Commit(const std::string& sUserUUID, const std::string& sName) override;
 
 };
 

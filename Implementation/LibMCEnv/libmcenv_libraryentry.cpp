@@ -61,20 +61,6 @@ LibMCData::PLibraryEntry CLibraryEntry::getDataEntry()
 	return m_pEntry;
 }
 
-LibMCData::PLibraryEntryVersion CLibraryEntry::findRuntimeBranchVersion(const std::string& sVersionUUID)
-{
-	uint32_t nRuntimeSchemaVersion = CLibraryCommon::requireRuntimeSchemaVersion(m_Environment, m_pKind);
-
-	auto pVersion = m_pEntry->FindVersion(sVersionUUID);
-	if (pVersion.get() == nullptr)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND, sVersionUUID);
-
-	if (pVersion->GetSchemaVersion() != nRuntimeSchemaVersion)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONVERSIONNOTONBRANCH, "version " + sVersionUUID + " has schema version " + std::to_string(pVersion->GetSchemaVersion()) + ", this software writes " + std::to_string(nRuntimeSchemaVersion) + ". Use RestoreVersion instead.");
-
-	return pVersion;
-}
-
 std::string CLibraryEntry::GetUUID()
 {
 	return m_pEntry->GetUUID();
@@ -112,7 +98,7 @@ void CLibraryEntry::Update(const std::string& sName, const std::string& sDescrip
 
 ILibraryEntryWorkingCopy* CLibraryEntry::CreateWorkingCopy()
 {
-	auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, m_pEntry, true, false, "");
+	auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, m_pEntry, true, "");
 	if (resolved.m_pVersion.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND, m_pEntry->GetName());
 
@@ -133,20 +119,10 @@ ILibraryEntryVersion* CLibraryEntry::FindVersion(const std::string& sVersionUUID
 	return new CLibraryEntryVersion(pVersion);
 }
 
-std::string CLibraryEntry::GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion)
+std::string CLibraryEntry::GetCurrentVersionUUID()
 {
-	return m_pEntry->GetBranchHeadUUID(nSchemaVersion);
-}
-
-std::string CLibraryEntry::GetReleasedVersionUUID(const LibMCEnv_uint32 nSchemaVersion)
-{
-	return m_pEntry->GetReleasedVersionUUID(nSchemaVersion);
-}
-
-void CLibraryEntry::ReleaseVersion(const std::string& sVersionUUID)
-{
-	auto pVersion = findRuntimeBranchVersion(sVersionUUID);
-	m_pEntry->ReleaseVersion(pVersion->GetUUID());
+	uint32_t nRuntimeSchemaVersion = CLibraryCommon::requireRuntimeSchemaVersion(m_Environment, m_pKind);
+	return m_pEntry->GetCurrentVersionUUID(nRuntimeSchemaVersion);
 }
 
 ILibraryEntryVersion* CLibraryEntry::RestoreVersion(const std::string& sVersionUUID, const std::string& sUserUUID)
@@ -157,13 +133,12 @@ ILibraryEntryVersion* CLibraryEntry::RestoreVersion(const std::string& sVersionU
 	if (pSource.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND, sVersionUUID);
 
-	auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, m_pEntry, true, false, sUserUUID);
-	auto pHead = resolved.m_pVersion;
-	if (pHead.get() == nullptr)
+	auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, m_pEntry, true, sUserUUID);
+	auto pCurrent = resolved.m_pVersion;
+	if (pCurrent.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND, m_pEntry->GetName());
 
 	sLibraryContent content;
-	std::string sElevatedFromUUID;
 	std::string sName = "Restored version " + std::to_string(pSource->GetVersionNumber());
 	if (pSource->GetSchemaVersion() == nRuntimeSchemaVersion) {
 		content.m_sSettingsXML = pSource->GetSettingsXML();
@@ -171,25 +146,18 @@ ILibraryEntryVersion* CLibraryEntry::RestoreVersion(const std::string& sVersionU
 	}
 	else {
 		content = CLibraryCommon::transferContent(m_Environment, m_pKind, pSource, "", m_pEntry, resolved.m_Content, nRuntimeSchemaVersion, nullptr);
-		sElevatedFromUUID = pSource->GetUUID();
 		sName += " of schema v" + std::to_string(pSource->GetSchemaVersion());
 	}
 
-	auto pNewVersion = m_pEntry->CreateVersion(pHead->GetXSDUUID(), pHead->GetUUID(), pSource->GetUUID(), sElevatedFromUUID, sName, content.m_sSettingsXML, content.m_sSequencesXML, sUserUUID, false, true);
+	auto pNewVersion = m_pEntry->CreateVersion(pCurrent->GetXSDUUID(), pCurrent->GetUUID(), pSource->GetUUID(), sName, content.m_sSettingsXML, content.m_sSequencesXML, sUserUUID, nRuntimeSchemaVersion);
 	return new CLibraryEntryVersion(pNewVersion);
-}
-
-void CLibraryEntry::SwitchBranchHead(const std::string& sVersionUUID)
-{
-	auto pVersion = findRuntimeBranchVersion(sVersionUUID);
-	m_pEntry->SetBranchHead(pVersion->GetSchemaVersion(), pVersion->GetUUID());
 }
 
 std::string CLibraryEntry::Export(const std::string& sVersionUUID)
 {
 	LibMCData::PLibraryEntryVersion pVersion;
 	if (sVersionUUID.empty()) {
-		auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, m_pEntry, false, false, "");
+		auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, m_pEntry, false, "");
 		pVersion = (resolved.m_pVersion.get() != nullptr) ? resolved.m_pVersion : resolved.m_pSourceVersion;
 	}
 	else {

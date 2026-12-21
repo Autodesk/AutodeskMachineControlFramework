@@ -141,11 +141,6 @@ void CAPIHandler_Library::handleListKindsRequest(CJSONWriter& writer)
 		kindArray.addObject(kindObject);
 	}
 	writer.addArray("kinds", kindArray);
-
-	CJSONWriterObject capabilityObject(writer);
-	for (auto& capability : pRegistry->getCapabilities())
-		capabilityObject.addString(capability.first, capability.second);
-	writer.addObject("capabilities", capabilityObject);
 }
 
 void CAPIHandler_Library::handleListEntriesRequest(CJSONWriter& writer, const std::string& sSchemaType, bool bIncludeArchived)
@@ -184,8 +179,13 @@ void CAPIHandler_Library::handleListEntriesRequest(CJSONWriter& writer, const st
 		entryObject.addBool("archived", pEntry->IsArchived());
 		entryObject.addString("timestamp", pEntry->GetTimestamp());
 		if (nRuntimeSchemaVersion != 0) {
-			entryObject.addString("headuuid", pEntry->GetBranchHeadUUID(nRuntimeSchemaVersion));
-			entryObject.addString("releaseduuid", pEntry->GetReleasedVersionUUID(nRuntimeSchemaVersion));
+			std::string sCurrentUUID = pEntry->GetCurrentVersionUUID(nRuntimeSchemaVersion);
+			entryObject.addString("currentuuid", sCurrentUUID);
+			if (!sCurrentUUID.empty()) {
+				auto pCurrentVersion = pEntry->FindVersion(sCurrentUUID);
+				if (pCurrentVersion.get() != nullptr)
+					entryObject.addInteger("currentversionnumber", pCurrentVersion->GetVersionNumber());
+			}
 		}
 		entryArray.addObject(entryObject);
 	}
@@ -199,19 +199,9 @@ void CAPIHandler_Library::handleListVersionsRequest(CJSONWriter& writer, const s
 
 	writer.addString("entryuuid", pEntry->GetUUID());
 	writer.addString("name", pEntry->GetName());
-	writer.addInteger("runtimeschemaversion", m_pSystemState->getStateMachineData()->getConfigurationRegistry()->getRuntimeSchemaVersion(CConfigurationRegistry::getLibraryKey(sSchemaType)));
-
-	std::vector<LibMCData_uint32> schemaVersions;
-	pEntry->ListBranchSchemaVersions(schemaVersions);
-	CJSONWriterArray branchArray(writer);
-	for (auto nSchemaVersion : schemaVersions) {
-		CJSONWriterObject branchObject(writer);
-		branchObject.addInteger("schemaversion", nSchemaVersion);
-		branchObject.addString("headuuid", pEntry->GetBranchHeadUUID(nSchemaVersion));
-		branchObject.addString("releaseduuid", pEntry->GetReleasedVersionUUID(nSchemaVersion));
-		branchArray.addObject(branchObject);
-	}
-	writer.addArray("branches", branchArray);
+	uint32_t nRuntimeSchemaVersion = m_pSystemState->getStateMachineData()->getConfigurationRegistry()->getRuntimeSchemaVersion(CConfigurationRegistry::getLibraryKey(sSchemaType));
+	writer.addInteger("runtimeschemaversion", nRuntimeSchemaVersion);
+	writer.addString("currentuuid", (nRuntimeSchemaVersion != 0) ? pEntry->GetCurrentVersionUUID(nRuntimeSchemaVersion) : "");
 
 	auto pLoginHandler = m_pSystemState->getDataModelInstance()->CreateLoginHandler();
 	std::map<std::string, std::string> userNameCache;
@@ -226,9 +216,8 @@ void CAPIHandler_Library::handleListVersionsRequest(CJSONWriter& writer, const s
 		versionObject.addInteger("schemaversion", pVersion->GetSchemaVersion());
 		versionObject.addString("parentuuid", pVersion->GetParentUUID());
 		versionObject.addString("restoredfromuuid", pVersion->GetRestoredFromUUID());
-		versionObject.addString("elevatedfromuuid", pVersion->GetElevatedFromUUID());
 		versionObject.addString("name", pVersion->GetName());
-		versionObject.addBool("released", pVersion->IsReleased());
+		versionObject.addBool("readable", (nRuntimeSchemaVersion != 0) && (pVersion->GetSchemaVersion() <= nRuntimeSchemaVersion));
 		versionObject.addString("sha256", pVersion->GetSHA256());
 		versionObject.addString("username", resolveUserName(pLoginHandler, pVersion->GetUserUUID(), userNameCache));
 		versionObject.addString("timestamp", pVersion->GetTimestamp());

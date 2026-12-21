@@ -53,9 +53,6 @@ private:
 	LibMCData::PLibraryKind m_pKind;
 	LibMCData::PLibraryEntry m_pEntry;
 
-	// Throws if the version does not belong to the entry or is not on the branch of the runtime schema version.
-	LibMCData::PLibraryEntryVersion findRuntimeBranchVersion(const std::string& sVersionUUID);
-
 public:
 
 	CLibraryEntry(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntry pEntry);
@@ -86,15 +83,9 @@ public:
 
 	ILibraryEntryVersion* FindVersion(const std::string& sVersionUUID) override;
 
-	std::string GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion) override;
-
-	std::string GetReleasedVersionUUID(const LibMCEnv_uint32 nSchemaVersion) override;
-
-	void ReleaseVersion(const std::string& sVersionUUID) override;
+	std::string GetCurrentVersionUUID() override;
 
 	ILibraryEntryVersion* RestoreVersion(const std::string& sVersionUUID, const std::string& sUserUUID) override;
-
-	void SwitchBranchHead(const std::string& sVersionUUID) override;
 
 	std::string Export(const std::string& sVersionUUID) override;
 

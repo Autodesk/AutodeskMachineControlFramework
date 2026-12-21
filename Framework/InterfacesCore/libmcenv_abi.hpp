@@ -11025,17 +11025,6 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationversion_getschemav
 */
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationversion_getrestoredfromuuid(LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCEnv_uint32 nRestoredFromUUIDBufferSize, LibMCEnv_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
 
-/**
-* Returns the version of an older schema whose changes this version carries over.
-*
-* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
-* @param[in] nElevatedFromUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pElevatedFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pElevatedFromUUIDBuffer -  buffer of UUID of the elevated version, or an empty string., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationversion_getelevatedfromuuid(LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCEnv_uint32 nElevatedFromUUIDBufferSize, LibMCEnv_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer);
-
 /*************************************************************************************************************************
  Class definition for MachineConfigurationVersionIterator
 **************************************************************************************************************************/
@@ -11557,7 +11546,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_getactiveconf
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_getlatestconfigurationxml(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_XMLDocument * pXMLInstance);
 
 /**
-* Sets the active configuration version for this type.
+* Sets the active configuration version for this type. Once this software has registered its schema version, the newest version is always the active one: activating another version creates a new version with its content on top, like RestoreVersion.
 *
 * @param[in] pMachineConfigurationType - MachineConfigurationType instance.
 * @param[in] pVersionUUID - UUID of the version to set as active.
@@ -11715,29 +11704,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_listversionsr
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_getruntimeschemaversion(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 * pSchemaVersion);
 
 /**
-* Returns the head version of the branch of a schema version. Every schema version has its own branch; older software keeps working on its own branch.
-*
-* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
-* @param[in] nSchemaVersion - Schema version.
-* @param[in] nHeadVersionUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pHeadVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pHeadVersionUUIDBuffer -  buffer of UUID of the branch head, or an empty string if the branch does not exist., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_getbranchheaduuid(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nHeadVersionUUIDBufferSize, LibMCEnv_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer);
-
-/**
-* Declares the oldest schema version that can read versions of a schema version. Newer versions are derived for older software if possible.
-*
-* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
-* @param[in] nXSDVersion - Schema version. MUST be registered.
-* @param[in] nMinReaderVersion - Oldest reading schema version. MUST be between 1 and XSDVersion.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_setxsdminreaderversion(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nXSDVersion, LibMCEnv_uint32 nMinReaderVersion);
-
-/**
-* Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+* Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
 *
 * @param[in] pMachineConfigurationType - MachineConfigurationType instance.
 * @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
@@ -11748,7 +11715,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_setxsdminread
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_addmovemigrationstep(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nTargetSchemaVersion, const char * pFromPath, const char * pToPath);
 
 /**
-* Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+* Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
 *
 * @param[in] pMachineConfigurationType - MachineConfigurationType instance.
 * @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
@@ -11760,7 +11727,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_addmovemigrat
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_machineconfigurationtype_addlinearconversionmigrationstep(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nTargetSchemaVersion, const char * pPath, LibMCEnv_double dFactor, LibMCEnv_double dOffset);
 
 /**
-* Creates a new version on top of the branch head of this software with the content of an earlier version, and activates it. Versions of other schemas are elevated or derived. History is never rewritten.
+* Creates a new version on top of the current version with the content of an earlier version, and activates it. A version of an older schema is migrated. History is never rewritten.
 *
 * @param[in] pMachineConfigurationType - MachineConfigurationType instance.
 * @param[in] pVersionUUID - UUID of the version to restore.
@@ -11952,17 +11919,6 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryversion_getparentuuid(LibM
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryversion_getrestoredfromuuid(LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nRestoredFromUUIDBufferSize, LibMCEnv_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
 
 /**
-* Returns the version of an older schema whose changes this version carries over.
-*
-* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
-* @param[in] nElevatedFromUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pElevatedFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pElevatedFromUUIDBuffer -  buffer of UUID of the elevated version, or an empty string., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryversion_getelevatedfromuuid(LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nElevatedFromUUIDBufferSize, LibMCEnv_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer);
-
-/**
 * Returns the name of the version.
 *
 * @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
@@ -11974,16 +11930,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryversion_getelevatedfromuui
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryversion_getname(LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
 
 /**
-* Returns if the version has been released for production.
-*
-* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
-* @param[out] pReleased - True if released.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryversion_isreleased(LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, bool * pReleased);
-
-/**
-* Returns the settings document (declared parameters, custom parameters and requirements).
+* Returns the settings document (declared parameters and custom parameters).
 *
 * @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
 * @param[in] nSettingsXMLBufferSize - size of the buffer (including trailing 0)
@@ -12229,58 +12176,6 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_setcustomparam
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_removecustomparameter(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pName);
 
 /**
-* Returns the number of hardware requirements. Requirements are checked against the machine capabilities when the entry is loaded.
-*
-* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
-* @param[out] pCount - Number of requirements.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_getrequirementcount(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, LibMCEnv_uint32 * pCount);
-
-/**
-* Returns the capability key of a requirement.
-*
-* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
-* @param[in] nIndex - Index, 0-based.
-* @param[in] nKeyBufferSize - size of the buffer (including trailing 0)
-* @param[out] pKeyNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pKeyBuffer -  buffer of Capability key., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_getrequirementkey(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nKeyBufferSize, LibMCEnv_uint32* pKeyNeededChars, char * pKeyBuffer);
-
-/**
-* Returns the required value of a capability. Fails if there is no requirement for the key.
-*
-* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
-* @param[in] pKey - Capability key.
-* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
-* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pValueBuffer -  buffer of Required value., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_getrequirement(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pKey, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
-
-/**
-* Adds or changes a requirement.
-*
-* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
-* @param[in] pKey - Capability key. MUST be alphanumeric (dots allowed).
-* @param[in] pValue - Required value.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_setrequirement(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pKey, const char * pValue);
-
-/**
-* Removes a requirement, if it exists.
-*
-* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
-* @param[in] pKey - Capability key.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_removerequirement(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pKey);
-
-/**
 * Returns if the entry carries a sequence for a slot.
 *
 * @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
@@ -12344,16 +12239,15 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_getsequencesxm
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_haschanges(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, bool * pHasUncommittedChanges);
 
 /**
-* Commits the working copy as a new version on top of the branch head. Fails with CONFIGURATIONBRANCHCONFLICT if the head has changed since the working copy was created. The working copy is rebased on the new version.
+* Commits the working copy as a new version on top of the current version. Fails with CONFIGURATIONVERSIONCONFLICT if a newer version has been saved since the working copy was created. The working copy is rebased on the new version.
 *
 * @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
 * @param[in] pUserUUID - UUID of the user.
 * @param[in] pName - Name of the new version. MUST NOT be empty or longer than 256 characters.
-* @param[in] bRelease - If true, the new version is released for production.
 * @param[out] pVersionInstance - The new version.
 * @return error code or 0 (success)
 */
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_commit(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pUserUUID, const char * pName, bool bRelease, LibMCEnv_LibraryEntryVersion * pVersionInstance);
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentryworkingcopy_commit(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pUserUUID, const char * pName, LibMCEnv_LibraryEntryVersion * pVersionInstance);
 
 /*************************************************************************************************************************
  Class definition for LibraryEntry
@@ -12436,7 +12330,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_gettimestamp(LibMCEnv_Lib
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_update(LibMCEnv_LibraryEntry pLibraryEntry, const char * pName, const char * pDescription, const char * pGroupUUID, bool bArchived);
 
 /**
-* Returns a working copy of the branch head of this software's schema version. A newer version of an older schema is elevated first.
+* Returns a working copy of the current version. A version of an older schema is migrated in memory and stored on commit.
 *
 * @param[in] pLibraryEntry - LibraryEntry instance.
 * @param[out] pWorkingCopyInstance - Working copy.
@@ -12445,7 +12339,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_update(LibMCEnv_LibraryEn
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_createworkingcopy(LibMCEnv_LibraryEntry pLibraryEntry, LibMCEnv_LibraryEntryWorkingCopy * pWorkingCopyInstance);
 
 /**
-* Lists all versions of all branches, ascending by version number.
+* Lists all versions, ascending by version number.
 *
 * @param[in] pLibraryEntry - LibraryEntry instance.
 * @param[out] pVersionIterator - Versions.
@@ -12464,43 +12358,21 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_listversions(LibMCEnv_Lib
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_findversion(LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID, LibMCEnv_LibraryEntryVersion * pVersionInstance);
 
 /**
-* Returns the head of the branch of a schema version.
+* Returns the current version: the newest version whose schema this software can read.
 *
 * @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] nSchemaVersion - Schema version.
-* @param[in] nHeadVersionUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pHeadVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pHeadVersionUUIDBuffer -  buffer of UUID of the head, or an empty string., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_getbranchheaduuid(LibMCEnv_LibraryEntry pLibraryEntry, LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nHeadVersionUUIDBufferSize, LibMCEnv_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer);
-
-/**
-* Returns the released version of the branch of a schema version.
-*
-* @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] nSchemaVersion - Schema version.
 * @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
 * @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pVersionUUIDBuffer -  buffer of UUID of the released version, or an empty string., may be NULL
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the current version, or an empty string if there is none., may be NULL
 * @return error code or 0 (success)
 */
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_getreleasedversionuuid(LibMCEnv_LibraryEntry pLibraryEntry, LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_getcurrentversionuuid(LibMCEnv_LibraryEntry pLibraryEntry, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
 
 /**
-* Releases a version of this software's branch for production.
+* Creates a new version on top of the current version with the content of an earlier version. A version of an older schema is migrated. History is never rewritten.
 *
 * @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] pVersionUUID - UUID of the version. MUST be on the branch of this software's schema version.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_releaseversion(LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID);
-
-/**
-* Creates a new version on top of the branch head with the content of an earlier version. Versions of other schemas are elevated or derived.
-*
-* @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] pVersionUUID - UUID of the version to restore.
+* @param[in] pVersionUUID - UUID of the version to restore. MUST NOT have a newer schema than this software.
 * @param[in] pUserUUID - UUID of the user.
 * @param[out] pVersionInstance - The new version.
 * @return error code or 0 (success)
@@ -12508,19 +12380,10 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_releaseversion(LibMCEnv_L
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_restoreversion(LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID, const char * pUserUUID, LibMCEnv_LibraryEntryVersion * pVersionInstance);
 
 /**
-* Makes another version of this software's branch the branch head, without creating a version.
-*
-* @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] pVersionUUID - UUID of the version. MUST be on the branch of this software's schema version.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryentry_switchbranchhead(LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID);
-
-/**
 * Exports a version as a self-contained package (settings, sequences and entry metadata). Importing keeps the entry UUID.
 *
 * @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] pVersionUUID - UUID of the version. An empty string exports the branch head of this software.
+* @param[in] pVersionUUID - UUID of the version. An empty string exports the current version.
 * @param[in] nPackageXMLBufferSize - size of the buffer (including trailing 0)
 * @param[out] pPackageXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
 * @param[out] pPackageXMLBuffer -  buffer of Package XML., may be NULL
@@ -12584,12 +12447,11 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_getname(LibMCEnv_LibraryKi
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] pXSDString - XSD of the settings document.
 * @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
-* @param[in] nMinReaderVersion - Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion.
 * @param[in] pDefaultSettingsXML - Default settings document of the schema version.
 * @param[out] pNewlyRegistered - True if the XSD was registered by this call.
 * @return error code or 0 (success)
 */
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_ensurexsdversion(LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, LibMCEnv_uint32 nMinReaderVersion, const char * pDefaultSettingsXML, bool * pNewlyRegistered);
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_ensurexsdversion(LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, const char * pDefaultSettingsXML, bool * pNewlyRegistered);
 
 /**
 * Like EnsureXSDVersion, but generates the default settings from the state machine parameters mapped to this schema type (configschema/configpath).
@@ -12597,11 +12459,10 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_ensurexsdversion(LibMCEnv_
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] pXSDString - XSD of the settings document.
 * @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
-* @param[in] nMinReaderVersion - Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion.
 * @param[out] pNewlyRegistered - True if the XSD was registered by this call.
 * @return error code or 0 (success)
 */
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_ensurexsdversionfromparameterdefaults(LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, LibMCEnv_uint32 nMinReaderVersion, bool * pNewlyRegistered);
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_ensurexsdversionfromparameterdefaults(LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, bool * pNewlyRegistered);
 
 /**
 * Returns the schema version this software writes.
@@ -12613,7 +12474,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_ensurexsdversionfromparame
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_getruntimeschemaversion(LibMCEnv_LibraryKind pLibraryKind, LibMCEnv_uint32 * pSchemaVersion);
 
 /**
-* Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer.
+* Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer.
 *
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
@@ -12624,7 +12485,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_getruntimeschemaversion(Li
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_addmovemigrationstep(LibMCEnv_LibraryKind pLibraryKind, LibMCEnv_uint32 nTargetSchemaVersion, const char * pFromPath, const char * pToPath);
 
 /**
-* Registers a migration step that converts a numeric setting to the old value times Factor plus Offset.
+* Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer.
 *
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
@@ -12736,7 +12597,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_listgroups(LibMCEnv_Librar
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_createentry(LibMCEnv_LibraryKind pLibraryKind, const char * pName, const char * pDescription, const char * pGroupUUID, const char * pUserUUID, LibMCEnv_LibraryEntry * pEntryInstance);
 
 /**
-* Creates an entry with a first version that copies the branch head of another entry.
+* Creates an entry with a first version that copies the current version of another entry.
 *
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] pSourceEntryUUID - UUID of the entry to copy.
@@ -12768,7 +12629,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_findentry(LibMCEnv_Library
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_listentries(LibMCEnv_LibraryKind pLibraryKind, bool bIncludeArchived, LibMCEnv_LibraryEntryIterator * pEntryIterator);
 
 /**
-* Imports an export package. If the entry exists, the package becomes a new version on top of its branch head; otherwise the entry is created with the UUID of the package.
+* Imports an export package. If the entry exists, the package becomes a new version on top of its current version; otherwise the entry is created with the UUID of the package.
 *
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] pPackageXML - Package XML created by LibraryEntry.Export.
@@ -12799,27 +12660,25 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_getselectedentryuuid(LibMC
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_selectentry(LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID);
 
 /**
-* Loads the branch head (or the released version) of an entry: checks the requirements, applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters.
+* Loads the current version of an entry: applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters. A version of an older schema is migrated in memory.
 *
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] pEntryUUID - UUID of the entry.
-* @param[in] bReleasedOnly - If true, the released version of this software's branch is loaded. Fails with LIBRARYNORELEASEDVERSION if there is none.
 * @return error code or 0 (success)
 */
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_loadentry(LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID, bool bReleasedOnly);
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_loadentry(LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID);
 
 /**
 * Loads the selected entry like LoadEntry.
 *
 * @param[in] pLibraryKind - LibraryKind instance.
-* @param[in] bReleasedOnly - If true, the released version is loaded.
 * @param[out] pEntryLoaded - False if no entry is selected.
 * @return error code or 0 (success)
 */
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_loadselectedentry(LibMCEnv_LibraryKind pLibraryKind, bool bReleasedOnly, bool * pEntryLoaded);
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_loadselectedentry(LibMCEnv_LibraryKind pLibraryKind, bool * pEntryLoaded);
 
 /**
-* Loads a specific version of an entry. Versions of other schemas are elevated or derived in memory only.
+* Loads a specific version of an entry. A version of an older schema is migrated in memory only. Fails if the version has a newer schema than this software.
 *
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] pEntryUUID - UUID of the entry.
@@ -12867,16 +12726,6 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_getloadedentryuuid(LibMCEn
 */
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_getloadedversionuuid(LibMCEnv_LibraryKind pLibraryKind, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
 
-/**
-* Opens the branch of this software's schema version for every entry, elevating newer versions of older schemas.
-*
-* @param[in] pLibraryKind - LibraryKind instance.
-* @param[in] pUserUUID - UUID of the user.
-* @param[out] pElevatedCount - Number of entries that received a new version.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_librarykind_elevateallentries(LibMCEnv_LibraryKind pLibraryKind, const char * pUserUUID, LibMCEnv_uint32 * pElevatedCount);
-
 /*************************************************************************************************************************
  Class definition for LibraryKindIterator
 **************************************************************************************************************************/
@@ -12923,38 +12772,6 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryhandler_findkind(LibMCEnv_Libra
 * @return error code or 0 (success)
 */
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryhandler_listkinds(LibMCEnv_LibraryHandler pLibraryHandler, LibMCEnv_LibraryKindIterator * pKindIterator);
-
-/**
-* Declares a machine capability. Requirements of library entries are checked against the capabilities.
-*
-* @param[in] pLibraryHandler - LibraryHandler instance.
-* @param[in] pKey - Capability key. MUST be alphanumeric (dots allowed).
-* @param[in] pValue - Value.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryhandler_setcapability(LibMCEnv_LibraryHandler pLibraryHandler, const char * pKey, const char * pValue);
-
-/**
-* Returns if a capability is declared.
-*
-* @param[in] pLibraryHandler - LibraryHandler instance.
-* @param[in] pKey - Capability key.
-* @param[out] pCapabilityExists - True if declared.
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryhandler_hascapability(LibMCEnv_LibraryHandler pLibraryHandler, const char * pKey, bool * pCapabilityExists);
-
-/**
-* Returns the value of a capability. Fails if it is not declared.
-*
-* @param[in] pLibraryHandler - LibraryHandler instance.
-* @param[in] pKey - Capability key.
-* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
-* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pValueBuffer -  buffer of Value., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_libraryhandler_getcapability(LibMCEnv_LibraryHandler pLibraryHandler, const char * pKey, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
 
 /**
 * Returns a JSON document with the active version of every machine configuration type and the loaded entry of every library kind. Store it with the build execution to make the build traceable.
@@ -15553,7 +15370,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_findvideostream(LibMC
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_stateenvironment_createmachineconfigurationhandler(LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_MachineConfigurationHandler * pMachineConfigurationHandlerInstance);
 
 /**
-* creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.
+* creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
 *
 * @param[in] pStateEnvironment - StateEnvironment instance.
 * @param[out] pLibraryHandlerInstance - LibraryHandler instance.
@@ -16285,6 +16102,17 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_uienvironment_showhintcolored(LibMCEnv
 * @return error code or 0 (success)
 */
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_uienvironment_hidehint(LibMCEnv_UIEnvironment pUIEnvironment);
+
+/**
+* Shows a notification in the user interface. Notifications are shown as toasts and kept in the notification history of the session.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] eSeverity - Severity. Success and info disappear after a few seconds, warnings stay longer, errors stay until they are dismissed.
+* @param[in] pTitle - Short title. May be empty.
+* @param[in] pMessage - Message text. MUST NOT be empty.
+* @return error code or 0 (success)
+*/
+LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_uienvironment_shownotification(LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv::eNotificationSeverity eSeverity, const char * pTitle, const char * pMessage);
 
 /**
 * Starts a stream download on the client. Fails if stream does not exist.
@@ -17445,7 +17273,7 @@ LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_uienvironment_getexternaleventresults(
 LIBMCENV_DECLSPEC LibMCEnvResult libmcenv_uienvironment_createmachineconfigurationhandler(LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_MachineConfigurationHandler * pMachineConfigurationHandlerInstance);
 
 /**
-* creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.
+* creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
 *
 * @param[in] pUIEnvironment - UIEnvironment instance.
 * @param[out] pLibraryHandlerInstance - LibraryHandler instance.

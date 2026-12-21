@@ -626,10 +626,12 @@ void CMachineConfigurationType::SetActiveConfigurationVersion(const std::string&
 	if (pVersion.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOCONFIGURATIONVERSIONFOUND, sVersionUUID);
 
-	if (pVersion->GetSchemaVersion() != nRuntimeSchemaVersion)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONVERSIONNOTONBRANCH, "version " + sVersionUUID + " has schema version " + std::to_string(pVersion->GetSchemaVersion()) + ", this software writes " + std::to_string(nRuntimeSchemaVersion) + ". Use RestoreVersion instead.");
+	auto pCurrentVersion = getEffectiveActiveVersion();
+	if ((pCurrentVersion.get() != nullptr) && (pCurrentVersion->GetVersionUUID() == pVersion->GetVersionUUID()))
+		return;
 
-	m_pMachineConfigurationType->SetBranchHead(nRuntimeSchemaVersion, pVersion->GetVersionUUID());
+	// The history is linear: an older version becomes active by being copied on top.
+	std::unique_ptr<IMachineConfigurationVersion> pRestoredVersion(RestoreVersion(pVersion->GetVersionUUID(), MACHINECONFIGURATIONTYPE_SYSTEMUSERUUID));
 }
 
 LibMCEnv::Impl::IXMLDocument* CMachineConfigurationType::GetActiveConfigurationXML()
@@ -700,14 +702,14 @@ IMachineConfigurationXSD* CMachineConfigurationType::EnsureXSDVersion(const std:
 	if (!m_pMachineConfigurationType->HasXSDVersion(nXSDVersion)) {
 		auto assetLeaves = CMachineConfigurationLeaf::collectAndValidateAssetLeaves(m_pMachineConfigurationType, sDefaultXML);
 
-		pNewXSD = m_pMachineConfigurationType->RegisterXSDVersion(sXSDString, nXSDVersion, nXSDVersion);
+		pNewXSD = m_pMachineConfigurationType->RegisterXSDVersion(sXSDString, nXSDVersion);
 		auto pDefaultVersion = m_pMachineConfigurationType->CreateDefaultConfiguration(pNewXSD->GetUUID(), sDefaultXML, pNewXSD->GetTimestamp());
 		CMachineConfigurationLeaf::recordAssetReferences(pDefaultVersion, assetLeaves);
 	}
 
 	if (m_pStateMachineData.get() != nullptr) {
 		m_pStateMachineData->getConfigurationRegistry()->setRuntimeSchemaVersion(GetSchemaType(), nXSDVersion);
-		openRuntimeBranch(nXSDVersion, nullptr);
+		openCurrentVersion(nXSDVersion, nullptr);
 	}
 
 	if (pNewXSD.get() == nullptr)
@@ -758,7 +760,7 @@ IMachineConfigurationXSD* CMachineConfigurationType::EnsureXSDVersionFromParamet
 	LibMCData::PMachineConfigurationXSD pNewXSD;
 	if (!m_pMachineConfigurationType->HasXSDVersion(nXSDVersion)) {
 		auto sDefaultXML = buildConfigurationFromParameterDefaults(m_pStateMachineData, sSchema, sTypeName, sXSDString, nXSDVersion, defaultValues, m_pMachineConfigurationType);
-		pNewXSD = m_pMachineConfigurationType->RegisterXSDVersion(sXSDString, nXSDVersion, nXSDVersion);
+		pNewXSD = m_pMachineConfigurationType->RegisterXSDVersion(sXSDString, nXSDVersion);
 		auto pDefaultVersion = m_pMachineConfigurationType->CreateDefaultConfiguration(pNewXSD->GetUUID(), sDefaultXML, pNewXSD->GetTimestamp());
 		recordAssetReferencesOfVersion(pDefaultVersion);
 	}
@@ -780,7 +782,7 @@ IMachineConfigurationXSD* CMachineConfigurationType::EnsureXSDVersionFromParamet
 		return buildConfigurationFromParameterDefaults(m_pStateMachineData, sSchema, sTypeName, sXSDString, nXSDVersion, migratedValues, m_pMachineConfigurationType);
 	};
 
-	openRuntimeBranch(nXSDVersion, revalidate);
+	openCurrentVersion(nXSDVersion, revalidate);
 
 	if (pNewXSD.get() == nullptr)
 		return nullptr;
@@ -836,16 +838,13 @@ IMachineConfigurationVersion* CMachineConfigurationType::ResetToParameterDefault
 	if (pBaseVersion.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOCONFIGURATIONVERSIONFOUND, "no configuration version exists for the latest XSD of " + GetName());
 
-	auto pNewVersion = pBaseVersion->CreateChildVersion(pTargetXSD->GetUUID(), sFactoryXML, sUserUUID, sCheckedName, "", "");
+	auto pNewVersion = pBaseVersion->CreateChildVersion(pTargetXSD->GetUUID(), sFactoryXML, sUserUUID, sCheckedName, "");
 	if (pNewVersion.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "could not create factory-reset configuration version for " + GetName());
 
 	recordAssetReferencesOfVersion(pNewVersion);
 
-	if (nRuntimeSchemaVersion != 0)
-		m_pMachineConfigurationType->SetBranchHead(nRuntimeSchemaVersion, pNewVersion->GetVersionUUID());
-	else
-		m_pMachineConfigurationType->SetActiveConfigurationVersion(pNewVersion->GetVersionUUID());
+	m_pMachineConfigurationType->SetActiveConfigurationVersion(pNewVersion->GetVersionUUID());
 	SynchronizeParameters();
 
 	return new CMachineConfigurationVersion(pNewVersion);
@@ -854,20 +853,6 @@ IMachineConfigurationVersion* CMachineConfigurationType::ResetToParameterDefault
 LibMCEnv_uint32 CMachineConfigurationType::GetRuntimeSchemaVersion()
 {
 	return getRuntimeSchemaVersionInternal();
-}
-
-std::string CMachineConfigurationType::GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion)
-{
-	return m_pMachineConfigurationType->GetBranchHeadUUID(nSchemaVersion);
-}
-
-void CMachineConfigurationType::SetXSDMinReaderVersion(const LibMCEnv_uint32 nXSDVersion, const LibMCEnv_uint32 nMinReaderVersion)
-{
-	auto pXSD = m_pMachineConfigurationType->FindXSDByNumericVersion(nXSDVersion);
-	if (pXSD.get() == nullptr)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED, GetSchemaType() + " v" + std::to_string(nXSDVersion));
-
-	pXSD->SetMinReaderVersion(nMinReaderVersion);
 }
 
 void CMachineConfigurationType::AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string& sFromPath, const std::string& sToPath)
@@ -906,28 +891,20 @@ IMachineConfigurationVersion* CMachineConfigurationType::RestoreVersion(const st
 	if (pSourceVersion.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOCONFIGURATIONVERSIONFOUND, sVersionUUID);
 
-	auto pHeadVersion = openRuntimeBranch(nRuntimeSchemaVersion, nullptr);
-	auto pRuntimeXSD = m_pMachineConfigurationType->FindXSDByNumericVersion(nRuntimeSchemaVersion);
 	uint32_t nSourceSchemaVersion = pSourceVersion->GetSchemaVersion();
+	if (nSourceSchemaVersion > nRuntimeSchemaVersion)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, GetSchemaType() + " version " + std::to_string(pSourceVersion->GetNumericVersion()) + " was written by newer software (schema v" + std::to_string(nSourceSchemaVersion) + ")");
+
+	auto pCurrentVersion = openCurrentVersion(nRuntimeSchemaVersion, nullptr);
+	auto pRuntimeXSD = m_pMachineConfigurationType->FindXSDByNumericVersion(nRuntimeSchemaVersion);
 
 	std::string sRestoredXML;
-	std::string sElevatedFromUUID;
 	if (nSourceSchemaVersion == nRuntimeSchemaVersion) {
 		sRestoredXML = pSourceVersion->GetConfigurationXMLString();
 	}
 	else {
-		if (nSourceSchemaVersion > nRuntimeSchemaVersion) {
-			auto pSourceXSD = m_pMachineConfigurationType->FindXSDByUUID(pSourceVersion->GetXSDUUID());
-			if (pSourceXSD->GetMinReaderVersion() > nRuntimeSchemaVersion)
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, GetSchemaType() + " v" + std::to_string(nSourceSchemaVersion) + " requires at least schema v" + std::to_string(pSourceXSD->GetMinReaderVersion()));
-		}
-
-		std::vector<AMC::sConfigurationMigrationStep> steps;
-		if (nSourceSchemaVersion < nRuntimeSchemaVersion)
-			steps = getRegistry()->getMigrationSteps(GetSchemaType(), nSourceSchemaVersion, nRuntimeSchemaVersion);
-
-		sRestoredXML = transferIntoDocument(pSourceVersion->GetConfigurationXMLString(), "", pHeadVersion->GetConfigurationXMLString(), steps, nullptr);
-		sElevatedFromUUID = pSourceVersion->GetVersionUUID();
+		auto steps = getRegistry()->getMigrationSteps(GetSchemaType(), nSourceSchemaVersion, nRuntimeSchemaVersion);
+		sRestoredXML = transferIntoDocument(pSourceVersion->GetConfigurationXMLString(), "", pCurrentVersion->GetConfigurationXMLString(), steps, nullptr);
 	}
 
 	std::string sName = "Restored version " + std::to_string(pSourceVersion->GetNumericVersion());
@@ -935,9 +912,9 @@ IMachineConfigurationVersion* CMachineConfigurationType::RestoreVersion(const st
 		sName += " of schema v" + std::to_string(nSourceSchemaVersion);
 
 	CMachineConfigurationLeaf::collectAndValidateAssetLeaves(m_pMachineConfigurationType, sRestoredXML);
-	auto pNewVersion = pHeadVersion->CreateChildVersion(pRuntimeXSD->GetUUID(), sRestoredXML, sUserUUID, sName, pSourceVersion->GetVersionUUID(), sElevatedFromUUID);
+	auto pNewVersion = pCurrentVersion->CreateChildVersion(pRuntimeXSD->GetUUID(), sRestoredXML, sUserUUID, sName, pSourceVersion->GetVersionUUID());
 	recordAssetReferencesOfVersion(pNewVersion);
-	m_pMachineConfigurationType->SetBranchHead(nRuntimeSchemaVersion, pNewVersion->GetVersionUUID());
+	m_pMachineConfigurationType->SetActiveConfigurationVersion(pNewVersion->GetVersionUUID());
 
 	return new CMachineConfigurationVersion(pNewVersion);
 }
@@ -962,11 +939,17 @@ LibMCData::PMachineConfigurationVersion CMachineConfigurationType::getEffectiveA
 	if (nRuntimeSchemaVersion == 0)
 		return m_pMachineConfigurationType->GetActiveConfigurationVersion();
 
-	std::string sHeadUUID = m_pMachineConfigurationType->GetBranchHeadUUID(nRuntimeSchemaVersion);
-	if (sHeadUUID.empty())
-		return openRuntimeBranch(nRuntimeSchemaVersion, nullptr);
+	// Fast path: the newest edit already has the runtime schema, so nothing has to be migrated.
+	std::string sLatestEditUUID = m_pMachineConfigurationType->GetLatestEditedVersionUUID(nRuntimeSchemaVersion);
+	if (!sLatestEditUUID.empty()) {
+		auto pLatestEdit = m_pMachineConfigurationType->FindConfigurationVersionByUUID(sLatestEditUUID);
+		if ((pLatestEdit.get() != nullptr) && (pLatestEdit->GetSchemaVersion() == nRuntimeSchemaVersion)) {
+			storeActiveVersion(pLatestEdit);
+			return pLatestEdit;
+		}
+	}
 
-	return m_pMachineConfigurationType->FindConfigurationVersionByUUID(sHeadUUID);
+	return openCurrentVersion(nRuntimeSchemaVersion, nullptr);
 }
 
 std::string CMachineConfigurationType::transferIntoDocument(const std::string& sSourceXML, const std::string& sChangeBaseXML, const std::string& sTargetXML, const std::vector<AMC::sConfigurationMigrationStep>& steps, uint32_t* pTransferredCount)
@@ -980,20 +963,25 @@ std::string CMachineConfigurationType::transferIntoDocument(const std::string& s
 	return sResult;
 }
 
-LibMCData::PMachineConfigurationVersion CMachineConfigurationType::openRuntimeBranch(uint32_t nRuntimeSchemaVersion, std::function<std::string(const std::string&)> postProcess)
+void CMachineConfigurationType::storeActiveVersion(LibMCData::PMachineConfigurationVersion pVersion)
+{
+	auto pStoredVersion = m_pMachineConfigurationType->GetActiveConfigurationVersion();
+	if ((pStoredVersion.get() == nullptr) || (pStoredVersion->GetVersionUUID() != pVersion->GetVersionUUID()))
+		m_pMachineConfigurationType->SetActiveConfigurationVersion(pVersion->GetVersionUUID());
+}
+
+LibMCData::PMachineConfigurationVersion CMachineConfigurationType::openCurrentVersion(uint32_t nRuntimeSchemaVersion, std::function<std::string(const std::string&)> postProcess)
 {
 	auto pRuntimeXSD = m_pMachineConfigurationType->FindXSDByNumericVersion(nRuntimeSchemaVersion);
 	if (pRuntimeXSD.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED, GetSchemaType() + " v" + std::to_string(nRuntimeSchemaVersion));
 
 	std::map<std::string, uint32_t> schemaOfXSD;
-	std::map<std::string, uint32_t> minReaderOfXSD;
 	{
 		auto pXSDIterator = m_pMachineConfigurationType->ListXSDVersions();
 		while (pXSDIterator->MoveNext()) {
 			auto pXSD = pXSDIterator->GetCurrent();
 			schemaOfXSD[pXSD->GetUUID()] = pXSD->GetXSDVersion();
-			minReaderOfXSD[pXSD->GetUUID()] = pXSD->GetMinReaderVersion();
 		}
 	}
 
@@ -1005,29 +993,23 @@ LibMCData::PMachineConfigurationVersion CMachineConfigurationType::openRuntimeBr
 		auto pVersionIterator = m_pMachineConfigurationType->ListAllConfigurationVersions();
 		while (pVersionIterator->MoveNext()) {
 			auto pVersion = pVersionIterator->GetCurrent();
+			std::string sParentUUID = pVersion->GetParentUUID();
 
 			AMC::sLineageVersion lineageVersion;
 			lineageVersion.m_sUUID = pVersion->GetVersionUUID();
-			lineageVersion.m_sParentUUID = pVersion->GetParentUUID();
-			lineageVersion.m_sElevatedFromUUID = pVersion->GetElevatedFromUUID();
 			lineageVersion.m_nSchemaVersion = schemaOfXSD[pVersion->GetXSDUUID()];
-			lineageVersion.m_nMinReaderVersion = minReaderOfXSD[pVersion->GetXSDUUID()];
 			lineageVersion.m_nVersionNumber = pVersion->GetNumericVersion();
-			lineageVersion.m_bIsDefault = (lineageVersion.m_sParentUUID.empty() || (lineageVersion.m_sParentUUID == sNilUUID));
+			lineageVersion.m_bIsDefault = (sParentUUID.empty() || (sParentUUID == sNilUUID));
 			lineageVersions.push_back(lineageVersion);
 
-			if (lineageVersion.m_bIsDefault && (lineageVersion.m_nSchemaVersion == nRuntimeSchemaVersion))
-				pDefaultVersion = pVersion;
+			if (lineageVersion.m_bIsDefault && (lineageVersion.m_nSchemaVersion == nRuntimeSchemaVersion)) {
+				if ((pDefaultVersion.get() == nullptr) || (pVersion->GetNumericVersion() > pDefaultVersion->GetNumericVersion()))
+					pDefaultVersion = pVersion;
+			}
 
 			versionsByUUID.insert(std::make_pair(lineageVersion.m_sUUID, pVersion));
 		}
 	}
-
-	if (pDefaultVersion.get() == nullptr)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOCONFIGURATIONVERSIONFOUND, "no default configuration for " + GetSchemaType() + " v" + std::to_string(nRuntimeSchemaVersion));
-
-	std::string sHeadUUID = m_pMachineConfigurationType->GetBranchHeadUUID(nRuntimeSchemaVersion);
-	auto plan = AMC::CConfigurationLineage::planBranchOpening(nRuntimeSchemaVersion, sHeadUUID, lineageVersions);
 
 	auto findVersion = [&versionsByUUID](const std::string& sUUID) -> LibMCData::PMachineConfigurationVersion {
 		auto iIter = versionsByUUID.find(sUUID);
@@ -1036,72 +1018,63 @@ LibMCData::PMachineConfigurationVersion CMachineConfigurationType::openRuntimeBr
 		return iIter->second;
 	};
 
+	auto plan = AMC::CConfigurationLineage::planOpening(nRuntimeSchemaVersion, lineageVersions);
+
+	LibMCData::PMachineConfigurationVersion pCurrentVersion;
 	switch (plan.m_Action) {
-	case AMC::eLineageAction::UseHead:
-		return findVersion(sHeadUUID);
+	case AMC::eLineageAction::UseVersion:
+		pCurrentVersion = findVersion(plan.m_sSourceUUID);
+		break;
 
 	case AMC::eLineageAction::UseDefaults:
-		m_pMachineConfigurationType->SetBranchHead(nRuntimeSchemaVersion, pDefaultVersion->GetVersionUUID());
-		return pDefaultVersion;
+		if (pDefaultVersion.get() == nullptr)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOCONFIGURATIONVERSIONFOUND, "no default configuration for " + GetSchemaType() + " v" + std::to_string(nRuntimeSchemaVersion));
+		pCurrentVersion = pDefaultVersion;
+		break;
 
-	case AMC::eLineageAction::AdoptAsHead: {
-		auto pAdopted = findVersion(plan.m_sSourceUUID);
-		m_pMachineConfigurationType->SetBranchHead(nRuntimeSchemaVersion, pAdopted->GetVersionUUID());
-		return pAdopted;
-	}
-
-	case AMC::eLineageAction::ElevateIntoDefaults:
-	case AMC::eLineageAction::DeriveIntoDefaults: {
+	case AMC::eLineageAction::Migrate: {
 		auto pSource = findVersion(plan.m_sSourceUUID);
-		uint32_t nSourceSchemaVersion = schemaOfXSD[pSource->GetXSDUUID()];
-		bool bElevate = (plan.m_Action == AMC::eLineageAction::ElevateIntoDefaults);
-
-		std::vector<AMC::sConfigurationMigrationStep> steps;
-		if (bElevate && (m_pStateMachineData.get() != nullptr))
-			steps = m_pStateMachineData->getConfigurationRegistry()->getMigrationSteps(GetSchemaType(), nSourceSchemaVersion, nRuntimeSchemaVersion);
-
-		std::string sXML = transferIntoDocument(pSource->GetConfigurationXMLString(), "", pDefaultVersion->GetConfigurationXMLString(), steps, nullptr);
-		if (postProcess)
-			sXML = postProcess(sXML);
-
-		std::string sName = (bElevate ? "Elevated version " : "Derived from version ") + std::to_string(pSource->GetNumericVersion()) + " of schema v" + std::to_string(nSourceSchemaVersion);
-		auto pNewVersion = pDefaultVersion->CreateChildVersion(pRuntimeXSD->GetUUID(), sXML, MACHINECONFIGURATIONTYPE_SYSTEMUSERUUID, sName, "", pSource->GetVersionUUID());
-		recordAssetReferencesOfVersion(pNewVersion);
-		m_pMachineConfigurationType->SetBranchHead(nRuntimeSchemaVersion, pNewVersion->GetVersionUUID());
-		return pNewVersion;
-	}
-
-	case AMC::eLineageAction::ElevateIntoHead: {
-		auto pHead = findVersion(sHeadUUID);
-		auto pSource = findVersion(plan.m_sSourceUUID);
+		auto pBase = plan.m_sBaseUUID.empty() ? pDefaultVersion : findVersion(plan.m_sBaseUUID);
+		if (pBase.get() == nullptr)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOCONFIGURATIONVERSIONFOUND, "no default configuration for " + GetSchemaType() + " v" + std::to_string(nRuntimeSchemaVersion));
 		uint32_t nSourceSchemaVersion = schemaOfXSD[pSource->GetXSDUUID()];
 
-		std::string sChangeBaseXML;
-		if (!plan.m_sChangeBaseUUID.empty())
-			sChangeBaseXML = findVersion(plan.m_sChangeBaseUUID)->GetConfigurationXMLString();
+		std::string sName = "Migrated version " + std::to_string(pSource->GetNumericVersion()) + " from schema v" + std::to_string(nSourceSchemaVersion);
+		std::string sXML;
+		try {
+			std::string sChangeBaseXML;
+			if (!plan.m_sChangeBaseUUID.empty())
+				sChangeBaseXML = findVersion(plan.m_sChangeBaseUUID)->GetConfigurationXMLString();
 
-		std::vector<AMC::sConfigurationMigrationStep> steps;
-		if (m_pStateMachineData.get() != nullptr)
-			steps = m_pStateMachineData->getConfigurationRegistry()->getMigrationSteps(GetSchemaType(), nSourceSchemaVersion, nRuntimeSchemaVersion);
+			std::vector<AMC::sConfigurationMigrationStep> steps;
+			if (m_pStateMachineData.get() != nullptr)
+				steps = m_pStateMachineData->getConfigurationRegistry()->getMigrationSteps(GetSchemaType(), nSourceSchemaVersion, nRuntimeSchemaVersion);
 
-		uint32_t nTransferred = 0;
-		std::string sXML = transferIntoDocument(pSource->GetConfigurationXMLString(), sChangeBaseXML, pHead->GetConfigurationXMLString(), steps, &nTransferred);
-		if (nTransferred == 0)
-			return pHead;
+			sXML = transferIntoDocument(pSource->GetConfigurationXMLString(), sChangeBaseXML, pBase->GetConfigurationXMLString(), steps, nullptr);
+			if (postProcess)
+				sXML = postProcess(sXML);
 
-		if (postProcess)
-			sXML = postProcess(sXML);
+			CMachineConfigurationLeaf::collectAndValidateAssetLeaves(m_pMachineConfigurationType, sXML);
+		}
+		catch (std::exception& E) {
+			// Old data must not stop the machine from starting: continue with the settings of the runtime schema.
+			if (m_pStateMachineData.get() != nullptr)
+				m_pStateMachineData->reportWarning(GetSchemaType() + ": could not migrate version " + std::to_string(pSource->GetNumericVersion()) + " from schema v" + std::to_string(nSourceSchemaVersion) + ": " + E.what());
+			sXML = pBase->GetConfigurationXMLString();
+			sName = "Version " + std::to_string(pSource->GetNumericVersion()) + " of schema v" + std::to_string(nSourceSchemaVersion) + " could not be migrated";
+		}
 
-		std::string sName = "Elevated version " + std::to_string(pSource->GetNumericVersion()) + " of schema v" + std::to_string(nSourceSchemaVersion) + " (" + std::to_string(nTransferred) + " changed)";
-		auto pNewVersion = pHead->CreateChildVersion(pRuntimeXSD->GetUUID(), sXML, MACHINECONFIGURATIONTYPE_SYSTEMUSERUUID, sName, "", pSource->GetVersionUUID());
-		recordAssetReferencesOfVersion(pNewVersion);
-		m_pMachineConfigurationType->SetBranchHead(nRuntimeSchemaVersion, pNewVersion->GetVersionUUID());
-		return pNewVersion;
+		pCurrentVersion = pSource->CreateChildVersion(pRuntimeXSD->GetUUID(), sXML, MACHINECONFIGURATIONTYPE_SYSTEMUSERUUID, sName, "");
+		recordAssetReferencesOfVersion(pCurrentVersion);
+		break;
 	}
 
 	default:
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "invalid configuration lineage plan");
 	}
+
+	storeActiveVersion(pCurrentVersion);
+	return pCurrentVersion;
 }
 
 std::string CMachineConfigurationType::buildDocumentFromParameterDefaults(AMC::PStateMachineData pStateMachineData, const std::string& sSchemaType, const std::string& sTypeName, const std::string& sXSDString, uint32_t nSchemaVersion)

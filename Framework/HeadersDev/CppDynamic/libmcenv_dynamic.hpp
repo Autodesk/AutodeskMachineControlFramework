@@ -1028,17 +1028,15 @@ public:
 			case LIBMCENV_ERROR_EXECUTIONHASRECORDINGCAPTURE: return "EXECUTIONHASRECORDINGCAPTURE";
 			case LIBMCENV_ERROR_EXECUTIONHASACTIVEDOWNLOADS: return "EXECUTIONHASACTIVEDOWNLOADS";
 			case LIBMCENV_ERROR_COULDNOTDELETEEXECUTION: return "COULDNOTDELETEEXECUTION";
-			case LIBMCENV_ERROR_CONFIGURATIONBRANCHCONFLICT: return "CONFIGURATIONBRANCHCONFLICT";
+			case LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT: return "CONFIGURATIONVERSIONCONFLICT";
 			case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED: return "CONFIGURATIONSCHEMANOTREGISTERED";
 			case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE: return "CONFIGURATIONSCHEMANOTREADABLE";
-			case LIBMCENV_ERROR_CONFIGURATIONVERSIONNOTONBRANCH: return "CONFIGURATIONVERSIONNOTONBRANCH";
+			case LIBMCENV_ERROR_CONFIGURATIONSCHEMAMISMATCH: return "CONFIGURATIONSCHEMAMISMATCH";
 			case LIBMCENV_ERROR_LIBRARYKINDNOTFOUND: return "LIBRARYKINDNOTFOUND";
 			case LIBMCENV_ERROR_LIBRARYENTRYNOTFOUND: return "LIBRARYENTRYNOTFOUND";
 			case LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND: return "LIBRARYENTRYVERSIONNOTFOUND";
 			case LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND: return "LIBRARYSLOTNOTFOUND";
-			case LIBMCENV_ERROR_LIBRARYREQUIREMENTNOTMET: return "LIBRARYREQUIREMENTNOTMET";
 			case LIBMCENV_ERROR_LIBRARYNOENTRYLOADED: return "LIBRARYNOENTRYLOADED";
-			case LIBMCENV_ERROR_LIBRARYNORELEASEDVERSION: return "LIBRARYNORELEASEDVERSION";
 			case LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE: return "INVALIDLIBRARYPACKAGE";
 			case LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME: return "INVALIDLIBRARYPARAMETERNAME";
 			case LIBMCENV_ERROR_LIBRARYENTRYARCHIVED: return "LIBRARYENTRYARCHIVED";
@@ -1417,17 +1415,15 @@ public:
 			case LIBMCENV_ERROR_EXECUTIONHASRECORDINGCAPTURE: return "Build execution has a data capture that is still recording.";
 			case LIBMCENV_ERROR_EXECUTIONHASACTIVEDOWNLOADS: return "A storage stream of the build execution is being downloaded.";
 			case LIBMCENV_ERROR_COULDNOTDELETEEXECUTION: return "Build execution could not be deleted completely.";
-			case LIBMCENV_ERROR_CONFIGURATIONBRANCHCONFLICT: return "The branch head has changed in the meantime. Reload and apply the changes again.";
+			case LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT: return "A newer version has been saved in the meantime. Reload and apply the changes again.";
 			case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED: return "The schema version of this software is not registered. Call EnsureXSDVersion first.";
-			case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE: return "The version was written with a schema this software can not read.";
-			case LIBMCENV_ERROR_CONFIGURATIONVERSIONNOTONBRANCH: return "The version is not on the branch of the schema version of this software.";
+			case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE: return "The version was written with a newer schema than this software knows.";
+			case LIBMCENV_ERROR_CONFIGURATIONSCHEMAMISMATCH: return "The version was written with another schema version than this software writes.";
 			case LIBMCENV_ERROR_LIBRARYKINDNOTFOUND: return "Library kind not found.";
 			case LIBMCENV_ERROR_LIBRARYENTRYNOTFOUND: return "Library entry not found.";
 			case LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND: return "Library entry version not found.";
 			case LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND: return "Library slot not found.";
-			case LIBMCENV_ERROR_LIBRARYREQUIREMENTNOTMET: return "The library entry requires a machine capability that is not available.";
 			case LIBMCENV_ERROR_LIBRARYNOENTRYLOADED: return "No library entry is loaded.";
-			case LIBMCENV_ERROR_LIBRARYNORELEASEDVERSION: return "The library entry has no released version for the schema version of this software.";
 			case LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE: return "Invalid library export package.";
 			case LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME: return "Invalid library parameter name. Names MUST be alphanumeric.";
 			case LIBMCENV_ERROR_LIBRARYENTRYARCHIVED: return "The library entry is archived.";
@@ -4176,7 +4172,6 @@ public:
 	inline PMachineConfigurationVersion MigrateToNewXSD(classParam<CMachineConfigurationXSD> pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName);
 	inline LibMCEnv_uint32 GetSchemaVersion();
 	inline std::string GetRestoredFromUUID();
-	inline std::string GetElevatedFromUUID();
 };
 	
 /*************************************************************************************************************************
@@ -4289,8 +4284,6 @@ public:
 	inline PMachineConfigurationAssetIterator ListAssets(const std::string & sAssetClass);
 	inline PMachineConfigurationVersionIterator ListVersionsReferencingAsset(const std::string & sAssetUUID);
 	inline LibMCEnv_uint32 GetRuntimeSchemaVersion();
-	inline std::string GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion);
-	inline void SetXSDMinReaderVersion(const LibMCEnv_uint32 nXSDVersion, const LibMCEnv_uint32 nMinReaderVersion);
 	inline void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sFromPath, const std::string & sToPath);
 	inline void AddLinearConversionMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sPath, const LibMCEnv_double dFactor, const LibMCEnv_double dOffset);
 	inline PMachineConfigurationVersion RestoreVersion(const std::string & sVersionUUID, const std::string & sUserUUID);
@@ -4390,9 +4383,7 @@ public:
 	inline LibMCEnv_uint32 GetSchemaVersion();
 	inline std::string GetParentUUID();
 	inline std::string GetRestoredFromUUID();
-	inline std::string GetElevatedFromUUID();
 	inline std::string GetName();
-	inline bool IsReleased();
 	inline std::string GetSettingsXML();
 	inline std::string GetSequencesXML();
 	inline std::string GetUserUUID();
@@ -4448,18 +4439,13 @@ public:
 	inline std::string GetCustomParameter(const std::string & sName);
 	inline void SetCustomParameter(const std::string & sName, const std::string & sValue);
 	inline void RemoveCustomParameter(const std::string & sName);
-	inline LibMCEnv_uint32 GetRequirementCount();
-	inline std::string GetRequirementKey(const LibMCEnv_uint32 nIndex);
-	inline std::string GetRequirement(const std::string & sKey);
-	inline void SetRequirement(const std::string & sKey, const std::string & sValue);
-	inline void RemoveRequirement(const std::string & sKey);
 	inline bool HasSlotSequence(const std::string & sSlotName);
 	inline std::string GetSlotSequenceXML(const std::string & sSlotName);
 	inline void SetSlotSequenceXML(const std::string & sSlotName, const std::string & sSequenceXML);
 	inline std::string GetSettingsXML();
 	inline std::string GetSequencesXML();
 	inline bool HasChanges();
-	inline PLibraryEntryVersion Commit(const std::string & sUserUUID, const std::string & sName, const bool bRelease);
+	inline PLibraryEntryVersion Commit(const std::string & sUserUUID, const std::string & sName);
 };
 	
 /*************************************************************************************************************************
@@ -4486,11 +4472,8 @@ public:
 	inline PLibraryEntryWorkingCopy CreateWorkingCopy();
 	inline PLibraryEntryVersionIterator ListVersions();
 	inline PLibraryEntryVersion FindVersion(const std::string & sVersionUUID);
-	inline std::string GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion);
-	inline std::string GetReleasedVersionUUID(const LibMCEnv_uint32 nSchemaVersion);
-	inline void ReleaseVersion(const std::string & sVersionUUID);
+	inline std::string GetCurrentVersionUUID();
 	inline PLibraryEntryVersion RestoreVersion(const std::string & sVersionUUID, const std::string & sUserUUID);
-	inline void SwitchBranchHead(const std::string & sVersionUUID);
 	inline std::string Export(const std::string & sVersionUUID);
 };
 	
@@ -4528,8 +4511,8 @@ public:
 	inline std::string GetUUID();
 	inline std::string GetSchemaType();
 	inline std::string GetName();
-	inline bool EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion, const std::string & sDefaultSettingsXML);
-	inline bool EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion);
+	inline bool EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const std::string & sDefaultSettingsXML);
+	inline bool EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion);
 	inline LibMCEnv_uint32 GetRuntimeSchemaVersion();
 	inline void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sFromPath, const std::string & sToPath);
 	inline void AddLinearConversionMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sPath, const LibMCEnv_double dFactor, const LibMCEnv_double dOffset);
@@ -4548,14 +4531,13 @@ public:
 	inline PLibraryEntry ImportEntry(const std::string & sPackageXML, const std::string & sUserUUID);
 	inline std::string GetSelectedEntryUUID();
 	inline void SelectEntry(const std::string & sEntryUUID);
-	inline void LoadEntry(const std::string & sEntryUUID, const bool bReleasedOnly);
-	inline bool LoadSelectedEntry(const bool bReleasedOnly);
+	inline void LoadEntry(const std::string & sEntryUUID);
+	inline bool LoadSelectedEntry();
 	inline void LoadEntryVersion(const std::string & sEntryUUID, const std::string & sVersionUUID);
 	inline void UnloadEntry();
 	inline bool IsEntryLoaded();
 	inline std::string GetLoadedEntryUUID();
 	inline std::string GetLoadedVersionUUID();
-	inline LibMCEnv_uint32 ElevateAllEntries(const std::string & sUserUUID);
 };
 	
 /*************************************************************************************************************************
@@ -4592,9 +4574,6 @@ public:
 	inline PLibraryKind RegisterKind(const std::string & sSchemaType, const std::string & sName);
 	inline PLibraryKind FindKind(const std::string & sSchemaType);
 	inline PLibraryKindIterator ListKinds();
-	inline void SetCapability(const std::string & sKey, const std::string & sValue);
-	inline bool HasCapability(const std::string & sKey);
-	inline std::string GetCapability(const std::string & sKey);
 	inline std::string CreateConfigurationSnapshot();
 };
 	
@@ -5261,6 +5240,7 @@ public:
 	inline std::string LoadResourceString(const std::string & sResourceName);
 	inline void ShowHintColored(const std::string & sHint, const LibMCEnv_uint32 nTimeoutInMS, const sColorRGB & Color, const sColorRGB & FontColor);
 	inline void HideHint();
+	inline void ShowNotification(const eNotificationSeverity eSeverity, const std::string & sTitle, const std::string & sMessage);
 	inline void StartStreamDownload(const std::string & sUUID, const std::string & sFilename);
 	inline std::string ShowMessageDlg(const std::string & sCaption, const std::string & sTitle, const eMessageDialogType eDialogType, const std::string & sYesEvent, const std::string & sNoEvent, const std::string & sCancelEvent);
 	inline std::string RetrieveEventSender();
@@ -6478,7 +6458,6 @@ public:
 		pWrapperTable->m_MachineConfigurationVersion_MigrateToNewXSD = nullptr;
 		pWrapperTable->m_MachineConfigurationVersion_GetSchemaVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationVersion_GetRestoredFromUUID = nullptr;
-		pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID = nullptr;
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = nullptr;
 		pWrapperTable->m_MachineConfiguration_GetVersionUUID = nullptr;
 		pWrapperTable->m_MachineConfiguration_GetNumericVersion = nullptr;
@@ -6543,8 +6522,6 @@ public:
 		pWrapperTable->m_MachineConfigurationType_ListAssets = nullptr;
 		pWrapperTable->m_MachineConfigurationType_ListVersionsReferencingAsset = nullptr;
 		pWrapperTable->m_MachineConfigurationType_GetRuntimeSchemaVersion = nullptr;
-		pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID = nullptr;
-		pWrapperTable->m_MachineConfigurationType_SetXSDMinReaderVersion = nullptr;
 		pWrapperTable->m_MachineConfigurationType_AddMoveMigrationStep = nullptr;
 		pWrapperTable->m_MachineConfigurationType_AddLinearConversionMigrationStep = nullptr;
 		pWrapperTable->m_MachineConfigurationType_RestoreVersion = nullptr;
@@ -6564,9 +6541,7 @@ public:
 		pWrapperTable->m_LibraryEntryVersion_GetSchemaVersion = nullptr;
 		pWrapperTable->m_LibraryEntryVersion_GetParentUUID = nullptr;
 		pWrapperTable->m_LibraryEntryVersion_GetRestoredFromUUID = nullptr;
-		pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID = nullptr;
 		pWrapperTable->m_LibraryEntryVersion_GetName = nullptr;
-		pWrapperTable->m_LibraryEntryVersion_IsReleased = nullptr;
 		pWrapperTable->m_LibraryEntryVersion_GetSettingsXML = nullptr;
 		pWrapperTable->m_LibraryEntryVersion_GetSequencesXML = nullptr;
 		pWrapperTable->m_LibraryEntryVersion_GetUserUUID = nullptr;
@@ -6590,11 +6565,6 @@ public:
 		pWrapperTable->m_LibraryEntryWorkingCopy_GetCustomParameter = nullptr;
 		pWrapperTable->m_LibraryEntryWorkingCopy_SetCustomParameter = nullptr;
 		pWrapperTable->m_LibraryEntryWorkingCopy_RemoveCustomParameter = nullptr;
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementCount = nullptr;
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementKey = nullptr;
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirement = nullptr;
-		pWrapperTable->m_LibraryEntryWorkingCopy_SetRequirement = nullptr;
-		pWrapperTable->m_LibraryEntryWorkingCopy_RemoveRequirement = nullptr;
 		pWrapperTable->m_LibraryEntryWorkingCopy_HasSlotSequence = nullptr;
 		pWrapperTable->m_LibraryEntryWorkingCopy_GetSlotSequenceXML = nullptr;
 		pWrapperTable->m_LibraryEntryWorkingCopy_SetSlotSequenceXML = nullptr;
@@ -6612,11 +6582,8 @@ public:
 		pWrapperTable->m_LibraryEntry_CreateWorkingCopy = nullptr;
 		pWrapperTable->m_LibraryEntry_ListVersions = nullptr;
 		pWrapperTable->m_LibraryEntry_FindVersion = nullptr;
-		pWrapperTable->m_LibraryEntry_GetBranchHeadUUID = nullptr;
-		pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID = nullptr;
-		pWrapperTable->m_LibraryEntry_ReleaseVersion = nullptr;
+		pWrapperTable->m_LibraryEntry_GetCurrentVersionUUID = nullptr;
 		pWrapperTable->m_LibraryEntry_RestoreVersion = nullptr;
-		pWrapperTable->m_LibraryEntry_SwitchBranchHead = nullptr;
 		pWrapperTable->m_LibraryEntry_Export = nullptr;
 		pWrapperTable->m_LibraryEntryIterator_GetCurrent = nullptr;
 		pWrapperTable->m_LibraryKind_GetUUID = nullptr;
@@ -6649,14 +6616,10 @@ public:
 		pWrapperTable->m_LibraryKind_IsEntryLoaded = nullptr;
 		pWrapperTable->m_LibraryKind_GetLoadedEntryUUID = nullptr;
 		pWrapperTable->m_LibraryKind_GetLoadedVersionUUID = nullptr;
-		pWrapperTable->m_LibraryKind_ElevateAllEntries = nullptr;
 		pWrapperTable->m_LibraryKindIterator_GetCurrent = nullptr;
 		pWrapperTable->m_LibraryHandler_RegisterKind = nullptr;
 		pWrapperTable->m_LibraryHandler_FindKind = nullptr;
 		pWrapperTable->m_LibraryHandler_ListKinds = nullptr;
-		pWrapperTable->m_LibraryHandler_SetCapability = nullptr;
-		pWrapperTable->m_LibraryHandler_HasCapability = nullptr;
-		pWrapperTable->m_LibraryHandler_GetCapability = nullptr;
 		pWrapperTable->m_LibraryHandler_CreateConfigurationSnapshot = nullptr;
 		pWrapperTable->m_TelemetryMarkerScope_GetMarkerID = nullptr;
 		pWrapperTable->m_TelemetryMarkerScope_GetParent = nullptr;
@@ -6971,6 +6934,7 @@ public:
 		pWrapperTable->m_UIEnvironment_LoadResourceString = nullptr;
 		pWrapperTable->m_UIEnvironment_ShowHintColored = nullptr;
 		pWrapperTable->m_UIEnvironment_HideHint = nullptr;
+		pWrapperTable->m_UIEnvironment_ShowNotification = nullptr;
 		pWrapperTable->m_UIEnvironment_StartStreamDownload = nullptr;
 		pWrapperTable->m_UIEnvironment_ShowMessageDlg = nullptr;
 		pWrapperTable->m_UIEnvironment_RetrieveEventSender = nullptr;
@@ -16321,15 +16285,6 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
-		pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID = (PLibMCEnvMachineConfigurationVersion_GetElevatedFromUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationversion_getelevatedfromuuid");
-		#else // _WIN32
-		pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID = (PLibMCEnvMachineConfigurationVersion_GetElevatedFromUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationversion_getelevatedfromuuid");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = (PLibMCEnvMachineConfigurationVersionIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationversioniterator_getcurrent");
 		#else // _WIN32
 		pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent = (PLibMCEnvMachineConfigurationVersionIterator_GetCurrentPtr) dlsym(hLibrary, "libmcenv_machineconfigurationversioniterator_getcurrent");
@@ -16906,24 +16861,6 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
-		pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID = (PLibMCEnvMachineConfigurationType_GetBranchHeadUUIDPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_getbranchheaduuid");
-		#else // _WIN32
-		pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID = (PLibMCEnvMachineConfigurationType_GetBranchHeadUUIDPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_getbranchheaduuid");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_MachineConfigurationType_SetXSDMinReaderVersion = (PLibMCEnvMachineConfigurationType_SetXSDMinReaderVersionPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_setxsdminreaderversion");
-		#else // _WIN32
-		pWrapperTable->m_MachineConfigurationType_SetXSDMinReaderVersion = (PLibMCEnvMachineConfigurationType_SetXSDMinReaderVersionPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_setxsdminreaderversion");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_MachineConfigurationType_SetXSDMinReaderVersion == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
 		pWrapperTable->m_MachineConfigurationType_AddMoveMigrationStep = (PLibMCEnvMachineConfigurationType_AddMoveMigrationStepPtr) GetProcAddress(hLibrary, "libmcenv_machineconfigurationtype_addmovemigrationstep");
 		#else // _WIN32
 		pWrapperTable->m_MachineConfigurationType_AddMoveMigrationStep = (PLibMCEnvMachineConfigurationType_AddMoveMigrationStepPtr) dlsym(hLibrary, "libmcenv_machineconfigurationtype_addmovemigrationstep");
@@ -17095,30 +17032,12 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID = (PLibMCEnvLibraryEntryVersion_GetElevatedFromUUIDPtr) GetProcAddress(hLibrary, "libmcenv_libraryentryversion_getelevatedfromuuid");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID = (PLibMCEnvLibraryEntryVersion_GetElevatedFromUUIDPtr) dlsym(hLibrary, "libmcenv_libraryentryversion_getelevatedfromuuid");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
 		pWrapperTable->m_LibraryEntryVersion_GetName = (PLibMCEnvLibraryEntryVersion_GetNamePtr) GetProcAddress(hLibrary, "libmcenv_libraryentryversion_getname");
 		#else // _WIN32
 		pWrapperTable->m_LibraryEntryVersion_GetName = (PLibMCEnvLibraryEntryVersion_GetNamePtr) dlsym(hLibrary, "libmcenv_libraryentryversion_getname");
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_LibraryEntryVersion_GetName == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntryVersion_IsReleased = (PLibMCEnvLibraryEntryVersion_IsReleasedPtr) GetProcAddress(hLibrary, "libmcenv_libraryentryversion_isreleased");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntryVersion_IsReleased = (PLibMCEnvLibraryEntryVersion_IsReleasedPtr) dlsym(hLibrary, "libmcenv_libraryentryversion_isreleased");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntryVersion_IsReleased == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -17329,51 +17248,6 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementCount = (PLibMCEnvLibraryEntryWorkingCopy_GetRequirementCountPtr) GetProcAddress(hLibrary, "libmcenv_libraryentryworkingcopy_getrequirementcount");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementCount = (PLibMCEnvLibraryEntryWorkingCopy_GetRequirementCountPtr) dlsym(hLibrary, "libmcenv_libraryentryworkingcopy_getrequirementcount");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementCount == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementKey = (PLibMCEnvLibraryEntryWorkingCopy_GetRequirementKeyPtr) GetProcAddress(hLibrary, "libmcenv_libraryentryworkingcopy_getrequirementkey");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementKey = (PLibMCEnvLibraryEntryWorkingCopy_GetRequirementKeyPtr) dlsym(hLibrary, "libmcenv_libraryentryworkingcopy_getrequirementkey");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementKey == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirement = (PLibMCEnvLibraryEntryWorkingCopy_GetRequirementPtr) GetProcAddress(hLibrary, "libmcenv_libraryentryworkingcopy_getrequirement");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirement = (PLibMCEnvLibraryEntryWorkingCopy_GetRequirementPtr) dlsym(hLibrary, "libmcenv_libraryentryworkingcopy_getrequirement");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirement == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_SetRequirement = (PLibMCEnvLibraryEntryWorkingCopy_SetRequirementPtr) GetProcAddress(hLibrary, "libmcenv_libraryentryworkingcopy_setrequirement");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_SetRequirement = (PLibMCEnvLibraryEntryWorkingCopy_SetRequirementPtr) dlsym(hLibrary, "libmcenv_libraryentryworkingcopy_setrequirement");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntryWorkingCopy_SetRequirement == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_RemoveRequirement = (PLibMCEnvLibraryEntryWorkingCopy_RemoveRequirementPtr) GetProcAddress(hLibrary, "libmcenv_libraryentryworkingcopy_removerequirement");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntryWorkingCopy_RemoveRequirement = (PLibMCEnvLibraryEntryWorkingCopy_RemoveRequirementPtr) dlsym(hLibrary, "libmcenv_libraryentryworkingcopy_removerequirement");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntryWorkingCopy_RemoveRequirement == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
 		pWrapperTable->m_LibraryEntryWorkingCopy_HasSlotSequence = (PLibMCEnvLibraryEntryWorkingCopy_HasSlotSequencePtr) GetProcAddress(hLibrary, "libmcenv_libraryentryworkingcopy_hasslotsequence");
 		#else // _WIN32
 		pWrapperTable->m_LibraryEntryWorkingCopy_HasSlotSequence = (PLibMCEnvLibraryEntryWorkingCopy_HasSlotSequencePtr) dlsym(hLibrary, "libmcenv_libraryentryworkingcopy_hasslotsequence");
@@ -17527,30 +17401,12 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntry_GetBranchHeadUUID = (PLibMCEnvLibraryEntry_GetBranchHeadUUIDPtr) GetProcAddress(hLibrary, "libmcenv_libraryentry_getbranchheaduuid");
+		pWrapperTable->m_LibraryEntry_GetCurrentVersionUUID = (PLibMCEnvLibraryEntry_GetCurrentVersionUUIDPtr) GetProcAddress(hLibrary, "libmcenv_libraryentry_getcurrentversionuuid");
 		#else // _WIN32
-		pWrapperTable->m_LibraryEntry_GetBranchHeadUUID = (PLibMCEnvLibraryEntry_GetBranchHeadUUIDPtr) dlsym(hLibrary, "libmcenv_libraryentry_getbranchheaduuid");
+		pWrapperTable->m_LibraryEntry_GetCurrentVersionUUID = (PLibMCEnvLibraryEntry_GetCurrentVersionUUIDPtr) dlsym(hLibrary, "libmcenv_libraryentry_getcurrentversionuuid");
 		dlerror();
 		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntry_GetBranchHeadUUID == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID = (PLibMCEnvLibraryEntry_GetReleasedVersionUUIDPtr) GetProcAddress(hLibrary, "libmcenv_libraryentry_getreleasedversionuuid");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID = (PLibMCEnvLibraryEntry_GetReleasedVersionUUIDPtr) dlsym(hLibrary, "libmcenv_libraryentry_getreleasedversionuuid");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntry_ReleaseVersion = (PLibMCEnvLibraryEntry_ReleaseVersionPtr) GetProcAddress(hLibrary, "libmcenv_libraryentry_releaseversion");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntry_ReleaseVersion = (PLibMCEnvLibraryEntry_ReleaseVersionPtr) dlsym(hLibrary, "libmcenv_libraryentry_releaseversion");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntry_ReleaseVersion == nullptr)
+		if (pWrapperTable->m_LibraryEntry_GetCurrentVersionUUID == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -17560,15 +17416,6 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_LibraryEntry_RestoreVersion == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryEntry_SwitchBranchHead = (PLibMCEnvLibraryEntry_SwitchBranchHeadPtr) GetProcAddress(hLibrary, "libmcenv_libraryentry_switchbranchhead");
-		#else // _WIN32
-		pWrapperTable->m_LibraryEntry_SwitchBranchHead = (PLibMCEnvLibraryEntry_SwitchBranchHeadPtr) dlsym(hLibrary, "libmcenv_libraryentry_switchbranchhead");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryEntry_SwitchBranchHead == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -17860,15 +17707,6 @@ public:
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
-		pWrapperTable->m_LibraryKind_ElevateAllEntries = (PLibMCEnvLibraryKind_ElevateAllEntriesPtr) GetProcAddress(hLibrary, "libmcenv_librarykind_elevateallentries");
-		#else // _WIN32
-		pWrapperTable->m_LibraryKind_ElevateAllEntries = (PLibMCEnvLibraryKind_ElevateAllEntriesPtr) dlsym(hLibrary, "libmcenv_librarykind_elevateallentries");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryKind_ElevateAllEntries == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
 		pWrapperTable->m_LibraryKindIterator_GetCurrent = (PLibMCEnvLibraryKindIterator_GetCurrentPtr) GetProcAddress(hLibrary, "libmcenv_librarykinditerator_getcurrent");
 		#else // _WIN32
 		pWrapperTable->m_LibraryKindIterator_GetCurrent = (PLibMCEnvLibraryKindIterator_GetCurrentPtr) dlsym(hLibrary, "libmcenv_librarykinditerator_getcurrent");
@@ -17902,33 +17740,6 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_LibraryHandler_ListKinds == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryHandler_SetCapability = (PLibMCEnvLibraryHandler_SetCapabilityPtr) GetProcAddress(hLibrary, "libmcenv_libraryhandler_setcapability");
-		#else // _WIN32
-		pWrapperTable->m_LibraryHandler_SetCapability = (PLibMCEnvLibraryHandler_SetCapabilityPtr) dlsym(hLibrary, "libmcenv_libraryhandler_setcapability");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryHandler_SetCapability == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryHandler_HasCapability = (PLibMCEnvLibraryHandler_HasCapabilityPtr) GetProcAddress(hLibrary, "libmcenv_libraryhandler_hascapability");
-		#else // _WIN32
-		pWrapperTable->m_LibraryHandler_HasCapability = (PLibMCEnvLibraryHandler_HasCapabilityPtr) dlsym(hLibrary, "libmcenv_libraryhandler_hascapability");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryHandler_HasCapability == nullptr)
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		#ifdef _WIN32
-		pWrapperTable->m_LibraryHandler_GetCapability = (PLibMCEnvLibraryHandler_GetCapabilityPtr) GetProcAddress(hLibrary, "libmcenv_libraryhandler_getcapability");
-		#else // _WIN32
-		pWrapperTable->m_LibraryHandler_GetCapability = (PLibMCEnvLibraryHandler_GetCapabilityPtr) dlsym(hLibrary, "libmcenv_libraryhandler_getcapability");
-		dlerror();
-		#endif // _WIN32
-		if (pWrapperTable->m_LibraryHandler_GetCapability == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -20755,6 +20566,15 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_UIEnvironment_HideHint == nullptr)
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_UIEnvironment_ShowNotification = (PLibMCEnvUIEnvironment_ShowNotificationPtr) GetProcAddress(hLibrary, "libmcenv_uienvironment_shownotification");
+		#else // _WIN32
+		pWrapperTable->m_UIEnvironment_ShowNotification = (PLibMCEnvUIEnvironment_ShowNotificationPtr) dlsym(hLibrary, "libmcenv_uienvironment_shownotification");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_UIEnvironment_ShowNotification == nullptr)
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -25924,10 +25744,6 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_GetRestoredFromUUID == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
-		eLookupError = (*pLookup)("libmcenv_machineconfigurationversion_getelevatedfromuuid", (void**)&(pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID));
-		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersion_GetElevatedFromUUID == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
 		eLookupError = (*pLookup)("libmcenv_machineconfigurationversioniterator_getcurrent", (void**)&(pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationVersionIterator_GetCurrent == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -26184,14 +26000,6 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_GetRuntimeSchemaVersion == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
-		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_getbranchheaduuid", (void**)&(pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID));
-		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_GetBranchHeadUUID == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_setxsdminreaderversion", (void**)&(pWrapperTable->m_MachineConfigurationType_SetXSDMinReaderVersion));
-		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_SetXSDMinReaderVersion == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
 		eLookupError = (*pLookup)("libmcenv_machineconfigurationtype_addmovemigrationstep", (void**)&(pWrapperTable->m_MachineConfigurationType_AddMoveMigrationStep));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MachineConfigurationType_AddMoveMigrationStep == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -26268,16 +26076,8 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetRestoredFromUUID == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
-		eLookupError = (*pLookup)("libmcenv_libraryentryversion_getelevatedfromuuid", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetElevatedFromUUID == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
 		eLookupError = (*pLookup)("libmcenv_libraryentryversion_getname", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetName));
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_GetName == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryentryversion_isreleased", (void**)&(pWrapperTable->m_LibraryEntryVersion_IsReleased));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryVersion_IsReleased == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_libraryentryversion_getsettingsxml", (void**)&(pWrapperTable->m_LibraryEntryVersion_GetSettingsXML));
@@ -26372,26 +26172,6 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryWorkingCopy_RemoveCustomParameter == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
-		eLookupError = (*pLookup)("libmcenv_libraryentryworkingcopy_getrequirementcount", (void**)&(pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementCount));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementCount == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryentryworkingcopy_getrequirementkey", (void**)&(pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementKey));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirementKey == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryentryworkingcopy_getrequirement", (void**)&(pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirement));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryWorkingCopy_GetRequirement == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryentryworkingcopy_setrequirement", (void**)&(pWrapperTable->m_LibraryEntryWorkingCopy_SetRequirement));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryWorkingCopy_SetRequirement == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryentryworkingcopy_removerequirement", (void**)&(pWrapperTable->m_LibraryEntryWorkingCopy_RemoveRequirement));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryWorkingCopy_RemoveRequirement == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
 		eLookupError = (*pLookup)("libmcenv_libraryentryworkingcopy_hasslotsequence", (void**)&(pWrapperTable->m_LibraryEntryWorkingCopy_HasSlotSequence));
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntryWorkingCopy_HasSlotSequence == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -26460,24 +26240,12 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_FindVersion == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
-		eLookupError = (*pLookup)("libmcenv_libraryentry_getbranchheaduuid", (void**)&(pWrapperTable->m_LibraryEntry_GetBranchHeadUUID));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetBranchHeadUUID == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryentry_getreleasedversionuuid", (void**)&(pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetReleasedVersionUUID == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryentry_releaseversion", (void**)&(pWrapperTable->m_LibraryEntry_ReleaseVersion));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_ReleaseVersion == nullptr) )
+		eLookupError = (*pLookup)("libmcenv_libraryentry_getcurrentversionuuid", (void**)&(pWrapperTable->m_LibraryEntry_GetCurrentVersionUUID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_GetCurrentVersionUUID == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_libraryentry_restoreversion", (void**)&(pWrapperTable->m_LibraryEntry_RestoreVersion));
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_RestoreVersion == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryentry_switchbranchhead", (void**)&(pWrapperTable->m_LibraryEntry_SwitchBranchHead));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryEntry_SwitchBranchHead == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_libraryentry_export", (void**)&(pWrapperTable->m_LibraryEntry_Export));
@@ -26608,10 +26376,6 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_GetLoadedVersionUUID == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
-		eLookupError = (*pLookup)("libmcenv_librarykind_elevateallentries", (void**)&(pWrapperTable->m_LibraryKind_ElevateAllEntries));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKind_ElevateAllEntries == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
 		eLookupError = (*pLookup)("libmcenv_librarykinditerator_getcurrent", (void**)&(pWrapperTable->m_LibraryKindIterator_GetCurrent));
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryKindIterator_GetCurrent == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -26626,18 +26390,6 @@ public:
 		
 		eLookupError = (*pLookup)("libmcenv_libraryhandler_listkinds", (void**)&(pWrapperTable->m_LibraryHandler_ListKinds));
 		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryHandler_ListKinds == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryhandler_setcapability", (void**)&(pWrapperTable->m_LibraryHandler_SetCapability));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryHandler_SetCapability == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryhandler_hascapability", (void**)&(pWrapperTable->m_LibraryHandler_HasCapability));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryHandler_HasCapability == nullptr) )
-			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
-		
-		eLookupError = (*pLookup)("libmcenv_libraryhandler_getcapability", (void**)&(pWrapperTable->m_LibraryHandler_GetCapability));
-		if ( (eLookupError != 0) || (pWrapperTable->m_LibraryHandler_GetCapability == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_libraryhandler_createconfigurationsnapshot", (void**)&(pWrapperTable->m_LibraryHandler_CreateConfigurationSnapshot));
@@ -27894,6 +27646,10 @@ public:
 		
 		eLookupError = (*pLookup)("libmcenv_uienvironment_hidehint", (void**)&(pWrapperTable->m_UIEnvironment_HideHint));
 		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_HideHint == nullptr) )
+			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcenv_uienvironment_shownotification", (void**)&(pWrapperTable->m_UIEnvironment_ShowNotification));
+		if ( (eLookupError != 0) || (pWrapperTable->m_UIEnvironment_ShowNotification == nullptr) )
 			return LIBMCENV_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcenv_uienvironment_startstreamdownload", (void**)&(pWrapperTable->m_UIEnvironment_StartStreamDownload));
@@ -42345,21 +42101,6 @@ public:
 	}
 	
 	/**
-	* CMachineConfigurationVersion::GetElevatedFromUUID - Returns the version of an older schema whose changes this version carries over.
-	* @return UUID of the elevated version, or an empty string.
-	*/
-	std::string CMachineConfigurationVersion::GetElevatedFromUUID()
-	{
-		LibMCEnv_uint32 bytesNeededElevatedFromUUID = 0;
-		LibMCEnv_uint32 bytesWrittenElevatedFromUUID = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_GetElevatedFromUUID(m_pHandle, 0, &bytesNeededElevatedFromUUID, nullptr));
-		std::vector<char> bufferElevatedFromUUID(bytesNeededElevatedFromUUID);
-		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationVersion_GetElevatedFromUUID(m_pHandle, bytesNeededElevatedFromUUID, &bytesWrittenElevatedFromUUID, &bufferElevatedFromUUID[0]));
-		
-		return std::string(&bufferElevatedFromUUID[0]);
-	}
-	
-	/**
 	 * Method definitions for class CMachineConfigurationVersionIterator
 	 */
 	
@@ -43083,7 +42824,7 @@ public:
 	}
 	
 	/**
-	* CMachineConfigurationType::SetActiveConfigurationVersion - Sets the active configuration version for this type.
+	* CMachineConfigurationType::SetActiveConfigurationVersion - Sets the active configuration version for this type. Once this software has registered its schema version, the newest version is always the active one: activating another version creates a new version with its content on top, like RestoreVersion.
 	* @param[in] sVersionUUID - UUID of the version to set as active.
 	*/
 	void CMachineConfigurationType::SetActiveConfigurationVersion(const std::string & sVersionUUID)
@@ -43319,33 +43060,7 @@ public:
 	}
 	
 	/**
-	* CMachineConfigurationType::GetBranchHeadUUID - Returns the head version of the branch of a schema version. Every schema version has its own branch; older software keeps working on its own branch.
-	* @param[in] nSchemaVersion - Schema version.
-	* @return UUID of the branch head, or an empty string if the branch does not exist.
-	*/
-	std::string CMachineConfigurationType::GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion)
-	{
-		LibMCEnv_uint32 bytesNeededHeadVersionUUID = 0;
-		LibMCEnv_uint32 bytesWrittenHeadVersionUUID = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_GetBranchHeadUUID(m_pHandle, nSchemaVersion, 0, &bytesNeededHeadVersionUUID, nullptr));
-		std::vector<char> bufferHeadVersionUUID(bytesNeededHeadVersionUUID);
-		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_GetBranchHeadUUID(m_pHandle, nSchemaVersion, bytesNeededHeadVersionUUID, &bytesWrittenHeadVersionUUID, &bufferHeadVersionUUID[0]));
-		
-		return std::string(&bufferHeadVersionUUID[0]);
-	}
-	
-	/**
-	* CMachineConfigurationType::SetXSDMinReaderVersion - Declares the oldest schema version that can read versions of a schema version. Newer versions are derived for older software if possible.
-	* @param[in] nXSDVersion - Schema version. MUST be registered.
-	* @param[in] nMinReaderVersion - Oldest reading schema version. MUST be between 1 and XSDVersion.
-	*/
-	void CMachineConfigurationType::SetXSDMinReaderVersion(const LibMCEnv_uint32 nXSDVersion, const LibMCEnv_uint32 nMinReaderVersion)
-	{
-		CheckError(m_pWrapper->m_WrapperTable.m_MachineConfigurationType_SetXSDMinReaderVersion(m_pHandle, nXSDVersion, nMinReaderVersion));
-	}
-	
-	/**
-	* CMachineConfigurationType::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+	* CMachineConfigurationType::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
 	* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
 	* @param[in] sFromPath - Slash-separated path in the older schema.
 	* @param[in] sToPath - Slash-separated path in the target schema.
@@ -43356,7 +43071,7 @@ public:
 	}
 	
 	/**
-	* CMachineConfigurationType::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+	* CMachineConfigurationType::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
 	* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
 	* @param[in] sPath - Slash-separated path, after preceding move steps have been applied.
 	* @param[in] dFactor - Factor.
@@ -43368,7 +43083,7 @@ public:
 	}
 	
 	/**
-	* CMachineConfigurationType::RestoreVersion - Creates a new version on top of the branch head of this software with the content of an earlier version, and activates it. Versions of other schemas are elevated or derived. History is never rewritten.
+	* CMachineConfigurationType::RestoreVersion - Creates a new version on top of the current version with the content of an earlier version, and activates it. A version of an older schema is migrated. History is never rewritten.
 	* @param[in] sVersionUUID - UUID of the version to restore.
 	* @param[in] sUserUUID - UUID of the user restoring the version.
 	* @return The new, active version.
@@ -43640,21 +43355,6 @@ public:
 	}
 	
 	/**
-	* CLibraryEntryVersion::GetElevatedFromUUID - Returns the version of an older schema whose changes this version carries over.
-	* @return UUID of the elevated version, or an empty string.
-	*/
-	std::string CLibraryEntryVersion::GetElevatedFromUUID()
-	{
-		LibMCEnv_uint32 bytesNeededElevatedFromUUID = 0;
-		LibMCEnv_uint32 bytesWrittenElevatedFromUUID = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetElevatedFromUUID(m_pHandle, 0, &bytesNeededElevatedFromUUID, nullptr));
-		std::vector<char> bufferElevatedFromUUID(bytesNeededElevatedFromUUID);
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_GetElevatedFromUUID(m_pHandle, bytesNeededElevatedFromUUID, &bytesWrittenElevatedFromUUID, &bufferElevatedFromUUID[0]));
-		
-		return std::string(&bufferElevatedFromUUID[0]);
-	}
-	
-	/**
 	* CLibraryEntryVersion::GetName - Returns the name of the version.
 	* @return Name of the version.
 	*/
@@ -43670,19 +43370,7 @@ public:
 	}
 	
 	/**
-	* CLibraryEntryVersion::IsReleased - Returns if the version has been released for production.
-	* @return True if released.
-	*/
-	bool CLibraryEntryVersion::IsReleased()
-	{
-		bool resultReleased = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryVersion_IsReleased(m_pHandle, &resultReleased));
-		
-		return resultReleased;
-	}
-	
-	/**
-	* CLibraryEntryVersion::GetSettingsXML - Returns the settings document (declared parameters, custom parameters and requirements).
+	* CLibraryEntryVersion::GetSettingsXML - Returns the settings document (declared parameters and custom parameters).
 	* @return Settings XML.
 	*/
 	std::string CLibraryEntryVersion::GetSettingsXML()
@@ -43991,69 +43679,6 @@ public:
 	}
 	
 	/**
-	* CLibraryEntryWorkingCopy::GetRequirementCount - Returns the number of hardware requirements. Requirements are checked against the machine capabilities when the entry is loaded.
-	* @return Number of requirements.
-	*/
-	LibMCEnv_uint32 CLibraryEntryWorkingCopy::GetRequirementCount()
-	{
-		LibMCEnv_uint32 resultCount = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_GetRequirementCount(m_pHandle, &resultCount));
-		
-		return resultCount;
-	}
-	
-	/**
-	* CLibraryEntryWorkingCopy::GetRequirementKey - Returns the capability key of a requirement.
-	* @param[in] nIndex - Index, 0-based.
-	* @return Capability key.
-	*/
-	std::string CLibraryEntryWorkingCopy::GetRequirementKey(const LibMCEnv_uint32 nIndex)
-	{
-		LibMCEnv_uint32 bytesNeededKey = 0;
-		LibMCEnv_uint32 bytesWrittenKey = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_GetRequirementKey(m_pHandle, nIndex, 0, &bytesNeededKey, nullptr));
-		std::vector<char> bufferKey(bytesNeededKey);
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_GetRequirementKey(m_pHandle, nIndex, bytesNeededKey, &bytesWrittenKey, &bufferKey[0]));
-		
-		return std::string(&bufferKey[0]);
-	}
-	
-	/**
-	* CLibraryEntryWorkingCopy::GetRequirement - Returns the required value of a capability. Fails if there is no requirement for the key.
-	* @param[in] sKey - Capability key.
-	* @return Required value.
-	*/
-	std::string CLibraryEntryWorkingCopy::GetRequirement(const std::string & sKey)
-	{
-		LibMCEnv_uint32 bytesNeededValue = 0;
-		LibMCEnv_uint32 bytesWrittenValue = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_GetRequirement(m_pHandle, sKey.c_str(), 0, &bytesNeededValue, nullptr));
-		std::vector<char> bufferValue(bytesNeededValue);
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_GetRequirement(m_pHandle, sKey.c_str(), bytesNeededValue, &bytesWrittenValue, &bufferValue[0]));
-		
-		return std::string(&bufferValue[0]);
-	}
-	
-	/**
-	* CLibraryEntryWorkingCopy::SetRequirement - Adds or changes a requirement.
-	* @param[in] sKey - Capability key. MUST be alphanumeric (dots allowed).
-	* @param[in] sValue - Required value.
-	*/
-	void CLibraryEntryWorkingCopy::SetRequirement(const std::string & sKey, const std::string & sValue)
-	{
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_SetRequirement(m_pHandle, sKey.c_str(), sValue.c_str()));
-	}
-	
-	/**
-	* CLibraryEntryWorkingCopy::RemoveRequirement - Removes a requirement, if it exists.
-	* @param[in] sKey - Capability key.
-	*/
-	void CLibraryEntryWorkingCopy::RemoveRequirement(const std::string & sKey)
-	{
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_RemoveRequirement(m_pHandle, sKey.c_str()));
-	}
-	
-	/**
 	* CLibraryEntryWorkingCopy::HasSlotSequence - Returns if the entry carries a sequence for a slot.
 	* @param[in] sSlotName - Slot name.
 	* @return True if a sequence exists.
@@ -44135,16 +43760,15 @@ public:
 	}
 	
 	/**
-	* CLibraryEntryWorkingCopy::Commit - Commits the working copy as a new version on top of the branch head. Fails with CONFIGURATIONBRANCHCONFLICT if the head has changed since the working copy was created. The working copy is rebased on the new version.
+	* CLibraryEntryWorkingCopy::Commit - Commits the working copy as a new version on top of the current version. Fails with CONFIGURATIONVERSIONCONFLICT if a newer version has been saved since the working copy was created. The working copy is rebased on the new version.
 	* @param[in] sUserUUID - UUID of the user.
 	* @param[in] sName - Name of the new version. MUST NOT be empty or longer than 256 characters.
-	* @param[in] bRelease - If true, the new version is released for production.
 	* @return The new version.
 	*/
-	PLibraryEntryVersion CLibraryEntryWorkingCopy::Commit(const std::string & sUserUUID, const std::string & sName, const bool bRelease)
+	PLibraryEntryVersion CLibraryEntryWorkingCopy::Commit(const std::string & sUserUUID, const std::string & sName)
 	{
 		LibMCEnvHandle hVersionInstance = nullptr;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_Commit(m_pHandle, sUserUUID.c_str(), sName.c_str(), bRelease, &hVersionInstance));
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntryWorkingCopy_Commit(m_pHandle, sUserUUID.c_str(), sName.c_str(), &hVersionInstance));
 		
 		if (!hVersionInstance) {
 			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
@@ -44256,7 +43880,7 @@ public:
 	}
 	
 	/**
-	* CLibraryEntry::CreateWorkingCopy - Returns a working copy of the branch head of this software's schema version. A newer version of an older schema is elevated first.
+	* CLibraryEntry::CreateWorkingCopy - Returns a working copy of the current version. A version of an older schema is migrated in memory and stored on commit.
 	* @return Working copy.
 	*/
 	PLibraryEntryWorkingCopy CLibraryEntry::CreateWorkingCopy()
@@ -44271,7 +43895,7 @@ public:
 	}
 	
 	/**
-	* CLibraryEntry::ListVersions - Lists all versions of all branches, ascending by version number.
+	* CLibraryEntry::ListVersions - Lists all versions, ascending by version number.
 	* @return Versions.
 	*/
 	PLibraryEntryVersionIterator CLibraryEntry::ListVersions()
@@ -44303,49 +43927,23 @@ public:
 	}
 	
 	/**
-	* CLibraryEntry::GetBranchHeadUUID - Returns the head of the branch of a schema version.
-	* @param[in] nSchemaVersion - Schema version.
-	* @return UUID of the head, or an empty string.
+	* CLibraryEntry::GetCurrentVersionUUID - Returns the current version: the newest version whose schema this software can read.
+	* @return UUID of the current version, or an empty string if there is none.
 	*/
-	std::string CLibraryEntry::GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion)
-	{
-		LibMCEnv_uint32 bytesNeededHeadVersionUUID = 0;
-		LibMCEnv_uint32 bytesWrittenHeadVersionUUID = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetBranchHeadUUID(m_pHandle, nSchemaVersion, 0, &bytesNeededHeadVersionUUID, nullptr));
-		std::vector<char> bufferHeadVersionUUID(bytesNeededHeadVersionUUID);
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetBranchHeadUUID(m_pHandle, nSchemaVersion, bytesNeededHeadVersionUUID, &bytesWrittenHeadVersionUUID, &bufferHeadVersionUUID[0]));
-		
-		return std::string(&bufferHeadVersionUUID[0]);
-	}
-	
-	/**
-	* CLibraryEntry::GetReleasedVersionUUID - Returns the released version of the branch of a schema version.
-	* @param[in] nSchemaVersion - Schema version.
-	* @return UUID of the released version, or an empty string.
-	*/
-	std::string CLibraryEntry::GetReleasedVersionUUID(const LibMCEnv_uint32 nSchemaVersion)
+	std::string CLibraryEntry::GetCurrentVersionUUID()
 	{
 		LibMCEnv_uint32 bytesNeededVersionUUID = 0;
 		LibMCEnv_uint32 bytesWrittenVersionUUID = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetReleasedVersionUUID(m_pHandle, nSchemaVersion, 0, &bytesNeededVersionUUID, nullptr));
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetCurrentVersionUUID(m_pHandle, 0, &bytesNeededVersionUUID, nullptr));
 		std::vector<char> bufferVersionUUID(bytesNeededVersionUUID);
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetReleasedVersionUUID(m_pHandle, nSchemaVersion, bytesNeededVersionUUID, &bytesWrittenVersionUUID, &bufferVersionUUID[0]));
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_GetCurrentVersionUUID(m_pHandle, bytesNeededVersionUUID, &bytesWrittenVersionUUID, &bufferVersionUUID[0]));
 		
 		return std::string(&bufferVersionUUID[0]);
 	}
 	
 	/**
-	* CLibraryEntry::ReleaseVersion - Releases a version of this software's branch for production.
-	* @param[in] sVersionUUID - UUID of the version. MUST be on the branch of this software's schema version.
-	*/
-	void CLibraryEntry::ReleaseVersion(const std::string & sVersionUUID)
-	{
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_ReleaseVersion(m_pHandle, sVersionUUID.c_str()));
-	}
-	
-	/**
-	* CLibraryEntry::RestoreVersion - Creates a new version on top of the branch head with the content of an earlier version. Versions of other schemas are elevated or derived.
-	* @param[in] sVersionUUID - UUID of the version to restore.
+	* CLibraryEntry::RestoreVersion - Creates a new version on top of the current version with the content of an earlier version. A version of an older schema is migrated. History is never rewritten.
+	* @param[in] sVersionUUID - UUID of the version to restore. MUST NOT have a newer schema than this software.
 	* @param[in] sUserUUID - UUID of the user.
 	* @return The new version.
 	*/
@@ -44361,17 +43959,8 @@ public:
 	}
 	
 	/**
-	* CLibraryEntry::SwitchBranchHead - Makes another version of this software's branch the branch head, without creating a version.
-	* @param[in] sVersionUUID - UUID of the version. MUST be on the branch of this software's schema version.
-	*/
-	void CLibraryEntry::SwitchBranchHead(const std::string & sVersionUUID)
-	{
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryEntry_SwitchBranchHead(m_pHandle, sVersionUUID.c_str()));
-	}
-	
-	/**
 	* CLibraryEntry::Export - Exports a version as a self-contained package (settings, sequences and entry metadata). Importing keeps the entry UUID.
-	* @param[in] sVersionUUID - UUID of the version. An empty string exports the branch head of this software.
+	* @param[in] sVersionUUID - UUID of the version. An empty string exports the current version.
 	* @return Package XML.
 	*/
 	std::string CLibraryEntry::Export(const std::string & sVersionUUID)
@@ -44457,14 +44046,13 @@ public:
 	* CLibraryKind::EnsureXSDVersion - Registers the schema version this software writes, together with its default settings. Registers the XSD if it is not known yet.
 	* @param[in] sXSDString - XSD of the settings document.
 	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
-	* @param[in] nMinReaderVersion - Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion.
 	* @param[in] sDefaultSettingsXML - Default settings document of the schema version.
 	* @return True if the XSD was registered by this call.
 	*/
-	bool CLibraryKind::EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion, const std::string & sDefaultSettingsXML)
+	bool CLibraryKind::EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const std::string & sDefaultSettingsXML)
 	{
 		bool resultNewlyRegistered = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_EnsureXSDVersion(m_pHandle, sXSDString.c_str(), nSchemaVersion, nMinReaderVersion, sDefaultSettingsXML.c_str(), &resultNewlyRegistered));
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_EnsureXSDVersion(m_pHandle, sXSDString.c_str(), nSchemaVersion, sDefaultSettingsXML.c_str(), &resultNewlyRegistered));
 		
 		return resultNewlyRegistered;
 	}
@@ -44473,13 +44061,12 @@ public:
 	* CLibraryKind::EnsureXSDVersionFromParameterDefaults - Like EnsureXSDVersion, but generates the default settings from the state machine parameters mapped to this schema type (configschema/configpath).
 	* @param[in] sXSDString - XSD of the settings document.
 	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
-	* @param[in] nMinReaderVersion - Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion.
 	* @return True if the XSD was registered by this call.
 	*/
-	bool CLibraryKind::EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion)
+	bool CLibraryKind::EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion)
 	{
 		bool resultNewlyRegistered = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_EnsureXSDVersionFromParameterDefaults(m_pHandle, sXSDString.c_str(), nSchemaVersion, nMinReaderVersion, &resultNewlyRegistered));
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_EnsureXSDVersionFromParameterDefaults(m_pHandle, sXSDString.c_str(), nSchemaVersion, &resultNewlyRegistered));
 		
 		return resultNewlyRegistered;
 	}
@@ -44497,7 +44084,7 @@ public:
 	}
 	
 	/**
-	* CLibraryKind::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer.
+	* CLibraryKind::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer.
 	* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
 	* @param[in] sFromPath - Slash-separated path in the older schema.
 	* @param[in] sToPath - Slash-separated path in the target schema.
@@ -44508,7 +44095,7 @@ public:
 	}
 	
 	/**
-	* CLibraryKind::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset.
+	* CLibraryKind::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer.
 	* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
 	* @param[in] sPath - Slash-separated path, after preceding move steps have been applied.
 	* @param[in] dFactor - Factor.
@@ -44647,7 +44234,7 @@ public:
 	}
 	
 	/**
-	* CLibraryKind::DuplicateEntry - Creates an entry with a first version that copies the branch head of another entry.
+	* CLibraryKind::DuplicateEntry - Creates an entry with a first version that copies the current version of another entry.
 	* @param[in] sSourceEntryUUID - UUID of the entry to copy.
 	* @param[in] sName - Name of the new entry.
 	* @param[in] sUserUUID - UUID of the user.
@@ -44698,7 +44285,7 @@ public:
 	}
 	
 	/**
-	* CLibraryKind::ImportEntry - Imports an export package. If the entry exists, the package becomes a new version on top of its branch head; otherwise the entry is created with the UUID of the package.
+	* CLibraryKind::ImportEntry - Imports an export package. If the entry exists, the package becomes a new version on top of its current version; otherwise the entry is created with the UUID of the package.
 	* @param[in] sPackageXML - Package XML created by LibraryEntry.Export.
 	* @param[in] sUserUUID - UUID of the user.
 	* @return Imported entry.
@@ -44739,30 +44326,28 @@ public:
 	}
 	
 	/**
-	* CLibraryKind::LoadEntry - Loads the branch head (or the released version) of an entry: checks the requirements, applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters.
+	* CLibraryKind::LoadEntry - Loads the current version of an entry: applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters. A version of an older schema is migrated in memory.
 	* @param[in] sEntryUUID - UUID of the entry.
-	* @param[in] bReleasedOnly - If true, the released version of this software's branch is loaded. Fails with LIBRARYNORELEASEDVERSION if there is none.
 	*/
-	void CLibraryKind::LoadEntry(const std::string & sEntryUUID, const bool bReleasedOnly)
+	void CLibraryKind::LoadEntry(const std::string & sEntryUUID)
 	{
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_LoadEntry(m_pHandle, sEntryUUID.c_str(), bReleasedOnly));
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_LoadEntry(m_pHandle, sEntryUUID.c_str()));
 	}
 	
 	/**
 	* CLibraryKind::LoadSelectedEntry - Loads the selected entry like LoadEntry.
-	* @param[in] bReleasedOnly - If true, the released version is loaded.
 	* @return False if no entry is selected.
 	*/
-	bool CLibraryKind::LoadSelectedEntry(const bool bReleasedOnly)
+	bool CLibraryKind::LoadSelectedEntry()
 	{
 		bool resultEntryLoaded = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_LoadSelectedEntry(m_pHandle, bReleasedOnly, &resultEntryLoaded));
+		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_LoadSelectedEntry(m_pHandle, &resultEntryLoaded));
 		
 		return resultEntryLoaded;
 	}
 	
 	/**
-	* CLibraryKind::LoadEntryVersion - Loads a specific version of an entry. Versions of other schemas are elevated or derived in memory only.
+	* CLibraryKind::LoadEntryVersion - Loads a specific version of an entry. A version of an older schema is migrated in memory only. Fails if the version has a newer schema than this software.
 	* @param[in] sEntryUUID - UUID of the entry.
 	* @param[in] sVersionUUID - UUID of the version.
 	*/
@@ -44819,19 +44404,6 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_GetLoadedVersionUUID(m_pHandle, bytesNeededVersionUUID, &bytesWrittenVersionUUID, &bufferVersionUUID[0]));
 		
 		return std::string(&bufferVersionUUID[0]);
-	}
-	
-	/**
-	* CLibraryKind::ElevateAllEntries - Opens the branch of this software's schema version for every entry, elevating newer versions of older schemas.
-	* @param[in] sUserUUID - UUID of the user.
-	* @return Number of entries that received a new version.
-	*/
-	LibMCEnv_uint32 CLibraryKind::ElevateAllEntries(const std::string & sUserUUID)
-	{
-		LibMCEnv_uint32 resultElevatedCount = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryKind_ElevateAllEntries(m_pHandle, sUserUUID.c_str(), &resultElevatedCount));
-		
-		return resultElevatedCount;
 	}
 	
 	/**
@@ -44904,45 +44476,6 @@ public:
 			CheckError(LIBMCENV_ERROR_INVALIDPARAM);
 		}
 		return std::make_shared<CLibraryKindIterator>(m_pWrapper, hKindIterator);
-	}
-	
-	/**
-	* CLibraryHandler::SetCapability - Declares a machine capability. Requirements of library entries are checked against the capabilities.
-	* @param[in] sKey - Capability key. MUST be alphanumeric (dots allowed).
-	* @param[in] sValue - Value.
-	*/
-	void CLibraryHandler::SetCapability(const std::string & sKey, const std::string & sValue)
-	{
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryHandler_SetCapability(m_pHandle, sKey.c_str(), sValue.c_str()));
-	}
-	
-	/**
-	* CLibraryHandler::HasCapability - Returns if a capability is declared.
-	* @param[in] sKey - Capability key.
-	* @return True if declared.
-	*/
-	bool CLibraryHandler::HasCapability(const std::string & sKey)
-	{
-		bool resultCapabilityExists = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryHandler_HasCapability(m_pHandle, sKey.c_str(), &resultCapabilityExists));
-		
-		return resultCapabilityExists;
-	}
-	
-	/**
-	* CLibraryHandler::GetCapability - Returns the value of a capability. Fails if it is not declared.
-	* @param[in] sKey - Capability key.
-	* @return Value.
-	*/
-	std::string CLibraryHandler::GetCapability(const std::string & sKey)
-	{
-		LibMCEnv_uint32 bytesNeededValue = 0;
-		LibMCEnv_uint32 bytesWrittenValue = 0;
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryHandler_GetCapability(m_pHandle, sKey.c_str(), 0, &bytesNeededValue, nullptr));
-		std::vector<char> bufferValue(bytesNeededValue);
-		CheckError(m_pWrapper->m_WrapperTable.m_LibraryHandler_GetCapability(m_pHandle, sKey.c_str(), bytesNeededValue, &bytesWrittenValue, &bufferValue[0]));
-		
-		return std::string(&bufferValue[0]);
 	}
 	
 	/**
@@ -48382,7 +47915,7 @@ public:
 	}
 	
 	/**
-	* CStateEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.
+	* CStateEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
 	* @return LibraryHandler instance.
 	*/
 	PLibraryHandler CStateEnvironment::CreateLibraryHandler()
@@ -49400,6 +48933,17 @@ public:
 	void CUIEnvironment::HideHint()
 	{
 		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_HideHint(m_pHandle));
+	}
+	
+	/**
+	* CUIEnvironment::ShowNotification - Shows a notification in the user interface. Notifications are shown as toasts and kept in the notification history of the session.
+	* @param[in] eSeverity - Severity. Success and info disappear after a few seconds, warnings stay longer, errors stay until they are dismissed.
+	* @param[in] sTitle - Short title. May be empty.
+	* @param[in] sMessage - Message text. MUST NOT be empty.
+	*/
+	void CUIEnvironment::ShowNotification(const eNotificationSeverity eSeverity, const std::string & sTitle, const std::string & sMessage)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_UIEnvironment_ShowNotification(m_pHandle, eSeverity, sTitle.c_str(), sMessage.c_str()));
 	}
 	
 	/**
@@ -50966,7 +50510,7 @@ public:
 	}
 	
 	/**
-	* CUIEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.
+	* CUIEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
 	* @return LibraryHandler instance.
 	*/
 	PLibraryHandler CUIEnvironment::CreateLibraryHandler()

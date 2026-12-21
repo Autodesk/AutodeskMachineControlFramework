@@ -77,30 +77,23 @@ void CAPIHandler_Configurations::handleListConfigurationsRequest(CJSONWriter& wr
 			auto pVersionIterator = pConfigurationType->ListAllConfigurationVersions();
 			uint32_t nRuntimeSchemaVersion = m_pSystemState->getStateMachineData()->getConfigurationRegistry()->getRuntimeSchemaVersion(sSchema);
 
+			// The current version is the newest edit this software can use; the stored pointer covers versions that still await migration.
 			std::string sActiveUUID;
 			if (nRuntimeSchemaVersion != 0) {
-				sActiveUUID = pConfigurationType->GetBranchHeadUUID(nRuntimeSchemaVersion);
+				std::string sLatestEditUUID = pConfigurationType->GetLatestEditedVersionUUID(nRuntimeSchemaVersion);
+				if (!sLatestEditUUID.empty()) {
+					auto pLatestEdit = pConfigurationType->FindConfigurationVersionByUUID(sLatestEditUUID);
+					if ((pLatestEdit.get() != nullptr) && (pLatestEdit->GetSchemaVersion() == nRuntimeSchemaVersion))
+						sActiveUUID = pLatestEdit->GetVersionUUID();
+				}
 			}
-			else {
+			if (sActiveUUID.empty()) {
 				auto pActiveVersion = pConfigurationType->GetActiveConfigurationVersion();
 				if (pActiveVersion.get() != nullptr)
 					sActiveUUID = pActiveVersion->GetVersionUUID();
 			}
 
-			std::vector<LibMCData_uint32> branchSchemaVersions;
-			pConfigurationType->ListBranchSchemaVersions(branchSchemaVersions);
-			std::map<std::string, uint32_t> branchHeads;
-			CJSONWriterArray branchArray(writer);
-			for (auto nBranchSchemaVersion : branchSchemaVersions) {
-				std::string sHeadUUID = pConfigurationType->GetBranchHeadUUID(nBranchSchemaVersion);
-				branchHeads.insert(std::make_pair(sHeadUUID, nBranchSchemaVersion));
-
-				CJSONWriterObject branchObject(writer);
-				branchObject.addInteger("schemaversion", nBranchSchemaVersion);
-				branchObject.addString("headuuid", sHeadUUID);
-				branchArray.addObject(branchObject);
-			}
-			writer.addArray("branches", branchArray);
+			std::string sAppliedUUID = m_pSystemState->getStateMachineData()->getSynchronizedConfigurationVersion(sSchema);
 			writer.addInteger("runtimeschemaversion", nRuntimeSchemaVersion);
 
 			// Resolve author user UUIDs to their (login) names for display. Unknown or
@@ -124,6 +117,7 @@ void CAPIHandler_Configurations::handleListConfigurationsRequest(CJSONWriter& wr
 
 				CJSONWriterObject entryObject(writer);
 				entryObject.addBool("configurationactive", pVersion->GetVersionUUID() == sActiveUUID);
+				entryObject.addBool("configurationapplied", pVersion->GetVersionUUID() == sAppliedUUID);
 				entryObject.addInteger("configurationversion", pVersion->GetNumericVersion());
 				entryObject.addString("configurationname", sVersionName);
 				entryObject.addString("username", sUserName);
@@ -132,8 +126,6 @@ void CAPIHandler_Configurations::handleListConfigurationsRequest(CJSONWriter& wr
 				entryObject.addInteger("schemaversion", pVersion->GetSchemaVersion());
 				entryObject.addString("parentuuid", pVersion->GetParentUUID());
 				entryObject.addString("restoredfromuuid", pVersion->GetRestoredFromUUID());
-				entryObject.addString("elevatedfromuuid", pVersion->GetElevatedFromUUID());
-				entryObject.addBool("branchhead", branchHeads.find(pVersion->GetVersionUUID()) != branchHeads.end());
 
 				configArray.addObject(entryObject);
 			}

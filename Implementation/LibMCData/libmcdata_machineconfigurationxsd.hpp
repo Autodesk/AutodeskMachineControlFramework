@@ -103,7 +103,7 @@ public:
 
 	static CMachineConfigurationXSD* findXSDByNumericVersion(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, LibMCData_uint32 nXSDNumericVersion);
 
-	static CMachineConfigurationXSD* registerXSDVersionForType(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, const std::string& sXSDString, const LibMCData_uint32 nXSDVersion, const LibMCData_uint32 nMinReaderVersion);
+	static CMachineConfigurationXSD* registerXSDVersionForType(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, const std::string& sXSDString, const LibMCData_uint32 nXSDVersion);
 
 	static IMachineConfigurationXSDIterator* listConfigurationXSDVersions(AMCData::PSQLHandler pSQLHandler, const std::string& sXSDUUID);
 
@@ -118,10 +118,6 @@ public:
 	std::string GetXSDString() override;
 
 	std::string GetTimestamp() override;
-
-	LibMCData_uint32 GetMinReaderVersion() override;
-
-	void SetMinReaderVersion(const LibMCData_uint32 nMinReaderVersion) override;
 };
 
 } // namespace Impl

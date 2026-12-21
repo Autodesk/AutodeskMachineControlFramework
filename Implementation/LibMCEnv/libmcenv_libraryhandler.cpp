@@ -73,27 +73,6 @@ ILibraryKindIterator* CLibraryHandler::ListKinds()
 	return new CLibraryKindIterator(m_Environment, m_Environment.m_pDataModel->ListLibraryKinds());
 }
 
-void CLibraryHandler::SetCapability(const std::string& sKey, const std::string& sValue)
-{
-	CLibraryCommon::checkRequirementKey(sKey);
-	CLibraryCommon::checkItemValue(sValue);
-	getRegistry()->setCapability(sKey, sValue);
-}
-
-bool CLibraryHandler::HasCapability(const std::string& sKey)
-{
-	std::string sValue;
-	return getRegistry()->getCapability(sKey, sValue);
-}
-
-std::string CLibraryHandler::GetCapability(const std::string& sKey)
-{
-	std::string sValue;
-	if (!getRegistry()->getCapability(sKey, sValue))
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "machine capability is not declared: " + sKey);
-	return sValue;
-}
-
 std::string CLibraryHandler::CreateConfigurationSnapshot()
 {
 	return CLibraryCommon::createSnapshot(m_Environment);

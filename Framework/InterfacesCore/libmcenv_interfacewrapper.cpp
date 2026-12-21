@@ -33088,54 +33088,6 @@ LibMCEnvResult libmcenv_machineconfigurationversion_getrestoredfromuuid(LibMCEnv
 	}
 }
 
-LibMCEnvResult libmcenv_machineconfigurationversion_getelevatedfromuuid(LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCEnv_uint32 nElevatedFromUUIDBufferSize, LibMCEnv_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
-
-	try {
-		if ( (!pElevatedFromUUIDBuffer) && !(pElevatedFromUUIDNeededChars) )
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sElevatedFromUUID("");
-		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
-		if (!pIMachineConfigurationVersion)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pElevatedFromUUIDBuffer == nullptr);
-		if (isCacheCall) {
-			sElevatedFromUUID = pIMachineConfigurationVersion->GetElevatedFromUUID();
-
-			pIMachineConfigurationVersion->_setCache (new ParameterCache_1<std::string> (sElevatedFromUUID));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationVersion->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-			cache->retrieveData (sElevatedFromUUID);
-			pIMachineConfigurationVersion->_setCache (nullptr);
-		}
-		
-		if (pElevatedFromUUIDNeededChars)
-			*pElevatedFromUUIDNeededChars = (LibMCEnv_uint32) (sElevatedFromUUID.size()+1);
-		if (pElevatedFromUUIDBuffer) {
-			if (sElevatedFromUUID.size() >= nElevatedFromUUIDBufferSize)
-				throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_BUFFERTOOSMALL);
-			for (size_t iElevatedFromUUID = 0; iElevatedFromUUID < sElevatedFromUUID.size(); iElevatedFromUUID++)
-				pElevatedFromUUIDBuffer[iElevatedFromUUID] = sElevatedFromUUID[iElevatedFromUUID];
-			pElevatedFromUUIDBuffer[sElevatedFromUUID.size()] = 0;
-		}
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
 
 /*************************************************************************************************************************
  Class implementation for MachineConfigurationVersionIterator
@@ -35238,78 +35190,6 @@ LibMCEnvResult libmcenv_machineconfigurationtype_getruntimeschemaversion(LibMCEn
 	}
 }
 
-LibMCEnvResult libmcenv_machineconfigurationtype_getbranchheaduuid(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nHeadVersionUUIDBufferSize, LibMCEnv_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
-
-	try {
-		if ( (!pHeadVersionUUIDBuffer) && !(pHeadVersionUUIDNeededChars) )
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sHeadVersionUUID("");
-		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
-		if (!pIMachineConfigurationType)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pHeadVersionUUIDBuffer == nullptr);
-		if (isCacheCall) {
-			sHeadVersionUUID = pIMachineConfigurationType->GetBranchHeadUUID(nSchemaVersion);
-
-			pIMachineConfigurationType->_setCache (new ParameterCache_1<std::string> (sHeadVersionUUID));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationType->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-			cache->retrieveData (sHeadVersionUUID);
-			pIMachineConfigurationType->_setCache (nullptr);
-		}
-		
-		if (pHeadVersionUUIDNeededChars)
-			*pHeadVersionUUIDNeededChars = (LibMCEnv_uint32) (sHeadVersionUUID.size()+1);
-		if (pHeadVersionUUIDBuffer) {
-			if (sHeadVersionUUID.size() >= nHeadVersionUUIDBufferSize)
-				throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_BUFFERTOOSMALL);
-			for (size_t iHeadVersionUUID = 0; iHeadVersionUUID < sHeadVersionUUID.size(); iHeadVersionUUID++)
-				pHeadVersionUUIDBuffer[iHeadVersionUUID] = sHeadVersionUUID[iHeadVersionUUID];
-			pHeadVersionUUIDBuffer[sHeadVersionUUID.size()] = 0;
-		}
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_machineconfigurationtype_setxsdminreaderversion(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nXSDVersion, LibMCEnv_uint32 nMinReaderVersion)
-{
-	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
-
-	try {
-		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
-		if (!pIMachineConfigurationType)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		pIMachineConfigurationType->SetXSDMinReaderVersion(nXSDVersion, nMinReaderVersion);
-
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
 LibMCEnvResult libmcenv_machineconfigurationtype_addmovemigrationstep(LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nTargetSchemaVersion, const char * pFromPath, const char * pToPath)
 {
 	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
@@ -35996,54 +35876,6 @@ LibMCEnvResult libmcenv_libraryentryversion_getrestoredfromuuid(LibMCEnv_Library
 	}
 }
 
-LibMCEnvResult libmcenv_libraryentryversion_getelevatedfromuuid(LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nElevatedFromUUIDBufferSize, LibMCEnv_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
-
-	try {
-		if ( (!pElevatedFromUUIDBuffer) && !(pElevatedFromUUIDNeededChars) )
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sElevatedFromUUID("");
-		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
-		if (!pILibraryEntryVersion)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pElevatedFromUUIDBuffer == nullptr);
-		if (isCacheCall) {
-			sElevatedFromUUID = pILibraryEntryVersion->GetElevatedFromUUID();
-
-			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sElevatedFromUUID));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-			cache->retrieveData (sElevatedFromUUID);
-			pILibraryEntryVersion->_setCache (nullptr);
-		}
-		
-		if (pElevatedFromUUIDNeededChars)
-			*pElevatedFromUUIDNeededChars = (LibMCEnv_uint32) (sElevatedFromUUID.size()+1);
-		if (pElevatedFromUUIDBuffer) {
-			if (sElevatedFromUUID.size() >= nElevatedFromUUIDBufferSize)
-				throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_BUFFERTOOSMALL);
-			for (size_t iElevatedFromUUID = 0; iElevatedFromUUID < sElevatedFromUUID.size(); iElevatedFromUUID++)
-				pElevatedFromUUIDBuffer[iElevatedFromUUID] = sElevatedFromUUID[iElevatedFromUUID];
-			pElevatedFromUUIDBuffer[sElevatedFromUUID.size()] = 0;
-		}
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
 LibMCEnvResult libmcenv_libraryentryversion_getname(LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
@@ -36079,32 +35911,6 @@ LibMCEnvResult libmcenv_libraryentryversion_getname(LibMCEnv_LibraryEntryVersion
 				pNameBuffer[iName] = sName[iName];
 			pNameBuffer[sName.size()] = 0;
 		}
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryentryversion_isreleased(LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, bool * pReleased)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
-
-	try {
-		if (pReleased == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
-		if (!pILibraryEntryVersion)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		*pReleased = pILibraryEntryVersion->IsReleased();
-
 		return LIBMCENV_SUCCESS;
 	}
 	catch (ELibMCEnvInterfaceException & Exception) {
@@ -36957,188 +36763,6 @@ LibMCEnvResult libmcenv_libraryentryworkingcopy_removecustomparameter(LibMCEnv_L
 	}
 }
 
-LibMCEnvResult libmcenv_libraryentryworkingcopy_getrequirementcount(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, LibMCEnv_uint32 * pCount)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryWorkingCopy;
-
-	try {
-		if (pCount == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		ILibraryEntryWorkingCopy* pILibraryEntryWorkingCopy = dynamic_cast<ILibraryEntryWorkingCopy*>(pIBaseClass);
-		if (!pILibraryEntryWorkingCopy)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		*pCount = pILibraryEntryWorkingCopy->GetRequirementCount();
-
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryentryworkingcopy_getrequirementkey(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nKeyBufferSize, LibMCEnv_uint32* pKeyNeededChars, char * pKeyBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryWorkingCopy;
-
-	try {
-		if ( (!pKeyBuffer) && !(pKeyNeededChars) )
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sKey("");
-		ILibraryEntryWorkingCopy* pILibraryEntryWorkingCopy = dynamic_cast<ILibraryEntryWorkingCopy*>(pIBaseClass);
-		if (!pILibraryEntryWorkingCopy)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pKeyBuffer == nullptr);
-		if (isCacheCall) {
-			sKey = pILibraryEntryWorkingCopy->GetRequirementKey(nIndex);
-
-			pILibraryEntryWorkingCopy->_setCache (new ParameterCache_1<std::string> (sKey));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryWorkingCopy->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-			cache->retrieveData (sKey);
-			pILibraryEntryWorkingCopy->_setCache (nullptr);
-		}
-		
-		if (pKeyNeededChars)
-			*pKeyNeededChars = (LibMCEnv_uint32) (sKey.size()+1);
-		if (pKeyBuffer) {
-			if (sKey.size() >= nKeyBufferSize)
-				throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_BUFFERTOOSMALL);
-			for (size_t iKey = 0; iKey < sKey.size(); iKey++)
-				pKeyBuffer[iKey] = sKey[iKey];
-			pKeyBuffer[sKey.size()] = 0;
-		}
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryentryworkingcopy_getrequirement(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pKey, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryWorkingCopy;
-
-	try {
-		if (pKey == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		if ( (!pValueBuffer) && !(pValueNeededChars) )
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sKey(pKey);
-		std::string sValue("");
-		ILibraryEntryWorkingCopy* pILibraryEntryWorkingCopy = dynamic_cast<ILibraryEntryWorkingCopy*>(pIBaseClass);
-		if (!pILibraryEntryWorkingCopy)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pValueBuffer == nullptr);
-		if (isCacheCall) {
-			sValue = pILibraryEntryWorkingCopy->GetRequirement(sKey);
-
-			pILibraryEntryWorkingCopy->_setCache (new ParameterCache_1<std::string> (sValue));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryWorkingCopy->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-			cache->retrieveData (sValue);
-			pILibraryEntryWorkingCopy->_setCache (nullptr);
-		}
-		
-		if (pValueNeededChars)
-			*pValueNeededChars = (LibMCEnv_uint32) (sValue.size()+1);
-		if (pValueBuffer) {
-			if (sValue.size() >= nValueBufferSize)
-				throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_BUFFERTOOSMALL);
-			for (size_t iValue = 0; iValue < sValue.size(); iValue++)
-				pValueBuffer[iValue] = sValue[iValue];
-			pValueBuffer[sValue.size()] = 0;
-		}
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryentryworkingcopy_setrequirement(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pKey, const char * pValue)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryWorkingCopy;
-
-	try {
-		if (pKey == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		if (pValue == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sKey(pKey);
-		std::string sValue(pValue);
-		ILibraryEntryWorkingCopy* pILibraryEntryWorkingCopy = dynamic_cast<ILibraryEntryWorkingCopy*>(pIBaseClass);
-		if (!pILibraryEntryWorkingCopy)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		pILibraryEntryWorkingCopy->SetRequirement(sKey, sValue);
-
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryentryworkingcopy_removerequirement(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pKey)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntryWorkingCopy;
-
-	try {
-		if (pKey == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sKey(pKey);
-		ILibraryEntryWorkingCopy* pILibraryEntryWorkingCopy = dynamic_cast<ILibraryEntryWorkingCopy*>(pIBaseClass);
-		if (!pILibraryEntryWorkingCopy)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		pILibraryEntryWorkingCopy->RemoveRequirement(sKey);
-
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
 LibMCEnvResult libmcenv_libraryentryworkingcopy_hasslotsequence(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pSlotName, bool * pSequenceExists)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryEntryWorkingCopy;
@@ -37371,7 +36995,7 @@ LibMCEnvResult libmcenv_libraryentryworkingcopy_haschanges(LibMCEnv_LibraryEntry
 	}
 }
 
-LibMCEnvResult libmcenv_libraryentryworkingcopy_commit(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pUserUUID, const char * pName, bool bRelease, LibMCEnv_LibraryEntryVersion * pVersionInstance)
+LibMCEnvResult libmcenv_libraryentryworkingcopy_commit(LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pUserUUID, const char * pName, LibMCEnv_LibraryEntryVersion * pVersionInstance)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryEntryWorkingCopy;
 
@@ -37389,7 +37013,7 @@ LibMCEnvResult libmcenv_libraryentryworkingcopy_commit(LibMCEnv_LibraryEntryWork
 		if (!pILibraryEntryWorkingCopy)
 			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
 		
-		pBaseVersionInstance = pILibraryEntryWorkingCopy->Commit(sUserUUID, sName, bRelease);
+		pBaseVersionInstance = pILibraryEntryWorkingCopy->Commit(sUserUUID, sName);
 
 		*pVersionInstance = (IBase*)(pBaseVersionInstance);
 		return LIBMCENV_SUCCESS;
@@ -37795,55 +37419,7 @@ LibMCEnvResult libmcenv_libraryentry_findversion(LibMCEnv_LibraryEntry pLibraryE
 	}
 }
 
-LibMCEnvResult libmcenv_libraryentry_getbranchheaduuid(LibMCEnv_LibraryEntry pLibraryEntry, LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nHeadVersionUUIDBufferSize, LibMCEnv_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntry;
-
-	try {
-		if ( (!pHeadVersionUUIDBuffer) && !(pHeadVersionUUIDNeededChars) )
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sHeadVersionUUID("");
-		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
-		if (!pILibraryEntry)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pHeadVersionUUIDBuffer == nullptr);
-		if (isCacheCall) {
-			sHeadVersionUUID = pILibraryEntry->GetBranchHeadUUID(nSchemaVersion);
-
-			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sHeadVersionUUID));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-			cache->retrieveData (sHeadVersionUUID);
-			pILibraryEntry->_setCache (nullptr);
-		}
-		
-		if (pHeadVersionUUIDNeededChars)
-			*pHeadVersionUUIDNeededChars = (LibMCEnv_uint32) (sHeadVersionUUID.size()+1);
-		if (pHeadVersionUUIDBuffer) {
-			if (sHeadVersionUUID.size() >= nHeadVersionUUIDBufferSize)
-				throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_BUFFERTOOSMALL);
-			for (size_t iHeadVersionUUID = 0; iHeadVersionUUID < sHeadVersionUUID.size(); iHeadVersionUUID++)
-				pHeadVersionUUIDBuffer[iHeadVersionUUID] = sHeadVersionUUID[iHeadVersionUUID];
-			pHeadVersionUUIDBuffer[sHeadVersionUUID.size()] = 0;
-		}
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryentry_getreleasedversionuuid(LibMCEnv_LibraryEntry pLibraryEntry, LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer)
+LibMCEnvResult libmcenv_libraryentry_getcurrentversionuuid(LibMCEnv_LibraryEntry pLibraryEntry, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryEntry;
 
@@ -37857,7 +37433,7 @@ LibMCEnvResult libmcenv_libraryentry_getreleasedversionuuid(LibMCEnv_LibraryEntr
 		
 		bool isCacheCall = (pVersionUUIDBuffer == nullptr);
 		if (isCacheCall) {
-			sVersionUUID = pILibraryEntry->GetReleasedVersionUUID(nSchemaVersion);
+			sVersionUUID = pILibraryEntry->GetCurrentVersionUUID();
 
 			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sVersionUUID));
 		}
@@ -37878,33 +37454,6 @@ LibMCEnvResult libmcenv_libraryentry_getreleasedversionuuid(LibMCEnv_LibraryEntr
 				pVersionUUIDBuffer[iVersionUUID] = sVersionUUID[iVersionUUID];
 			pVersionUUIDBuffer[sVersionUUID.size()] = 0;
 		}
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryentry_releaseversion(LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntry;
-
-	try {
-		if (pVersionUUID == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sVersionUUID(pVersionUUID);
-		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
-		if (!pILibraryEntry)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		pILibraryEntry->ReleaseVersion(sVersionUUID);
-
 		return LIBMCENV_SUCCESS;
 	}
 	catch (ELibMCEnvInterfaceException & Exception) {
@@ -37939,33 +37488,6 @@ LibMCEnvResult libmcenv_libraryentry_restoreversion(LibMCEnv_LibraryEntry pLibra
 		pBaseVersionInstance = pILibraryEntry->RestoreVersion(sVersionUUID, sUserUUID);
 
 		*pVersionInstance = (IBase*)(pBaseVersionInstance);
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryentry_switchbranchhead(LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryEntry;
-
-	try {
-		if (pVersionUUID == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sVersionUUID(pVersionUUID);
-		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
-		if (!pILibraryEntry)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		pILibraryEntry->SwitchBranchHead(sVersionUUID);
-
 		return LIBMCENV_SUCCESS;
 	}
 	catch (ELibMCEnvInterfaceException & Exception) {
@@ -38210,7 +37732,7 @@ LibMCEnvResult libmcenv_librarykind_getname(LibMCEnv_LibraryKind pLibraryKind, c
 	}
 }
 
-LibMCEnvResult libmcenv_librarykind_ensurexsdversion(LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, LibMCEnv_uint32 nMinReaderVersion, const char * pDefaultSettingsXML, bool * pNewlyRegistered)
+LibMCEnvResult libmcenv_librarykind_ensurexsdversion(LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, const char * pDefaultSettingsXML, bool * pNewlyRegistered)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryKind;
 
@@ -38227,7 +37749,7 @@ LibMCEnvResult libmcenv_librarykind_ensurexsdversion(LibMCEnv_LibraryKind pLibra
 		if (!pILibraryKind)
 			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
 		
-		*pNewlyRegistered = pILibraryKind->EnsureXSDVersion(sXSDString, nSchemaVersion, nMinReaderVersion, sDefaultSettingsXML);
+		*pNewlyRegistered = pILibraryKind->EnsureXSDVersion(sXSDString, nSchemaVersion, sDefaultSettingsXML);
 
 		return LIBMCENV_SUCCESS;
 	}
@@ -38242,7 +37764,7 @@ LibMCEnvResult libmcenv_librarykind_ensurexsdversion(LibMCEnv_LibraryKind pLibra
 	}
 }
 
-LibMCEnvResult libmcenv_librarykind_ensurexsdversionfromparameterdefaults(LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, LibMCEnv_uint32 nMinReaderVersion, bool * pNewlyRegistered)
+LibMCEnvResult libmcenv_librarykind_ensurexsdversionfromparameterdefaults(LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, bool * pNewlyRegistered)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryKind;
 
@@ -38256,7 +37778,7 @@ LibMCEnvResult libmcenv_librarykind_ensurexsdversionfromparameterdefaults(LibMCE
 		if (!pILibraryKind)
 			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
 		
-		*pNewlyRegistered = pILibraryKind->EnsureXSDVersionFromParameterDefaults(sXSDString, nSchemaVersion, nMinReaderVersion);
+		*pNewlyRegistered = pILibraryKind->EnsureXSDVersionFromParameterDefaults(sXSDString, nSchemaVersion);
 
 		return LIBMCENV_SUCCESS;
 	}
@@ -38893,7 +38415,7 @@ LibMCEnvResult libmcenv_librarykind_selectentry(LibMCEnv_LibraryKind pLibraryKin
 	}
 }
 
-LibMCEnvResult libmcenv_librarykind_loadentry(LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID, bool bReleasedOnly)
+LibMCEnvResult libmcenv_librarykind_loadentry(LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryKind;
 
@@ -38905,7 +38427,7 @@ LibMCEnvResult libmcenv_librarykind_loadentry(LibMCEnv_LibraryKind pLibraryKind,
 		if (!pILibraryKind)
 			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
 		
-		pILibraryKind->LoadEntry(sEntryUUID, bReleasedOnly);
+		pILibraryKind->LoadEntry(sEntryUUID);
 
 		return LIBMCENV_SUCCESS;
 	}
@@ -38920,7 +38442,7 @@ LibMCEnvResult libmcenv_librarykind_loadentry(LibMCEnv_LibraryKind pLibraryKind,
 	}
 }
 
-LibMCEnvResult libmcenv_librarykind_loadselectedentry(LibMCEnv_LibraryKind pLibraryKind, bool bReleasedOnly, bool * pEntryLoaded)
+LibMCEnvResult libmcenv_librarykind_loadselectedentry(LibMCEnv_LibraryKind pLibraryKind, bool * pEntryLoaded)
 {
 	IBase* pIBaseClass = (IBase *)pLibraryKind;
 
@@ -38931,7 +38453,7 @@ LibMCEnvResult libmcenv_librarykind_loadselectedentry(LibMCEnv_LibraryKind pLibr
 		if (!pILibraryKind)
 			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
 		
-		*pEntryLoaded = pILibraryKind->LoadSelectedEntry(bReleasedOnly);
+		*pEntryLoaded = pILibraryKind->LoadSelectedEntry();
 
 		return LIBMCENV_SUCCESS;
 	}
@@ -39122,35 +38644,6 @@ LibMCEnvResult libmcenv_librarykind_getloadedversionuuid(LibMCEnv_LibraryKind pL
 	}
 }
 
-LibMCEnvResult libmcenv_librarykind_elevateallentries(LibMCEnv_LibraryKind pLibraryKind, const char * pUserUUID, LibMCEnv_uint32 * pElevatedCount)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryKind;
-
-	try {
-		if (pUserUUID == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		if (pElevatedCount == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sUserUUID(pUserUUID);
-		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
-		if (!pILibraryKind)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		*pElevatedCount = pILibraryKind->ElevateAllEntries(sUserUUID);
-
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
 
 /*************************************************************************************************************************
  Class implementation for LibraryKindIterator
@@ -39267,116 +38760,6 @@ LibMCEnvResult libmcenv_libraryhandler_listkinds(LibMCEnv_LibraryHandler pLibrar
 		pBaseKindIterator = pILibraryHandler->ListKinds();
 
 		*pKindIterator = (IBase*)(pBaseKindIterator);
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryhandler_setcapability(LibMCEnv_LibraryHandler pLibraryHandler, const char * pKey, const char * pValue)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryHandler;
-
-	try {
-		if (pKey == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		if (pValue == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sKey(pKey);
-		std::string sValue(pValue);
-		ILibraryHandler* pILibraryHandler = dynamic_cast<ILibraryHandler*>(pIBaseClass);
-		if (!pILibraryHandler)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		pILibraryHandler->SetCapability(sKey, sValue);
-
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryhandler_hascapability(LibMCEnv_LibraryHandler pLibraryHandler, const char * pKey, bool * pCapabilityExists)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryHandler;
-
-	try {
-		if (pKey == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		if (pCapabilityExists == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sKey(pKey);
-		ILibraryHandler* pILibraryHandler = dynamic_cast<ILibraryHandler*>(pIBaseClass);
-		if (!pILibraryHandler)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		*pCapabilityExists = pILibraryHandler->HasCapability(sKey);
-
-		return LIBMCENV_SUCCESS;
-	}
-	catch (ELibMCEnvInterfaceException & Exception) {
-		return handleLibMCEnvException(pIBaseClass, Exception);
-	}
-	catch (std::exception & StdException) {
-		return handleStdException(pIBaseClass, StdException);
-	}
-	catch (...) {
-		return handleUnhandledException(pIBaseClass);
-	}
-}
-
-LibMCEnvResult libmcenv_libraryhandler_getcapability(LibMCEnv_LibraryHandler pLibraryHandler, const char * pKey, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer)
-{
-	IBase* pIBaseClass = (IBase *)pLibraryHandler;
-
-	try {
-		if (pKey == nullptr)
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		if ( (!pValueBuffer) && !(pValueNeededChars) )
-			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
-		std::string sKey(pKey);
-		std::string sValue("");
-		ILibraryHandler* pILibraryHandler = dynamic_cast<ILibraryHandler*>(pIBaseClass);
-		if (!pILibraryHandler)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-		
-		bool isCacheCall = (pValueBuffer == nullptr);
-		if (isCacheCall) {
-			sValue = pILibraryHandler->GetCapability(sKey);
-
-			pILibraryHandler->_setCache (new ParameterCache_1<std::string> (sValue));
-		}
-		else {
-			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryHandler->_getCache ());
-			if (cache == nullptr)
-				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
-			cache->retrieveData (sValue);
-			pILibraryHandler->_setCache (nullptr);
-		}
-		
-		if (pValueNeededChars)
-			*pValueNeededChars = (LibMCEnv_uint32) (sValue.size()+1);
-		if (pValueBuffer) {
-			if (sValue.size() >= nValueBufferSize)
-				throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_BUFFERTOOSMALL);
-			for (size_t iValue = 0; iValue < sValue.size(); iValue++)
-				pValueBuffer[iValue] = sValue[iValue];
-			pValueBuffer[sValue.size()] = 0;
-		}
 		return LIBMCENV_SUCCESS;
 	}
 	catch (ELibMCEnvInterfaceException & Exception) {
@@ -49950,6 +49333,36 @@ LibMCEnvResult libmcenv_uienvironment_hidehint(LibMCEnv_UIEnvironment pUIEnviron
 	}
 }
 
+LibMCEnvResult libmcenv_uienvironment_shownotification(LibMCEnv_UIEnvironment pUIEnvironment, eLibMCEnvNotificationSeverity eSeverity, const char * pTitle, const char * pMessage)
+{
+	IBase* pIBaseClass = (IBase *)pUIEnvironment;
+
+	try {
+		if (pTitle == nullptr)
+			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
+		if (pMessage == nullptr)
+			throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_INVALIDPARAM);
+		std::string sTitle(pTitle);
+		std::string sMessage(pMessage);
+		IUIEnvironment* pIUIEnvironment = dynamic_cast<IUIEnvironment*>(pIBaseClass);
+		if (!pIUIEnvironment)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCAST);
+		
+		pIUIEnvironment->ShowNotification(eSeverity, sTitle, sMessage);
+
+		return LIBMCENV_SUCCESS;
+	}
+	catch (ELibMCEnvInterfaceException & Exception) {
+		return handleLibMCEnvException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCEnvResult libmcenv_uienvironment_startstreamdownload(LibMCEnv_UIEnvironment pUIEnvironment, const char * pUUID, const char * pFilename)
 {
 	IBase* pIBaseClass = (IBase *)pUIEnvironment;
@@ -55899,8 +55312,6 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_machineconfigurationversion_getschemaversion;
 	if (sProcName == "libmcenv_machineconfigurationversion_getrestoredfromuuid") 
 		*ppProcAddress = (void*) &libmcenv_machineconfigurationversion_getrestoredfromuuid;
-	if (sProcName == "libmcenv_machineconfigurationversion_getelevatedfromuuid") 
-		*ppProcAddress = (void*) &libmcenv_machineconfigurationversion_getelevatedfromuuid;
 	if (sProcName == "libmcenv_machineconfigurationversioniterator_getcurrent") 
 		*ppProcAddress = (void*) &libmcenv_machineconfigurationversioniterator_getcurrent;
 	if (sProcName == "libmcenv_machineconfiguration_getversionuuid") 
@@ -56029,10 +55440,6 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_machineconfigurationtype_listversionsreferencingasset;
 	if (sProcName == "libmcenv_machineconfigurationtype_getruntimeschemaversion") 
 		*ppProcAddress = (void*) &libmcenv_machineconfigurationtype_getruntimeschemaversion;
-	if (sProcName == "libmcenv_machineconfigurationtype_getbranchheaduuid") 
-		*ppProcAddress = (void*) &libmcenv_machineconfigurationtype_getbranchheaduuid;
-	if (sProcName == "libmcenv_machineconfigurationtype_setxsdminreaderversion") 
-		*ppProcAddress = (void*) &libmcenv_machineconfigurationtype_setxsdminreaderversion;
 	if (sProcName == "libmcenv_machineconfigurationtype_addmovemigrationstep") 
 		*ppProcAddress = (void*) &libmcenv_machineconfigurationtype_addmovemigrationstep;
 	if (sProcName == "libmcenv_machineconfigurationtype_addlinearconversionmigrationstep") 
@@ -56071,12 +55478,8 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_libraryentryversion_getparentuuid;
 	if (sProcName == "libmcenv_libraryentryversion_getrestoredfromuuid") 
 		*ppProcAddress = (void*) &libmcenv_libraryentryversion_getrestoredfromuuid;
-	if (sProcName == "libmcenv_libraryentryversion_getelevatedfromuuid") 
-		*ppProcAddress = (void*) &libmcenv_libraryentryversion_getelevatedfromuuid;
 	if (sProcName == "libmcenv_libraryentryversion_getname") 
 		*ppProcAddress = (void*) &libmcenv_libraryentryversion_getname;
-	if (sProcName == "libmcenv_libraryentryversion_isreleased") 
-		*ppProcAddress = (void*) &libmcenv_libraryentryversion_isreleased;
 	if (sProcName == "libmcenv_libraryentryversion_getsettingsxml") 
 		*ppProcAddress = (void*) &libmcenv_libraryentryversion_getsettingsxml;
 	if (sProcName == "libmcenv_libraryentryversion_getsequencesxml") 
@@ -56123,16 +55526,6 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_libraryentryworkingcopy_setcustomparameter;
 	if (sProcName == "libmcenv_libraryentryworkingcopy_removecustomparameter") 
 		*ppProcAddress = (void*) &libmcenv_libraryentryworkingcopy_removecustomparameter;
-	if (sProcName == "libmcenv_libraryentryworkingcopy_getrequirementcount") 
-		*ppProcAddress = (void*) &libmcenv_libraryentryworkingcopy_getrequirementcount;
-	if (sProcName == "libmcenv_libraryentryworkingcopy_getrequirementkey") 
-		*ppProcAddress = (void*) &libmcenv_libraryentryworkingcopy_getrequirementkey;
-	if (sProcName == "libmcenv_libraryentryworkingcopy_getrequirement") 
-		*ppProcAddress = (void*) &libmcenv_libraryentryworkingcopy_getrequirement;
-	if (sProcName == "libmcenv_libraryentryworkingcopy_setrequirement") 
-		*ppProcAddress = (void*) &libmcenv_libraryentryworkingcopy_setrequirement;
-	if (sProcName == "libmcenv_libraryentryworkingcopy_removerequirement") 
-		*ppProcAddress = (void*) &libmcenv_libraryentryworkingcopy_removerequirement;
 	if (sProcName == "libmcenv_libraryentryworkingcopy_hasslotsequence") 
 		*ppProcAddress = (void*) &libmcenv_libraryentryworkingcopy_hasslotsequence;
 	if (sProcName == "libmcenv_libraryentryworkingcopy_getslotsequencexml") 
@@ -56167,16 +55560,10 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_libraryentry_listversions;
 	if (sProcName == "libmcenv_libraryentry_findversion") 
 		*ppProcAddress = (void*) &libmcenv_libraryentry_findversion;
-	if (sProcName == "libmcenv_libraryentry_getbranchheaduuid") 
-		*ppProcAddress = (void*) &libmcenv_libraryentry_getbranchheaduuid;
-	if (sProcName == "libmcenv_libraryentry_getreleasedversionuuid") 
-		*ppProcAddress = (void*) &libmcenv_libraryentry_getreleasedversionuuid;
-	if (sProcName == "libmcenv_libraryentry_releaseversion") 
-		*ppProcAddress = (void*) &libmcenv_libraryentry_releaseversion;
+	if (sProcName == "libmcenv_libraryentry_getcurrentversionuuid") 
+		*ppProcAddress = (void*) &libmcenv_libraryentry_getcurrentversionuuid;
 	if (sProcName == "libmcenv_libraryentry_restoreversion") 
 		*ppProcAddress = (void*) &libmcenv_libraryentry_restoreversion;
-	if (sProcName == "libmcenv_libraryentry_switchbranchhead") 
-		*ppProcAddress = (void*) &libmcenv_libraryentry_switchbranchhead;
 	if (sProcName == "libmcenv_libraryentry_export") 
 		*ppProcAddress = (void*) &libmcenv_libraryentry_export;
 	if (sProcName == "libmcenv_libraryentryiterator_getcurrent") 
@@ -56241,8 +55628,6 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_librarykind_getloadedentryuuid;
 	if (sProcName == "libmcenv_librarykind_getloadedversionuuid") 
 		*ppProcAddress = (void*) &libmcenv_librarykind_getloadedversionuuid;
-	if (sProcName == "libmcenv_librarykind_elevateallentries") 
-		*ppProcAddress = (void*) &libmcenv_librarykind_elevateallentries;
 	if (sProcName == "libmcenv_librarykinditerator_getcurrent") 
 		*ppProcAddress = (void*) &libmcenv_librarykinditerator_getcurrent;
 	if (sProcName == "libmcenv_libraryhandler_registerkind") 
@@ -56251,12 +55636,6 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_libraryhandler_findkind;
 	if (sProcName == "libmcenv_libraryhandler_listkinds") 
 		*ppProcAddress = (void*) &libmcenv_libraryhandler_listkinds;
-	if (sProcName == "libmcenv_libraryhandler_setcapability") 
-		*ppProcAddress = (void*) &libmcenv_libraryhandler_setcapability;
-	if (sProcName == "libmcenv_libraryhandler_hascapability") 
-		*ppProcAddress = (void*) &libmcenv_libraryhandler_hascapability;
-	if (sProcName == "libmcenv_libraryhandler_getcapability") 
-		*ppProcAddress = (void*) &libmcenv_libraryhandler_getcapability;
 	if (sProcName == "libmcenv_libraryhandler_createconfigurationsnapshot") 
 		*ppProcAddress = (void*) &libmcenv_libraryhandler_createconfigurationsnapshot;
 	if (sProcName == "libmcenv_telemetrymarkerscope_getmarkerid") 
@@ -56885,6 +56264,8 @@ LibMCEnvResult LibMCEnv::Impl::LibMCEnv_GetProcAddress (const char * pProcName, 
 		*ppProcAddress = (void*) &libmcenv_uienvironment_showhintcolored;
 	if (sProcName == "libmcenv_uienvironment_hidehint") 
 		*ppProcAddress = (void*) &libmcenv_uienvironment_hidehint;
+	if (sProcName == "libmcenv_uienvironment_shownotification") 
+		*ppProcAddress = (void*) &libmcenv_uienvironment_shownotification;
 	if (sProcName == "libmcenv_uienvironment_startstreamdownload") 
 		*ppProcAddress = (void*) &libmcenv_uienvironment_startstreamdownload;
 	if (sProcName == "libmcenv_uienvironment_showmessagedlg") 

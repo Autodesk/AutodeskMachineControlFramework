@@ -530,29 +530,36 @@ IMachineConfigurationVersion* CMachineConfiguration::commitInternal(const std::s
     if ((m_pStateMachineData.get() != nullptr) && !m_sSchemaType.empty())
         nRuntimeSchemaVersion = m_pStateMachineData->getConfigurationRegistry()->getRuntimeSchemaVersion(m_sSchemaType);
     uint32_t nBaseSchemaVersion = m_pBaseVersion->GetSchemaVersion();
-    bool bOnRuntimeBranch = (nRuntimeSchemaVersion != 0) && (nBaseSchemaVersion == nRuntimeSchemaVersion) && (m_pDataType.get() != nullptr);
+    bool bRuntimeSchema = (nRuntimeSchemaVersion != 0) && (nBaseSchemaVersion == nRuntimeSchemaVersion) && (m_pDataType.get() != nullptr);
 
-    if (bActivate && (nRuntimeSchemaVersion != 0) && !bOnRuntimeBranch)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONVERSIONNOTONBRANCH, "version " + m_pBaseVersion->GetVersionUUID() + " has schema version " + std::to_string(nBaseSchemaVersion) + ", this software writes " + std::to_string(nRuntimeSchemaVersion));
+    if (bActivate && (nRuntimeSchemaVersion != 0) && !bRuntimeSchema)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMAMISMATCH, "version " + m_pBaseVersion->GetVersionUUID() + " has schema version " + std::to_string(nBaseSchemaVersion) + ", this software writes " + std::to_string(nRuntimeSchemaVersion));
 
-    if (bActivate && bOnRuntimeBranch) {
-        std::string sHeadUUID = m_pDataType->GetBranchHeadUUID(nRuntimeSchemaVersion);
-        if (!sHeadUUID.empty() && (sHeadUUID != m_pBaseVersion->GetVersionUUID()))
-            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONBRANCHCONFLICT, m_sSchemaType + ": head is " + sHeadUUID + ", working copy is based on " + m_pBaseVersion->GetVersionUUID());
+    if (bActivate && bRuntimeSchema) {
+        // The working copy must be based on the current version: the newest edit, or a default version if nothing was edited yet.
+        std::string sBaseUUID = AMCCommon::CUtils::normalizeUUIDString(m_pBaseVersion->GetVersionUUID());
+        std::string sCurrentUUID = m_pDataType->GetLatestEditedVersionUUID(nRuntimeSchemaVersion);
+        bool bConflict;
+        if (sCurrentUUID.empty()) {
+            std::string sBaseParentUUID = m_pBaseVersion->GetParentUUID();
+            bConflict = !(sBaseParentUUID.empty() || (sBaseParentUUID == AMCCommon::CUtils::createEmptyUUID()));
+        }
+        else {
+            bConflict = (AMCCommon::CUtils::normalizeUUIDString(sCurrentUUID) != sBaseUUID);
+        }
+
+        if (bConflict)
+            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT, m_sSchemaType + ": current version is " + sCurrentUUID + ", working copy is based on " + sBaseUUID);
     }
 
-    auto pNewDataVersion = m_pBaseVersion->CreateChildVersion(m_pBaseVersion->GetXSDUUID(), sXMLString, sUserUUID, sCheckedName, "", "");
+    auto pNewDataVersion = m_pBaseVersion->CreateChildVersion(m_pBaseVersion->GetXSDUUID(), sXMLString, sUserUUID, sCheckedName, "");
     if (pNewDataVersion.get() == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "could not create new configuration version");
 
     CMachineConfigurationLeaf::recordAssetReferences(pNewDataVersion, assetLeaves);
 
-    if (bActivate && (m_pDataType.get() != nullptr)) {
-        if (bOnRuntimeBranch)
-            m_pDataType->SetBranchHead(nRuntimeSchemaVersion, pNewDataVersion->GetVersionUUID());
-        else
-            m_pDataType->SetActiveConfigurationVersion(pNewDataVersion->GetVersionUUID());
-    }
+    if (bActivate && (m_pDataType.get() != nullptr))
+        m_pDataType->SetActiveConfigurationVersion(pNewDataVersion->GetVersionUUID());
 
     // Rebase the working copy on the newly committed version so subsequent commits chain correctly.
     m_pBaseVersion = pNewDataVersion;

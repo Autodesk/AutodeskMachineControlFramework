@@ -3846,17 +3846,6 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationversion_addasse
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationversion_getrestoredfromuuid(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nRestoredFromUUIDBufferSize, LibMCData_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
 
 /**
-* Returns the version of another branch that was elevated into this version.
-*
-* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
-* @param[in] nElevatedFromUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pElevatedFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pElevatedFromUUIDBuffer -  buffer of UUID of the elevated version, or an empty string if this version is not an elevation., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationversion_getelevatedfromuuid(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nElevatedFromUUIDBufferSize, LibMCData_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer);
-
-/**
 * Returns the version of the XSD this version was written with.
 *
 * @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
@@ -3866,7 +3855,7 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationversion_getelev
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationversion_getschemaversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_uint32 * pSchemaVersion);
 
 /**
-* Creates a child version of this version. The XSD can be any XSD of the type, so that a version can start a branch of another schema version. The numeric version is unique within the type.
+* Creates a child version of this version. The XSD can be any XSD of the type, so that a version of an older schema can be continued with a newer one. The numeric version is unique within the type.
 *
 * @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
 * @param[in] pXSDUUID - UUID of the XSD of the new version. MUST belong to the same type.
@@ -3874,11 +3863,10 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationversion_getsche
 * @param[in] pUserUUID - User UUID for logging the user who initiated the change.
 * @param[in] pName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
 * @param[in] pRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
-* @param[in] pElevatedFromUUID - UUID of the version that is elevated, or an empty string.
 * @param[out] pCurrentInstance - Returns the newly created MachineConfigurationVersion instance.
 * @return error code or 0 (success)
 */
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationversion_createchildversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXSDUUID, const char * pXMLString, const char * pUserUUID, const char * pName, const char * pRestoredFromUUID, const char * pElevatedFromUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance);
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationversion_createchildversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXSDUUID, const char * pXMLString, const char * pUserUUID, const char * pName, const char * pRestoredFromUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationVersionIterator
@@ -3949,24 +3937,6 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationxsd_getxsdstrin
 * @return error code or 0 (success)
 */
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationxsd_gettimestamp(LibMCData_MachineConfigurationXSD pMachineConfigurationXSD, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
-
-/**
-* Returns the oldest schema version whose reader can still interpret configurations of this XSD.
-*
-* @param[in] pMachineConfigurationXSD - MachineConfigurationXSD instance.
-* @param[out] pMinReaderVersion - Minimum reader version. Equals the XSD version if no compatibility has been declared.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationxsd_getminreaderversion(LibMCData_MachineConfigurationXSD pMachineConfigurationXSD, LibMCData_uint32 * pMinReaderVersion);
-
-/**
-* Declares the oldest schema version whose reader can still interpret configurations of this XSD.
-*
-* @param[in] pMachineConfigurationXSD - MachineConfigurationXSD instance.
-* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than the XSD version.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationxsd_setminreaderversion(LibMCData_MachineConfigurationXSD pMachineConfigurationXSD, LibMCData_uint32 nMinReaderVersion);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationXSDIterator
@@ -4219,11 +4189,10 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_listversio
 * @param[in] pMachineConfigurationType - MachineConfigurationType instance.
 * @param[in] pXSDString - XSD String of the version. MUST be a valid schema of this type.
 * @param[in] nXSDVersion - Version to add. MUST be larger than 0 and MUST NOT exist.
-* @param[in] nMinReaderVersion - Oldest schema version whose reader can still interpret configurations of this XSD. MUST be larger than 0 and MUST NOT be larger than XSDVersion.
 * @param[out] pXSDInstance - Returns the new XSD of the configuration type.
 * @return error code or 0 (success)
 */
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_registerxsdversion(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCData_uint32 nXSDVersion, LibMCData_uint32 nMinReaderVersion, LibMCData_MachineConfigurationXSD * pXSDInstance);
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_registerxsdversion(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCData_uint32 nXSDVersion, LibMCData_MachineConfigurationXSD * pXSDInstance);
 
 /**
 * Returns if an XSD version exists for this type.
@@ -4236,37 +4205,16 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_registerxs
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_hasxsdversion(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nXSDVersion, bool * pExists);
 
 /**
-* Returns the head version of the branch of a schema version.
+* Returns the newest version that is not a generated default version and whose schema version is at most ReaderSchemaVersion.
 *
 * @param[in] pMachineConfigurationType - MachineConfigurationType instance.
-* @param[in] nSchemaVersion - Schema version of the branch.
-* @param[in] nHeadVersionUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pHeadVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pHeadVersionUUIDBuffer -  buffer of UUID of the head version, or an empty string if the branch does not exist., may be NULL
+* @param[in] nReaderSchemaVersion - Newest schema version the reader knows.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of Version UUID, or an empty string if there is none., may be NULL
 * @return error code or 0 (success)
 */
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_getbranchheaduuid(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nHeadVersionUUIDBufferSize, LibMCData_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer);
-
-/**
-* Sets the head version of the branch of a schema version. Also sets the active version of the type.
-*
-* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
-* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the XSD version of the head version.
-* @param[in] pHeadVersionUUID - UUID of the head version. MUST belong to this type.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_setbranchhead(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nSchemaVersion, const char * pHeadVersionUUID);
-
-/**
-* Returns the schema versions of all branches of this type, ascending.
-*
-* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
-* @param[in] nSchemaVersionsBufferSize - Number of elements in buffer
-* @param[out] pSchemaVersionsNeededCount - will be filled with the count of the written elements, or needed buffer size.
-* @param[out] pSchemaVersionsBuffer - uint32  buffer of Schema versions.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_listbranchschemaversions(LibMCData_MachineConfigurationType pMachineConfigurationType, const LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer);
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_machineconfigurationtype_getlatesteditedversionuuid(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nReaderSchemaVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationAsset
@@ -4464,15 +4412,6 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryxsd_getkinduuid(LibMCData_Li
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryxsd_getschemaversion(LibMCData_LibraryXSD pLibraryXSD, LibMCData_uint32 * pSchemaVersion);
 
 /**
-* Returns the oldest schema version whose reader can still interpret entries of this schema.
-*
-* @param[in] pLibraryXSD - LibraryXSD instance.
-* @param[out] pMinReaderVersion - Minimum reader version.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryxsd_getminreaderversion(LibMCData_LibraryXSD pLibraryXSD, LibMCData_uint32 * pMinReaderVersion);
-
-/**
 * Returns the XSD content.
 *
 * @param[in] pLibraryXSD - LibraryXSD instance.
@@ -4615,7 +4554,7 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentryversion_getentryuuid(Li
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentryversion_getxsduuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nXSDUUIDBufferSize, LibMCData_uint32* pXSDUUIDNeededChars, char * pXSDUUIDBuffer);
 
 /**
-* Returns the schema version of the version, which is also its branch.
+* Returns the schema version the version was written with.
 *
 * @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
 * @param[out] pSchemaVersion - Schema version.
@@ -4655,17 +4594,6 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentryversion_getparentuuid(L
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentryversion_getrestoredfromuuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nRestoredFromUUIDBufferSize, LibMCData_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
 
 /**
-* Returns the version of another branch that was elevated into this version.
-*
-* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
-* @param[in] nElevatedFromUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pElevatedFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pElevatedFromUUIDBuffer -  buffer of UUID of the elevated version, or an empty string., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentryversion_getelevatedfromuuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nElevatedFromUUIDBufferSize, LibMCData_uint32* pElevatedFromUUIDNeededChars, char * pElevatedFromUUIDBuffer);
-
-/**
 * Returns the name of the version.
 *
 * @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
@@ -4675,15 +4603,6 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentryversion_getelevatedfrom
 * @return error code or 0 (success)
 */
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentryversion_getname(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
-
-/**
-* Returns if the version has been released.
-*
-* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
-* @param[out] pReleased - True if released.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentryversion_isreleased(LibMCData_LibraryEntryVersion pLibraryEntryVersion, bool * pReleased);
 
 /**
 * Returns the settings document.
@@ -4862,17 +4781,15 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_update(LibMCData_Libra
 * @param[in] pXSDUUID - UUID of the XSD of the version. MUST belong to the kind of the entry.
 * @param[in] pParentUUID - UUID of the parent version, or an empty string for the first version.
 * @param[in] pRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
-* @param[in] pElevatedFromUUID - UUID of the version that is elevated, or an empty string.
 * @param[in] pName - Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters.
 * @param[in] pSettingsXML - Settings document.
 * @param[in] pSequencesXML - Sequences document.
 * @param[in] pUserUUID - User UUID.
-* @param[in] bReleased - If true, the version is created as released and becomes the released version of its branch.
-* @param[in] bUpdateBranchHead - If true, the version becomes the head of the branch of its schema version.
+* @param[in] nReaderSchemaVersion - If larger than 0, the newest version whose schema version is not larger than ReaderSchemaVersion MUST be the parent, otherwise the call fails with LIBRARYVERSIONCONFLICT. Checked in the same transaction as the insert.
 * @param[out] pInstance - New version.
 * @return error code or 0 (success)
 */
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_createversion(LibMCData_LibraryEntry pLibraryEntry, const char * pXSDUUID, const char * pParentUUID, const char * pRestoredFromUUID, const char * pElevatedFromUUID, const char * pName, const char * pSettingsXML, const char * pSequencesXML, const char * pUserUUID, bool bReleased, bool bUpdateBranchHead, LibMCData_LibraryEntryVersion * pInstance);
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_createversion(LibMCData_LibraryEntry pLibraryEntry, const char * pXSDUUID, const char * pParentUUID, const char * pRestoredFromUUID, const char * pName, const char * pSettingsXML, const char * pSequencesXML, const char * pUserUUID, LibMCData_uint32 nReaderSchemaVersion, LibMCData_LibraryEntryVersion * pInstance);
 
 /**
 * Lists all versions of the entry, ascending by version number.
@@ -4894,58 +4811,16 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_listversions(LibMCData
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_findversion(LibMCData_LibraryEntry pLibraryEntry, const char * pVersionUUID, LibMCData_LibraryEntryVersion * pInstance);
 
 /**
-* Returns the head version of the branch of a schema version.
+* Returns the newest version that a reader of a schema version can use.
 *
 * @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] nSchemaVersion - Schema version of the branch.
-* @param[in] nHeadVersionUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pHeadVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pHeadVersionUUIDBuffer -  buffer of UUID of the head version, or an empty string if the branch does not exist., may be NULL
+* @param[in] nReaderSchemaVersion - Schema version of the reader. Versions of newer schema versions are skipped.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the version, or an empty string if there is none., may be NULL
 * @return error code or 0 (success)
 */
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_getbranchheaduuid(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nHeadVersionUUIDBufferSize, LibMCData_uint32* pHeadVersionUUIDNeededChars, char * pHeadVersionUUIDBuffer);
-
-/**
-* Sets the head version of the branch of a schema version.
-*
-* @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] nSchemaVersion - Schema version of the branch. MUST equal the schema version of the head version.
-* @param[in] pHeadVersionUUID - UUID of the head version. MUST belong to the entry.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_setbranchhead(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const char * pHeadVersionUUID);
-
-/**
-* Returns the released version of the branch of a schema version.
-*
-* @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] nSchemaVersion - Schema version of the branch.
-* @param[in] nReleasedVersionUUIDBufferSize - size of the buffer (including trailing 0)
-* @param[out] pReleasedVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
-* @param[out] pReleasedVersionUUIDBuffer -  buffer of UUID of the released version, or an empty string if nothing has been released on the branch., may be NULL
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_getreleasedversionuuid(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nReleasedVersionUUIDBufferSize, LibMCData_uint32* pReleasedVersionUUIDNeededChars, char * pReleasedVersionUUIDBuffer);
-
-/**
-* Marks a version as released and makes it the released version of the branch of its schema version.
-*
-* @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] pVersionUUID - UUID of the version. MUST belong to the entry.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_releaseversion(LibMCData_LibraryEntry pLibraryEntry, const char * pVersionUUID);
-
-/**
-* Returns the schema versions of all branches of the entry, ascending.
-*
-* @param[in] pLibraryEntry - LibraryEntry instance.
-* @param[in] nSchemaVersionsBufferSize - Number of elements in buffer
-* @param[out] pSchemaVersionsNeededCount - will be filled with the count of the written elements, or needed buffer size.
-* @param[out] pSchemaVersionsBuffer - uint32  buffer of Schema versions.
-* @return error code or 0 (success)
-*/
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_listbranchschemaversions(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32 * pSchemaVersionsBuffer);
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_libraryentry_getcurrentversionuuid(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nReaderSchemaVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
 
 /*************************************************************************************************************************
  Class definition for LibraryEntryIterator
@@ -5135,11 +5010,10 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_librarykind_setselectedentryuuid(Li
 * @param[in] pLibraryKind - LibraryKind instance.
 * @param[in] pXSDString - XSD String.
 * @param[in] nSchemaVersion - Schema version. MUST be larger than 0 and MUST NOT exist.
-* @param[in] nMinReaderVersion - Minimum reader version. MUST be larger than 0 and MUST NOT be larger than SchemaVersion.
 * @param[out] pInstance - New XSD.
 * @return error code or 0 (success)
 */
-LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_librarykind_registerxsd(LibMCData_LibraryKind pLibraryKind, const char * pXSDString, LibMCData_uint32 nSchemaVersion, LibMCData_uint32 nMinReaderVersion, LibMCData_LibraryXSD * pInstance);
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_librarykind_registerxsd(LibMCData_LibraryKind pLibraryKind, const char * pXSDString, LibMCData_uint32 nSchemaVersion, LibMCData_LibraryXSD * pInstance);
 
 /**
 * Finds an XSD by its schema version.

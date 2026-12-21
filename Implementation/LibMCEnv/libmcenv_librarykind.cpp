@@ -135,7 +135,7 @@ std::string CLibraryKind::GetName()
 	return m_pKind->GetName();
 }
 
-bool CLibraryKind::EnsureXSDVersion(const std::string& sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion, const std::string& sDefaultSettingsXML)
+bool CLibraryKind::EnsureXSDVersion(const std::string& sXSDString, const LibMCEnv_uint32 nSchemaVersion, const std::string& sDefaultSettingsXML)
 {
 	if (nSchemaVersion == 0)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "library schema version must be larger than 0");
@@ -144,7 +144,7 @@ bool CLibraryKind::EnsureXSDVersion(const std::string& sXSDString, const LibMCEn
 
 	bool bRegistered = false;
 	if (m_pKind->FindXSDBySchemaVersion(nSchemaVersion).get() == nullptr) {
-		m_pKind->RegisterXSD(sXSDString, nSchemaVersion, nMinReaderVersion);
+		m_pKind->RegisterXSD(sXSDString, nSchemaVersion);
 		bRegistered = true;
 	}
 
@@ -156,10 +156,10 @@ bool CLibraryKind::EnsureXSDVersion(const std::string& sXSDString, const LibMCEn
 	return bRegistered;
 }
 
-bool CLibraryKind::EnsureXSDVersionFromParameterDefaults(const std::string& sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion)
+bool CLibraryKind::EnsureXSDVersionFromParameterDefaults(const std::string& sXSDString, const LibMCEnv_uint32 nSchemaVersion)
 {
 	std::string sDefaultSettingsXML = CMachineConfigurationType::buildDocumentFromParameterDefaults(m_Environment.m_pStateMachineData, m_pKind->GetSchemaType(), m_pKind->GetName(), sXSDString, nSchemaVersion);
-	return EnsureXSDVersion(sXSDString, nSchemaVersion, nMinReaderVersion, sDefaultSettingsXML);
+	return EnsureXSDVersion(sXSDString, nSchemaVersion, sDefaultSettingsXML);
 }
 
 LibMCEnv_uint32 CLibraryKind::GetRuntimeSchemaVersion()
@@ -259,7 +259,7 @@ ILibraryEntry* CLibraryKind::CreateEntry(const std::string& sName, const std::st
 	std::string sSequencesXML = CLibraryCommon::getDefaultSequences(m_Environment, m_pKind);
 
 	auto pEntry = m_pKind->CreateEntry("", sName, sDescription, sGroupUUID, sUserUUID);
-	pEntry->CreateVersion(pRuntimeXSD->GetUUID(), "", "", "", "Created", sSettingsXML, sSequencesXML, sUserUUID, false, true);
+	pEntry->CreateVersion(pRuntimeXSD->GetUUID(), "", "", "Created", sSettingsXML, sSequencesXML, sUserUUID, pRuntimeXSD->GetSchemaVersion());
 
 	return new CLibraryEntry(m_Environment, m_pKind, pEntry);
 }
@@ -268,7 +268,7 @@ ILibraryEntry* CLibraryKind::DuplicateEntry(const std::string& sSourceEntryUUID,
 {
 	auto pRuntimeXSD = CLibraryCommon::requireRuntimeXSD(m_Environment, m_pKind);
 	auto pSourceEntry = findEntryInternal(sSourceEntryUUID);
-	auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, pSourceEntry, false, false, sUserUUID);
+	auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, pSourceEntry, false, sUserUUID);
 	auto pSourceVersion = (resolved.m_pVersion.get() != nullptr) ? resolved.m_pVersion : resolved.m_pSourceVersion;
 
 	std::string sVersionName = "Duplicated from " + pSourceEntry->GetName();
@@ -276,7 +276,7 @@ ILibraryEntry* CLibraryKind::DuplicateEntry(const std::string& sSourceEntryUUID,
 		sVersionName += " version " + std::to_string(pSourceVersion->GetVersionNumber());
 
 	auto pEntry = m_pKind->CreateEntry("", sName, pSourceEntry->GetDescription(), pSourceEntry->GetGroupUUID(), sUserUUID);
-	pEntry->CreateVersion(pRuntimeXSD->GetUUID(), "", "", "", CLibraryCommon::checkVersionName(sVersionName), resolved.m_Content.m_sSettingsXML, resolved.m_Content.m_sSequencesXML, sUserUUID, false, true);
+	pEntry->CreateVersion(pRuntimeXSD->GetUUID(), "", "", CLibraryCommon::checkVersionName(sVersionName), resolved.m_Content.m_sSettingsXML, resolved.m_Content.m_sSequencesXML, sUserUUID, pRuntimeXSD->GetSchemaVersion());
 
 	return new CLibraryEntry(m_Environment, m_pKind, pEntry);
 }
@@ -349,25 +349,23 @@ ILibraryEntry* CLibraryKind::ImportEntry(const std::string& sPackageXML, const s
 	if (nPackageSchemaVersion == 0)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, "invalid schema version in package");
 
-	if (nPackageSchemaVersion > nRuntimeSchemaVersion) {
-		auto pPackageXSD = m_pKind->FindXSDBySchemaVersion(nPackageSchemaVersion);
-		if ((pPackageXSD.get() == nullptr) || (pPackageXSD->GetMinReaderVersion() > nRuntimeSchemaVersion))
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, m_pKind->GetSchemaType() + " v" + std::to_string(nPackageSchemaVersion));
-	}
+	if (nPackageSchemaVersion > nRuntimeSchemaVersion)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, "the package was written by newer software (" + m_pKind->GetSchemaType() + " v" + std::to_string(nPackageSchemaVersion) + ")");
 
 	std::string sPackageSettingsXML = CLibraryCommon::normalizeSettings(pRoot->FindChild(pNameSpace.get(), "settings", true)->GetTextContent());
+	auto packageCustomValues = CLibraryCommon::readItems(sPackageSettingsXML, "Custom", "name");
 	auto packageSequences = CLibraryCommon::readSequences(pRoot->FindChild(pNameSpace.get(), "sequences", true)->GetTextContent());
 	for (auto& slot : getSlots()) {
 		auto iSequence = packageSequences.find(slot.m_sName);
 		if (iSequence != packageSequences.end())
-			CLibraryCommon::parseSlotSequence(m_Environment, slot, iSequence->second);
+			CLibraryCommon::parseSlotSequence(m_Environment, slot, iSequence->second, packageCustomValues);
 	}
 
 	auto pEntry = m_pKind->FindEntry(sEntryUUID);
 	sLibraryContent baseContent;
 	std::string sParentUUID;
 	if (pEntry.get() != nullptr) {
-		auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, pEntry, true, false, sUserUUID);
+		auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, pEntry, true, sUserUUID);
 		baseContent = resolved.m_Content;
 		if (resolved.m_pVersion.get() != nullptr)
 			sParentUUID = resolved.m_pVersion->GetUUID();
@@ -397,7 +395,7 @@ ILibraryEntry* CLibraryKind::ImportEntry(const std::string& sPackageXML, const s
 		pEntry = m_pKind->CreateEntry(sEntryUUID, sName, sDescription, "", sUserUUID);
 
 	std::string sVersionName = CLibraryCommon::checkVersionName("Imported version " + sPackageVersionNumber + " of schema v" + std::to_string(nPackageSchemaVersion));
-	pEntry->CreateVersion(pRuntimeXSD->GetUUID(), sParentUUID, "", "", sVersionName, sSettingsXML, CLibraryCommon::writeSequences(sequences), sUserUUID, false, true);
+	pEntry->CreateVersion(pRuntimeXSD->GetUUID(), sParentUUID, "", sVersionName, sSettingsXML, CLibraryCommon::writeSequences(sequences), sUserUUID, nRuntimeSchemaVersion);
 
 	return new CLibraryEntry(m_Environment, m_pKind, pEntry);
 }
@@ -416,20 +414,20 @@ void CLibraryKind::SelectEntry(const std::string& sEntryUUID)
 	m_pKind->SetSelectedEntryUUID(pEntry->GetUUID());
 }
 
-void CLibraryKind::LoadEntry(const std::string& sEntryUUID, const bool bReleasedOnly)
+void CLibraryKind::LoadEntry(const std::string& sEntryUUID)
 {
 	auto pEntry = findEntryInternal(sEntryUUID);
-	auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, pEntry, false, bReleasedOnly, "");
+	auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, pEntry, false, "");
 	CLibraryCommon::loadIntoMachine(m_Environment, m_pKind, pEntry, resolved);
 }
 
-bool CLibraryKind::LoadSelectedEntry(const bool bReleasedOnly)
+bool CLibraryKind::LoadSelectedEntry()
 {
 	std::string sEntryUUID = m_pKind->GetSelectedEntryUUID();
 	if (sEntryUUID.empty())
 		return false;
 
-	LoadEntry(sEntryUUID, bReleasedOnly);
+	LoadEntry(sEntryUUID);
 	return true;
 }
 
@@ -465,27 +463,6 @@ std::string CLibraryKind::GetLoadedVersionUUID()
 	if (!getRegistry()->getLoadedEntry(CLibraryCommon::registryKey(m_pKind->GetSchemaType()), loadedEntry))
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_LIBRARYNOENTRYLOADED, m_pKind->GetSchemaType());
 	return loadedEntry.m_sVersionUUID;
-}
-
-LibMCEnv_uint32 CLibraryKind::ElevateAllEntries(const std::string& sUserUUID)
-{
-	CLibraryCommon::requireRuntimeSchemaVersion(m_Environment, m_pKind);
-
-	uint32_t nCreatedCount = 0;
-	auto pIterator = m_pKind->ListEntries();
-	while (pIterator->MoveNext()) {
-		auto pEntry = pIterator->GetCurrent();
-		try {
-			auto resolved = CLibraryCommon::resolveRuntimeVersion(m_Environment, m_pKind, pEntry, true, false, sUserUUID);
-			if (resolved.m_bCreatedVersion)
-				nCreatedCount++;
-		}
-		catch (std::exception& e) {
-			m_Environment.m_pStateMachineData->reportWarning(m_pKind->GetSchemaType() + ": could not elevate " + pEntry->GetName() + ": " + e.what());
-		}
-	}
-
-	return nCreatedCount;
 }
 
 CLibraryKindIterator::CLibraryKindIterator(const sLibraryEnvironment& environment, LibMCData::PLibraryKindIterator pIterator)

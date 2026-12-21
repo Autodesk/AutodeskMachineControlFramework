@@ -151,8 +151,3 @@ std::string CMachineConfigurationVersion::GetRestoredFromUUID()
 {
     return m_pMachineConfigurationVersion->GetRestoredFromUUID();
 }
-
-std::string CMachineConfigurationVersion::GetElevatedFromUUID()
-{
-    return m_pMachineConfigurationVersion->GetElevatedFromUUID();
-}

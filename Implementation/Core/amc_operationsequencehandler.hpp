@@ -221,8 +221,10 @@ namespace AMC {
 		POperationSequence findCachedRevisionLocked(const std::string& sSequenceName, uint32_t nRevision);
 		void cacheRevisionLocked(POperationSequence pSequence);
 
-		void validateValue(COperationSequenceValidationResult* pResult, const std::string& sOperationUUID, const std::string& sLabel, POperationParameterDefinition pDefinition, const std::string& sRawValue, const std::string& sBindingGroup, bool bBindingGroupExists);
-		void validateValueList(COperationSequenceValidationResult* pResult, const std::string& sOperationUUID, const std::string& sLabelPrefix, COperationParameterContainer* pContainer, const COperationValueList& values, const std::string& sBindingGroup, bool bBindingGroupExists);
+		// pCustomValues replaces the custom parameters of the loaded library entry, if not null.
+		bool hasCustomValue(const std::string& sName, const std::map<std::string, std::string>* pCustomValues) const;
+		void validateValue(COperationSequenceValidationResult* pResult, const std::string& sOperationUUID, const std::string& sLabel, POperationParameterDefinition pDefinition, const std::string& sRawValue, const std::string& sBindingGroup, bool bBindingGroupExists, const std::map<std::string, std::string>* pCustomValues);
+		void validateValueList(COperationSequenceValidationResult* pResult, const std::string& sOperationUUID, const std::string& sLabelPrefix, COperationParameterContainer* pContainer, const COperationValueList& values, const std::string& sBindingGroup, bool bBindingGroupExists, const std::map<std::string, std::string>* pCustomValues);
 
 		void logIssues(const std::string& sSequenceName, COperationSequenceValidationResult* pResult);
 
@@ -253,7 +255,9 @@ namespace AMC {
 
 		POperationSequence createSequence(const std::string& sSequenceName);
 		POperationSequence parseSequence(const std::string& sXMLString, eOperationSequenceOrigin origin);
-		POperationSequenceValidationResult validateSequence(POperationSequence pSequence);
+		// Validates against the custom parameters of the loaded library entry, or against pCustomValues if it is not null
+		// (for example the custom parameters of a library entry that is being edited).
+		POperationSequenceValidationResult validateSequence(POperationSequence pSequence, const std::map<std::string, std::string>* pCustomValues = nullptr);
 
 		POperationSequence publishSequence(POperationSequence pWorkingCopy, const std::string& sUserUUID, bool bOverwriteNewerRevision);
 		POperationSequence ensureSequence(const std::string& sSequenceName, const std::string& sResourceName, const std::string& sResourceXML);

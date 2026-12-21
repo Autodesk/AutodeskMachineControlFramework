@@ -824,7 +824,6 @@
 		<error name="STREAMHASACTIVEDOWNLOADS" code="798" description="Storage stream has active downloads." />
 		<error name="SESSIONHANDLERNOTAVAILABLE" code="799" description="Session handler is not available." />
 		<error name="LIBRARYEDITNOTPERMITTED" code="800" description="The user is not permitted to change library entries." />
-		<error name="LIBRARYRELEASENOTPERMITTED" code="801" description="The user is not permitted to release library entry versions." />
 		<error name="LIBRARYSELECTNOTPERMITTED" code="802" description="The user is not permitted to select library entries." />
 		<error name="LIBRARYKINDNOTREGISTERED" code="803" description="Library kind is not registered." />
 		<error name="INVALIDLIBRARYREQUEST" code="804" description="Invalid library request." />

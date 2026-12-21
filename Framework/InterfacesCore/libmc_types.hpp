@@ -814,7 +814,6 @@ typedef void * LibMC_pvoid;
 #define LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS 798 /** Storage stream has active downloads. */
 #define LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE 799 /** Session handler is not available. */
 #define LIBMC_ERROR_LIBRARYEDITNOTPERMITTED 800 /** The user is not permitted to change library entries. */
-#define LIBMC_ERROR_LIBRARYRELEASENOTPERMITTED 801 /** The user is not permitted to release library entry versions. */
 #define LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED 802 /** The user is not permitted to select library entries. */
 #define LIBMC_ERROR_LIBRARYKINDNOTREGISTERED 803 /** Library kind is not registered. */
 #define LIBMC_ERROR_INVALIDLIBRARYREQUEST 804 /** Invalid library request. */
@@ -1545,7 +1544,6 @@ inline const char * LIBMC_GETERRORSTRING (LibMCResult nErrorCode) {
     case LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS: return "Storage stream has active downloads.";
     case LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE: return "Session handler is not available.";
     case LIBMC_ERROR_LIBRARYEDITNOTPERMITTED: return "The user is not permitted to change library entries.";
-    case LIBMC_ERROR_LIBRARYRELEASENOTPERMITTED: return "The user is not permitted to release library entry versions.";
     case LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED: return "The user is not permitted to select library entries.";
     case LIBMC_ERROR_LIBRARYKINDNOTREGISTERED: return "Library kind is not registered.";
     case LIBMC_ERROR_INVALIDLIBRARYREQUEST: return "Invalid library request.";

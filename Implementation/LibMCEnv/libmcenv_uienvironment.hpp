@@ -229,6 +229,8 @@ public:
 
 	void HideHint() override;
 
+	void ShowNotification(const LibMCEnv::eNotificationSeverity eSeverity, const std::string& sTitle, const std::string& sMessage) override;
+
 	std::string ShowMessageDlg(const std::string& sCaption, const std::string& sTitle, const LibMCEnv::eMessageDialogType eDialogType, const std::string& sYesEvent, const std::string& sNoEvent, const std::string& sCancelEvent) override;
 
 	std::vector<AMC::PUIClientAction>& getClientActions();

@@ -8533,12 +8533,6 @@ public:
 	*/
 	virtual std::string GetRestoredFromUUID() = 0;
 
-	/**
-	* IMachineConfigurationVersion::GetElevatedFromUUID - Returns the version of an older schema whose changes this version carries over.
-	* @return UUID of the elevated version, or an empty string.
-	*/
-	virtual std::string GetElevatedFromUUID() = 0;
-
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationVersion> PIMachineConfigurationVersion;
@@ -8918,7 +8912,7 @@ public:
 	virtual IXMLDocument * GetLatestConfigurationXML() = 0;
 
 	/**
-	* IMachineConfigurationType::SetActiveConfigurationVersion - Sets the active configuration version for this type.
+	* IMachineConfigurationType::SetActiveConfigurationVersion - Sets the active configuration version for this type. Once this software has registered its schema version, the newest version is always the active one: activating another version creates a new version with its content on top, like RestoreVersion.
 	* @param[in] sVersionUUID - UUID of the version to set as active.
 	*/
 	virtual void SetActiveConfigurationVersion(const std::string & sVersionUUID) = 0;
@@ -9029,21 +9023,7 @@ public:
 	virtual LibMCEnv_uint32 GetRuntimeSchemaVersion() = 0;
 
 	/**
-	* IMachineConfigurationType::GetBranchHeadUUID - Returns the head version of the branch of a schema version. Every schema version has its own branch; older software keeps working on its own branch.
-	* @param[in] nSchemaVersion - Schema version.
-	* @return UUID of the branch head, or an empty string if the branch does not exist.
-	*/
-	virtual std::string GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion) = 0;
-
-	/**
-	* IMachineConfigurationType::SetXSDMinReaderVersion - Declares the oldest schema version that can read versions of a schema version. Newer versions are derived for older software if possible.
-	* @param[in] nXSDVersion - Schema version. MUST be registered.
-	* @param[in] nMinReaderVersion - Oldest reading schema version. MUST be between 1 and XSDVersion.
-	*/
-	virtual void SetXSDMinReaderVersion(const LibMCEnv_uint32 nXSDVersion, const LibMCEnv_uint32 nMinReaderVersion) = 0;
-
-	/**
-	* IMachineConfigurationType::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+	* IMachineConfigurationType::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
 	* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
 	* @param[in] sFromPath - Slash-separated path in the older schema.
 	* @param[in] sToPath - Slash-separated path in the target schema.
@@ -9051,7 +9031,7 @@ public:
 	virtual void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sFromPath, const std::string & sToPath) = 0;
 
 	/**
-	* IMachineConfigurationType::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is elevated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+	* IMachineConfigurationType::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
 	* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
 	* @param[in] sPath - Slash-separated path, after preceding move steps have been applied.
 	* @param[in] dFactor - Factor.
@@ -9060,7 +9040,7 @@ public:
 	virtual void AddLinearConversionMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sPath, const LibMCEnv_double dFactor, const LibMCEnv_double dOffset) = 0;
 
 	/**
-	* IMachineConfigurationType::RestoreVersion - Creates a new version on top of the branch head of this software with the content of an earlier version, and activates it. Versions of other schemas are elevated or derived. History is never rewritten.
+	* IMachineConfigurationType::RestoreVersion - Creates a new version on top of the current version with the content of an earlier version, and activates it. A version of an older schema is migrated. History is never rewritten.
 	* @param[in] sVersionUUID - UUID of the version to restore.
 	* @param[in] sUserUUID - UUID of the user restoring the version.
 	* @return The new, active version.
@@ -9224,25 +9204,13 @@ public:
 	virtual std::string GetRestoredFromUUID() = 0;
 
 	/**
-	* ILibraryEntryVersion::GetElevatedFromUUID - Returns the version of an older schema whose changes this version carries over.
-	* @return UUID of the elevated version, or an empty string.
-	*/
-	virtual std::string GetElevatedFromUUID() = 0;
-
-	/**
 	* ILibraryEntryVersion::GetName - Returns the name of the version.
 	* @return Name of the version.
 	*/
 	virtual std::string GetName() = 0;
 
 	/**
-	* ILibraryEntryVersion::IsReleased - Returns if the version has been released for production.
-	* @return True if released.
-	*/
-	virtual bool IsReleased() = 0;
-
-	/**
-	* ILibraryEntryVersion::GetSettingsXML - Returns the settings document (declared parameters, custom parameters and requirements).
+	* ILibraryEntryVersion::GetSettingsXML - Returns the settings document (declared parameters and custom parameters).
 	* @return Settings XML.
 	*/
 	virtual std::string GetSettingsXML() = 0;
@@ -9415,39 +9383,6 @@ public:
 	virtual void RemoveCustomParameter(const std::string & sName) = 0;
 
 	/**
-	* ILibraryEntryWorkingCopy::GetRequirementCount - Returns the number of hardware requirements. Requirements are checked against the machine capabilities when the entry is loaded.
-	* @return Number of requirements.
-	*/
-	virtual LibMCEnv_uint32 GetRequirementCount() = 0;
-
-	/**
-	* ILibraryEntryWorkingCopy::GetRequirementKey - Returns the capability key of a requirement.
-	* @param[in] nIndex - Index, 0-based.
-	* @return Capability key.
-	*/
-	virtual std::string GetRequirementKey(const LibMCEnv_uint32 nIndex) = 0;
-
-	/**
-	* ILibraryEntryWorkingCopy::GetRequirement - Returns the required value of a capability. Fails if there is no requirement for the key.
-	* @param[in] sKey - Capability key.
-	* @return Required value.
-	*/
-	virtual std::string GetRequirement(const std::string & sKey) = 0;
-
-	/**
-	* ILibraryEntryWorkingCopy::SetRequirement - Adds or changes a requirement.
-	* @param[in] sKey - Capability key. MUST be alphanumeric (dots allowed).
-	* @param[in] sValue - Required value.
-	*/
-	virtual void SetRequirement(const std::string & sKey, const std::string & sValue) = 0;
-
-	/**
-	* ILibraryEntryWorkingCopy::RemoveRequirement - Removes a requirement, if it exists.
-	* @param[in] sKey - Capability key.
-	*/
-	virtual void RemoveRequirement(const std::string & sKey) = 0;
-
-	/**
 	* ILibraryEntryWorkingCopy::HasSlotSequence - Returns if the entry carries a sequence for a slot.
 	* @param[in] sSlotName - Slot name.
 	* @return True if a sequence exists.
@@ -9487,13 +9422,12 @@ public:
 	virtual bool HasChanges() = 0;
 
 	/**
-	* ILibraryEntryWorkingCopy::Commit - Commits the working copy as a new version on top of the branch head. Fails with CONFIGURATIONBRANCHCONFLICT if the head has changed since the working copy was created. The working copy is rebased on the new version.
+	* ILibraryEntryWorkingCopy::Commit - Commits the working copy as a new version on top of the current version. Fails with CONFIGURATIONVERSIONCONFLICT if a newer version has been saved since the working copy was created. The working copy is rebased on the new version.
 	* @param[in] sUserUUID - UUID of the user.
 	* @param[in] sName - Name of the new version. MUST NOT be empty or longer than 256 characters.
-	* @param[in] bRelease - If true, the new version is released for production.
 	* @return The new version.
 	*/
-	virtual ILibraryEntryVersion * Commit(const std::string & sUserUUID, const std::string & sName, const bool bRelease) = 0;
+	virtual ILibraryEntryVersion * Commit(const std::string & sUserUUID, const std::string & sName) = 0;
 
 };
 
@@ -9552,13 +9486,13 @@ public:
 	virtual void Update(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const bool bArchived) = 0;
 
 	/**
-	* ILibraryEntry::CreateWorkingCopy - Returns a working copy of the branch head of this software's schema version. A newer version of an older schema is elevated first.
+	* ILibraryEntry::CreateWorkingCopy - Returns a working copy of the current version. A version of an older schema is migrated in memory and stored on commit.
 	* @return Working copy.
 	*/
 	virtual ILibraryEntryWorkingCopy * CreateWorkingCopy() = 0;
 
 	/**
-	* ILibraryEntry::ListVersions - Lists all versions of all branches, ascending by version number.
+	* ILibraryEntry::ListVersions - Lists all versions, ascending by version number.
 	* @return Versions.
 	*/
 	virtual ILibraryEntryVersionIterator * ListVersions() = 0;
@@ -9571,42 +9505,22 @@ public:
 	virtual ILibraryEntryVersion * FindVersion(const std::string & sVersionUUID) = 0;
 
 	/**
-	* ILibraryEntry::GetBranchHeadUUID - Returns the head of the branch of a schema version.
-	* @param[in] nSchemaVersion - Schema version.
-	* @return UUID of the head, or an empty string.
+	* ILibraryEntry::GetCurrentVersionUUID - Returns the current version: the newest version whose schema this software can read.
+	* @return UUID of the current version, or an empty string if there is none.
 	*/
-	virtual std::string GetBranchHeadUUID(const LibMCEnv_uint32 nSchemaVersion) = 0;
+	virtual std::string GetCurrentVersionUUID() = 0;
 
 	/**
-	* ILibraryEntry::GetReleasedVersionUUID - Returns the released version of the branch of a schema version.
-	* @param[in] nSchemaVersion - Schema version.
-	* @return UUID of the released version, or an empty string.
-	*/
-	virtual std::string GetReleasedVersionUUID(const LibMCEnv_uint32 nSchemaVersion) = 0;
-
-	/**
-	* ILibraryEntry::ReleaseVersion - Releases a version of this software's branch for production.
-	* @param[in] sVersionUUID - UUID of the version. MUST be on the branch of this software's schema version.
-	*/
-	virtual void ReleaseVersion(const std::string & sVersionUUID) = 0;
-
-	/**
-	* ILibraryEntry::RestoreVersion - Creates a new version on top of the branch head with the content of an earlier version. Versions of other schemas are elevated or derived.
-	* @param[in] sVersionUUID - UUID of the version to restore.
+	* ILibraryEntry::RestoreVersion - Creates a new version on top of the current version with the content of an earlier version. A version of an older schema is migrated. History is never rewritten.
+	* @param[in] sVersionUUID - UUID of the version to restore. MUST NOT have a newer schema than this software.
 	* @param[in] sUserUUID - UUID of the user.
 	* @return The new version.
 	*/
 	virtual ILibraryEntryVersion * RestoreVersion(const std::string & sVersionUUID, const std::string & sUserUUID) = 0;
 
 	/**
-	* ILibraryEntry::SwitchBranchHead - Makes another version of this software's branch the branch head, without creating a version.
-	* @param[in] sVersionUUID - UUID of the version. MUST be on the branch of this software's schema version.
-	*/
-	virtual void SwitchBranchHead(const std::string & sVersionUUID) = 0;
-
-	/**
 	* ILibraryEntry::Export - Exports a version as a self-contained package (settings, sequences and entry metadata). Importing keeps the entry UUID.
-	* @param[in] sVersionUUID - UUID of the version. An empty string exports the branch head of this software.
+	* @param[in] sVersionUUID - UUID of the version. An empty string exports the current version.
 	* @return Package XML.
 	*/
 	virtual std::string Export(const std::string & sVersionUUID) = 0;
@@ -9661,20 +9575,18 @@ public:
 	* ILibraryKind::EnsureXSDVersion - Registers the schema version this software writes, together with its default settings. Registers the XSD if it is not known yet.
 	* @param[in] sXSDString - XSD of the settings document.
 	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
-	* @param[in] nMinReaderVersion - Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion.
 	* @param[in] sDefaultSettingsXML - Default settings document of the schema version.
 	* @return True if the XSD was registered by this call.
 	*/
-	virtual bool EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion, const std::string & sDefaultSettingsXML) = 0;
+	virtual bool EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const std::string & sDefaultSettingsXML) = 0;
 
 	/**
 	* ILibraryKind::EnsureXSDVersionFromParameterDefaults - Like EnsureXSDVersion, but generates the default settings from the state machine parameters mapped to this schema type (configschema/configpath).
 	* @param[in] sXSDString - XSD of the settings document.
 	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
-	* @param[in] nMinReaderVersion - Oldest schema version that can read this schema version. MUST be between 1 and SchemaVersion.
 	* @return True if the XSD was registered by this call.
 	*/
-	virtual bool EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion) = 0;
+	virtual bool EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion) = 0;
 
 	/**
 	* ILibraryKind::GetRuntimeSchemaVersion - Returns the schema version this software writes.
@@ -9683,7 +9595,7 @@ public:
 	virtual LibMCEnv_uint32 GetRuntimeSchemaVersion() = 0;
 
 	/**
-	* ILibraryKind::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is elevated to TargetSchemaVersion or newer.
+	* ILibraryKind::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer.
 	* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
 	* @param[in] sFromPath - Slash-separated path in the older schema.
 	* @param[in] sToPath - Slash-separated path in the target schema.
@@ -9691,7 +9603,7 @@ public:
 	virtual void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sFromPath, const std::string & sToPath) = 0;
 
 	/**
-	* ILibraryKind::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset.
+	* ILibraryKind::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer.
 	* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
 	* @param[in] sPath - Slash-separated path, after preceding move steps have been applied.
 	* @param[in] dFactor - Factor.
@@ -9767,7 +9679,7 @@ public:
 	virtual ILibraryEntry * CreateEntry(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const std::string & sUserUUID) = 0;
 
 	/**
-	* ILibraryKind::DuplicateEntry - Creates an entry with a first version that copies the branch head of another entry.
+	* ILibraryKind::DuplicateEntry - Creates an entry with a first version that copies the current version of another entry.
 	* @param[in] sSourceEntryUUID - UUID of the entry to copy.
 	* @param[in] sName - Name of the new entry.
 	* @param[in] sUserUUID - UUID of the user.
@@ -9790,7 +9702,7 @@ public:
 	virtual ILibraryEntryIterator * ListEntries(const bool bIncludeArchived) = 0;
 
 	/**
-	* ILibraryKind::ImportEntry - Imports an export package. If the entry exists, the package becomes a new version on top of its branch head; otherwise the entry is created with the UUID of the package.
+	* ILibraryKind::ImportEntry - Imports an export package. If the entry exists, the package becomes a new version on top of its current version; otherwise the entry is created with the UUID of the package.
 	* @param[in] sPackageXML - Package XML created by LibraryEntry.Export.
 	* @param[in] sUserUUID - UUID of the user.
 	* @return Imported entry.
@@ -9810,21 +9722,19 @@ public:
 	virtual void SelectEntry(const std::string & sEntryUUID) = 0;
 
 	/**
-	* ILibraryKind::LoadEntry - Loads the branch head (or the released version) of an entry: checks the requirements, applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters.
+	* ILibraryKind::LoadEntry - Loads the current version of an entry: applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters. A version of an older schema is migrated in memory.
 	* @param[in] sEntryUUID - UUID of the entry.
-	* @param[in] bReleasedOnly - If true, the released version of this software's branch is loaded. Fails with LIBRARYNORELEASEDVERSION if there is none.
 	*/
-	virtual void LoadEntry(const std::string & sEntryUUID, const bool bReleasedOnly) = 0;
+	virtual void LoadEntry(const std::string & sEntryUUID) = 0;
 
 	/**
 	* ILibraryKind::LoadSelectedEntry - Loads the selected entry like LoadEntry.
-	* @param[in] bReleasedOnly - If true, the released version is loaded.
 	* @return False if no entry is selected.
 	*/
-	virtual bool LoadSelectedEntry(const bool bReleasedOnly) = 0;
+	virtual bool LoadSelectedEntry() = 0;
 
 	/**
-	* ILibraryKind::LoadEntryVersion - Loads a specific version of an entry. Versions of other schemas are elevated or derived in memory only.
+	* ILibraryKind::LoadEntryVersion - Loads a specific version of an entry. A version of an older schema is migrated in memory only. Fails if the version has a newer schema than this software.
 	* @param[in] sEntryUUID - UUID of the entry.
 	* @param[in] sVersionUUID - UUID of the version.
 	*/
@@ -9852,13 +9762,6 @@ public:
 	* @return UUID of the loaded version, or an empty string.
 	*/
 	virtual std::string GetLoadedVersionUUID() = 0;
-
-	/**
-	* ILibraryKind::ElevateAllEntries - Opens the branch of this software's schema version for every entry, elevating newer versions of older schemas.
-	* @param[in] sUserUUID - UUID of the user.
-	* @return Number of entries that received a new version.
-	*/
-	virtual LibMCEnv_uint32 ElevateAllEntries(const std::string & sUserUUID) = 0;
 
 };
 
@@ -9908,27 +9811,6 @@ public:
 	* @return Kinds.
 	*/
 	virtual ILibraryKindIterator * ListKinds() = 0;
-
-	/**
-	* ILibraryHandler::SetCapability - Declares a machine capability. Requirements of library entries are checked against the capabilities.
-	* @param[in] sKey - Capability key. MUST be alphanumeric (dots allowed).
-	* @param[in] sValue - Value.
-	*/
-	virtual void SetCapability(const std::string & sKey, const std::string & sValue) = 0;
-
-	/**
-	* ILibraryHandler::HasCapability - Returns if a capability is declared.
-	* @param[in] sKey - Capability key.
-	* @return True if declared.
-	*/
-	virtual bool HasCapability(const std::string & sKey) = 0;
-
-	/**
-	* ILibraryHandler::GetCapability - Returns the value of a capability. Fails if it is not declared.
-	* @param[in] sKey - Capability key.
-	* @return Value.
-	*/
-	virtual std::string GetCapability(const std::string & sKey) = 0;
 
 	/**
 	* ILibraryHandler::CreateConfigurationSnapshot - Returns a JSON document with the active version of every machine configuration type and the loaded entry of every library kind. Store it with the build execution to make the build traceable.
@@ -11808,7 +11690,7 @@ public:
 	virtual IMachineConfigurationHandler * CreateMachineConfigurationHandler() = 0;
 
 	/**
-	* IStateEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.
+	* IStateEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
 	* @return LibraryHandler instance.
 	*/
 	virtual ILibraryHandler * CreateLibraryHandler() = 0;
@@ -12331,6 +12213,14 @@ public:
 	* IUIEnvironment::HideHint - Hides hint if any is displayed.
 	*/
 	virtual void HideHint() = 0;
+
+	/**
+	* IUIEnvironment::ShowNotification - Shows a notification in the user interface. Notifications are shown as toasts and kept in the notification history of the session.
+	* @param[in] eSeverity - Severity. Success and info disappear after a few seconds, warnings stay longer, errors stay until they are dismissed.
+	* @param[in] sTitle - Short title. May be empty.
+	* @param[in] sMessage - Message text. MUST NOT be empty.
+	*/
+	virtual void ShowNotification(const LibMCEnv::eNotificationSeverity eSeverity, const std::string & sTitle, const std::string & sMessage) = 0;
 
 	/**
 	* IUIEnvironment::StartStreamDownload - Starts a stream download on the client. Fails if stream does not exist.
@@ -13126,7 +13016,7 @@ public:
 	virtual IMachineConfigurationHandler * CreateMachineConfigurationHandler() = 0;
 
 	/**
-	* IUIEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials), machine capabilities and configuration snapshots.
+	* IUIEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
 	* @return LibraryHandler instance.
 	*/
 	virtual ILibraryHandler * CreateLibraryHandler() = 0;

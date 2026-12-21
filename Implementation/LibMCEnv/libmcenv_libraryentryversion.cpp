@@ -79,19 +79,9 @@ std::string CLibraryEntryVersion::GetRestoredFromUUID()
 	return m_pVersion->GetRestoredFromUUID();
 }
 
-std::string CLibraryEntryVersion::GetElevatedFromUUID()
-{
-	return m_pVersion->GetElevatedFromUUID();
-}
-
 std::string CLibraryEntryVersion::GetName()
 {
 	return m_pVersion->GetName();
-}
-
-bool CLibraryEntryVersion::IsReleased()
-{
-	return m_pVersion->IsReleased();
 }
 
 std::string CLibraryEntryVersion::GetSettingsXML()

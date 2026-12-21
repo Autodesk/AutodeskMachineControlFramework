@@ -307,7 +307,7 @@ std::string CMachineConfigurationXSD::GetTimestamp()
     return m_sTimestamp;
 }
 
-CMachineConfigurationXSD* CMachineConfigurationXSD::registerXSDVersionForType(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, const std::string& sXSDString, const LibMCData_uint32 nXSDVersion, const LibMCData_uint32 nMinReaderVersion)
+CMachineConfigurationXSD* CMachineConfigurationXSD::registerXSDVersionForType(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, const std::string& sXSDString, const LibMCData_uint32 nXSDVersion)
 {
     if (pSQLHandler.get() == nullptr)
         throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
@@ -315,8 +315,6 @@ CMachineConfigurationXSD* CMachineConfigurationXSD::registerXSDVersionForType(AM
         throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Empty machine configuration XSD String");
     if (nXSDVersion == 0)
         throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Machine configuration XSD version must be larger than 0");
-    if ((nMinReaderVersion == 0) || (nMinReaderVersion > nXSDVersion))
-        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMINREADERVERSION, std::to_string(nMinReaderVersion));
 
     std::string sNormalizedTypeUUID = AMCCommon::CUtils::normalizeUUIDString(sTypeUUID);
 
@@ -346,36 +344,11 @@ CMachineConfigurationXSD* CMachineConfigurationXSD::registerXSDVersionForType(AM
     pInsert->setInt(3, nXSDVersion);
     pInsert->setString(4, sXSDString);
     pInsert->setString(5, sTimestamp);
-    pInsert->setInt(6, nMinReaderVersion);
+    pInsert->setInt(6, nXSDVersion);
     pInsert->execute();
     pInsert = nullptr;
 
     pTransaction->commit();
 
     return new CMachineConfigurationXSD(pSQLHandler, sUUID, sNormalizedTypeUUID, nXSDVersion, sXSDString, sTimestamp);
-}
-
-LibMCData_uint32 CMachineConfigurationXSD::GetMinReaderVersion()
-{
-    auto pStatement = m_pSQLHandler->prepareStatement("SELECT minreaderversion FROM machineconfiguration_xsds WHERE uuid = ?");
-    pStatement->setString(1, m_sUUID);
-    if (!pStatement->nextRow())
-        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONXSDBYUUID, m_sUUID);
-
-    auto nMinReaderVersion = static_cast<LibMCData_uint32>(pStatement->getColumnInt(1));
-    if ((nMinReaderVersion == 0) || (nMinReaderVersion > m_nXSDVersion))
-        return m_nXSDVersion;
-
-    return nMinReaderVersion;
-}
-
-void CMachineConfigurationXSD::SetMinReaderVersion(const LibMCData_uint32 nMinReaderVersion)
-{
-    if ((nMinReaderVersion == 0) || (nMinReaderVersion > m_nXSDVersion))
-        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMINREADERVERSION, std::to_string(nMinReaderVersion));
-
-    auto pStatement = m_pSQLHandler->prepareStatement("UPDATE machineconfiguration_xsds SET minreaderversion = ? WHERE uuid = ?");
-    pStatement->setInt(1, nMinReaderVersion);
-    pStatement->setString(2, m_sUUID);
-    pStatement->execute();
 }

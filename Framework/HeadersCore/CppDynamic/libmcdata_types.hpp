@@ -509,7 +509,6 @@ typedef void * LibMCData_pvoid;
 #define LIBMCDATA_ERROR_PARTIALSTREAMALREADYFINISHED 482 /** Partial storage stream has been finished or is being finished. */
 #define LIBMCDATA_ERROR_PARTIALSTREAMOFOTHERUSER 483 /** Partial storage stream was started by another user. */
 #define LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDALREADYEXISTS 484 /** A machine configuration XSD with this version already exists. */
-#define LIBMCDATA_ERROR_INVALIDMINREADERVERSION 485 /** Invalid minimum reader version. It MUST NOT be larger than the schema version. */
 #define LIBMCDATA_ERROR_INVALIDLIBRARYSCHEMATYPE 486 /** Invalid library schema type. */
 #define LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS 487 /** A library kind with this schema type already exists. */
 #define LIBMCDATA_ERROR_LIBRARYKINDNOTFOUND 488 /** Library kind not found. */
@@ -523,8 +522,7 @@ typedef void * LibMCData_pvoid;
 #define LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND 496 /** Library entry version not found. */
 #define LIBMCDATA_ERROR_LIBRARYASSETALREADYEXISTS 497 /** A library asset with the same content already exists for this kind. */
 #define LIBMCDATA_ERROR_INVALIDLIBRARYDESCRIPTION 498 /** Invalid library description. Descriptions MUST NOT be longer than 1024 characters. */
-#define LIBMCDATA_ERROR_LIBRARYBRANCHCONFLICT 499 /** The branch head has changed in the meantime. Reload the entry and apply the changes again. */
-#define LIBMCDATA_ERROR_MACHINECONFIGURATIONBRANCHCONFLICT 500 /** The machine configuration branch head has changed in the meantime. Reload the configuration and apply the changes again. */
+#define LIBMCDATA_ERROR_LIBRARYVERSIONCONFLICT 499 /** A newer version has been saved in the meantime. Reload the entry and apply the changes again. */
 #define LIBMCDATA_ERROR_LIBRARYXSDKINDMISMATCH 501 /** The library XSD does not belong to the kind of the entry. */
 
 /*************************************************************************************************************************
@@ -947,7 +945,6 @@ inline const char * LIBMCDATA_GETERRORSTRING (LibMCDataResult nErrorCode) {
     case LIBMCDATA_ERROR_PARTIALSTREAMALREADYFINISHED: return "Partial storage stream has been finished or is being finished.";
     case LIBMCDATA_ERROR_PARTIALSTREAMOFOTHERUSER: return "Partial storage stream was started by another user.";
     case LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDALREADYEXISTS: return "A machine configuration XSD with this version already exists.";
-    case LIBMCDATA_ERROR_INVALIDMINREADERVERSION: return "Invalid minimum reader version. It MUST NOT be larger than the schema version.";
     case LIBMCDATA_ERROR_INVALIDLIBRARYSCHEMATYPE: return "Invalid library schema type.";
     case LIBMCDATA_ERROR_LIBRARYKINDALREADYEXISTS: return "A library kind with this schema type already exists.";
     case LIBMCDATA_ERROR_LIBRARYKINDNOTFOUND: return "Library kind not found.";
@@ -961,8 +958,7 @@ inline const char * LIBMCDATA_GETERRORSTRING (LibMCDataResult nErrorCode) {
     case LIBMCDATA_ERROR_LIBRARYENTRYVERSIONNOTFOUND: return "Library entry version not found.";
     case LIBMCDATA_ERROR_LIBRARYASSETALREADYEXISTS: return "A library asset with the same content already exists for this kind.";
     case LIBMCDATA_ERROR_INVALIDLIBRARYDESCRIPTION: return "Invalid library description. Descriptions MUST NOT be longer than 1024 characters.";
-    case LIBMCDATA_ERROR_LIBRARYBRANCHCONFLICT: return "The branch head has changed in the meantime. Reload the entry and apply the changes again.";
-    case LIBMCDATA_ERROR_MACHINECONFIGURATIONBRANCHCONFLICT: return "The machine configuration branch head has changed in the meantime. Reload the configuration and apply the changes again.";
+    case LIBMCDATA_ERROR_LIBRARYVERSIONCONFLICT: return "A newer version has been saved in the meantime. Reload the entry and apply the changes again.";
     case LIBMCDATA_ERROR_LIBRARYXSDKINDMISMATCH: return "The library XSD does not belong to the kind of the entry.";
     default: return "unknown error";
   }

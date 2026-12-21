@@ -71,11 +71,7 @@ public:
 
 	std::string GetRestoredFromUUID() override;
 
-	std::string GetElevatedFromUUID() override;
-
 	std::string GetName() override;
-
-	bool IsReleased() override;
 
 	std::string GetSettingsXML() override;
 

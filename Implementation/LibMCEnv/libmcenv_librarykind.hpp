@@ -75,9 +75,9 @@ public:
 
 	std::string GetName() override;
 
-	bool EnsureXSDVersion(const std::string& sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion, const std::string& sDefaultSettingsXML) override;
+	bool EnsureXSDVersion(const std::string& sXSDString, const LibMCEnv_uint32 nSchemaVersion, const std::string& sDefaultSettingsXML) override;
 
-	bool EnsureXSDVersionFromParameterDefaults(const std::string& sXSDString, const LibMCEnv_uint32 nSchemaVersion, const LibMCEnv_uint32 nMinReaderVersion) override;
+	bool EnsureXSDVersionFromParameterDefaults(const std::string& sXSDString, const LibMCEnv_uint32 nSchemaVersion) override;
 
 	LibMCEnv_uint32 GetRuntimeSchemaVersion() override;
 
@@ -115,9 +115,9 @@ public:
 
 	void SelectEntry(const std::string& sEntryUUID) override;
 
-	void LoadEntry(const std::string& sEntryUUID, const bool bReleasedOnly) override;
+	void LoadEntry(const std::string& sEntryUUID) override;
 
-	bool LoadSelectedEntry(const bool bReleasedOnly) override;
+	bool LoadSelectedEntry() override;
 
 	void LoadEntryVersion(const std::string& sEntryUUID, const std::string& sVersionUUID) override;
 
@@ -128,8 +128,6 @@ public:
 	std::string GetLoadedEntryUUID() override;
 
 	std::string GetLoadedVersionUUID() override;
-
-	LibMCEnv_uint32 ElevateAllEntries(const std::string& sUserUUID) override;
 
 };
 

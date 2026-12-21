@@ -60,11 +60,11 @@ namespace Impl {
 		std::string m_sSequencesXML;
 	};
 
-	// Result of opening an entry on the branch of the runtime schema version.
+	// Result of opening an entry with the runtime schema version.
 	struct sResolvedLibraryVersion {
 		// The stored version that holds the content. Null if the content only exists in memory.
 		LibMCData::PLibraryEntryVersion m_pVersion;
-		// The version the in-memory content was elevated or derived from.
+		// The version the in-memory content was migrated from.
 		LibMCData::PLibraryEntryVersion m_pSourceVersion;
 		sLibraryContent m_Content;
 		bool m_bCreatedVersion = false;
@@ -82,7 +82,7 @@ namespace Impl {
 
 		static LibMCData::PLibraryXSD requireRuntimeXSD(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind);
 
-		// Adds the Custom and Requirements sections if missing.
+		// Adds the Custom section if missing.
 		static std::string normalizeSettings(const std::string& sSettingsXML);
 
 		static std::string getDefaultSettings(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind);
@@ -92,10 +92,10 @@ namespace Impl {
 
 		static std::map<std::string, std::string> readItems(const std::string& sSettingsXML, const std::string& sSectionName, const std::string& sKeyAttribute);
 
-		// Returns the settings document without the Custom and Requirements sections.
+		// Returns the settings document without the Custom section.
 		static std::string stripItemSections(const std::string& sSettingsXML);
 
-		static std::string writeSettings(const std::string& sParametersXML, const std::map<std::string, std::string>& customParameters, const std::map<std::string, std::string>& requirements);
+		static std::string writeSettings(const std::string& sParametersXML, const std::map<std::string, std::string>& customParameters);
 
 		static std::map<std::string, std::string> readSequences(const std::string& sSequencesXML);
 
@@ -103,28 +103,26 @@ namespace Impl {
 
 		static void checkCustomParameterName(const std::string& sName);
 
-		static void checkRequirementKey(const std::string& sKey);
-
 		static void checkItemValue(const std::string& sValue);
 
 		static std::string checkVersionName(const std::string& sName);
 
 		static AMC::sLibrarySlot findSlot(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, const std::string& sSlotName);
 
-		// Parses and validates a sequence against the operation types of the slot's state machine.
-		static AMC::POperationSequence parseSlotSequence(const sLibraryEnvironment& environment, const AMC::sLibrarySlot& slot, const std::string& sSequenceXML);
+		// Parses and validates a sequence against the operation types of the slot's state machine and the custom parameters of its entry.
+		static AMC::POperationSequence parseSlotSequence(const sLibraryEnvironment& environment, const AMC::sLibrarySlot& slot, const std::string& sSequenceXML, const std::map<std::string, std::string>& customValues);
 
 		// Carries the content of a version of another schema over into sBaseSettingsXML. Newer schemas must be readable.
 		static sLibraryContent transferContent(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntryVersion pSource, const std::string& sChangeBaseUUID, LibMCData::PLibraryEntry pEntry, const sLibraryContent& baseContent, uint32_t nRuntimeSchemaVersion, uint32_t* pChangedCount);
 
-		// Opens the runtime branch of an entry. If bPersist is false, nothing is written and elevated content stays in memory.
-		// If bReleasedOnly is true, only released versions are considered.
-		static sResolvedLibraryVersion resolveRuntimeVersion(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntry pEntry, bool bPersist, bool bReleasedOnly, const std::string& sUserUUID);
+		// Opens the current version of an entry: the newest version whose schema this software knows. If it has an older schema, it is
+		// migrated; if bPersist is false, nothing is written and the migrated content stays in memory.
+		static sResolvedLibraryVersion resolveRuntimeVersion(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntry pEntry, bool bPersist, const std::string& sUserUUID);
 
 		// Like resolveRuntimeVersion, for one specific version. Never persists.
 		static sResolvedLibraryVersion resolveSpecificVersion(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntry pEntry, const std::string& sVersionUUID);
 
-		// Checks the requirements, applies the parameters, pins the slot sequences and sets the custom parameters.
+		// Applies the parameters, pins the slot sequences and sets the custom parameters.
 		static void loadIntoMachine(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind, LibMCData::PLibraryEntry pEntry, const sResolvedLibraryVersion& resolved);
 
 		static void unloadFromMachine(const sLibraryEnvironment& environment, LibMCData::PLibraryKind pKind);

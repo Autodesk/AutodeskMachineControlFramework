@@ -45,7 +45,7 @@ namespace AMC {
 		LinearConversion = 2
 	};
 
-	// Applied when a version of a schema older than m_nTargetSchemaVersion is elevated to m_nTargetSchemaVersion or newer.
+	// Applied when a version of a schema older than m_nTargetSchemaVersion is migrated to m_nTargetSchemaVersion or newer.
 	struct sConfigurationMigrationStep {
 		uint32_t m_nTargetSchemaVersion = 0;
 		eConfigurationMigrationStepType m_Type = eConfigurationMigrationStepType::Move;
@@ -78,8 +78,8 @@ namespace AMC {
 	typedef std::shared_ptr<CConfigurationRegistry> PConfigurationRegistry;
 
 	// Process-wide state of machine configuration types and library kinds that is shared by all state machines
-	// and the user interface: the schema version this software writes, registered migration steps, library slots,
-	// machine capabilities and the loaded library entries.
+	// and the user interface: the schema version this software writes, registered migration steps, library slots
+	// and the loaded library entries.
 	class CConfigurationRegistry {
 	private:
 
@@ -88,7 +88,6 @@ namespace AMC {
 		std::map<std::string, uint32_t> m_RuntimeSchemaVersions;
 		std::map<std::string, std::vector<sConfigurationMigrationStep>> m_MigrationSteps;
 		std::map<std::string, std::vector<sLibrarySlot>> m_LibrarySlots;
-		std::map<std::string, std::string> m_Capabilities;
 		std::map<std::string, sLoadedLibraryEntry> m_LoadedEntries;
 		std::map<std::string, std::string> m_LibraryDefaultSettings;
 
@@ -115,10 +114,6 @@ namespace AMC {
 		// Settings document of the runtime schema version that new entries start from.
 		void setLibraryDefaultSettings(const std::string& sSchemaType, const std::string& sSettingsXML);
 		bool getLibraryDefaultSettings(const std::string& sSchemaType, std::string& sSettingsXML);
-
-		void setCapability(const std::string& sKey, const std::string& sValue);
-		bool getCapability(const std::string& sKey, std::string& sValue);
-		std::map<std::string, std::string> getCapabilities();
 
 		void setLoadedEntry(const std::string& sSchemaType, const sLoadedLibraryEntry& entry);
 		bool getLoadedEntry(const std::string& sSchemaType, sLoadedLibraryEntry& entry);

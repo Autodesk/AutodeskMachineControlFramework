@@ -463,17 +463,15 @@ typedef void * LibMCEnv_pvoid;
 #define LIBMCENV_ERROR_EXECUTIONHASRECORDINGCAPTURE 10366 /** Build execution has a data capture that is still recording. */
 #define LIBMCENV_ERROR_EXECUTIONHASACTIVEDOWNLOADS 10367 /** A storage stream of the build execution is being downloaded. */
 #define LIBMCENV_ERROR_COULDNOTDELETEEXECUTION 10368 /** Build execution could not be deleted completely. */
-#define LIBMCENV_ERROR_CONFIGURATIONBRANCHCONFLICT 10369 /** The branch head has changed in the meantime. Reload and apply the changes again. */
+#define LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT 10369 /** A newer version has been saved in the meantime. Reload and apply the changes again. */
 #define LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED 10370 /** The schema version of this software is not registered. Call EnsureXSDVersion first. */
-#define LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE 10371 /** The version was written with a schema this software can not read. */
-#define LIBMCENV_ERROR_CONFIGURATIONVERSIONNOTONBRANCH 10372 /** The version is not on the branch of the schema version of this software. */
+#define LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE 10371 /** The version was written with a newer schema than this software knows. */
+#define LIBMCENV_ERROR_CONFIGURATIONSCHEMAMISMATCH 10372 /** The version was written with another schema version than this software writes. */
 #define LIBMCENV_ERROR_LIBRARYKINDNOTFOUND 10373 /** Library kind not found. */
 #define LIBMCENV_ERROR_LIBRARYENTRYNOTFOUND 10374 /** Library entry not found. */
 #define LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND 10375 /** Library entry version not found. */
 #define LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND 10376 /** Library slot not found. */
-#define LIBMCENV_ERROR_LIBRARYREQUIREMENTNOTMET 10377 /** The library entry requires a machine capability that is not available. */
 #define LIBMCENV_ERROR_LIBRARYNOENTRYLOADED 10378 /** No library entry is loaded. */
-#define LIBMCENV_ERROR_LIBRARYNORELEASEDVERSION 10379 /** The library entry has no released version for the schema version of this software. */
 #define LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE 10380 /** Invalid library export package. */
 #define LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME 10381 /** Invalid library parameter name. Names MUST be alphanumeric. */
 #define LIBMCENV_ERROR_LIBRARYENTRYARCHIVED 10382 /** The library entry is archived. */
@@ -852,17 +850,15 @@ inline const char * LIBMCENV_GETERRORSTRING (LibMCEnvResult nErrorCode) {
     case LIBMCENV_ERROR_EXECUTIONHASRECORDINGCAPTURE: return "Build execution has a data capture that is still recording.";
     case LIBMCENV_ERROR_EXECUTIONHASACTIVEDOWNLOADS: return "A storage stream of the build execution is being downloaded.";
     case LIBMCENV_ERROR_COULDNOTDELETEEXECUTION: return "Build execution could not be deleted completely.";
-    case LIBMCENV_ERROR_CONFIGURATIONBRANCHCONFLICT: return "The branch head has changed in the meantime. Reload and apply the changes again.";
+    case LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT: return "A newer version has been saved in the meantime. Reload and apply the changes again.";
     case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED: return "The schema version of this software is not registered. Call EnsureXSDVersion first.";
-    case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE: return "The version was written with a schema this software can not read.";
-    case LIBMCENV_ERROR_CONFIGURATIONVERSIONNOTONBRANCH: return "The version is not on the branch of the schema version of this software.";
+    case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE: return "The version was written with a newer schema than this software knows.";
+    case LIBMCENV_ERROR_CONFIGURATIONSCHEMAMISMATCH: return "The version was written with another schema version than this software writes.";
     case LIBMCENV_ERROR_LIBRARYKINDNOTFOUND: return "Library kind not found.";
     case LIBMCENV_ERROR_LIBRARYENTRYNOTFOUND: return "Library entry not found.";
     case LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND: return "Library entry version not found.";
     case LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND: return "Library slot not found.";
-    case LIBMCENV_ERROR_LIBRARYREQUIREMENTNOTMET: return "The library entry requires a machine capability that is not available.";
     case LIBMCENV_ERROR_LIBRARYNOENTRYLOADED: return "No library entry is loaded.";
-    case LIBMCENV_ERROR_LIBRARYNORELEASEDVERSION: return "The library entry has no released version for the schema version of this software.";
     case LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE: return "Invalid library export package.";
     case LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME: return "Invalid library parameter name. Names MUST be alphanumeric.";
     case LIBMCENV_ERROR_LIBRARYENTRYARCHIVED: return "The library entry is archived.";
@@ -1157,6 +1153,14 @@ namespace LibMCEnv {
     DialogYesNoCancel = 4
   };
   
+  enum class eNotificationSeverity : LibMCEnv_int32 {
+    Unknown = 0,
+    Info = 1,
+    Success = 2,
+    Warning = 3,
+    Error = 4
+  };
+  
   enum class eWorkingFileProcessStatus : LibMCEnv_int32 {
     Unknown = 0,
     ProcessNotStarted = 1,
@@ -1393,6 +1397,7 @@ typedef LibMCEnv::eToolpathProfileValueType eLibMCEnvToolpathProfileValueType;
 typedef LibMCEnv::eToolpathProfileModificationType eLibMCEnvToolpathProfileModificationType;
 typedef LibMCEnv::eToolpathProfileModificationFactor eLibMCEnvToolpathProfileModificationFactor;
 typedef LibMCEnv::eMessageDialogType eLibMCEnvMessageDialogType;
+typedef LibMCEnv::eNotificationSeverity eLibMCEnvNotificationSeverity;
 typedef LibMCEnv::eWorkingFileProcessStatus eLibMCEnvWorkingFileProcessStatus;
 typedef LibMCEnv::eBuildExecutionStatus eLibMCEnvBuildExecutionStatus;
 typedef LibMCEnv::eDataTableColumnType eLibMCEnvDataTableColumnType;

@@ -481,12 +481,8 @@ uint32_t CUIModule_ContentConfigurationList::calculateHeadID()
 				fnv1aMixString(nConfigurationListHeadID, (sVersionUUID == sActiveUUID) ? "1" : "0");
 			}
 
-			std::vector<LibMCData_uint32> branchSchemaVersions;
-			pConfigurationType->ListBranchSchemaVersions(branchSchemaVersions);
-			for (auto nBranchSchemaVersion : branchSchemaVersions) {
-				fnv1aMixString(nConfigurationListHeadID, std::to_string(nBranchSchemaVersion));
-				fnv1aMixString(nConfigurationListHeadID, pConfigurationType->GetBranchHeadUUID(nBranchSchemaVersion));
-			}
+			if (m_pStateMachineData.get() != nullptr)
+				fnv1aMixString(nConfigurationListHeadID, m_pStateMachineData->getSynchronizedConfigurationVersion(m_sConfigurationSchema));
 		}
 	}
 

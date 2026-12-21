@@ -55,7 +55,6 @@ namespace Impl {
 		std::string m_sUUID;
 		std::string m_sKindUUID;
 		uint32_t m_nSchemaVersion = 0;
-		uint32_t m_nMinReaderVersion = 0;
 		std::string m_sXSDString;
 		std::string m_sTimestamp;
 	};
@@ -76,9 +75,7 @@ namespace Impl {
 		uint32_t m_nVersionNumber = 0;
 		std::string m_sParentUUID;
 		std::string m_sRestoredFromUUID;
-		std::string m_sElevatedFromUUID;
 		std::string m_sName;
-		bool m_bReleased = false;
 		std::string m_sSettingsXML;
 		std::string m_sSequencesXML;
 		std::string m_sSHA256;
@@ -125,7 +122,6 @@ namespace Impl {
 		std::string GetUUID() override;
 		std::string GetKindUUID() override;
 		LibMCData_uint32 GetSchemaVersion() override;
-		LibMCData_uint32 GetMinReaderVersion() override;
 		std::string GetXSDString() override;
 		std::string GetTimestamp() override;
 	};
@@ -170,9 +166,7 @@ namespace Impl {
 		LibMCData_uint32 GetVersionNumber() override;
 		std::string GetParentUUID() override;
 		std::string GetRestoredFromUUID() override;
-		std::string GetElevatedFromUUID() override;
 		std::string GetName() override;
-		bool IsReleased() override;
 		std::string GetSettingsXML() override;
 		std::string GetSequencesXML() override;
 		std::string GetSHA256() override;
@@ -192,6 +186,9 @@ namespace Impl {
 		AMCData::PSQLHandler m_pSQLHandler;
 		sLibraryEntryData m_Data;
 
+		// Binds the entry and the reader schema version to a statement that selects the newest readable version.
+		std::string readCurrentVersionUUID(AMCData::PSQLStatement pStatement, uint32_t nReaderSchemaVersion);
+
 	public:
 		CLibraryEntry(AMCData::PSQLHandler pSQLHandler, const sLibraryEntryData& data);
 		const sLibraryEntryData& getData() { return m_Data; }
@@ -207,14 +204,10 @@ namespace Impl {
 		std::string GetUserUUID() override;
 		std::string GetTimestamp() override;
 		void Update(const std::string& sName, const std::string& sDescription, const std::string& sGroupUUID, const bool bArchived) override;
-		ILibraryEntryVersion* CreateVersion(const std::string& sXSDUUID, const std::string& sParentUUID, const std::string& sRestoredFromUUID, const std::string& sElevatedFromUUID, const std::string& sName, const std::string& sSettingsXML, const std::string& sSequencesXML, const std::string& sUserUUID, const bool bReleased, const bool bUpdateBranchHead) override;
+		ILibraryEntryVersion* CreateVersion(const std::string& sXSDUUID, const std::string& sParentUUID, const std::string& sRestoredFromUUID, const std::string& sName, const std::string& sSettingsXML, const std::string& sSequencesXML, const std::string& sUserUUID, const LibMCData_uint32 nReaderSchemaVersion) override;
 		ILibraryEntryVersionIterator* ListVersions() override;
 		ILibraryEntryVersion* FindVersion(const std::string& sVersionUUID) override;
-		std::string GetBranchHeadUUID(const LibMCData_uint32 nSchemaVersion) override;
-		void SetBranchHead(const LibMCData_uint32 nSchemaVersion, const std::string& sHeadVersionUUID) override;
-		std::string GetReleasedVersionUUID(const LibMCData_uint32 nSchemaVersion) override;
-		void ReleaseVersion(const std::string& sVersionUUID) override;
-		void ListBranchSchemaVersions(LibMCData_uint64 nSchemaVersionsBufferSize, LibMCData_uint64* pSchemaVersionsNeededCount, LibMCData_uint32* pSchemaVersionsBuffer) override;
+		std::string GetCurrentVersionUUID(const LibMCData_uint32 nReaderSchemaVersion) override;
 	};
 
 	class CLibraryEntryIterator : public virtual ILibraryEntryIterator, public virtual CIterator {
@@ -265,7 +258,7 @@ namespace Impl {
 		std::string GetTimestamp() override;
 		std::string GetSelectedEntryUUID() override;
 		void SetSelectedEntryUUID(const std::string& sEntryUUID) override;
-		ILibraryXSD* RegisterXSD(const std::string& sXSDString, const LibMCData_uint32 nSchemaVersion, const LibMCData_uint32 nMinReaderVersion) override;
+		ILibraryXSD* RegisterXSD(const std::string& sXSDString, const LibMCData_uint32 nSchemaVersion) override;
 		ILibraryXSD* FindXSDBySchemaVersion(const LibMCData_uint32 nSchemaVersion) override;
 		ILibraryXSD* FindXSDByUUID(const std::string& sXSDUUID) override;
 		ILibraryXSDIterator* ListXSDs() override;
