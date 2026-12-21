@@ -52,9 +52,3 @@
 [submodule "submodules/swagger-ui"]
 	path = submodules/swagger-ui
 	url = https://github.com/swagger-api/swagger-ui.git
-[submodule "AMCF_Mastrex"]
-	path = AMCF_Mastrex
-	url = https://github.com/alexanderoster/AMCF_Mastrex.git
-[submodule "AMCF_VisioS"]
-	path = AMCF_VisioS
-	url = https://github.com/alexanderoster/AMCF_VisioS.git
