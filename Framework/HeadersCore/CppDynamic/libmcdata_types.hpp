@@ -504,6 +504,10 @@ typedef void * LibMCData_pvoid;
 #define LIBMCDATA_ERROR_DOWNLOADENTRYNOTFOUND 477 /** Download access log entry not found. */
 #define LIBMCDATA_ERROR_STREAMHASACTIVEWRITER 478 /** Storage stream is still being written. */
 #define LIBMCDATA_ERROR_ZIPSTREAMALREADYFINISHED 479 /** ZIP stream has already been finished and can not be discarded. */
+#define LIBMCDATA_ERROR_BUILDJOBEXECUTIONHASRECORDINGCAPTURE 480 /** Build job execution has a data capture that is still recording. */
+#define LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION 481 /** Build job execution could not be deleted completely. */
+#define LIBMCDATA_ERROR_PARTIALSTREAMALREADYFINISHED 482 /** Partial storage stream has been finished or is being finished. */
+#define LIBMCDATA_ERROR_PARTIALSTREAMOFOTHERUSER 483 /** Partial storage stream was started by another user. */
 
 /*************************************************************************************************************************
  Error strings for LibMCData
@@ -920,6 +924,10 @@ inline const char * LIBMCDATA_GETERRORSTRING (LibMCDataResult nErrorCode) {
     case LIBMCDATA_ERROR_DOWNLOADENTRYNOTFOUND: return "Download access log entry not found.";
     case LIBMCDATA_ERROR_STREAMHASACTIVEWRITER: return "Storage stream is still being written.";
     case LIBMCDATA_ERROR_ZIPSTREAMALREADYFINISHED: return "ZIP stream has already been finished and can not be discarded.";
+    case LIBMCDATA_ERROR_BUILDJOBEXECUTIONHASRECORDINGCAPTURE: return "Build job execution has a data capture that is still recording.";
+    case LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION: return "Build job execution could not be deleted completely.";
+    case LIBMCDATA_ERROR_PARTIALSTREAMALREADYFINISHED: return "Partial storage stream has been finished or is being finished.";
+    case LIBMCDATA_ERROR_PARTIALSTREAMOFOTHERUSER: return "Partial storage stream was started by another user.";
     default: return "unknown error";
   }
 }

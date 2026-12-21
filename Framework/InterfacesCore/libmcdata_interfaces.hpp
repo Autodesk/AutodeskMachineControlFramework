@@ -1414,6 +1414,13 @@ public:
 	virtual void AttachStreamToJournal(const std::string & sStreamUUID, const std::string & sJournalUUID) = 0;
 
 	/**
+	* IStorage::DiscardPartialStream - Discards a stream that was started with BeginPartialStream and has not been finished: the data on disk and the stream entry are deleted, and chunks that arrive later are rejected. Fails with STORAGESTREAMNOTFOUND if the stream does not exist, with PARTIALSTREAMOFOTHERUSER if another user started it, and with PARTIALSTREAMALREADYFINISHED if the stream has been finished or is being finished right now; the stream is not touched then.
+	* @param[in] sUUID - UUID of storage stream. MUST have been created with BeginPartialStream.
+	* @param[in] sUserUUID - Currently authenticated user. MUST be the user that started the stream.
+	*/
+	virtual void DiscardPartialStream(const std::string & sUUID, const std::string & sUserUUID) = 0;
+
+	/**
 	* IStorage::DiscardRandomWriteStream - Discards an unfinished random write stream. The data on disk and the stream entry are deleted.
 	* @param[in] sUUID - UUID of storage stream. MUST have been created with BeginRandomWriteStream first and MUST NOT be finished.
 	*/
@@ -1981,6 +1988,19 @@ public:
 	*/
 	virtual IDataCapture * RetrieveDataCaptureByIndex(const LibMCData_uint32 nIndex) = 0;
 
+	/**
+	* IBuildJobExecution::ListStorageStreamUUIDs - Returns the UUIDs of all storage streams that belong to this execution: the streams of its data attachments and the stored segments of its data captures, separated by commas.
+	* @return Stream UUIDs separated by commas. Empty if the execution has no streams.
+	*/
+	virtual std::string ListStorageStreamUUIDs() = 0;
+
+	/**
+	* IBuildJobExecution::DeleteExecution - Deletes the execution with all its data: data attachments, metadata, data captures and their storage streams with the files on disk. The streams are deleted first, one by one; if one of them can not be deleted, the call fails with the list of them and the execution stays in place. It may be called again then and deletes what is left. When no stream is left, the rows of the execution data are removed and the execution is marked as inactive with a new incremental ID, so that lists can report it as removed. Does nothing for an execution that has been deleted already.
+	* @param[in] bAbortRecordingCaptures - False fails with BUILDJOBEXECUTIONHASRECORDINGCAPTURE if a data capture of the execution has the status recording, and changes nothing. True aborts those captures. The status in the database does not tell if a writer is alive: after a hard stop of the process it stays recording forever. The caller guarantees that no writer of a capture of this execution is alive.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970, used as the end of the aborted captures.
+	*/
+	virtual void DeleteExecution(const bool bAbortRecordingCaptures, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
 };
 
 typedef IBaseSharedPtr<IBuildJobExecution> PIBuildJobExecution;
@@ -2371,6 +2391,13 @@ public:
 	* @return Returns the list of execution instances that changed. List may be empty.
 	*/
 	virtual IBuildJobExecutionIterator * ListJobExecutionsChangedSince(const LibMCData_uint64 nIncrementalID) = 0;
+
+	/**
+	* IBuildJobHandler::ListRemovedJobExecutionsSince - Returns the UUIDs of the build executions that were deleted and whose incremental ID is larger than the given one. Used by the frontend to remove their rows from the execution list.
+	* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetExecutionListHeadID.
+	* @return Execution UUIDs separated by commas. Empty if no execution was deleted.
+	*/
+	virtual std::string ListRemovedJobExecutionsSince(const LibMCData_uint64 nIncrementalID) = 0;
 
 	/**
 	* IBuildJobHandler::RetrieveDataCapture - Retrieves the manifest of a data capture by its uuid. Fails if the capture does not exist.

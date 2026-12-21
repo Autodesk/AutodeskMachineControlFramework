@@ -1485,6 +1485,16 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_storage_liststreamuuidsbyname(LibMC
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_storage_attachstreamtojournal(LibMCData_Storage pStorage, const char * pStreamUUID, const char * pJournalUUID);
 
 /**
+* Discards a stream that was started with BeginPartialStream and has not been finished: the data on disk and the stream entry are deleted, and chunks that arrive later are rejected. Fails with STORAGESTREAMNOTFOUND if the stream does not exist, with PARTIALSTREAMOFOTHERUSER if another user started it, and with PARTIALSTREAMALREADYFINISHED if the stream has been finished or is being finished right now; the stream is not touched then.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pUUID - UUID of storage stream. MUST have been created with BeginPartialStream.
+* @param[in] pUserUUID - Currently authenticated user. MUST be the user that started the stream.
+* @return error code or 0 (success)
+*/
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_storage_discardpartialstream(LibMCData_Storage pStorage, const char * pUUID, const char * pUserUUID);
+
+/**
 * Discards an unfinished random write stream. The data on disk and the stream entry are deleted.
 *
 * @param[in] pStorage - Storage instance.
@@ -2289,6 +2299,27 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_buildjobexecution_getdatacapturecou
 */
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_buildjobexecution_retrievedatacapturebyindex(LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint32 nIndex, LibMCData_DataCapture * pDataCaptureInstance);
 
+/**
+* Returns the UUIDs of all storage streams that belong to this execution: the streams of its data attachments and the stored segments of its data captures, separated by commas.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] nStreamUUIDsBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDsNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDsBuffer -  buffer of Stream UUIDs separated by commas. Empty if the execution has no streams., may be NULL
+* @return error code or 0 (success)
+*/
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_buildjobexecution_liststoragestreamuuids(LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nStreamUUIDsBufferSize, LibMCData_uint32* pStreamUUIDsNeededChars, char * pStreamUUIDsBuffer);
+
+/**
+* Deletes the execution with all its data: data attachments, metadata, data captures and their storage streams with the files on disk. The streams are deleted first, one by one; if one of them can not be deleted, the call fails with the list of them and the execution stays in place. It may be called again then and deletes what is left. When no stream is left, the rows of the execution data are removed and the execution is marked as inactive with a new incremental ID, so that lists can report it as removed. Does nothing for an execution that has been deleted already.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] bAbortRecordingCaptures - False fails with BUILDJOBEXECUTIONHASRECORDINGCAPTURE if a data capture of the execution has the status recording, and changes nothing. True aborts those captures. The status in the database does not tell if a writer is alive: after a hard stop of the process it stays recording forever. The caller guarantees that no writer of a capture of this execution is alive.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970, used as the end of the aborted captures.
+* @return error code or 0 (success)
+*/
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_buildjobexecution_deleteexecution(LibMCData_BuildJobExecution pBuildJobExecution, bool bAbortRecordingCaptures, LibMCData_uint64 nAbsoluteTimeStamp);
+
 /*************************************************************************************************************************
  Class definition for BuildJobExecutionIterator
 **************************************************************************************************************************/
@@ -2829,6 +2860,18 @@ LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_buildjobhandler_listjobschangedsinc
 * @return error code or 0 (success)
 */
 LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_buildjobhandler_listjobexecutionschangedsince(LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 nIncrementalID, LibMCData_BuildJobExecutionIterator * pIteratorInstance);
+
+/**
+* Returns the UUIDs of the build executions that were deleted and whose incremental ID is larger than the given one. Used by the frontend to remove their rows from the execution list.
+*
+* @param[in] pBuildJobHandler - BuildJobHandler instance.
+* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetExecutionListHeadID.
+* @param[in] nExecutionUUIDsBufferSize - size of the buffer (including trailing 0)
+* @param[out] pExecutionUUIDsNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pExecutionUUIDsBuffer -  buffer of Execution UUIDs separated by commas. Empty if no execution was deleted., may be NULL
+* @return error code or 0 (success)
+*/
+LIBMCDATA_DECLSPEC LibMCDataResult libmcdata_buildjobhandler_listremovedjobexecutionssince(LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 nIncrementalID, const LibMCData_uint32 nExecutionUUIDsBufferSize, LibMCData_uint32* pExecutionUUIDsNeededChars, char * pExecutionUUIDsBuffer);
 
 /**
 * Retrieves the manifest of a data capture by its uuid. Fails if the capture does not exist.
