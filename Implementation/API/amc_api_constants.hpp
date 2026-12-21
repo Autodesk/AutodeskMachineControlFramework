@@ -287,6 +287,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define AMC_API_KEY_UI_COMPONENTNAME "component"
 #define AMC_API_KEY_UI_DIALOGNAME "name"
 #define AMC_API_KEY_UI_DIALOGTITLE "title"
+#define AMC_API_KEY_UI_DIALOGACTIVE "active"
+#define AMC_API_KEY_UI_DIALOGCLOSABLE "closable"
 #define AMC_API_KEY_UI_PAGES "pages"
 #define AMC_API_KEY_UI_CUSTOMPAGES "custompages"
 #define AMC_API_KEY_UI_DIALOGS "dialogs"
@@ -486,6 +488,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define AMC_API_KEY_UI_FORMSECTIONDESC   "description"
 #define AMC_API_KEY_UI_FORMCOLLAPSIBLE   "collapsible"
 #define AMC_API_KEY_UI_FORMDEFAULTOPEN   "defaultopen"
+#define AMC_API_KEY_UI_FORMROWS          "rows"
+#define AMC_API_KEY_UI_FORMAUTOSCROLL    "autoscroll"
+#define AMC_API_KEY_UI_FORMSTEPBUTTONS   "stepbuttons"
 #define AMC_API_KEY_UI_FORMVALID         "valid"
 #define AMC_API_KEY_UI_FORMERRORS        "errors"
 

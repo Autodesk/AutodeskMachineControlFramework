@@ -262,9 +262,20 @@
 		if (open) {
 			app.showDialog(dialog.name);
 		} else {
-			dialog.dialogIsActive = false;
+			// A non-closable dialog is only closed by the server (see
+			// AMCApplication._syncServerDrivenDialogs) or by a client action.
+			if (dialog.closable === false) return;
+			// A server-driven dialog that this one covered comes back at once.
+			app.closeDialog(dialog.name);
 			bumpTick();
 		}
+	}
+
+	// Read through a poll-tick dependency: closable is a plain property mutation on a
+	// dialog object with stable identity, so it would not re-trigger on its own.
+	function dialogIsClosable (dialog: any): boolean {
+		poll.v;
+		return dialog.closable !== false;
 	}
 </script>
 
@@ -449,11 +460,19 @@
 
 	<!-- Dialogs -->
 	{#each dialogs as dialog (dialog.name)}
+		{@const closable = dialogIsClosable(dialog)}
+		<!-- Bound through a getter and a setter, so the dialog always shows the open state of the application:
+		     a server-driven dialog that is closed while its flag is set opens again at once (see
+		     AMCApplication.closeDialog). With a one-way open the dialog would keep its own closed state. -->
 		<Dialog.Root
-			open={dialog.name === activeDialogName}
-			onOpenChange={(open) => setDialogOpen(dialog, open)}
+			bind:open={() => dialog.name === activeDialogName, (open) => setDialogOpen(dialog, open)}
 		>
-			<Dialog.Content class="sm:max-w-[50vw] max-h-[80vh] overflow-hidden flex flex-col">
+			<Dialog.Content
+				class="sm:max-w-[50vw] max-h-[80vh] overflow-hidden flex flex-col"
+				showCloseButton={closable}
+				escapeKeydownBehavior={closable ? 'close' : 'ignore'}
+				interactOutsideBehavior={closable ? 'close' : 'ignore'}
+			>
 				{#if dialog.title}
 					<Dialog.Header class="shrink-0">
 						<Dialog.Title>{dialog.title}</Dialog.Title>
