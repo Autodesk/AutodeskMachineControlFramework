@@ -185,6 +185,7 @@ export default class AMCApplicationModule_ConfigurationList extends Common.AMCAp
 				for (let entry of resultJSON.data.configurations) {
 					newEntries.push({
 						configurationActive:    !!entry.configurationactive,
+						configurationApplied:   !!entry.configurationapplied,
 						configurationVersion:   entry.configurationversion   || 0,
 						configurationName:      entry.configurationname      || "",
 						userName:               entry.username               || "",
@@ -193,8 +194,6 @@ export default class AMCApplicationModule_ConfigurationList extends Common.AMCAp
 						schemaVersion:          entry.schemaversion          || 0,
 						parentUUID:             entry.parentuuid             || "",
 						restoredFromUUID:       entry.restoredfromuuid       || "",
-						elevatedFromUUID:       entry.elevatedfromuuid       || "",
-						branchHead:             !!entry.branchhead,
 					});
 				}
 

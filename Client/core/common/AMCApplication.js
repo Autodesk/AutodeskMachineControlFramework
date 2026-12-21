@@ -74,6 +74,7 @@ import AMCApplicationCustomPage from "./AMCCustomPage.js"
 import AMCUpload from "./AMCImplementation_Upload.js"
 
 import AMCApplicationDialog from "./AMCDialog.js"
+import AMCNotificationCenter from "./AMCNotifications.js"
 
 const CONFIG_REQUEST_TIMEOUT_MS = 2000;
 const DEFAULT_REQUEST_TIMEOUT_MS = 10000;
@@ -186,6 +187,7 @@ export default class AMCApplication extends Common.AMCObject {
             FormEntityMap: new Map()
         }
 		
+        // Read by the legacy Vue 2 client only; the Svelte client shows this.Notifications.
         this.SnackBar = {
 			Visible: false,
 			Timeout: -1,
@@ -193,6 +195,9 @@ export default class AMCApplication extends Common.AMCObject {
 			Color: "secondary",
 			FontColor: "white"			
 		}
+
+		// Toasts, notification history and server message dialogs (see app.notify).
+		this.Notifications = new AMCNotificationCenter ();
 
 		// mode is one of "off" / "connecting" / "stream" / "polling".
 		// Senders whose event request is still running (double-send guard of triggerUIEvent).
@@ -242,6 +247,35 @@ export default class AMCApplication extends Common.AMCObject {
         if (err.message)
             return err.message.toString();
         return err.toString();
+    }
+
+    // Shows a toast and keeps it in the notification history.
+    // options: { severity: "success" | "info" | "warning" | "error", title?, message, source?, action?: { caption, callback } }
+    // Returns the notification id (0 if there was nothing to show).
+    notify(options) {
+        return this.Notifications.notify(options);
+    }
+
+    dismissNotification(id) {
+        this.Notifications.dismiss(id);
+    }
+
+    // Kept for existing callers; maps the snackbar colour to a severity.
+    showSnackBar(text, color, timeoutMs) {
+        let severity = "info";
+        if ((color === "error") || (color === "warning") || (color === "success"))
+            severity = color;
+        return this.notify({ severity: severity, message: text, duration: timeoutMs });
+    }
+
+    // Answers a message dialog of the server: answer is "yes", "no" or "cancel" and triggers the matching event, if it has one.
+    answerMessageDialog(id, answer) {
+        let dialog = this.Notifications.closeMessageDialog(id);
+        if (!dialog)
+            return;
+        let eventName = dialog.events[answer] || "";
+        if (eventName !== "")
+            this.triggerUIEvent(eventName, dialog.dialogUUID, {});
     }
 
     axiosGetRequest(subURL, config) {
@@ -437,6 +471,7 @@ export default class AMCApplication extends Common.AMCObject {
 		this.API.userRole = "";
 		this.API.userLanguage = "";
 		this.API.userPermissions = new Set ();
+		this.Notifications.clearMessageDialogs ();
     }
 
 	// Handles the "logout" client action: ends the server session (best effort)
@@ -2617,13 +2652,23 @@ export default class AMCApplication extends Common.AMCObject {
 
         this.axiosPostRequest("/event", requestBody)
         .then(resultHandleEvent => {
-			
-			this.executeClientActions (resultHandleEvent.data.actions, originDialogName);
+
+			// A failed event is answered with HTTP 200, an error code and no actions.
+			let data = resultHandleEvent.data || {};
+			if (data.errorcode) {
+				console.log("[events] " + eventname + " failed with error " + data.errorcode + ": " + data.errormessage);
+				this.notify({ severity: "error", title: "Action failed", message: data.errormessage || ("Error " + data.errorcode), source: eventname });
+			} else {
+				this.executeClientActions (data.actions, originDialogName);
+			}
 
 			if (executionCallback) {
 				executionCallback ();
 			}
 
+        }, err => {
+            console.log(err);
+            this.notify({ severity: "error", title: "Action failed", message: this.extractErrorMessage(err), source: eventname });
         })
         .catch(err => {
             console.log(err);
@@ -2659,6 +2704,32 @@ export default class AMCApplication extends Common.AMCObject {
             }
             if (action.action === "logout") {
                 this.logoutToLoginScreen();
+            }
+            if (action.action === "shownotification") {
+                this.notify({ severity: action.severity, title: action.title, message: action.message, source: "server" });
+            }
+            if (action.action === "showhint") {
+                let timeout = Number (action.timeout);
+                this.notify({
+                    severity: "info",
+                    message: action.hint,
+                    source: "hint",
+                    duration: (timeout > 0) ? timeout : 0,
+                    color: action.color,
+                    fontColor: action.fontcolor
+                });
+            }
+            if (action.action === "hidehint") {
+                this.Notifications.dismissSource("hint");
+            }
+            if (action.action === "showmessagedlg") {
+                this.Notifications.showMessageDialog({
+                    dialogUUID: action.dialoguuid,
+                    dialogType: action.dialogtype,
+                    title: action.title,
+                    caption: action.caption,
+                    events: { yes: action.yesevent, no: action.noevent, cancel: action.cancelevent }
+                });
             }
         }
     }
@@ -2699,7 +2770,8 @@ export default class AMCApplication extends Common.AMCObject {
         }
     }
 
-    triggerWidgetRequest (widgetuuid, requestType, requestJSON, executionCallback) {
+    // A failed request is shown as an error toast, unless the caller passes an errorCallback, which then reports it.
+    triggerWidgetRequest (widgetuuid, requestType, requestJSON, executionCallback, errorCallback) {
 
 		
         this.axiosPostRequest("/widget/" + Assert.UUIDValue (widgetuuid) + "/" + Assert.StringValue (requestType), Assert.ObjectValue (requestJSON))
@@ -2711,6 +2783,12 @@ export default class AMCApplication extends Common.AMCObject {
 				executionCallback ();
 			}				
 			
+        }, err => {
+            console.log(err);
+            if (errorCallback)
+                errorCallback (err);
+            else
+                this.notify({ severity: "error", title: "Request failed", message: this.extractErrorMessage(err), source: requestType });
         })
         .catch(err => {
             console.log(err);

@@ -88,7 +88,6 @@
 	let serverTime = $state(0);
 	let loading = $state(true);
 	let loadError = $state('');
-	let notice = $state('');
 
 	let searchText = $state('');
 	let pageNumber = $state(1);
@@ -213,7 +212,6 @@
 	function openDialog(mode: DialogMode, target: ManagedUser | null) {
 		resetForm();
 		dialogTarget = target;
-		notice = '';
 		if (mode === 'create') {
 			const defaultRole = roleOptions.find((role) => role.isDefault) || roleOptions[0];
 			formRole = defaultRole ? defaultRole.identifier : '';
@@ -245,17 +243,21 @@
 	}
 
 	// Runs a server operation for the open dialog, then reloads the list.
+	// Without an open dialog (delete without confirmation) a failure is shown as a notification.
 	async function submit(action: () => Promise<void>, successText: string) {
 		busy = true;
 		dialogError = '';
 		try {
 			await action();
 			closeDialog();
-			notice = successText;
+			app.notify({ severity: 'success', message: successText, source: 'User management' });
 			await reload();
 		}
 		catch (err) {
-			dialogError = describeUserError(app, err);
+			if (dialogMode === 'none')
+				app.notify({ severity: 'error', title: 'Action failed', message: describeUserError(app, err), source: 'User management' });
+			else
+				dialogError = describeUserError(app, err);
 		}
 		finally {
 			busy = false;
@@ -432,12 +434,6 @@
 				<Alert.Title>Users could not be loaded</Alert.Title>
 				<Alert.Description>{loadError}</Alert.Description>
 			</Alert.Root>
-		{/if}
-		{#if notice}
-			<div class="text-sm rounded-md border bg-muted/40 px-3 py-2 flex items-center justify-between gap-2">
-				<span>{notice}</span>
-				<button type="button" class="text-xs text-muted-foreground hover:text-foreground" onclick={() => { notice = ''; }}>Dismiss</button>
-			</div>
 		{/if}
 
 		{#if selfMode || (meta && !can.view)}

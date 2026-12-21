@@ -1,8 +1,7 @@
-import { NIL_UUID, type LibraryEntrySummary, type LibraryParameterType } from './libraryTypes';
+import { NIL_UUID, type LibraryGroup, type LibraryLoadedVersion, type LibraryParameterType } from './libraryTypes';
 
 export const CUSTOM_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const CUSTOM_NAME_MAXLENGTH = 128;
-export const REQUIREMENT_KEY_PATTERN = /^[A-Za-z0-9_.-]+$/;
 
 const INTEGER_PATTERN = /^[+-]?\d+$/;
 const DOUBLE_PATTERN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
@@ -44,6 +43,16 @@ export function isUngrouped(groupUUID: string | undefined): boolean {
 	return !groupUUID || groupUUID === NIL_UUID;
 }
 
+export function sortGroups(groups: LibraryGroup[]): LibraryGroup[] {
+	return [...groups].sort((a, b) => a.sortorder - b.sortorder || a.name.localeCompare(b.name));
+}
+
+// The stored version a loaded version is based on; a migrated version is only in memory and refers to its source.
+export function storedVersionUUID(version: LibraryLoadedVersion): string {
+	if (version.uuid) return version.uuid;
+	return version.sourceuuid ?? '';
+}
+
 export function sanitizeFileName(name: string): string {
 	const sanitized = name.replace(/[^A-Za-z0-9._-]/g, '_');
 	return sanitized === '' ? 'entry' : sanitized;
@@ -68,14 +77,6 @@ export function formatDate(ts: string): string {
 	} catch {
 		return ts;
 	}
-}
-
-export type ReleaseState = 'Draft' | 'Released' | 'Draft (released earlier)';
-
-export function releaseState(entry: LibraryEntrySummary): ReleaseState {
-	if (!entry.releaseduuid) return 'Draft';
-	if (entry.headuuid === entry.releaseduuid) return 'Released';
-	return 'Draft (released earlier)';
 }
 
 export function isNumericType(type: LibraryParameterType): boolean {

@@ -325,19 +325,6 @@
 								</div>
 							{/if}
 						</section>
-
-						{@const capabilities = Object.entries(snapshot.capabilities ?? {})}
-						{#if capabilities.length > 0}
-							<section class="flex flex-col gap-1">
-								<h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Capabilities</h4>
-								<div class="grid grid-cols-[minmax(120px,auto)_1fr] gap-x-4 gap-y-0.5 text-xs">
-									{#each capabilities as [key, value] (key)}
-										<span class="font-mono text-muted-foreground break-all">{key}</span>
-										<span class="break-all">{String(value)}</span>
-									{/each}
-								</div>
-							</section>
-						{/if}
 					{/if}
 
 					{#if overrides.length > 0}

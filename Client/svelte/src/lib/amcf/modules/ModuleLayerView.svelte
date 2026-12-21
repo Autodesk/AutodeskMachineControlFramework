@@ -685,7 +685,7 @@
 			app.triggerWidgetRequest(platform.uuid, 'changelayer', { targetlayer: targetLayer }, undefined, (err: any) => {
 				if (!draggingSlider && (sliderValue === targetLayer))
 					sliderValue = module.platform?.currentlayer || 0;
-				app.showSnackBar('Layer change to ' + targetLayer + ' failed: ' + app.extractErrorMessage(err), 'error', 8000);
+				app.notify({ severity: 'error', title: 'Layer change to ' + targetLayer + ' failed', message: app.extractErrorMessage(err), source: 'Layer view' });
 			});
 		}
 	}

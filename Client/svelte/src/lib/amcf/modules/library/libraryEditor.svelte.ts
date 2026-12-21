@@ -8,9 +8,9 @@ import type { LibraryLoadedEntry, LibraryParameter, LibrarySlotContent, LibraryS
 import {
 	CUSTOM_NAME_MAXLENGTH,
 	CUSTOM_NAME_PATTERN,
-	REQUIREMENT_KEY_PATTERN,
 	isNumericType,
 	isValidNumber,
+	storedVersionUUID,
 } from './libraryApi';
 
 function emptySequence(name: string): OperationSequenceData {
@@ -98,13 +98,10 @@ export class EntryEditor {
 
 	values: Record<string, string> = $state({});
 	custom: EditableRow[] = $state([]);
-	requirements: EditableRow[] = $state([]);
 	commitName = $state('');
-	commitRelease = $state(false);
 
 	#nextRowId = 1;
 	#initialCustom = '';
-	#initialRequirements = '';
 
 	changedParameters = $derived.by(() => {
 		const changed: Record<string, string> = {};
@@ -127,13 +124,24 @@ export class EntryEditor {
 	);
 
 	customErrors = $derived.by(() => validateRows(this.custom, CUSTOM_NAME_PATTERN, CUSTOM_NAME_MAXLENGTH, 'name'));
-	requirementErrors = $derived.by(() => validateRows(this.requirements, REQUIREMENT_KEY_PATTERN, Number.MAX_SAFE_INTEGER, 'key'));
+	// The valid custom parameters including unsaved edits; sequences are validated against them.
+	customValues = $derived.by(() => rowsToMap(this.custom.filter((row) => this.customErrors[row.id] === undefined)));
+	customNamesKey = $derived.by(() => Object.keys(this.customValues).sort().join(','));
 
 	parametersDirty = $derived.by(() => Object.keys(this.changedParameters).length > 0);
 	customDirty = $derived.by(() => rowsKey(this.custom) !== this.#initialCustom);
-	requirementsDirty = $derived.by(() => rowsKey(this.requirements) !== this.#initialRequirements);
 	dirtySlots = $derived.by(() => this.slots.filter((slot) => slot.dirty));
-	dirty = $derived.by(() => this.parametersDirty || this.customDirty || this.requirementsDirty || this.dirtySlots.length > 0);
+	dirty = $derived.by(() => this.parametersDirty || this.customDirty || this.dirtySlots.length > 0);
+
+	// Short description of the unsaved changes, e.g. "3 settings, Layer loop sequence".
+	changeSummary = $derived.by(() => {
+		const parts: string[] = [];
+		const settingCount = Object.keys(this.changedParameters).length;
+		if (settingCount > 0) parts.push(`${settingCount} ${settingCount === 1 ? 'setting' : 'settings'}`);
+		if (this.customDirty) parts.push('custom parameters');
+		for (const slot of this.dirtySlots) parts.push(`${slot.name} sequence`);
+		return parts.join(', ');
+	});
 
 	// Reasons that prevent a commit, in the order they are shown.
 	commitBlockers = $derived.by(() => {
@@ -141,7 +149,6 @@ export class EntryEditor {
 		const invalidCount = this.invalidNumbers.length;
 		if (invalidCount > 0) blockers.push(`${invalidCount} invalid number${invalidCount === 1 ? '' : 's'}`);
 		if (this.customDirty && Object.keys(this.customErrors).length > 0) blockers.push('invalid custom parameters');
-		if (this.requirementsDirty && Object.keys(this.requirementErrors).length > 0) blockers.push('invalid requirements');
 		const slotsWithErrors = this.dirtySlots.filter((slot) => slot.errorCount > 0);
 		if (slotsWithErrors.length > 0) blockers.push(`sequence errors in ${slotsWithErrors.map((slot) => slot.name).join(', ')}`);
 		return blockers;
@@ -152,7 +159,6 @@ export class EntryEditor {
 			...data,
 			parameters: data.parameters ?? [],
 			custom: data.custom ?? [],
-			requirements: data.requirements ?? [],
 			slots: data.slots ?? [],
 			catalogs: data.catalogs ?? {},
 		};
@@ -162,9 +168,7 @@ export class EntryEditor {
 		this.values = values;
 
 		this.custom = this.data.custom.map((item) => this.#row(item.name, item.value));
-		this.requirements = this.data.requirements.map((item) => this.#row(item.key, item.value));
 		this.#initialCustom = rowsKey(this.custom);
-		this.#initialRequirements = rowsKey(this.requirements);
 
 		this.slots = this.data.slots.map((slot) => new SlotEditor(slot));
 	}
@@ -185,8 +189,8 @@ export class EntryEditor {
 		return (this.values[parameter.path] ?? parameter.value) !== parameter.value;
 	}
 
-	setRowField(list: 'custom' | 'requirements', id: number, field: 'key' | 'value', value: string): void {
-		const row = this[list].find((item) => item.id === id);
+	setCustomField(id: number, field: 'key' | 'value', value: string): void {
+		const row = this.custom.find((item) => item.id === id);
 		if (row) row[field] = value;
 	}
 
@@ -198,24 +202,16 @@ export class EntryEditor {
 		this.custom = this.custom.filter((row) => row.id !== id);
 	}
 
-	addRequirement(): void {
-		this.requirements.push(this.#row('', ''));
-	}
-
-	removeRequirement(id: number): void {
-		this.requirements = this.requirements.filter((row) => row.id !== id);
-	}
-
-	commitPayload(allowRelease: boolean): Record<string, unknown> {
+	commitPayload(): Record<string, unknown> {
 		const payload: Record<string, unknown> = {
 			entryuuid: this.data.entry.uuid,
-			baseversionuuid: this.data.version.uuid ?? '',
-			name: this.commitName.trim(),
-			release: allowRelease && this.commitRelease ? '1' : '0',
 			parameters: { ...this.changedParameters },
 		};
+		const baseVersionUUID = storedVersionUUID(this.data.version);
+		if (baseVersionUUID !== '') payload.baseversionuuid = baseVersionUUID;
+		const name = this.commitName.trim();
+		if (name !== '') payload.name = name;
 		if (this.customDirty) payload.custom = rowsToMap(this.custom);
-		if (this.requirementsDirty) payload.requirements = rowsToMap(this.requirements);
 
 		const sequences: Record<string, OperationSequenceData> = {};
 		for (const slot of this.dirtySlots) {

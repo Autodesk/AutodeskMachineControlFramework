@@ -8,7 +8,9 @@
 	import ModuleFactory from '$lib/amcf/ModuleFactory.svelte';
 	import LoginPage from '$lib/amcf/LoginPage.svelte';
 	import FirstRunPage from '$lib/amcf/FirstRunPage.svelte';
-	import Snackbar from '$lib/amcf/Snackbar.svelte';
+	import Toasts from '$lib/amcf/Toasts.svelte';
+	import NotificationBell from '$lib/amcf/NotificationBell.svelte';
+	import MessageDialog from '$lib/amcf/MessageDialog.svelte';
 	import MdiIcon from '$lib/amcf/MdiIcon.svelte';
 
 	import Menu from '@lucide/svelte/icons/menu';
@@ -277,6 +279,11 @@
 		poll.v;
 		return dialog.closable !== false;
 	}
+
+	// Toasts float above dialogs; dismissing one must not close the dialog underneath.
+	function keepOpenOnToastClick (event: PointerEvent) {
+		if ((event.target as Element | null)?.closest?.('[data-amcf-toasts]')) event.preventDefault();
+	}
 </script>
 
 <!-- Loading -->
@@ -360,6 +367,8 @@
 		</button>
 
 		<div class="flex-1"></div>
+
+		<NotificationBell {app} />
 
 		<Tooltip.Root>
 			<Tooltip.Trigger>
@@ -472,6 +481,7 @@
 				showCloseButton={closable}
 				escapeKeydownBehavior={closable ? 'close' : 'ignore'}
 				interactOutsideBehavior={closable ? 'close' : 'ignore'}
+				onInteractOutside={keepOpenOnToastClick}
 			>
 				{#if dialog.title}
 					<Dialog.Header class="shrink-0">
@@ -487,8 +497,8 @@
 		</Dialog.Root>
 	{/each}
 
-	<!-- Snackbar -->
-	<Snackbar {app} />
+	<!-- Message dialogs of the server -->
+	<MessageDialog {app} />
 
 	<!-- Footer -->
 	<footer class="h-8 bg-toolbar text-toolbar-foreground/60 flex items-center justify-end px-4 text-xs shrink-0">
@@ -514,4 +524,9 @@
 			</Button>
 		</div>
 	</div>
+{/if}
+
+<!-- Toasts float over every screen; the history is behind the bell in the header -->
+{#if app}
+	<Toasts {app} />
 {/if}

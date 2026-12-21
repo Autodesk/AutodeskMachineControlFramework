@@ -1,5 +1,7 @@
 import type {
 	LibraryCommitResponse,
+	LibrarySelectResponse,
+	LibraryConfirmRequest,
 	LibraryEntriesResponse,
 	LibraryEntrySummary,
 	LibraryFormValues,
@@ -7,42 +9,51 @@ import type {
 	LibraryKindInfo,
 	LibraryLoadedEntry,
 	LibraryOverview,
+	LibraryRestoreResponse,
 	LibrarySlotSequence,
+	LibraryVersionInfo,
 	LibraryVersionsResponse,
+	NotificationRequest,
+	NotificationSeverity,
 } from './libraryTypes';
 import type { ValidationResult } from '../workflow/workflowTypes';
-import { LibraryApi, downloadXML, sanitizeFileName } from './libraryApi';
+import { LibraryApi, downloadXML, isUngrouped, sanitizeFileName, storedVersionUUID } from './libraryApi';
 import { EntryEditor, type SlotEditor } from './libraryEditor.svelte';
 
-const DISCARD_QUESTION = 'Discard the unsaved changes?';
+const DEFAULT_SOURCE = 'Materials';
 
 export class LibraryController {
 	readonly api: LibraryApi;
+	#getApp: () => any;
 	#getModule: () => any;
 
 	kindInfo: LibraryKindInfo | null = $state.raw(null);
 	groups: LibraryGroup[] = $state.raw([]);
+	// All entries of the kind, archived ones included; the views filter them.
 	entries: LibraryEntrySummary[] = $state.raw([]);
 	selectedEntryUUID = $state('');
 	runtimeSchemaVersion = $state(0);
 	listsLoaded = $state(false);
-	showArchived = $state(false);
 
 	openEntryUUID = $state('');
 	editor: EntryEditor | null = $state.raw(null);
 	versions: LibraryVersionsResponse | null = $state.raw(null);
 
 	busy = $state(false);
-	message = $state('');
-	messageIsError = $state(false);
+
+	// Replaced by the module with a dialog; resolves to true when the user confirms.
+	confirmHandler: (request: LibraryConfirmRequest) => Promise<boolean> = (request) => Promise.resolve(confirm(request.message));
 
 	openSummary = $derived.by(() => this.entries.find((entry) => entry.uuid === this.openEntryUUID) ?? null);
+	loadedEntryUUID = $derived(this.kindInfo?.loaded?.entryuuid ?? '');
 
 	#refreshPromise: Promise<void> | null = null;
 	#refreshPending = false;
 	#loadToken = 0;
+	#initialEntryOpened = false;
 
 	constructor(getApp: () => any, getModule: () => any) {
+		this.#getApp = getApp;
 		this.#getModule = getModule;
 		this.api = new LibraryApi(getApp, () => String(getModule()?.uuid ?? ''));
 	}
@@ -51,23 +62,49 @@ export class LibraryController {
 		return String(this.#getModule()?.kind ?? '');
 	}
 
-	showMessage(text: string, isError: boolean = false): void {
-		this.message = text;
-		this.messageIsError = isError;
+	get userLogin(): string {
+		const app = this.#getApp();
+		return typeof app?.userLogin === 'function' ? String(app.userLogin() ?? '') : '';
 	}
 
-	// Runs one user action; errors end up in the message line. Resolves to true on success.
-	async run(action: () => Promise<void>): Promise<boolean> {
+	get source(): string {
+		return String(this.#getModule()?.caption ?? '') || this.kindInfo?.name || DEFAULT_SOURCE;
+	}
+
+	notify(severity: NotificationSeverity, message: string, title?: string, action?: NotificationRequest['action']): void {
+		const request: NotificationRequest = { severity, message, source: this.source };
+		if (title) request.title = title;
+		if (action) request.action = action;
+		const app = this.#getApp();
+		if (typeof app?.notify === 'function') app.notify(request);
+		else console.warn(`[${request.source}] ${title ? `${title}: ` : ''}${message}`);
+	}
+
+	confirm(request: LibraryConfirmRequest): Promise<boolean> {
+		return this.confirmHandler(request);
+	}
+
+	// Runs one user action; errors become error notifications. Resolves to true on success.
+	async run(errorTitle: string, action: () => Promise<void>): Promise<boolean> {
 		this.busy = true;
 		try {
 			await action();
 			return true;
 		} catch (err) {
-			this.showMessage(this.api.errorText(err), true);
+			this.notify('error', this.api.errorText(err), errorTitle);
 			return false;
 		} finally {
 			this.busy = false;
 		}
+	}
+
+	entryName(entryUUID: string): string {
+		return this.entries.find((entry) => entry.uuid === entryUUID)?.name ?? (this.editor?.data.entry.uuid === entryUUID ? this.editor.data.entry.name : 'the entry');
+	}
+
+	groupName(groupUUID: string): string {
+		if (isUngrouped(groupUUID)) return 'Ungrouped';
+		return this.groups.find((group) => group.uuid === groupUUID)?.name ?? 'Ungrouped';
 	}
 
 	// Refetches the lists (and the versions of the open entry). Calls during a running refresh are
@@ -90,20 +127,20 @@ export class LibraryController {
 				await this.#fetchLists();
 			} while (this.#refreshPending);
 		} catch (err) {
-			this.showMessage(this.api.errorText(err), true);
+			this.notify('error', this.api.errorText(err), 'Could not load the library');
 			return;
 		}
-		await this.#reloadOpenEntryIfStale();
+		if (!this.#initialEntryOpened) await this.#openInitialEntry();
+		else await this.#reloadOpenEntryIfStale();
 	}
 
 	async #fetchLists(): Promise<void> {
 		const kind = this.kind;
 		if (kind === '') return;
 
-		const archived = this.showArchived ? '&archived=1' : '';
 		const [overview, list] = await Promise.all([
 			this.api.get<LibraryOverview>('/library'),
-			this.api.get<LibraryEntriesResponse>(`/library/entries?kind=${encodeURIComponent(kind)}${archived}`),
+			this.api.get<LibraryEntriesResponse>(`/library/entries?kind=${encodeURIComponent(kind)}&archived=1`),
 		]);
 
 		this.kindInfo = (overview?.kinds ?? []).find((info) => info.schematype === kind) ?? null;
@@ -123,16 +160,36 @@ export class LibraryController {
 		if (entryUUID === this.openEntryUUID) this.versions = data;
 	}
 
+	// Opens the entry in use on the machine (or the selected, or the first one) when the page is shown first.
+	async #openInitialEntry(): Promise<void> {
+		if (!this.listsLoaded) return;
+		this.#initialEntryOpened = true;
+		if (this.openEntryUUID !== '') return;
+
+		const known = (uuid: string) => uuid !== '' && this.entries.some((entry) => entry.uuid === uuid);
+		let entryUUID = '';
+		if (known(this.loadedEntryUUID)) entryUUID = this.loadedEntryUUID;
+		else if (known(this.selectedEntryUUID)) entryUUID = this.selectedEntryUUID;
+		else entryUUID = [...this.entries].filter((entry) => !entry.archived).sort((a, b) => a.name.localeCompare(b.name))[0]?.uuid ?? '';
+		if (entryUUID === '') return;
+
+		await this.run('Could not open the entry', async () => {
+			this.openEntryUUID = entryUUID;
+			await this.#loadEntry(entryUUID, '');
+			await this.#fetchVersions(entryUUID);
+		});
+	}
+
 	// Follows changes of other users, unless there are local edits or an older version is being viewed.
 	async #reloadOpenEntryIfStale(): Promise<void> {
 		const editor = this.editor;
-		if (!editor || editor.dirty || this.busy || !editor.data.version.ishead) return;
+		if (!editor || editor.dirty || this.busy || !editor.data.version.iscurrent) return;
 		const summary = this.entries.find((entry) => entry.uuid === editor.data.entry.uuid);
-		if (!summary || summary.headuuid === undefined || summary.headuuid === editor.data.version.uuid) return;
+		if (!summary || summary.currentuuid === storedVersionUUID(editor.data.version)) return;
 		try {
 			await this.#loadEntry(editor.data.entry.uuid, '');
 		} catch (err) {
-			this.showMessage(this.api.errorText(err), true);
+			this.notify('error', this.api.errorText(err), 'Could not reload the entry');
 		}
 	}
 
@@ -146,23 +203,29 @@ export class LibraryController {
 		this.editor = new EntryEditor(data);
 	}
 
-	confirmDiscard(): boolean {
-		return !this.editor?.dirty || confirm(DISCARD_QUESTION);
+	confirmDiscard(): Promise<boolean> {
+		const editor = this.editor;
+		if (!editor?.dirty) return Promise.resolve(true);
+		return this.confirm({
+			title: 'Discard unsaved changes?',
+			message: `Discard the unsaved changes of ${this.entryName(editor.data.entry.uuid)}?`,
+			confirmLabel: 'Discard',
+			destructive: true,
+		});
 	}
 
 	// Opens an entry (its current version, or a specific version read only).
-	openEntry(entryUUID: string, versionUUID: string = ''): Promise<boolean> {
+	async openEntry(entryUUID: string, versionUUID: string = ''): Promise<boolean> {
 		const editor = this.editor;
-		if (editor && editor.data.entry.uuid === entryUUID && versionUUID === '' && editor.data.version.ishead) return Promise.resolve(true);
-		if (!this.confirmDiscard()) return Promise.resolve(false);
+		if (editor && editor.data.entry.uuid === entryUUID && versionUUID === '' && editor.data.version.iscurrent) return true;
+		if (!(await this.confirmDiscard())) return false;
 
-		return this.run(async () => {
+		return this.run('Could not open the entry', async () => {
 			if (entryUUID !== this.openEntryUUID) {
 				this.editor = null;
 				this.versions = null;
 			}
 			this.openEntryUUID = entryUUID;
-			this.showMessage('');
 			await this.#loadEntry(entryUUID, versionUUID);
 			await this.#fetchVersions(entryUUID);
 		});
@@ -170,33 +233,49 @@ export class LibraryController {
 
 	#viewedVersionUUID(): string {
 		const version = this.editor?.data.version;
-		return version && !version.ishead ? version.uuid : '';
+		return version && !version.iscurrent ? version.uuid : '';
 	}
 
-	discard(): Promise<boolean> {
+	async discard(): Promise<boolean> {
 		const editor = this.editor;
-		if (!editor || !confirm(DISCARD_QUESTION)) return Promise.resolve(false);
-		return this.run(async () => {
-			await this.#loadEntry(editor.data.entry.uuid, this.#viewedVersionUUID());
-			this.showMessage('');
+		if (!editor || !(await this.confirmDiscard())) return false;
+		return this.run('Could not discard the changes', () => this.#loadEntry(editor.data.entry.uuid, this.#viewedVersionUUID()));
+	}
+
+	// Loads the current version and drops local edits (after a conflict).
+	reloadCurrent(): Promise<boolean> {
+		const entryUUID = this.openEntryUUID;
+		if (entryUUID === '') return Promise.resolve(false);
+		return this.run('Could not reload the entry', async () => {
+			await this.#loadEntry(entryUUID, '');
+			await this.refresh();
 		});
 	}
 
-	commit(allowRelease: boolean): Promise<boolean> {
+	commit(): Promise<boolean> {
 		const editor = this.editor;
 		if (!editor) return Promise.resolve(false);
 		const entryUUID = editor.data.entry.uuid;
-		return this.run(async () => {
-			const data = await this.api.post<LibraryCommitResponse>('commit', editor.commitPayload(allowRelease));
+		const name = this.entryName(entryUUID);
+		return this.run(`Could not save ${name}`, async () => {
+			const data = await this.api.post<LibraryCommitResponse>('commit', editor.commitPayload());
 			if (data.status === 'committed') {
 				await this.#loadEntry(entryUUID, '');
-				this.showMessage(`Saved as version ${data.versionnumber}`);
+				const reloaded = data.reloaded === true ? ' It has been reloaded on the machine.' : '';
+				this.notify('success', `Saved ${name} as version ${data.versionnumber}.${reloaded}`);
+				if (data.reloaderror)
+					this.notify('warning', `The machine still uses the previous version: ${data.reloaderror}`, `Could not reload ${name}`);
 			} else if (data.status === 'conflict') {
-				this.showMessage('This entry was changed in the meantime. Discard your changes to load the current version.', true);
+				this.notify(
+					'warning',
+					`${name} was saved by someone else in the meantime. Reload to get the current version; your changes are discarded.`,
+					'Not saved',
+					{ caption: 'Reload', callback: () => { this.reloadCurrent(); } },
+				);
 				return;
 			} else if (data.status === 'nochanges') {
 				await this.#loadEntry(entryUUID, '');
-				this.showMessage('Nothing to commit: the content equals the current version.');
+				this.notify('info', 'Nothing to save: the content equals the current version.');
 			}
 			await this.refresh();
 		});
@@ -205,14 +284,17 @@ export class LibraryController {
 	// Slot sequences
 
 	loadDefaultSequence(slot: SlotEditor): Promise<boolean> {
-		return this.run(async () => {
-			const data = await this.api.post<{ slot: LibrarySlotSequence }>('defaultsequence', { slot: slot.name });
+		return this.run('Could not load the factory default', async () => {
+			const data = await this.api.post<{ slot: LibrarySlotSequence }>('defaultsequence', {
+				slot: slot.name,
+				custom: this.editor ? $state.snapshot(this.editor.customValues) : {},
+			});
 			if (!data?.slot?.sequence) {
-				this.showMessage(data?.slot?.sequenceerror || 'There is no factory default for this slot.', true);
+				this.notify('warning', data?.slot?.sequenceerror || `There is no factory default for ${slot.name}.`);
 				return;
 			}
 			slot.apply(data.slot, true);
-			this.showMessage('Factory default loaded. Commit to store it.');
+			this.notify('info', `Factory default loaded for ${slot.name}. Save a version to store it.`);
 		});
 	}
 
@@ -222,37 +304,44 @@ export class LibraryController {
 			const data = await this.api.post<{ validation: ValidationResult }>('validatesequence', {
 				slot: slot.name,
 				sequence: $state.snapshot(slot.workflow.sequence),
+				custom: this.editor ? $state.snapshot(this.editor.customValues) : {},
 			});
 			slot.issues = data?.validation?.issues ?? [];
 		} catch (err) {
-			this.showMessage(this.api.errorText(err), true);
+			this.notify('error', this.api.errorText(err), `Could not validate ${slot.name}`);
 		}
 	}
 
 	// Entry actions
 
 	selectOnMachine(entryUUID: string): Promise<boolean> {
-		return this.run(async () => {
-			await this.api.post('selectentry', { entryuuid: entryUUID });
-			this.showMessage('Selected for the machine.');
+		const name = this.entryName(entryUUID);
+		return this.run(`Could not select ${name}`, async () => {
+			const data = await this.api.post<LibrarySelectResponse>('selectentry', { entryuuid: entryUUID });
+			if (data?.loaded === false)
+				this.notify('warning', data.loaderror || 'The machine could not load it.', `${name} is selected but not loaded`);
+			else
+				this.notify('success', `${name} is selected for use on the machine.`);
 			await this.refresh();
 		});
 	}
 
 	exportVersion(entryName: string, versionUUID: string, versionNumber: number | undefined): Promise<boolean> {
 		const entryUUID = this.openEntryUUID;
-		return this.run(async () => {
+		return this.run(`Could not export ${entryName}`, async () => {
 			const payload: Record<string, unknown> = { entryuuid: entryUUID };
 			if (versionUUID !== '') payload.versionuuid = versionUUID;
 			const data = await this.api.post<{ xml: string }>('exportentry', payload);
-			downloadXML(`${sanitizeFileName(`${entryName}_v${versionNumber ?? 0}`)}.xml`, data.xml);
+			const fileName = `${sanitizeFileName(`${entryName}_v${versionNumber ?? 0}`)}.xml`;
+			downloadXML(fileName, data.xml);
+			this.notify('success', `Exported ${fileName}.`);
 		});
 	}
 
-	async #createdEntry(entryUUID: string | undefined, text: string): Promise<void> {
+	async #openCreatedEntry(entryUUID: string | undefined, text: string): Promise<void> {
 		await this.refresh();
-		this.showMessage(text);
-		if (entryUUID && this.confirmDiscard()) {
+		this.notify('success', text);
+		if (entryUUID && (await this.confirmDiscard())) {
 			this.openEntryUUID = entryUUID;
 			this.versions = null;
 			await this.#loadEntry(entryUUID, '');
@@ -261,71 +350,98 @@ export class LibraryController {
 	}
 
 	createEntry(values: LibraryFormValues): Promise<boolean> {
-		return this.run(async () => {
-			const payload: Record<string, unknown> = { name: values.name.trim() };
+		const name = values.name.trim();
+		return this.run(`Could not create ${name}`, async () => {
+			const payload: Record<string, unknown> = { name };
 			if (values.description.trim() !== '') payload.description = values.description.trim();
 			if (values.groupuuid !== '') payload.groupuuid = values.groupuuid;
 			const data = await this.api.post<{ entryuuid: string }>('createentry', payload);
-			await this.#createdEntry(data?.entryuuid, `Created ${values.name.trim()}.`);
+			await this.#openCreatedEntry(data?.entryuuid, `Created ${name}.`);
 		});
 	}
 
 	duplicateEntry(entryUUID: string, name: string): Promise<boolean> {
-		return this.run(async () => {
-			const data = await this.api.post<{ entryuuid: string }>('duplicateentry', { entryuuid: entryUUID, name: name.trim() });
-			await this.#createdEntry(data?.entryuuid, `Created ${name.trim()}.`);
+		const newName = name.trim();
+		return this.run(`Could not duplicate ${this.entryName(entryUUID)}`, async () => {
+			const data = await this.api.post<{ entryuuid: string }>('duplicateentry', { entryuuid: entryUUID, name: newName });
+			await this.#openCreatedEntry(data?.entryuuid, `Created ${newName}.`);
 		});
 	}
 
 	importEntry(file: File): Promise<boolean> {
-		return this.run(async () => {
+		return this.run(`Could not import ${file.name}`, async () => {
 			const xml = await file.text();
 			const data = await this.api.post<{ entryuuid: string }>('importentry', { xml });
-			await this.#createdEntry(data?.entryuuid, `Imported ${file.name}.`);
+			await this.#openCreatedEntry(data?.entryuuid, `Imported ${file.name}.`);
 		});
+	}
+
+	#updateEntryRequest(entryUUID: string, values: LibraryFormValues): Promise<void> {
+		return this.api.post('updateentry', {
+			entryuuid: entryUUID,
+			name: values.name.trim(),
+			description: values.description.trim(),
+			groupuuid: values.groupuuid,
+			archived: values.archived ? '1' : '0',
+		});
+	}
+
+	#summaryValues(summary: LibraryEntrySummary): LibraryFormValues {
+		return {
+			name: summary.name,
+			description: summary.description ?? '',
+			groupuuid: isUngrouped(summary.groupuuid) ? '' : summary.groupuuid,
+			archived: summary.archived,
+			sortorder: 0,
+		};
+	}
+
+	async #afterEntryUpdate(entryUUID: string): Promise<void> {
+		if (entryUUID === this.openEntryUUID) await this.#reloadEditor(false);
+		await this.refresh();
 	}
 
 	updateEntry(entryUUID: string, values: LibraryFormValues): Promise<boolean> {
-		return this.run(async () => {
-			await this.api.post('updateentry', {
-				entryuuid: entryUUID,
-				name: values.name.trim(),
-				description: values.description.trim(),
-				groupuuid: values.groupuuid,
-				archived: values.archived ? '1' : '0',
-			});
-			await this.#reloadEditor(false);
-			await this.refresh();
+		return this.run(`Could not update ${this.entryName(entryUUID)}`, async () => {
+			await this.#updateEntryRequest(entryUUID, values);
+			await this.#afterEntryUpdate(entryUUID);
 		});
 	}
 
-	migrateAll(): Promise<boolean> {
-		return this.run(async () => {
-			const data = await this.api.post<{ created: number }>('migrateall', {});
-			const created = Number(data?.created) || 0;
-			this.showMessage(`${created} ${created === 1 ? 'entry' : 'entries'} migrated`);
-			await this.refresh();
+	setArchived(summary: LibraryEntrySummary, archived: boolean): Promise<boolean> {
+		return this.run(`Could not ${archived ? 'archive' : 'unarchive'} ${summary.name}`, async () => {
+			await this.#updateEntryRequest(summary.uuid, { ...this.#summaryValues(summary), archived });
+			this.notify('success', `${summary.name} ${archived ? 'archived' : 'unarchived'}.`);
+			await this.#afterEntryUpdate(summary.uuid);
+		});
+	}
+
+	moveEntry(summary: LibraryEntrySummary, groupUUID: string): Promise<boolean> {
+		return this.run(`Could not move ${summary.name}`, async () => {
+			await this.#updateEntryRequest(summary.uuid, { ...this.#summaryValues(summary), groupuuid: groupUUID });
+			await this.#afterEntryUpdate(summary.uuid);
 		});
 	}
 
 	// Groups
 
 	createGroup(values: LibraryFormValues): Promise<boolean> {
-		return this.run(async () => {
-			await this.api.post('creategroup', { name: values.name.trim(), sortorder: sortOrder(values.sortorder) });
+		const name = values.name.trim();
+		return this.run(`Could not create the group ${name}`, async () => {
+			await this.api.post('creategroup', { name, sortorder: sortOrder(values.sortorder) });
 			await this.refresh();
 		});
 	}
 
 	updateGroup(groupUUID: string, values: LibraryFormValues): Promise<boolean> {
-		return this.run(async () => {
+		return this.run('Could not update the group', async () => {
 			await this.api.post('updategroup', { groupuuid: groupUUID, name: values.name.trim(), sortorder: sortOrder(values.sortorder) });
 			await this.refresh();
 		});
 	}
 
 	deleteGroup(groupUUID: string): Promise<boolean> {
-		return this.run(async () => {
+		return this.run('Could not delete the group', async () => {
 			await this.api.post('deletegroup', { groupuuid: groupUUID });
 			await this.refresh();
 		});
@@ -339,33 +455,15 @@ export class LibraryController {
 		if (editor && (discardEdits || !editor.dirty)) await this.#loadEntry(editor.data.entry.uuid, versionUUID);
 	}
 
-	restoreVersion(versionUUID: string): Promise<boolean> {
+	restoreVersion(version: LibraryVersionInfo): Promise<boolean> {
 		const entryUUID = this.openEntryUUID;
-		return this.run(async () => {
-			await this.api.post('restoreversion', { entryuuid: entryUUID, versionuuid: versionUUID });
+		return this.run(`Could not restore version ${version.versionnumber}`, async () => {
+			await this.api.post<LibraryRestoreResponse>('restoreversion', { entryuuid: entryUUID, versionuuid: version.uuid });
 			await this.#reloadEditor(true, '');
-			this.showMessage('Restored as a new version.');
 			await this.refresh();
-		});
-	}
-
-	switchHead(versionUUID: string): Promise<boolean> {
-		const entryUUID = this.openEntryUUID;
-		return this.run(async () => {
-			await this.api.post('switchhead', { entryuuid: entryUUID, versionuuid: versionUUID });
-			await this.#reloadEditor(true, '');
-			this.showMessage('The current version was changed.');
-			await this.refresh();
-		});
-	}
-
-	releaseVersion(versionUUID: string): Promise<boolean> {
-		const entryUUID = this.openEntryUUID;
-		return this.run(async () => {
-			await this.api.post('releaseversion', { entryuuid: entryUUID, versionuuid: versionUUID });
-			await this.#reloadEditor(false);
-			this.showMessage('Version released.');
-			await this.refresh();
+			const restored = this.editor?.data.version;
+			const number = restored && restored.iscurrent && restored.versionnumber > 0 ? ` as version ${restored.versionnumber}` : ' as a new version';
+			this.notify('success', `Restored version ${version.versionnumber}${number}.`);
 		});
 	}
 }

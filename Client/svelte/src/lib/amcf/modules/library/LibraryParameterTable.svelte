@@ -146,18 +146,15 @@
 	{/if}
 {/snippet}
 
-{#snippet keyValueTable(
-	title: string,
-	keyLabel: string,
+{#snippet customTable(
 	hint: string,
-	list: 'custom' | 'requirements',
 	rows: EditableRow[],
 	errors: Record<number, string>,
 	dirty: boolean,
 )}
 	<div class="rounded-md border">
 		<div class="flex items-center gap-2 bg-muted px-3 py-1.5">
-			<span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</span>
+			<span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Custom parameters</span>
 			{#if dirty}
 				<span class="size-2 rounded-full bg-amber-500" title="Changed"></span>
 			{/if}
@@ -167,7 +164,7 @@
 					variant="ghost"
 					size="sm"
 					class="h-7 gap-1 text-xs"
-					onclick={() => (list === 'custom' ? editor.addCustom() : editor.addRequirement())}
+					onclick={() => editor.addCustom()}
 				>
 					<Plus class="size-3.5" /> Add
 				</Button>
@@ -179,7 +176,7 @@
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
-						<Table.Head class="text-xs w-[40%]">{keyLabel}</Table.Head>
+						<Table.Head class="text-xs w-[40%]">Name</Table.Head>
 						<Table.Head class="text-xs">Value</Table.Head>
 						<Table.Head class="w-10"></Table.Head>
 					</Table.Row>
@@ -194,7 +191,7 @@
 									disabled={readonly}
 									aria-invalid={errors[row.id] !== undefined}
 									title={hint}
-									oninput={(e: Event) => editor.setRowField(list, row.id, 'key', (e.currentTarget as HTMLInputElement).value)}
+									oninput={(e: Event) => editor.setCustomField(row.id, 'key', (e.currentTarget as HTMLInputElement).value)}
 								/>
 								{#if errors[row.id]}
 									<div class="mt-0.5 text-xs text-red-700 dark:text-red-400">{errors[row.id]}</div>
@@ -205,7 +202,7 @@
 									class="h-8 text-sm"
 									value={row.value}
 									disabled={readonly}
-									oninput={(e: Event) => editor.setRowField(list, row.id, 'value', (e.currentTarget as HTMLInputElement).value)}
+									oninput={(e: Event) => editor.setCustomField(row.id, 'value', (e.currentTarget as HTMLInputElement).value)}
 								/>
 							</Table.Cell>
 							<Table.Cell class="py-1 align-top">
@@ -215,7 +212,7 @@
 										size="icon"
 										class="size-8"
 										aria-label="Remove"
-										onclick={() => (list === 'custom' ? editor.removeCustom(row.id) : editor.removeRequirement(row.id))}
+										onclick={() => editor.removeCustom(row.id)}
 									>
 										<X class="size-4" />
 									</Button>
@@ -271,7 +268,7 @@
 					<Table.Body>
 						{#each section.parameters as parameter (parameter.path)}
 							{@const changed = editor.isChanged(parameter)}
-							<Table.Row>
+							<Table.Row class={changed ? 'bg-amber-50 hover:bg-amber-100/70 dark:bg-amber-950/30 dark:hover:bg-amber-950/50' : undefined}>
 								<Table.Cell class="py-1.5 align-top whitespace-normal">
 									<div class="flex items-center gap-1.5">
 										{#if changed}
@@ -321,23 +318,10 @@
 		</div>
 	{/each}
 
-	{@render keyValueTable(
-		'Custom parameters',
-		'Name',
-		'Names start with a letter or underscore and contain letters, digits and underscores (at most 128 characters).',
-		'custom',
+	{@render customTable(
+		'Use them in the sequences of this entry as $name. Names start with a letter or underscore and contain letters, digits and underscores (at most 128 characters).',
 		editor.custom,
 		editor.customErrors,
 		editor.customDirty,
-	)}
-
-	{@render keyValueTable(
-		'Requirements',
-		'Key',
-		'Keys contain letters, digits, dots, dashes and underscores.',
-		'requirements',
-		editor.requirements,
-		editor.requirementErrors,
-		editor.requirementsDirty,
 	)}
 </div>

@@ -42,8 +42,6 @@
 	let latestRevision = $state(0);
 	let issues: ValidationIssue[] = $state.raw([]);
 	let busy = $state(false);
-	let message = $state('');
-	let messageIsError = $state(false);
 	let validationTimer: ReturnType<typeof setTimeout> | undefined;
 
 	let readonly = $derived(!canEdit || busy || selectedName === '');
@@ -67,9 +65,8 @@
 		return app?.getImageURL ? app.getImageURL(icon) : '';
 	}
 
-	function showMessage(text: string, isError: boolean = false) {
-		message = text;
-		messageIsError = isError;
+	function notify(severity: 'success' | 'info' | 'warning' | 'error', message: string, title: string = '') {
+		app?.notify({ severity, title, message, source: 'Sequence editor' });
 	}
 
 	function errorText(err: any): string {
@@ -89,7 +86,7 @@
 		try {
 			await action();
 		} catch (err) {
-			showMessage(errorText(err), true);
+			notify('error', errorText(err));
 		} finally {
 			busy = false;
 		}
@@ -106,7 +103,6 @@
 			latestRevision = data.latestrevision ?? data.sequence.revision;
 			resetWorkflowState(workflowState, data.sequence);
 			applyValidation(data.validation);
-			showMessage('');
 		});
 	}
 
@@ -131,7 +127,7 @@
 			});
 			applyValidation(data.validation);
 		} catch (err) {
-			showMessage(errorText(err), true);
+			notify('error', errorText(err));
 		}
 	}
 
@@ -146,13 +142,13 @@
 				latestRevision = data.sequence.revision;
 				resetWorkflowState(workflowState, data.sequence);
 				issues = [];
-				showMessage(`Saved as revision ${data.sequence.revision}`);
+				notify('success', `Saved as revision ${data.sequence.revision}`);
 			} else if (data.status === 'invalid') {
 				applyValidation(data.validation);
-				showMessage('Not saved: the sequence has errors', true);
+				notify('warning', 'The sequence has errors.', 'Not saved');
 			} else if (data.status === 'conflict') {
 				latestRevision = data.latestrevision;
-				showMessage(`Not saved: revision ${data.latestrevision} was published in the meantime. Revert to load it.`, true);
+				notify('error', `Revision ${data.latestrevision} was published in the meantime. Revert to load it.`, 'Not saved');
 			}
 		});
 	}
@@ -168,7 +164,7 @@
 			const data = await request('resetsequence', { name: selectedName });
 			resetWorkflowState(workflowState, { ...data.sequence, revision: latestRevision }, true);
 			applyValidation(data.validation);
-			showMessage('Factory default loaded. Save to publish it as a new revision.');
+			notify('info', 'Factory default loaded. Save to publish it as a new revision.');
 		});
 	}
 
@@ -196,7 +192,7 @@
 			const data = await request('importsequence', { xml, name: selectedName });
 			resetWorkflowState(workflowState, data.sequence, true);
 			applyValidation(data.validation);
-			showMessage(`Imported ${file.name}. Save to publish it.`);
+			notify('info', `Imported ${file.name}. Save to publish it.`);
 		});
 		if (importInput) importInput.value = '';
 	}
@@ -262,17 +258,6 @@
 
 {#if visible}
 	<div class="w-full flex flex-col gap-2" style="min-height: 500px; height: 70vh;">
-		{#if message}
-			<div
-				class={[
-					'rounded border px-3 py-1.5 text-xs',
-					messageIsError ? 'border-red-500/40 text-red-700 dark:text-red-300' : 'border-input text-muted-foreground',
-				]}
-			>
-				{message}
-			</div>
-		{/if}
-
 		<div class="flex-1 min-h-0">
 			<WorkflowEditor
 				bind:state={workflowState}

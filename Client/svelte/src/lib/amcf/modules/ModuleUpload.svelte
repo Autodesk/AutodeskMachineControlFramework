@@ -19,7 +19,7 @@
 	let visible = $derived.by(() => { poll.v; return module.visible !== false; });
 	let dragOver = $state(false);
 	let uploading = $state(false);
-	let statusMessage = $state('');
+	let uploadingFileName = $state('');
 	let uploadProgress = $state(0);
 
 	// The upload class "file" accepts any file unless the item restricts the types.
@@ -105,7 +105,6 @@
 	function handleFiles (files: FileList | null) {
 		if (!files || files.length === 0 || !app) return;
 		const file = files[0];
-
 		if (typeof module.state.setChosenFile === 'function')
 			module.state.setChosenFile(file);
 		else
@@ -132,19 +131,19 @@
 
 		uploading = true;
 		uploadProgress = 0;
-		statusMessage = `Uploading ${file.name}...`;
+		uploadingFileName = file.name;
 
 		module.state._onProgress = (percent: number) => {
 			uploadProgress = percent;
 		};
 		module.state._onComplete = () => {
 			uploadProgress = 100;
-			statusMessage = `${file.name} uploaded successfully.`;
 			uploading = false;
+			app.notify({ severity: 'success', message: `${file.name} uploaded successfully.`, source: 'Upload' });
 		};
 		module.state._onError = () => {
-			statusMessage = `Upload failed.`;
 			uploading = false;
+			app.notify({ severity: 'error', title: 'Upload failed', message: file.name, source: 'Upload' });
 		};
 
 		try {
@@ -153,8 +152,8 @@
 			else
 				app.performJobUpload(module.state, module.uploadsuccessevent, module.uploadfailureevent);
 		} catch (e) {
-			statusMessage = `Upload failed.`;
 			uploading = false;
+			app.notify({ severity: 'error', title: 'Upload failed', message: app.extractErrorMessage(e), source: 'Upload' });
 		}
 	}
 
@@ -264,7 +263,7 @@
 			{:else if uploading}
 				<div class="flex flex-col items-center gap-3">
 					<div class="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full"></div>
-					<p class="text-sm text-muted-foreground">{statusMessage}</p>
+					<p class="text-sm text-muted-foreground">Uploading {uploadingFileName}...</p>
 					<div class="w-full max-w-xs">
 						<div class="h-2 w-full overflow-hidden rounded-full bg-muted">
 							<div
@@ -281,9 +280,6 @@
 				<div class="flex flex-col items-center gap-2">
 					<Upload class="h-8 w-8 text-muted-foreground" />
 					<p class="text-sm text-muted-foreground" data-upload-caption>{caption}</p>
-					{#if statusMessage}
-						<p class="text-xs text-green-600">{statusMessage}</p>
-					{/if}
 				</div>
 			{/if}
 		</div>

@@ -8,6 +8,7 @@
 		categories = [],
 		context = '',
 		disabled = false,
+		filterable = false,
 		iconURL,
 		onadd,
 	}: {
@@ -15,14 +16,24 @@
 		categories?: string[];
 		context?: string;
 		disabled?: boolean;
+		filterable?: boolean;
 		iconURL?: (icon: string) => string;
 		onadd?: (typeName: string) => void;
 	} = $props();
 
+	let filter = $state('');
+
+	function matchesFilter(entry: OperationTypeEntry, term: string): boolean {
+		if (term === '') return true;
+		return [entry.displayname, entry.type, entry.category].some((text) => (text ?? '').toLowerCase().includes(term));
+	}
+
 	let groups = $derived.by(() => {
+		const term = filterable ? filter.trim().toLowerCase() : '';
 		const byCategory = new Map<string, OperationTypeEntry[]>();
 		for (const entry of catalog) {
 			if (entry.contexts.length > 0 && !entry.contexts.includes(context)) continue;
+			if (!matchesFilter(entry, term)) continue;
 			const category = entry.category || OTHER_CATEGORY;
 			const list = byCategory.get(category) ?? [];
 			list.push(entry);
@@ -41,6 +52,17 @@
 	<h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-3 py-2">
 		Operations
 	</h3>
+	{#if filterable}
+		<div class="px-2 pb-2">
+			<input
+				type="search"
+				bind:value={filter}
+				class="h-7 w-full rounded-md border border-input bg-transparent px-2 text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+				placeholder="Filter…"
+				aria-label="Filter operations"
+			/>
+		</div>
+	{/if}
 	<div class="flex-1 min-h-0 overflow-y-auto">
 			<div class="flex flex-col gap-1 px-2 pb-2">
 				{#each groups as group, groupIndex (group.category)}
@@ -70,7 +92,9 @@
 						</button>
 					{/each}
 				{:else}
-					<p class="text-xs text-muted-foreground italic px-1 py-2">No operation types available</p>
+					<p class="text-xs text-muted-foreground italic px-1 py-2">
+						{filterable && filter.trim() !== '' ? 'No operation matches the filter' : 'No operation types available'}
+					</p>
 				{/each}
 			</div>
 	</div>

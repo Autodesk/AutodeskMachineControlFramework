@@ -37,7 +37,6 @@ export interface LibraryKindInfo {
 
 export interface LibraryOverview {
 	kinds: LibraryKindInfo[];
-	capabilities: Record<string, string>;
 }
 
 // GET /library/entries
@@ -55,9 +54,9 @@ export interface LibraryEntrySummary {
 	groupuuid: string;
 	archived: boolean;
 	timestamp: string;
-	// Only present when the runtime schema version is known.
-	headuuid?: string;
-	releaseduuid?: string;
+	// The version this software uses (the newest version whose schema it can read); '' if none.
+	currentuuid: string;
+	currentversionnumber: number;
 }
 
 export interface LibraryEntriesResponse {
@@ -70,31 +69,26 @@ export interface LibraryEntriesResponse {
 
 // GET /library/versions
 
-export interface LibraryBranch {
-	schemaversion: number;
-	headuuid: string;
-	releaseduuid: string;
-}
-
 export interface LibraryVersionInfo {
 	uuid: string;
 	versionnumber: number;
 	schemaversion: number;
 	parentuuid: string;
 	restoredfromuuid: string;
-	elevatedfromuuid: string;
 	name: string;
-	released: boolean;
 	sha256: string;
 	username: string;
 	timestamp: string;
+	// False for versions written by newer software (schema newer than the runtime schema).
+	readable: boolean;
 }
 
 export interface LibraryVersionsResponse {
 	entryuuid: string;
 	name: string;
 	runtimeschemaversion: number;
-	branches: LibraryBranch[];
+	currentuuid: string;
+	// Ascending by version number.
 	versions: LibraryVersionInfo[];
 }
 
@@ -155,17 +149,17 @@ export interface LibraryLoadedEntryInfo {
 }
 
 export interface LibraryLoadedVersion {
-	// Empty if the content only exists in memory (elevated from an older schema); it becomes the head on commit.
-	uuid: string;
-	name?: string;
-	versionnumber?: number;
-	schemaversion: number;
 	runtimeschemaversion: number;
-	released: boolean;
+	// False while a specific older version is viewed (read only).
+	iscurrent: boolean;
+	uuid: string;
+	name: string;
+	versionnumber: number;
+	schemaversion: number;
+	// The current version was written with an older schema and is shown migrated in memory; it is stored on the next save.
 	migrated: boolean;
 	sourceuuid?: string;
 	sourceschemaversion?: number;
-	ishead: boolean;
 }
 
 export interface LibraryLoadedEntry {
@@ -173,15 +167,46 @@ export interface LibraryLoadedEntry {
 	version: LibraryLoadedVersion;
 	parameters: LibraryParameter[];
 	custom: { name: string; value: string }[];
-	requirements: { key: string; value: string }[];
 	slots: LibrarySlotContent[];
 	catalogs: Record<string, OperationTypeEntry[]>;
 }
 
 export type LibraryCommitResponse =
-	| { status: 'committed'; versionuuid: string; versionnumber: number }
-	| { status: 'conflict'; headuuid: string }
+	// reloaded: the entry was in use and has been reloaded on the machine; reloaderror: why reloading failed.
+	| { status: 'committed'; versionuuid: string; versionnumber: number; reloaded: boolean; reloaderror?: string }
+	| { status: 'conflict'; currentuuid: string }
 	| { status: 'nochanges'; versionuuid?: string };
+
+// loaded is missing if the library has no select event; loaderror: why the selected entry could not be loaded.
+export interface LibrarySelectResponse {
+	status: 'selected';
+	loaded?: boolean;
+	loaderror?: string;
+}
+
+export interface LibraryRestoreResponse {
+	versionuuid: string;
+}
+
+// Global notification API of the application (app.notify).
+
+export type NotificationSeverity = 'success' | 'info' | 'warning' | 'error';
+
+export interface NotificationRequest {
+	severity: NotificationSeverity;
+	title?: string;
+	message: string;
+	source?: string;
+	action?: { caption: string; callback: () => void };
+}
+
+// Confirmation dialog request; resolves to true when confirmed.
+export interface LibraryConfirmRequest {
+	title: string;
+	message: string;
+	confirmLabel: string;
+	destructive?: boolean;
+}
 
 // Values of the shared name dialog.
 
@@ -231,5 +256,4 @@ export interface ConfigurationSnapshot {
 		schemaversion: number;
 		migratedinmemory: boolean;
 	}[];
-	capabilities?: Record<string, string>;
 }

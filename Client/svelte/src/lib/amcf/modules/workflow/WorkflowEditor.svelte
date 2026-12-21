@@ -38,6 +38,10 @@
 		references = [],
 		iconURL,
 		toolbar,
+		showToolbar = true,
+		showPalette = true,
+		paletteFilterable = false,
+		referenceValue,
 		onchange,
 	}: {
 		state: WorkflowState;
@@ -49,6 +53,12 @@
 		references?: BindingReference[];
 		iconURL?: (icon: string) => string;
 		toolbar?: Snippet;
+		// Hosts that render their own tool line (and call undo themselves) hide the built-in one.
+		showToolbar?: boolean;
+		showPalette?: boolean;
+		paletteFilterable?: boolean;
+		// Current value of a $reference, shown next to the reference in the step summary.
+		referenceValue?: (name: string) => string | undefined;
 		onchange?: () => void;
 	} = $props();
 
@@ -84,28 +94,33 @@
 </script>
 
 <div class="flex flex-col gap-2 h-full">
-	<WorkflowToolbar
-		canUndo={state.undoStack.length > 0}
-		workflowName={state.sequence.name}
-		{nameEditable}
-		{readonly}
-		onundo={() => changed(() => undo(state))}
-		onnamechange={(name) => changed(() => setSequenceName(state, name))}
-	>
-		{@render toolbar?.()}
-	</WorkflowToolbar>
+	{#if showToolbar}
+		<WorkflowToolbar
+			canUndo={state.undoStack.length > 0}
+			workflowName={state.sequence.name}
+			{nameEditable}
+			{readonly}
+			onundo={() => changed(() => undo(state))}
+			onnamechange={(name) => changed(() => setSequenceName(state, name))}
+		>
+			{@render toolbar?.()}
+		</WorkflowToolbar>
+	{/if}
 
 	<div class="flex-1 flex gap-2 min-h-0">
-		<div class="w-48 shrink-0 rounded-md border bg-card overflow-hidden">
-			<WorkflowPalette
-				{catalog}
-				{categories}
-				context={state.sequence.context}
-				disabled={readonly}
-				{iconURL}
-				onadd={(typeName) => changed(() => addOperation(state, typeName))}
-			/>
-		</div>
+		{#if showPalette}
+			<div class="w-48 shrink-0 rounded-md border bg-card overflow-hidden">
+				<WorkflowPalette
+					{catalog}
+					{categories}
+					context={state.sequence.context}
+					disabled={readonly}
+					filterable={paletteFilterable}
+					{iconURL}
+					onadd={(typeName) => changed(() => addOperation(state, typeName))}
+				/>
+			</div>
+		{/if}
 
 		<div class="flex-1 relative overflow-auto rounded-md border bg-muted/40 p-4">
 			<div
@@ -122,6 +137,7 @@
 							typeEntry={getOperationType(catalog, item.op.type)}
 							{categories}
 							{iconURL}
+							{referenceValue}
 							issues={issuesForOperation(issues, item.op.uuid)}
 							selected={state.selectedUUID === item.op.uuid}
 							running={activeOperation !== '' && activeOperation === item.op.uuid}
@@ -137,7 +153,7 @@
 
 			{#if dndItems.length === 0}
 				<div class="absolute inset-0 flex items-center justify-center pointer-events-none text-muted-foreground/30 text-sm">
-					{readonly ? 'This sequence has no operations' : 'Click an operation in the palette to add it'}
+					{readonly ? 'This sequence has no operations' : showPalette ? 'Click an operation in the palette to add it' : 'Show the operations to add one'}
 				</div>
 			{/if}
 		</div>

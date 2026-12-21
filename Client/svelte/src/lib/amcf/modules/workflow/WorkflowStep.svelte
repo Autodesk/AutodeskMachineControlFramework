@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { SequenceOperation, OperationTypeEntry, ValidationIssue } from './workflowTypes';
+	import { isReferenceValue } from './workflowTypes';
 	import { Badge } from '$lib/components/ui/badge';
 	import { colorsFor } from './workflowColors';
 
@@ -9,6 +10,7 @@
 		typeEntry,
 		categories = [],
 		iconURL,
+		referenceValue,
 		issues = [],
 		selected = false,
 		running = false,
@@ -23,6 +25,7 @@
 		typeEntry: OperationTypeEntry | undefined;
 		categories?: string[];
 		iconURL?: (icon: string) => string;
+		referenceValue?: (name: string) => string | undefined;
 		issues?: ValidationIssue[];
 		selected?: boolean;
 		running?: boolean;
@@ -48,8 +51,13 @@
 			const value = operation.values[parameter.name];
 			if (value === undefined) continue;
 			const option = parameter.options?.find((o) => o.value === value);
-			const text = option ? option.displayname || option.value : value;
-			parts.push(parameter.unit ? `${text} ${parameter.unit}` : text);
+			const resolved = referenceValue && isReferenceValue(value) ? referenceValue(value.trim().slice(1)) : undefined;
+			if (resolved !== undefined) {
+				parts.push(`${value.trim()} (${parameter.unit ? `${resolved} ${parameter.unit}` : resolved})`);
+			} else {
+				const text = option ? option.displayname || option.value : value;
+				parts.push(parameter.unit ? `${text} ${parameter.unit}` : text);
+			}
 			if (parts.length >= MAX_SUMMARY_VALUES) break;
 		}
 		if (!typeEntry) {
