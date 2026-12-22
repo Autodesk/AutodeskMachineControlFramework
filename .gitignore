@@ -15,6 +15,7 @@ build_rpi
 build_client
 build_coverage
 build_clientdist_tools
+build_clientcache
 ACT/LibMC_component
 ACT/LibMCDriverEnv_component
 ACT/LibMCDriver_component
@@ -27,14 +28,6 @@ Client/.DS_Store
 Client/node_modules
 Client/dist
 Client/dist.xml
-Client/vue2/.DS_Store
-Client/vue2/node_modules
-Client/vue2/dist
-Client/vue2/dist.xml
-Client/vue3/.DS_Store
-Client/vue3/node_modules
-Client/vue3/dist
-Client/vue3/dist.xml
 
 # local env files
 Client/.env.local

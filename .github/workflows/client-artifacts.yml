@@ -1,0 +1,95 @@
+name: Client Artifacts
+
+# Builds the Svelte client and publishes it to the release "client-artifacts" as
+# clientpackage_svelte_<source hash>.zip with a .sha256 file. build_clean_linux64.sh and
+# build_clean_win64.bat download it through BuildScripts/FetchClientPackage.cmake.
+
+on:
+  push:
+    branches: [ master, develop ]
+    paths:
+      - "Client/core/**"
+      - "Client/svelte/**"
+      - "Artifacts/build_client_svelte_clean.sh"
+      - "BuildScripts/ClientDist/**"
+      - "BuildScripts/createClientDist.cpp"
+      - "BuildScripts/FetchClientPackage.cmake"
+      - ".github/workflows/client-artifacts.yml"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild and replace the package even if it was already published"
+        type: boolean
+        default: false
+
+concurrency:
+  group: client-artifacts
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: client-artifacts
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        # The build script embeds the hash of the last commit that changed the client.
+        fetch-depth: 0
+
+    - name: Compute client source hash
+      id: hash
+      run: |
+        SOURCE_HASH=$(cmake -DAMCF_SOURCE_DIR="$GITHUB_WORKSPACE" -DMODE=hash -P BuildScripts/FetchClientPackage.cmake)
+        echo "Client source hash: $SOURCE_HASH"
+        echo "asset=clientpackage_svelte_${SOURCE_HASH}.zip" >> "$GITHUB_OUTPUT"
+
+    - name: Check for a published package
+      id: published
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ASSET: ${{ steps.hash.outputs.asset }}
+        FORCE: ${{ inputs.force }}
+      run: |
+        if [ "$FORCE" != "true" ] && gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -Fxq "$ASSET.sha256"; then
+          echo "$ASSET is already published."
+          echo "exists=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Set up Node.js
+      if: steps.published.outputs.exists != 'true'
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Build Svelte client
+      if: steps.published.outputs.exists != 'true'
+      run: bash Artifacts/build_client_svelte_clean.sh
+
+    - name: Publish package
+      if: steps.published.outputs.exists != 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ASSET: ${{ steps.hash.outputs.asset }}
+      run: |
+        mkdir -p publish
+        cp Artifacts/clientdist/clientpackage_svelte.zip "publish/$ASSET"
+        (cd publish && sha256sum "$ASSET" > "$ASSET.sha256")
+        cat "publish/$ASSET.sha256"
+
+        if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Client artifacts" \
+            --notes "Svelte client packages built by CI, named by the hash of the client sources. Used by the build scripts; not a product release."
+        fi
+
+        # The checksum is uploaded last: the build scripts treat a package without checksum as not published.
+        gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "publish/$ASSET"
+        gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber "publish/$ASSET.sha256"

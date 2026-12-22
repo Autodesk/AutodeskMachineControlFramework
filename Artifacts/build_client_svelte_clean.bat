@@ -36,6 +36,8 @@ echo [%TIME%] Writing client git hash...
 git log -n 1 --format="%%H" -- "Client/core" "Client/svelte" >"build_client_svelte\Client\_githash_client_svelte.txt"
 git log -n 1 --format="%%H" -- "Client/core" "Client/svelte" >"Artifacts\clientdist\_githash_client_svelte.txt"
 SET /p CLIENTDIRHASH=<"build_client_svelte\Client\_githash_client_svelte.txt"
+cmake -DAMCF_SOURCE_DIR="%CD%" -DMODE=hash -P BuildScripts\FetchClientPackage.cmake >"Artifacts\clientdist\_sourcehash_client_svelte.txt"
+if %ERRORLEVEL% NEQ 0 goto :error
 
 echo export function getClientGitHash ()> build_client_svelte\core\common\AMCGitHash.js
 echo {>> build_client_svelte\core\common\AMCGitHash.js

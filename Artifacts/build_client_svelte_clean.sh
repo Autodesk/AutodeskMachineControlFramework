@@ -24,6 +24,7 @@ cd ..
 git log -n 1 --format="%H" -- "Client/core" "Client/svelte" > "build_client_svelte/Client/_githash_client_svelte.txt"
 git log -n 1 --format="%H" -- "Client/core" "Client/svelte" > "Artifacts/clientdist/_githash_client_svelte.txt"
 CLIENTDIRHASH=$(cat "build_client_svelte/Client/_githash_client_svelte.txt")
+cmake -DAMCF_SOURCE_DIR="$(pwd)" -DMODE=hash -P BuildScripts/FetchClientPackage.cmake > "Artifacts/clientdist/_sourcehash_client_svelte.txt"
 
 cat > build_client_svelte/core/common/AMCGitHash.js <<HASHEOF
 export function getClientGitHash ()

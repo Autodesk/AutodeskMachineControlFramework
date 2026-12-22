@@ -27,6 +27,8 @@ jobs:
         chmod +x ./build_clean_linux64.sh
         ./build_clean_linux64.sh
       shell: bash
+      env:
+        AMCF_CLIENT_ARTIFACT_URL: https://github.com/${{ github.repository }}/releases/download/client-artifacts
 
     - name: Run unit tests
       run: ./build_linux64/Output/amc_unittest
@@ -50,6 +52,8 @@ jobs:
         chmod +x ./build_clean_linux64.sh
         ./build_clean_linux64.sh
       shell: bash
+      env:
+        AMCF_CLIENT_ARTIFACT_URL: https://github.com/${{ github.repository }}/releases/download/client-artifacts
 
     - name: Run coverage (unit tests)
       run: |
