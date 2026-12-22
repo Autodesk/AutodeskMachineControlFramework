@@ -52,8 +52,7 @@ export default class AMCApplicationModule_PartList extends Common.AMCApplication
 		// Changes whenever parts of the build are disabled or re-enabled; triggers a re-fetch.
 		this.partstateversion = 0;
 
-		// Build details (fetched from api/build/<uuid>) and derived part list. The fetch happens
-		// in this model class so both the Svelte and the Vue2 frontends share the same logic.
+		// Build details (fetched from api/build/<uuid>) and derived part list.
 		this.details      = null;
 		this.parts        = [];
 		this.loading      = false;

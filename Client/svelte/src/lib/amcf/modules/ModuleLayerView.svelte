@@ -1238,8 +1238,7 @@
 	// the build plate image is drawn from (0, 0) to (sizex, sizey) and the toolpath is
 	// shifted by the origin (see LayerViewImpl.setOrigin / updateTransform), so the
 	// frame is the plate itself, not "-origin .. size - origin". Framing with the origin
-	// subtracted (as the Vue 2 client does since "Layer Viewer updates") puts the plate
-	// corner into the view center for origin = (sizex/2, sizey/2).
+	// subtracted puts the plate corner into the view center for origin = (sizex/2, sizey/2).
 	function centerOnPlatform() {
 		if (!layerViewer || !platform) return;
 		const sx = platform.sizex || 300;

@@ -410,11 +410,12 @@ void CServerConfiguration::loadPackageXML(const std::string sPackageFileName)
 	if (sSelectedClient.empty())
 		sSelectedClient = sDefaultClient;
 
+	// A variant that the package does not contain, such as "vue2" in configurations from before
+	// the Vue client was removed, falls back to the default client of the package.
 	if (!sSelectedClient.empty() && !coreClients.empty()) {
 		auto iClient = coreClients.find(sSelectedClient);
-		if (iClient == coreClients.end())
-			throw LibMC::ELibMCException(LIBMC_ERROR_MISSINGCORECLIENT, "Unknown core client variant: " + sSelectedClient);
-		sCoreClient = iClient->second;
+		if (iClient != coreClients.end())
+			sCoreClient = iClient->second;
 	}
 
 	if (sCoreClient.empty() && !coreClients.empty()) {

@@ -44,7 +44,7 @@
 
 	/* ── Status pill tokens (semantic badges: on/off/yes/no/map) ───── */
 	/* Consumed by the statuslist pills in both clients. Light defaults
-	   here; dark overrides in the .dark / .theme--dark block below.
+	   here; dark overrides in the .dark block below.
 	   Override any of these via a server/JSON theme (they are --amcf-*). */
 	--amcf-status-success-bg:     rgba(67, 160, 71, 0.14);
 	--amcf-status-success-fg:     #2E7D32;
@@ -126,14 +126,12 @@
 }
 
 /*
- * Dark-mode overrides for the status pill tokens.
- * `.dark` covers the Svelte client (class-based dark mode), `.theme--dark`
- * covers the Vuetify-based Vue2 client. Only the semantic status colors are
- * re-tinted here so pills stay legible on dark surfaces; everything else keeps
- * inheriting the light values unless a server theme overrides them.
+ * Dark-mode overrides for the status pill tokens (class-based dark mode).
+ * Only the semantic status colors are re-tinted here so pills stay legible on
+ * dark surfaces; everything else keeps inheriting the light values unless a
+ * server theme overrides them.
  */
-.dark,
-.theme--dark {
+.dark {
 	--amcf-status-success-bg:     rgba(34, 197, 94, 0.18);
 	--amcf-status-success-fg:     #86EFAC;
 	--amcf-status-warning-bg:     rgba(245, 158, 11, 0.18);

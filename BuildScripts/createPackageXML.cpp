@@ -51,7 +51,7 @@ void writeUsage()
 	std::cout << "   --output: Output package xml file to write. (default: GITHASH_package.xml)" << std::endl;
 	std::cout << "   --serveroutput: Server Output xml file to write. (default: amc_server.xml)" << std::endl;
 	std::cout << "   --tempdir: Temporary directory to write into server path. (default: no custom temp dir)" << std::endl;
-	std::cout << "   --client: Client variant to select (vue2 or svelte). (default: vue2)" << std::endl;
+	std::cout << "   --client: Client variant to select (svelte). (default: svelte)" << std::endl;
 	std::cout << "   --setupcode: Setup code for the first administrator account, 8 to 64 letters or digits. (default: random XXXX-XXXX)" << std::endl;
 }
 
@@ -325,18 +325,18 @@ int main(int argc, char* argv[])
 #endif
 		std::string sPackageName = "Build " + sDevPackagePrefix;
 		std::string sConfigName = sDevPackagePrefix + "_config.xml";
-		std::string sClientNameVue2 = sDevPackagePrefix + "_core_vue2.client";
-		std::string sClientNameSvelte = sDevPackagePrefix + "_core_svelte.client";
+		std::string sClientName = sDevPackagePrefix + "_core_svelte.client";
 		std::string sDefaultClient = sClientVariant;
 		if (sDefaultClient.empty())
 			sDefaultClient = sConfigClientVariant;
+		if (sDefaultClient == "vue2") {
+			std::cout << "Warning! The Vue client has been removed, the Svelte client is used instead." << std::endl;
+			sDefaultClient = "svelte";
+		}
 		if (sDefaultClient.empty())
-			sDefaultClient = "vue2";
-		if ((sDefaultClient != "vue2") && (sDefaultClient != "svelte"))
+			sDefaultClient = "svelte";
+		if (sDefaultClient != "svelte")
 			throw std::runtime_error("unsupported client variant: " + sDefaultClient);
-		std::string sClientName = sClientNameVue2;
-		if (sDefaultClient == "svelte")
-			sClientName = sClientNameSvelte;
 		std::string sAPIDocsName = sDevPackagePrefix + "_core.apidocs";
 		std::string sCoreName = sDevPackagePrefix + "_core_libmc." + sExtension;
 		std::string sCoreResourcesName = sDevPackagePrefix + "_core.data";
@@ -349,8 +349,7 @@ int main(int argc, char* argv[])
 		packageXMLStream << "<amcpackage xmlns=\"http://schemas.autodesk.com/amcpackage/2020/06\">\n";
 		packageXMLStream << "  <build name=\"" << sPackageName << "\" configuration=\"" << sConfigName << "\" coreclient=\"" << sClientName << "\" apidocs=\"" << sAPIDocsName << "\">\n";
 		packageXMLStream << "    <coreclients default=\"" << sDefaultClient << "\">\n";
-		packageXMLStream << "      <coreclient name=\"vue2\" file=\"" << sClientNameVue2 << "\" />\n";
-		packageXMLStream << "      <coreclient name=\"svelte\" file=\"" << sClientNameSvelte << "\" />\n";
+		packageXMLStream << "      <coreclient name=\"svelte\" file=\"" << sClientName << "\" />\n";
 		packageXMLStream << "    </coreclients>\n";
 
 		packageXMLStream << "    <library name=\"core\" import=\"" << sCoreName << "\" resources=\"" << sCoreResourcesName << "\" />\n";

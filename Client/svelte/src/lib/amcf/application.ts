@@ -27,7 +27,7 @@ export function initApp () {
 	// The core pushes frontend updates after login (event stream, or polling as fallback).
 	_app.setFrontendChangeListener(() => { _tick++; });
 
-	_app.retrieveConfiguration(null);
+	_app.retrieveConfiguration();
 
 	return _app;
 }

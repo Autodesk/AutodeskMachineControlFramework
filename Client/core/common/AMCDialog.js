@@ -45,7 +45,6 @@ export default class AMCApplicationDialog extends AMCApplicationPage {
 		// "closable" (default true): a non-closable dialog has no close button and ignores
 		// Escape and outside clicks. "active" is only sent for server-driven dialogs; their
 		// open state follows the server on every frontend poll instead of client actions.
-		// Both are initialised here so Vue 2 tracks them.
 		this.closable = (dialogJSON.closable !== false);
 		this.serverDriven = (typeof dialogJSON.active === "boolean");
 

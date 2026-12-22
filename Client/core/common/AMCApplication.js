@@ -187,15 +187,6 @@ export default class AMCApplication extends Common.AMCObject {
             FormEntityMap: new Map()
         }
 		
-        // Read by the legacy Vue 2 client only; the Svelte client shows this.Notifications.
-        this.SnackBar = {
-			Visible: false,
-			Timeout: -1,
-			Text: "",
-			Color: "secondary",
-			FontColor: "white"			
-		}
-
 		// Toasts, notification history and server message dialogs (see app.notify).
 		this.Notifications = new AMCNotificationCenter ();
 
@@ -400,7 +391,7 @@ export default class AMCApplication extends Common.AMCObject {
         });
     }
 
-    retrieveConfiguration(vuetifythemes) {
+    retrieveConfiguration() {
         this.axiosGetRequest("/config", { timeout: CONFIG_REQUEST_TIMEOUT_MS })
         .then(resultJSON => {
             this.AppDefinition.TextApplicationName = resultJSON.data.appname;
@@ -433,25 +424,6 @@ export default class AMCApplication extends Common.AMCObject {
             this.setStatus(this.AppDefinition.FirstLaunchMode ? "firstrun" : "login");
 
             document.title = this.AppDefinition.TextApplicationName;
-
-            if (vuetifythemes) {
-                if (this.AppDefinition.Colors.primary) {
-                    vuetifythemes.light.primary = this.AppDefinition.Colors.primary;
-                    vuetifythemes.dark.primary = this.AppDefinition.Colors.primary;
-                }
-                if (this.AppDefinition.Colors.secondary) {
-                    vuetifythemes.light.secondary = this.AppDefinition.Colors.secondary;
-                    vuetifythemes.dark.secondary = this.AppDefinition.Colors.secondary;
-                }
-                if (this.AppDefinition.Colors.accent) {
-                    vuetifythemes.light.accent = this.AppDefinition.Colors.accent;
-                    vuetifythemes.dark.accent = this.AppDefinition.Colors.accent;
-                }
-                if (this.AppDefinition.Colors.error) {
-                    vuetifythemes.light.error = this.AppDefinition.Colors.error;
-                    vuetifythemes.dark.error = this.AppDefinition.Colors.error;
-                }
-            }
 
             this.changePage(this.AppDefinition.MainPage);
         })

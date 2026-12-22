@@ -52,33 +52,10 @@ git rev-parse --verify HEAD >"%builddir%\longgithash.txt"
 SET /p LONGGITHASH=<"%builddir%\longgithash.txt"
 echo long git hash: %LONGGITHASH%
 
-git log -n 1 --format="%%H" -- "%basepath%\Client" >"%builddir%\clientdirhash.txt"
-SET /p CLIENTDIRHASH=<"%builddir%\clientdirhash.txt"
-SET /p CLIENTDISTHASH=<"%basepath%\Artifacts\clientdist\_githash_client_vue2.txt"
-REM Trim Strings
-for /f "tokens=* delims= " %%a in ("%CLIENTDIRHASH%") do set CLIENTDIRHASH=%%a
-for /l %%a in (1,1,100) do if "!CLIENTDIRHASH:~-1!"==" " set CLIENTDIRHASH=!CLIENTDIRHASH:~0,-1! 
-for /f "tokens=* delims= " %%a in ("%CLIENTDISTHASH%") do set CLIENTDISTHASH=%%a
-for /l %%a in (1,1,100) do if "!CLIENTDIRHASH:~-1!"==" " set CLIENTDIRHASH=!CLIENTDIRHASH:~0,-1! 
-
-echo client hash: %CLIENTDIRHASH%
-echo client dist hash: %CLIENTDISTHASH%
-
-REM if "%CLIENTDIRHASH%" neq "%CLIENTDISTHASH%" (
-REM 	echo "Please rebuild client!"
-REM 	goto ERROR
-REM )
-
 cd /d "%basepath%"
 
-copy /y "%basepath%Artifacts\clientdist\clientpackage_vue2.zip" "%builddir%\Output\%GITHASH%_core_vue2.client"
-if "%ERRORLEVEL%" neq "0" (
-	goto ERROR
-)
-
-if exist "%basepath%Artifacts\clientdist\clientpackage_svelte.zip" (
-	copy /y "%basepath%Artifacts\clientdist\clientpackage_svelte.zip" "%builddir%\Output\%GITHASH%_core_svelte.client"
-)
+cmake -DAMCF_SOURCE_DIR="%basepath%." -DOUTPUT_FILE="%builddir%\Output\%GITHASH%_core_svelte.client" -DCACHE_DIR="%basepath%build_clientcache" -P "%basepath%BuildScripts\FetchClientPackage.cmake"
+if errorlevel 1 goto ERROR
 
 copy /y "%basepath%Artifacts\apidocsdist\apidocspackage.zip" "%builddir%\Output\%GITHASH%_core.apidocs"
 if "%ERRORLEVEL%" neq "0" (
@@ -106,18 +83,12 @@ echo "Building Deployment ZIP"
 echo "Building Developer Package"
 cd "%builddir%\DevPackage"
 
-copy "%basepath%\Artifacts\clientdist\clientsourcepackage_vue2.zip" Framework\ClientSource\%GITHASH%_client_source.zip
-if "%ERRORLEVEL%" neq "0" (
-	goto ERROR
-)
-
 copy ..\githash.txt Framework\Dist\disthash.txt
 copy ..\Output\amc_win32.exe Framework\Dist\
 copy ..\Output\amc_server.exe Framework\Dist\
 copy ..\Output\%GITHASH%_core_libmc.dll Framework\Dist\
 copy ..\Output\%GITHASH%_core_lib3mf.dll Framework\Dist\
 copy ..\Output\%GITHASH%_core_libmcdata.dll Framework\Dist\
-copy ..\Output\%GITHASH%_core_vue2.client Framework\Dist\
 if exist ..\Output\%GITHASH%_core_svelte.client (
 	copy ..\Output\%GITHASH%_core_svelte.client Framework\Dist\
 )

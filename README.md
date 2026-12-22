@@ -9,7 +9,7 @@ The Autodesk Machine Control Framework (AMCF) is an open, extensible machine con
 - **Plugin Architecture** - Extensible C++ plugin interface for integrating custom functionality
 - **Driver System** - Modular hardware drivers for motion control, lasers, cameras, and communication protocols
 - **REST API** - OpenAPI 3.0 compliant API for integration with external systems
-- **Web UI** - Modern Vue.js-based user interface with 3D visualization and real-time monitoring
+- **Web UI** - Modern Svelte-based user interface with 3D visualization and real-time monitoring
 
 ### Data & Control
 - **Transactional Journaling** - Full timeline recording with millisecond resolution for replay and debugging
@@ -60,7 +60,7 @@ Framework/          SDK headers and plugin interfaces
 SDK/                Client SDK with language bindings and WASM build
 Drivers/            Hardware and communication driver modules
 Examples/           Sample system implementations
-Client/             Vue.js web UI sources
+Client/             Svelte web UI sources
 Documentation/      API docs, architecture, and configuration schemas
 Tests/              Driver and system integration tests
 Libraries/          Third-party libraries (lib3mf, SQLite, curl, OpenCV, etc.)
@@ -135,25 +135,16 @@ Connect a web browser to `http://[server-ip]:[port]` to access the web interface
 
 ## Building Packages
 
-### Client Distribution (Vue 2)
+### Client Distribution
+CI builds the client for every client change on `develop` and `master` and publishes it to the GitHub release `client-artifacts`; the clean build scripts download it from there. To build it locally:
 ```bash
 # Windows
-Artifacts\build_client_clean.bat
+Artifacts\build_client_svelte_clean.bat
 
 # Linux
-./Artifacts/build_client_clean.sh
+./Artifacts/build_client_svelte_clean.sh
 ```
-Output: `Artifacts/clientdist/clientpackage_vue2.zip`
-
-### Client Distribution (Vue 3)
-```bash
-# Windows
-Artifacts\build_client_v3_clean.bat
-
-# Linux
-./Artifacts/build_client_v3_clean.sh
-```
-Output: `Artifacts/clientdist_v3/clientpackage_vue3.zip`
+Output: `Artifacts/clientdist/clientpackage_svelte.zip`, which the clean build scripts use as long as the client sources are unchanged.
 
 ### API Documentation
 ```bash

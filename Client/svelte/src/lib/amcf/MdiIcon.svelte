@@ -179,7 +179,7 @@
 	};
 
 	let Icon = $derived(mdiMap[icon] || null);
-	// Names without a lucide equivalent render from the MDI webfont, as in the vue2 client.
+	// Names without a lucide equivalent render from the MDI webfont.
 	let isMdiName = $derived(/^mdi-[a-z0-9-]+$/.test(icon));
 </script>
 

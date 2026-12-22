@@ -207,7 +207,7 @@
 			if (moduleUUIDs === null) bumpTick();
 			else moduleChanges.notify(moduleUUIDs);
 		});
-		app.retrieveConfiguration(null);
+		app.retrieveConfiguration();
 
 		setTimeout(bumpTick, INITIAL_TICK_DELAY_MS);
 	});
@@ -245,7 +245,7 @@
 			app.performLogout();
 			app.setStatus('initial');
 			colorsApplied = false;
-			app.retrieveConfiguration(null);
+			app.retrieveConfiguration();
 			setTimeout(bumpTick, INITIAL_TICK_DELAY_MS);
 		}
 	}
