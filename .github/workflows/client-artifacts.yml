@@ -63,6 +63,12 @@ jobs:
           echo "exists=false" >> "$GITHUB_OUTPUT"
         fi
 
+    - name: Install dependencies
+      if: steps.published.outputs.exists != 'true'
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y gcc g++ cmake uuid-dev
+
     - name: Set up Node.js
       if: steps.published.outputs.exists != 'true'
       uses: actions/setup-node@v4
