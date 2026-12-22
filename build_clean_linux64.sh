@@ -79,6 +79,10 @@ git rev-parse --verify HEAD > "$builddir/longgithash.txt"
 LONGGITHASH=$(<"$builddir/longgithash.txt")
 echo "long git hash: $LONGGITHASH"
 
+git log -n 1 --format="%H" -- "$basepath/Client/core" "$basepath/Client/svelte" > "$builddir/clientdirhash.txt"
+CLIENTDIRHASH=$(<"$builddir/clientdirhash.txt")
+echo "client dir hash: $CLIENTDIRHASH"
+
 cd "$basepath"
 
 cmake -DAMCF_SOURCE_DIR="$basepath" -DOUTPUT_FILE="$builddir/Output/${GITHASH}_core_svelte.client" -DCACHE_DIR="$basepath/build_clientcache" -P "$basepath/BuildScripts/FetchClientPackage.cmake"
