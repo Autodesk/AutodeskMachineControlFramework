@@ -33,6 +33,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmc_interfaceexception.hpp"
 #include "libmc_apirequesthandler.hpp"
 #include "libmc_streamconnection.hpp"
+#include "amc_streamregistry.hpp"
+
 #include "pugixml.hpp"
 
 #include "amc_statemachineinstance.hpp"
@@ -47,7 +49,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_ui_handler.hpp"
 #include "amc_resourcepackage.hpp"
 #include "amc_accesscontrol.hpp"
+#include "amc_accessrole.hpp"
+#include "amc_firstrunhandler.hpp"
 #include "amc_statesignalhandler.hpp"
+#include "amc_operationsequencehandler.hpp"
 
 #include "amc_api_factory.hpp"
 #include "amc_api_sessionhandler.hpp"
@@ -96,8 +101,17 @@ CMCContext::CMCContext(LibMCData::PDataModel pDataModel)
     m_pSystemState = std::make_shared <CSystemState> (pMultiLogger, pDataModel, m_pEnvironmentWrapper, m_pStateJournal, "./testoutput", pGlobalChrono);
 
     // Create API Handlers for data model requests
-    m_pAPI = std::make_shared<AMC::CAPI>();
+    m_pAPI = std::make_shared<AMC::CAPI>(pGlobalChrono, pDataModel);
     CAPIFactory factory (m_pAPI, m_pSystemState, m_InstanceList);
+
+    // State machines address client sessions through the system state, for example to hand a download over.
+    m_pSystemState->setSessionHandler(m_pAPI->getSessionHandler());
+
+    // ZIP streams of exports that a crash or a forced stop interrupted can not be resumed; their files only
+    // hold disk space and are removed before the state machines start.
+    uint32_t nDiscardedZIPStreams = pDataModel->CreateStorage()->DiscardUnfinishedZIPStreams();
+    if (nDiscardedZIPStreams > 0)
+        m_pSystemState->logger()->logMessage("Discarded " + std::to_string(nDiscardedZIPStreams) + " unfinished ZIP stream(s) from an earlier run", "system", AMC::eLogLevel::Message);
 
     // Create API Documentation handler
     m_pAPIDocumentationHandler = std::make_shared <CAPIHandler_APIDocs>(m_pSystemState->getClientHash());
@@ -199,6 +213,17 @@ void CMCContext::ParseConfiguration(const std::string & sXMLString)
         else {
             // Fall back is a single role with no specific permissions
             m_pSystemState->accessControl()->setToNoAccessControl ();
+            loadFirstRunSettings(pugi::xml_node());
+        }
+
+        auto internationalizationNode = mainNode.child("internationalization");
+        if (!internationalizationNode.empty()) {
+            auto pUserManagementPolicy = m_pSystemState->accessControl()->getUserManagementPolicy();
+            for (auto languageNode : internationalizationNode.children("language")) {
+                std::string sLanguageIdentifier = languageNode.attribute("identifier").as_string();
+                std::string sLanguageName = languageNode.attribute("name").as_string();
+                pUserManagementPolicy->addLanguage(sLanguageIdentifier, sLanguageName);
+            }
         }
 
 
@@ -208,6 +233,13 @@ void CMCContext::ParseConfiguration(const std::string & sXMLString)
 
             loadAlertDefinitions(alertsNode);
 
+        }
+
+        auto enumerationsNode = mainNode.child("enumerations");
+        if (!enumerationsNode.empty()) {
+            m_pSystemState->logger()->logMessage("Reading enumerations", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
+            loadEnumerations(enumerationsNode);
+            checkEnumerationRegistry();
         }
 
         auto sCoreResourcePath = m_pSystemState->getLibraryResourcePath("core");
@@ -261,8 +293,11 @@ void CMCContext::ParseConfiguration(const std::string & sXMLString)
         // Load persistent parameters
         auto pDataModel = m_pSystemState->getDataModelInstance();
         auto pPersistencyHandler = pDataModel->CreatePersistencyHandler();
+        std::vector<std::string> persistencyWarnings;
         for (auto pStateMachineInstance : m_InstanceList)
-            pStateMachineInstance->getParameterHandler()->loadPersistentParameters(pPersistencyHandler, m_pSystemState->getAbsoluteTimeStamp ());
+            pStateMachineInstance->getParameterHandler()->loadPersistentParameters(pPersistencyHandler, m_pSystemState->getAbsoluteTimeStamp (), &persistencyWarnings);
+        for (auto& sWarning : persistencyWarnings)
+            m_pSystemState->logger()->logMessage("Persistent parameter: " + sWarning, LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Warning);
 
         // Load User Interface
         auto userInterfaceNode = mainNode.child("userinterface");
@@ -288,6 +323,8 @@ void CMCContext::ParseConfiguration(const std::string & sXMLString)
             m_pSystemState->uiHandler()->loadFromXML(userInterfaceNode, sUILibraryPath);
         }
 
+        initializeFirstRun();
+
     }
     catch (std::exception& E) {
         m_pSystemState->logger()->logMessage(std::string ("initialization error: ") + E.what(), LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::CriticalError);
@@ -308,8 +345,31 @@ void CMCContext::SetParameterOverride(const std::string& sParameterPath, const s
     pStateMachineData->extractParameterDetailsFromDotString(sParameterPath, sParameterInstance, sParameterGroup, sParameterName, false, false);
 
     auto pParameterInstanceHandler = pStateMachineData->getParameterHandler(sParameterInstance);
-    auto pParamaterGroup = pParameterInstanceHandler->findGroup(sParameterGroup, true);
-	pParamaterGroup->setParameterValueByName(sParameterName, sParameterValue);
+    auto pParameterGroup = pParameterInstanceHandler->findGroup(sParameterGroup, true);
+
+    auto eDataType = pParameterGroup->getParameterDataTypeByName(sParameterName);
+
+    switch (eDataType) {
+    case AMC::eParameterDataType::String:
+    case AMC::eParameterDataType::UUID:
+    case AMC::eParameterDataType::ScalarFunction:
+    case AMC::eParameterDataType::Asset:
+    case AMC::eParameterDataType::Enum:
+    case AMC::eParameterDataType::UUIDList:
+        pParameterGroup->setParameterValueByName(sParameterName, sParameterValue);
+        break;
+    case AMC::eParameterDataType::Integer:
+        pParameterGroup->setIntParameterValueByName(sParameterName, AMCCommon::CUtils::stringToInteger(sParameterValue));
+        break;
+    case AMC::eParameterDataType::Double:
+        pParameterGroup->setDoubleParameterValueByName(sParameterName, AMCCommon::CUtils::stringToDouble(sParameterValue));
+        break;
+    case AMC::eParameterDataType::Bool:
+        pParameterGroup->setBoolParameterValueByName(sParameterName, AMCCommon::CUtils::stringToBool(sParameterValue));
+        break;
+    default:
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDVARIABLETYPE, sParameterPath);
+    }
 }
 
 
@@ -326,6 +386,11 @@ void CMCContext::SetTempBasePath(const std::string& sTempBasePath)
 
     m_pSystemState->driverHandler()->setTempBasePath(sTempBasePath);
 
+}
+
+void CMCContext::SetFirstRunSetupCode(const std::string& sSetupCode)
+{
+    m_pSystemState->getFirstRunHandlerInstance()->setServerSetupCode(sSetupCode);
 }
 
 
@@ -461,8 +526,10 @@ AMC::PStateMachineInstance CMCContext::addMachineInstance(const pugi::xml_node& 
     m_pSystemState->logger()->logMessage("Creating state machine \"" + sName + "\"", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
     pInstance = std::make_shared<CStateMachineInstance> (sName, sDescription, m_pEnvironmentWrapper, m_pSystemState, m_pStateJournal);
 
+    // Signal statistics change with every signal, so they do not wake the frontend; they arrive with the status heartbeat.
     auto pSystemParameterHandler = m_pSystemState->stateMachineData()->getParameterHandler("system");
-    auto pSignalInformationGroup = pSystemParameterHandler->addGroup("signals_" + sName, sName + " Signals");
+    auto pSignalInformationGroup = std::make_shared<CParameterGroup>("signals_" + sName, sName + " Signals", m_pSystemState->getGlobalChronoInstance());
+    pSystemParameterHandler->addGroup(pSignalInformationGroup);
 
     auto pStateSignalHandler = m_pSystemState->stateSignalHandler();
 	auto pStateSignalInstance = pStateSignalHandler->registerInstance(sName);
@@ -566,6 +633,7 @@ AMC::PStateMachineInstance CMCContext::addMachineInstance(const pugi::xml_node& 
 
 
     // Load Out States
+    auto pOperationSequenceRegistry = m_pSystemState->operationSequenceHandler()->createRegistry(sName);
     for (pugi::xml_node stateNode : statesNodes)
     {
         auto stateNameAttrib = stateNode.attribute("name");
@@ -573,6 +641,7 @@ AMC::PStateMachineInstance CMCContext::addMachineInstance(const pugi::xml_node& 
             throw ELibMCCustomException(LIBMC_ERROR_MISSINGSTATENAME, "statemachine " + sName);
 
         auto pState = pInstance->findState(stateNameAttrib.as_string(), true);
+        std::set<std::string> outStateNames;
 
         auto outstateNodes = stateNode.children("outstate");
         for (pugi::xml_node outstateNode : outstateNodes) {
@@ -585,10 +654,46 @@ AMC::PStateMachineInstance CMCContext::addMachineInstance(const pugi::xml_node& 
                 throw ELibMCCustomException(LIBMC_ERROR_INVALIDOUTSTATETARGET, targetAttrib.as_string());
 
             pState->addOutState(pTargetState);
+            outStateNames.insert(pTargetState->getName());
         }
 
-
+        pOperationSequenceRegistry->registerState(pState->getName(), outStateNames);
     }
+
+    pOperationSequenceRegistry->loadFromStore();
+
+    // Load all telemetry channels for the state machine
+    auto pTelemetryHandler = m_pSystemState->getTelemetryHandlerInstance();
+
+	auto telemetryNode = xmlNode.child("telemetry");
+    if (!telemetryNode.empty()) {
+        auto telemetryNodes = telemetryNode.children("channel");
+        for (pugi::xml_node telemetryChannelNode : telemetryNodes) {
+            auto channelIdentifierAttrib = telemetryChannelNode.attribute("identifier");
+            auto channelDescriptionAttrib = telemetryChannelNode.attribute("description");
+            auto channelTypeAttrib = telemetryChannelNode.attribute("type");
+
+            std::string sChannelIdentifier = channelIdentifierAttrib.as_string();
+            std::string sChannelDescription = channelDescriptionAttrib.as_string();
+            std::string sChannelType = channelTypeAttrib.as_string();
+
+            if (sChannelIdentifier.empty())
+                throw ELibMCCustomException(LIBMC_ERROR_MISSINGTELEMETRYCHANNELIDENTIFIER, "state machine " + sName);
+            if (sChannelDescription.empty())
+                throw ELibMCCustomException(LIBMC_ERROR_MISSINGTELEMETRYCHANNELDESCRIPTION, "state machine " + sName);
+            if (!AMCCommon::CUtils::stringIsValidAlphanumericPathString(sChannelIdentifier))
+                throw ELibMCCustomException(LIBMC_ERROR_INVALIDTELEMETRYCHANNELIDENTIFIER, sChannelIdentifier + " (state machine " + sName + ")");
+
+            LibMCData::eTelemetryChannelType eChannelType = LibMCData::eTelemetryChannelType::CustomMarker;
+            if (!sChannelType.empty())
+                eChannelType = CTelemetryChannel::mapChannelTypeStringToDataChannelType(sChannelType);
+
+            std::string sGlobalChannelIdentifier = sName + "." + sChannelIdentifier;
+            pTelemetryHandler->registerChannel(sGlobalChannelIdentifier, sChannelDescription, eChannelType);
+
+        }
+    }
+
 
 
     pInstance->setInitState(sInitState);
@@ -773,8 +878,8 @@ void CMCContext::loadAccessControl(const pugi::xml_node& xmlNode)
 
     for (pugi::xml_node permissionNode : permissionNodes) {
         auto identifierAttrib = permissionNode.attribute("identifier");
-        CStringResource displaynameAttrib (&permissionNode, "displayname");
-        CStringResource descriptionAttrib(&permissionNode, "description");
+        CLanguageString displaynameAttrib(permissionNode, "displayname");
+        CLanguageString descriptionAttrib(permissionNode, "description");
 
         accessControl->addPermission(identifierAttrib.as_string(), displaynameAttrib, descriptionAttrib);
     }
@@ -793,8 +898,8 @@ void CMCContext::loadAccessControl(const pugi::xml_node& xmlNode)
     auto roleNodes = rolesNode.children("role");
     for (pugi::xml_node roleNode : roleNodes) {
         auto identifierAttrib = roleNode.attribute("identifier");
-        CStringResource displaynameAttrib(&roleNode, "displayname");
-        CStringResource descriptionAttrib(&roleNode, "description");
+        CLanguageString displaynameAttrib(roleNode, "displayname");
+        CLanguageString descriptionAttrib(roleNode, "description");
 
         auto pRole = accessControl->addRole(identifierAttrib.as_string(), displaynameAttrib, descriptionAttrib);
 
@@ -811,17 +916,361 @@ void CMCContext::loadAccessControl(const pugi::xml_node& xmlNode)
                 pRole->addPermission(pPermission);
             }
         }
+
+        pRole->setMigrateTo(roleNode.attribute("migrateto").as_string());
     }
 
+    for (auto pRole : accessControl->getRoles()) {
+        std::string sMigrateTo = pRole->getMigrateTo();
+        if (!sMigrateTo.empty())
+            accessControl->findRole(sMigrateTo, true);
+    }
+
+    for (auto pRole : accessControl->getRoles())
+        accessControl->resolveMigratedRole(pRole->getIdentifier());
 
     accessControl->setDefaultRole(sDefaultRole);
+    if (accessControl->getDefaultRole()->isDeprecated())
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDACCESSROLEIDENTIFIER, "default role must not be deprecated: " + sDefaultRole);
+
+    if (!xmlNode.child("defaultusers").empty())
+        m_pSystemState->logger()->logMessage("<defaultusers> in <accesscontrol> is deprecated and ignored. Create users with the user management instead.", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Warning);
+
+    auto userManagementNode = xmlNode.child("usermanagement");
+    if (!userManagementNode.empty())
+        loadUserManagementPolicy(userManagementNode);
+
+    loadFirstRunSettings(xmlNode.child("firstrun"));
+
+}
+
+void CMCContext::loadFirstRunSettings(const pugi::xml_node& xmlNode)
+{
+    auto accessControl = m_pSystemState->accessControl();
+    auto pFirstRunHandler = m_pSystemState->getFirstRunHandlerInstance();
+
+    std::string sAdminRole = xmlNode.attribute("adminrole").as_string();
+    bool bAdminRoleIsConfigured = !sAdminRole.empty();
+    if (!bAdminRoleIsConfigured)
+        sAdminRole = accessControl->findRoleWithAllPermissions();
+
+    if (!sAdminRole.empty()) {
+        auto pAdminRole = accessControl->findRole(sAdminRole, false);
+        if (pAdminRole.get() == nullptr)
+            throw ELibMCCustomException(LIBMC_ERROR_FIRSTRUNADMINROLEINVALID, "role not found: " + sAdminRole);
+        if (pAdminRole->isDeprecated())
+            throw ELibMCCustomException(LIBMC_ERROR_FIRSTRUNADMINROLEINVALID, "role is deprecated: " + sAdminRole);
+
+        // Without the guard permission the first administrator could not create any other account.
+        std::string sGuardPermission = accessControl->getUserManagementPolicy()->getGuardPermission();
+        if ((!sGuardPermission.empty()) && (!pAdminRole->hasPermission(sGuardPermission))) {
+            if (bAdminRoleIsConfigured)
+                throw ELibMCCustomException(LIBMC_ERROR_FIRSTRUNADMINROLEINVALID, "role " + sAdminRole + " does not hold the user management permission " + sGuardPermission);
+
+            m_pSystemState->logger()->logMessage("First-run: role " + sAdminRole + " does not hold the user management permission " + sGuardPermission + ". Set <firstrun adminrole=\"...\"/>.", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Warning);
+            sAdminRole = "";
+        }
+    }
+
+    pFirstRunHandler->setAdminRoleIdentifier(sAdminRole);
+
+    if (!xmlNode.empty()) {
+        pFirstRunHandler->setSetupCodeMode(AMC::CFirstRunHandler::stringToSetupCodeMode(xmlNode.attribute("setupcode").as_string()));
+        pFirstRunHandler->setWelcomeTexts(xmlNode.attribute("welcometitle").as_string(), xmlNode.attribute("welcometext").as_string());
+
+        for (auto nextStepNode : xmlNode.children("nextstep"))
+            pFirstRunHandler->addNextStep(nextStepNode.attribute("text").as_string(), nextStepNode.attribute("page").as_string());
+    }
+}
+
+void CMCContext::initializeFirstRun()
+{
+    auto pLoginHandler = m_pSystemState->getDataModelInstance()->CreateLoginHandler();
+    bool bHasActiveUsers = pLoginHandler->GetActiveUsers()->Count() > 0;
+
+    // Databases created by older versions contain the hard-coded account test/test.
+    bool bDefaultTestUserPresent = false;
+    if (pLoginHandler->UserExists("test")) {
+        std::string sSalt;
+        std::string sHashedPassword;
+        pLoginHandler->GetUserDetails("test", sSalt, sHashedPassword);
+        std::string sDefaultHash = AMCCommon::CUtils::calculateSHA256FromString(sSalt + "test");
+        bDefaultTestUserPresent = AMCCommon::CUtils::normalizeSHA256String(sDefaultHash) == AMCCommon::CUtils::normalizeSHA256String(sHashedPassword);
+    }
+
+    if (bDefaultTestUserPresent)
+        m_pSystemState->logger()->logMessage("The default account 'test' with password 'test' still exists. Delete it or change its password in the user management.", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Warning);
+
+    m_pSystemState->getFirstRunHandlerInstance()->initialize(bHasActiveUsers);
+}
+
+void CMCContext::loadUserManagementPolicy(const pugi::xml_node& xmlNode)
+{
+    auto accessControl = m_pSystemState->accessControl();
+    auto pPolicy = accessControl->getUserManagementPolicy();
+
+    std::set<AMC::eUserManagementCapability> configuredCapabilities;
+    for (auto capabilityNode : xmlNode.children("capability")) {
+        auto capability = AMC::CUserManagementPolicy::stringToCapability(capabilityNode.attribute("name").as_string());
+        if (configuredCapabilities.find(capability) != configuredCapabilities.end())
+            throw ELibMCCustomException(LIBMC_ERROR_DUPLICATEUSERMANAGEMENTCAPABILITY, AMC::CUserManagementPolicy::capabilityToString(capability));
+        configuredCapabilities.insert(capability);
+
+        std::string sPermission = capabilityNode.attribute("permission").as_string();
+        if (!sPermission.empty())
+            accessControl->findPermission(sPermission, true);
+
+        auto enabledAttrib = capabilityNode.attribute("enabled");
+        bool bEnabled = enabledAttrib.empty() ? true : enabledAttrib.as_bool();
+
+        pPolicy->setCapability(capability, bEnabled, sPermission);
+    }
+
+    std::string sGuardPermission = xmlNode.attribute("guardpermission").as_string();
+    if (sGuardPermission.empty()) {
+        auto assignRoleGrant = pPolicy->getCapability(AMC::eUserManagementCapability::AssignRole);
+        if (assignRoleGrant.m_bEnabled)
+            sGuardPermission = assignRoleGrant.m_sPermission;
+    }
+    if (!sGuardPermission.empty())
+        accessControl->findPermission(sGuardPermission, true);
+    pPolicy->setGuardPermission(sGuardPermission);
+
+    auto minimumManagersAttrib = xmlNode.attribute("minimummanagers");
+    if (!minimumManagersAttrib.empty())
+        pPolicy->setMinimumManagers(minimumManagersAttrib.as_uint());
+
+    auto assignableRolesNode = xmlNode.child("assignableroles");
+    if (!assignableRolesNode.empty()) {
+        std::set<std::string> assignableRoles;
+        for (auto roleNode : assignableRolesNode.children("role")) {
+            auto pRole = accessControl->findRole(roleNode.attribute("identifier").as_string(), true);
+            assignableRoles.insert(pRole->getIdentifier());
+        }
+        if (!assignableRoles.empty())
+            pPolicy->restrictAssignableRoles(assignableRoles);
+    }
+
+    auto passwordPolicyNode = xmlNode.child("passwordpolicy");
+    if (!passwordPolicyNode.empty()) {
+        // The client rejects anything shorter, so a smaller value would silently not apply.
+        const uint32_t nAbsoluteMinimumCharacters = 5;
+        uint32_t nMinCharacters = passwordPolicyNode.attribute("mincharacters").as_uint(pPolicy->getPasswordMinimumLength());
+        if (nMinCharacters < nAbsoluteMinimumCharacters) {
+            m_pSystemState->logger()->logMessage("<passwordpolicy mincharacters=\"" + std::to_string(nMinCharacters) + "\"> is below the minimum of " + std::to_string(nAbsoluteMinimumCharacters) + ", using " + std::to_string(nAbsoluteMinimumCharacters) + ".", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Warning);
+            nMinCharacters = nAbsoluteMinimumCharacters;
+        }
+
+        pPolicy->setPasswordPolicy(nMinCharacters,
+            passwordPolicyNode.attribute("enforcedigit").as_bool(false),
+            passwordPolicyNode.attribute("enforceletter").as_bool(false));
+    }
 
 }
 
 
+static double readScalarFunctionDeclarationNumber(const pugi::xml_attribute& attribute, const std::string& sContext)
+{
+    std::string sValue = attribute.as_string();
+    try {
+        return AMCCommon::CUtils::stringToDouble(sValue);
+    }
+    catch (...) {
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": " + attribute.name() + " is not a number: " + sValue);
+    }
+}
+
+AMC::PScalarFunctionDefinition CMCContext::readScalarFunctionDefinition(const pugi::xml_node& parameterNode, const std::string& sContext)
+{
+    try {
+        auto pDefinition = std::make_shared<AMC::CScalarFunctionDefinition>();
+
+        auto xMinAttrib = parameterNode.attribute("xmin");
+        auto xMaxAttrib = parameterNode.attribute("xmax");
+        auto yMinAttrib = parameterNode.attribute("ymin");
+        auto yMaxAttrib = parameterNode.attribute("ymax");
+
+        pDefinition->setXLimits(!xMinAttrib.empty(), xMinAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(xMinAttrib, sContext),
+            !xMaxAttrib.empty(), xMaxAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(xMaxAttrib, sContext));
+        pDefinition->setYLimits(!yMinAttrib.empty(), yMinAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(yMinAttrib, sContext),
+            !yMaxAttrib.empty(), yMaxAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(yMaxAttrib, sContext));
+
+        auto toleranceAttrib = parameterNode.attribute("tolerance");
+        double dTolerance = toleranceAttrib.empty() ? 0.0 : readScalarFunctionDeclarationNumber(toleranceAttrib, sContext);
+        pDefinition->setMonotonicity(AMC::CScalarFunctionDefinition::stringToMonotonicity(parameterNode.attribute("monotonicity").as_string()), dTolerance);
+        pDefinition->setInterpolation(AMC::CScalarFunctionDefinition::stringToInterpolation(parameterNode.attribute("interpolation").as_string()));
+        pDefinition->setExtrapolation(AMC::CScalarFunctionDefinition::stringToExtrapolation(parameterNode.attribute("extrapolation").as_string()));
+        pDefinition->setSpanXDomain(parameterNode.attribute("spanxdomain").as_bool(false));
+        pDefinition->setFixedX(parameterNode.attribute("fixedx").as_bool(false));
+
+        auto minPointsAttrib = parameterNode.attribute("minpoints");
+        auto maxPointsAttrib = parameterNode.attribute("maxpoints");
+        int64_t nMinPoints = minPointsAttrib.empty() ? AMC_SCALARFUNCTION_DEFAULTMINPOINTS : minPointsAttrib.as_llong(0);
+        int64_t nMaxPoints = maxPointsAttrib.empty() ? AMC_SCALARFUNCTION_MAXPOINTS : maxPointsAttrib.as_llong(0);
+        if ((nMinPoints < 1) || (nMinPoints > AMC_SCALARFUNCTION_MAXPOINTS) || (nMaxPoints < 1) || (nMaxPoints > AMC_SCALARFUNCTION_MAXPOINTS))
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": minpoints and maxpoints must be between 1 and " + std::to_string(AMC_SCALARFUNCTION_MAXPOINTS));
+        pDefinition->setPointLimits((uint32_t)nMinPoints, (uint32_t)nMaxPoints);
+
+        pDefinition->setCaptions(parameterNode.attribute("xcaption").as_string(), parameterNode.attribute("ycaption").as_string());
+        pDefinition->setUnits(parameterNode.attribute("xunit").as_string(), parameterNode.attribute("yunit").as_string());
+
+        std::vector<AMC::sScalarFunctionPoint> defaultPoints;
+        for (pugi::xml_node pointNode : parameterNode.children("point")) {
+            auto xAttrib = pointNode.attribute("x");
+            auto yAttrib = pointNode.attribute("y");
+            if (xAttrib.empty() || yAttrib.empty())
+                throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": every point needs x and y");
+
+            AMC::sScalarFunctionPoint point;
+            point.m_dX = readScalarFunctionDeclarationNumber(xAttrib, sContext);
+            point.m_dY = readScalarFunctionDeclarationNumber(yAttrib, sContext);
+            defaultPoints.push_back(point);
+        }
+
+        if (defaultPoints.empty())
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": a scalar function parameter needs default point children");
+
+        pDefinition->setDefaultPoints(defaultPoints);
+
+        return pDefinition;
+    }
+    catch (ELibMCCustomException& E) {
+        if (E.getErrorCode() == LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION)
+            throw;
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION, sContext + ": " + E.what());
+    }
+}
+
+AMC::PAssetDefinition CMCContext::readAssetDefinition(const pugi::xml_node& parameterNode, const std::string& sContext)
+{
+    auto assetClassAttrib = parameterNode.attribute("assetclass");
+    if (assetClassAttrib.empty())
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDASSETDEFINITION, sContext + ": missing assetclass");
+
+    uint64_t nMaxSize = AMC_ASSET_DEFAULTMAXSIZE;
+    auto maxSizeAttrib = parameterNode.attribute("maxsize");
+    if (!maxSizeAttrib.empty()) {
+        int64_t nValue = maxSizeAttrib.as_llong(0);
+        if (nValue <= 0)
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDASSETDEFINITION, sContext + ": invalid maxsize " + maxSizeAttrib.as_string());
+        nMaxSize = (uint64_t)nValue;
+    }
+
+    std::string sDefaultResource = parameterNode.attribute("defaultresource").as_string();
+    if (!sDefaultResource.empty() && !AMCCommon::CUtils::stringIsValidAlphanumericNameString(sDefaultResource))
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDASSETDEFINITION, sContext + ": invalid defaultresource " + sDefaultResource);
+
+    return std::make_shared<AMC::CAssetDefinition>(assetClassAttrib.as_string(), parameterNode.attribute("accept").as_string(), nMaxSize, sDefaultResource);
+}
+
+AMC::PUUIDListDefinition CMCContext::readUUIDListDefinition(const pugi::xml_node& parameterNode, const std::string& sContext)
+{
+    try {
+        auto minItemsAttrib = parameterNode.attribute("minitems");
+        auto maxItemsAttrib = parameterNode.attribute("maxitems");
+        int64_t nMinItems = minItemsAttrib.empty() ? 0 : minItemsAttrib.as_llong(-1);
+        int64_t nMaxItems = maxItemsAttrib.empty() ? AMC_UUIDLIST_DEFAULTMAXITEMS : maxItemsAttrib.as_llong(0);
+        if ((nMinItems < 0) || (nMinItems > AMC_UUIDLIST_MAXITEMS) || (nMaxItems < 1) || (nMaxItems > AMC_UUIDLIST_MAXITEMS))
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDUUIDLISTDEFINITION, sContext + ": minitems and maxitems must be between 0 and " + std::to_string(AMC_UUIDLIST_MAXITEMS));
+
+        auto pDefinition = std::make_shared<AMC::CUUIDListDefinition>(parameterNode.attribute("ordered").as_bool(false), (uint32_t)nMinItems, (uint32_t)nMaxItems);
+        for (pugi::xml_node itemNode : parameterNode.children("item"))
+            pDefinition->addDefaultItem(itemNode.attribute("uuid").as_string());
+
+        // Validates the default items against the declaration.
+        pDefinition->getDefaultJSON();
+
+        return pDefinition;
+    }
+    catch (ELibMCCustomException& E) {
+        if (E.getErrorCode() == LIBMC_ERROR_INVALIDUUIDLISTDEFINITION)
+            throw;
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDUUIDLISTDEFINITION, sContext + ": " + E.what());
+    }
+}
+
+AMC::PEnumDefinition CMCContext::readEnumDefinition(const pugi::xml_node& enumNode)
+{
+    std::string sName = enumNode.attribute("name").as_string();
+    try {
+        auto pDefinition = std::make_shared<AMC::CEnumDefinition>(sName, enumNode.attribute("description").as_string());
+
+        for (pugi::xml_node optionNode : enumNode.children("option")) {
+            if (!optionNode.attribute("code").empty())
+                throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, "options have no code attribute");
+
+            pDefinition->addOption(optionNode.attribute("value").as_string(), optionNode.attribute("caption").as_string(),
+                AMC::CEnumDefinition::stringToStatus(optionNode.attribute("status").as_string()),
+                optionNode.attribute("replacedby").as_string(), optionNode.attribute("note").as_string());
+        }
+
+        pDefinition->finalize();
+        return pDefinition;
+    }
+    catch (ELibMCCustomException& E) {
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, "enum " + sName + ": " + E.what());
+    }
+}
+
+void CMCContext::loadEnumerations(const pugi::xml_node& xmlNode)
+{
+    auto pStateMachineData = m_pSystemState->stateMachineData();
+    for (pugi::xml_node enumNode : xmlNode.children("enum"))
+        pStateMachineData->addEnumDefinition(readEnumDefinition(enumNode));
+}
+
+void CMCContext::checkEnumerationRegistry()
+{
+    auto pStateMachineData = m_pSystemState->stateMachineData();
+    auto enumDefinitions = pStateMachineData->getEnumDefinitions();
+    if (enumDefinitions.empty())
+        return;
+
+    auto pPersistencyHandler = m_pSystemState->getDataModelInstance()->CreatePersistencyHandler();
+
+    std::string sRemovedOptions;
+    for (auto pEnumDefinition : enumDefinitions) {
+        std::string sKnownOptions = pPersistencyHandler->GetKnownEnumerationOptions(pEnumDefinition->getName());
+
+        size_t nStart = 0;
+        while (nStart < sKnownOptions.length()) {
+            size_t nEnd = sKnownOptions.find(',', nStart);
+            if (nEnd == std::string::npos)
+                nEnd = sKnownOptions.length();
+
+            std::string sOption = sKnownOptions.substr(nStart, nEnd - nStart);
+            if (!sOption.empty() && !pEnumDefinition->hasOption(sOption)) {
+                if (!sRemovedOptions.empty())
+                    sRemovedOptions += ", ";
+                sRemovedOptions += pEnumDefinition->getName() + "." + sOption;
+            }
+
+            nStart = nEnd + 1;
+        }
+    }
+
+    if (!sRemovedOptions.empty())
+        throw ELibMCCustomException(LIBMC_ERROR_ENUMOPTIONREMOVED, sRemovedOptions);
+
+    uint64_t nTimeStamp = m_pSystemState->getAbsoluteTimeStamp();
+    for (auto pEnumDefinition : enumDefinitions) {
+        size_t nOptionCount = pEnumDefinition->getOptionCount();
+        for (size_t nIndex = 0; nIndex < nOptionCount; nIndex++) {
+            auto& option = pEnumDefinition->getOption(nIndex);
+            pPersistencyHandler->RecordEnumerationOption(pEnumDefinition->getName(), option.m_sValue, AMC::CEnumDefinition::statusToString(option.m_Status), nTimeStamp);
+        }
+    }
+}
+
 void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup)
 {
     LibMCAssertNotNull(pGroup.get());
+
+    // Parameters without their own mapping are mapped to <configpath>/<parameter name> of the group schema.
+    std::string sGroupConfigurationSchema = xmlNode.attribute("configschema").as_string();
+    std::string sGroupConfigurationPath = xmlNode.attribute("configpath").as_string();
+    if (sGroupConfigurationSchema.empty() != sGroupConfigurationPath.empty())
+        throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAM, "configschema and configpath must be specified together for parameter group " + pGroup->getName());
 
     auto parameterNodes = xmlNode.children("parameter");
     for (pugi::xml_node parameterNode : parameterNodes) {
@@ -831,21 +1280,67 @@ void CMCContext::loadParameterGroup(const pugi::xml_node& xmlNode, AMC::PParamet
         auto descriptionAttrib = parameterNode.attribute("description");
         if (descriptionAttrib.empty())
             throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERDESCRIPTION, pGroup->getName () + "/" + nameAttrib.as_string ());
-        auto defaultValueAttrib = parameterNode.attribute("default");
-        if (defaultValueAttrib.empty())
-            throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERDEFAULTVALUE, pGroup->getName() + "/" + nameAttrib.as_string());
         auto typeAttrib = parameterNode.attribute("type");
         if (typeAttrib.empty())
             throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERTYPE, pGroup->getName() + "/" + nameAttrib.as_string());
+        std::string sType = typeAttrib.as_string();
+        bool bIsScalarFunction = (sType == "scalarfunction");
+        bool bIsAsset = (sType == "asset");
+        bool bIsEnum = (sType == "enum");
+        bool bIsUUIDList = (sType == "uuidlist");
+
+        auto defaultValueAttrib = parameterNode.attribute("default");
+        if (defaultValueAttrib.empty() && !bIsScalarFunction && !bIsAsset && !bIsUUIDList)
+            throw ELibMCCustomException(LIBMC_ERROR_MISSINGPARAMETERDEFAULTVALUE, pGroup->getName() + "/" + nameAttrib.as_string());
         auto unitsAttrib = parameterNode.attribute("units");
         auto persistentAttrib = parameterNode.attribute("persistent");
+        auto configurationSchemaAttrib = parameterNode.attribute("configschema");
+        auto configurationPathAttrib = parameterNode.attribute("configpath");
 
         std::string sName = nameAttrib.as_string();
         std::string sPersistentUUID = persistentAttrib.as_string();
+        std::string sConfigurationSchema = configurationSchemaAttrib.as_string();
+        std::string sConfigurationPath = configurationPathAttrib.as_string();
+        if (sConfigurationSchema.empty() && sConfigurationPath.empty() && !sGroupConfigurationSchema.empty()) {
+            sConfigurationSchema = sGroupConfigurationSchema;
+            sConfigurationPath = sGroupConfigurationPath + "/" + sName;
+        }
        
-        pGroup->addNewTypedParameter(sName, typeAttrib.as_string(), descriptionAttrib.as_string(), defaultValueAttrib.as_string(), unitsAttrib.as_string());
+        if (bIsScalarFunction) {
+            pGroup->addNewScalarFunctionParameter(sName, descriptionAttrib.as_string(), readScalarFunctionDefinition(parameterNode, pGroup->getName() + "/" + sName));
+        }
+        else if (bIsAsset) {
+            pGroup->addNewAssetParameter(sName, descriptionAttrib.as_string(), readAssetDefinition(parameterNode, pGroup->getName() + "/" + sName));
+        }
+        else if (bIsEnum) {
+            std::string sEnumName = parameterNode.attribute("enum").as_string();
+            if (sEnumName.empty())
+                throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, pGroup->getName() + "/" + sName + ": missing enum attribute");
+
+            try {
+                auto pEnumDefinition = m_pSystemState->stateMachineData()->findEnumDefinition(sEnumName, true);
+                pGroup->addNewEnumParameter(sName, descriptionAttrib.as_string(), pEnumDefinition, defaultValueAttrib.as_string());
+            }
+            catch (ELibMCCustomException& E) {
+                throw ELibMCCustomException(E.getErrorCode(), pGroup->getName() + "/" + sName + ": " + E.what());
+            }
+        }
+        else if (bIsUUIDList) {
+            pGroup->addNewUUIDListParameter(sName, descriptionAttrib.as_string(), readUUIDListDefinition(parameterNode, pGroup->getName() + "/" + sName));
+        }
+        else {
+            pGroup->addNewTypedParameter(sName, sType, descriptionAttrib.as_string(), defaultValueAttrib.as_string(), unitsAttrib.as_string());
+        }
         if (!sPersistentUUID.empty())
             pGroup->setParameterPersistentUUID(sName, sPersistentUUID);
+
+        if (sConfigurationSchema.empty() != sConfigurationPath.empty())
+            throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAM, "configschema and configpath must be specified together for " + pGroup->getName() + "/" + sName);
+        if (!sConfigurationSchema.empty()) {
+            if ((sConfigurationPath.front() == '/') || (sConfigurationPath.back() == '/') || (sConfigurationPath.find("//") != std::string::npos))
+                throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAM, "invalid configpath for " + pGroup->getName() + "/" + sName + ": " + sConfigurationPath);
+            pGroup->setParameterConfigurationMapping(sName, sConfigurationSchema, sConfigurationPath);
+        }
     }
 
 }
@@ -1190,7 +1685,20 @@ IStreamConnection* CMCContext::CreateStreamConnection(const std::string& sStream
 {
     std::string sNormalizedStreamUUID = AMCCommon::CUtils::normalizeUUIDString(sStreamUUID);
 
-    return new CStreamConnection(sNormalizedStreamUUID);
+    // Look up the stream in the registry
+    AMC::PStreamInstance pStream;
+    std::string sClientID;
+    auto pRegistry = m_pSystemState->getStreamRegistryInstance();
+    if (pRegistry.get() != nullptr) {
+        pStream = pRegistry->findStream(sNormalizedStreamUUID);
 
+        // JSON event streams carry session data and are only reachable through a stream ticket.
+        if ((pStream.get() != nullptr) && (pStream->getStreamType() == AMC::eStreamType::JSONEventStream))
+            pStream = nullptr;
 
+        if (pStream.get() == nullptr)
+            pStream = pRegistry->redeemStreamTicket(sNormalizedStreamUUID, m_pSystemState->globalChrono()->getUTCTimeStampInMicrosecondsSince1970(), sClientID);
+    }
+
+    return new CStreamConnection(sNormalizedStreamUUID, pStream, sClientID);
 }

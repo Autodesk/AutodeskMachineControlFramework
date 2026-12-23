@@ -32,6 +32,7 @@ Abstract: This is a stub class definition of CBuildJobHandler
 */
 
 #include "libmcdata_buildjobhandler.hpp"
+#include "libmcdata_datacapture.hpp"
 #include "libmcdata_interfaceexception.hpp"
 
 // Include custom headers here.
@@ -64,8 +65,10 @@ IBuildJob* CBuildJobHandler::CreateJob(const std::string& sJobUUID, const std::s
 {
     auto sParsedJobUUID = AMCCommon::CUtils::normalizeUUIDString(sJobUUID);
 
-    if ((sName.length() == 0) || (sName.length() >= 255))
-        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
+    if (sName.length() == 0)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDJOBNAME, "job name is empty");
+    if (sName.length() >= 255)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_JOBNAMETOOLONG, "job name exceeds maximum allowed length of 255 characters");
     std::string sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
 	std::string sNormalizedStorageStreamUUID = AMCCommon::CUtils::normalizeUUIDString(sStorageStreamUUID);
 
@@ -111,10 +114,12 @@ IBuildJob* CBuildJobHandler::CreateJob(const std::string& sJobUUID, const std::s
     pInsertStatement->setString(6, sNormalizedUserUUID);
     pInsertStatement->setString(7, sUserName); // This is for legacy use
     pInsertStatement->execute();
+    pInsertStatement = nullptr;
 
+    CBuildJob::bumpIncrementalID(pTransaction.get(), sParsedJobUUID);
     pTransaction->commit ();
 
-    return CBuildJob::make(sParsedJobUUID, sName, eJobStatus, sTimeStamp, sNormalizedStorageStreamUUID, nStorageStreamSize, sNormalizedUserUUID, sUserName, 0, 0, AMCCommon::CUtils::createEmptyUUID (), m_pSQLHandler, m_pStorageState);
+    return CBuildJob::make(sParsedJobUUID, sName, eJobStatus, sTimeStamp, sNormalizedStorageStreamUUID, nStorageStreamSize, sNormalizedUserUUID, sUserName, 0, 0, AMCCommon::CUtils::createEmptyUUID (), 0, m_pSQLHandler, m_pStorageState);
     
 }
 
@@ -134,14 +139,11 @@ bool CBuildJobHandler::JobExists(const std::string& sJobUUID)
     return (pStatement->nextRow());
 }
 
-IBuildJobIterator* CBuildJobHandler::ListJobsByStatus(const LibMCData::eBuildJobStatus eStatus)
+// Columns must match the reading loop in addJobsFromStatement.
+static const std::string sBuildJobListSelect = "SELECT buildjobs.uuid, buildjobs.name, buildjobs.status, buildjobs.timestamp, buildjobs.storagestreamuuid, buildjobs.layercount, buildjobs.useruuid, users.login, (SELECT count(buildjobexecutions.uuid) FROM buildjobexecutions WHERE buildjobexecutions.jobuuid=buildjobs.uuid AND buildjobexecutions.active=1), buildjobs.thumbnailuuid, storage_streams.size, buildjobs.incremental_id FROM buildjobs LEFT JOIN users On users.uuid=buildjobs.useruuid LEFT JOIN storage_streams ON storage_streams.uuid=buildjobs.storagestreamuuid";
+
+static void addJobsFromStatement(AMCData::PSQLStatement pStatement, CBuildJobIterator* pJobIterator, AMCData::PSQLHandler pSQLHandler, AMCData::PStorageState pStorageState)
 {
-
-    std::unique_ptr<CBuildJobIterator> pJobIterator(new CBuildJobIterator());
-
-    std::string sQuery = "SELECT buildjobs.uuid, buildjobs.name, buildjobs.status, buildjobs.timestamp, buildjobs.storagestreamuuid, buildjobs.layercount, buildjobs.useruuid, users.login, (SELECT count(buildjobexecutions.uuid) FROM buildjobexecutions WHERE buildjobexecutions.jobuuid=buildjobs.uuid), buildjobs.thumbnailuuid, storage_streams.size FROM buildjobs LEFT JOIN users On users.uuid=buildjobs.useruuid LEFT JOIN storage_streams ON storage_streams.uuid=buildjobs.storagestreamuuid WHERE buildjobs.status=? ORDER BY buildjobs.timestamp DESC";
-    auto pStatement = m_pSQLHandler->prepareStatement(sQuery);
-    pStatement->setString(1, CBuildJob::convertBuildJobStatusToString(eStatus));
     while (pStatement->nextRow()) {
 
         auto sUUID = pStatement->getColumnString(1);
@@ -163,10 +165,33 @@ IBuildJobIterator* CBuildJobHandler::ListJobsByStatus(const LibMCData::eBuildJob
 
         std::string sThumbnailUUID = pStatement->getColumnString(10);
 
-		uint64_t nStorageStreamSize = pStatement->getColumnInt64 (11);
+		uint64_t nStorageStreamSize = pStatement->getColumnInt64(11);
+        uint64_t nIncrementalID = (uint64_t) pStatement->getColumnInt64(12);
 
-        pJobIterator->AddJob (CBuildJob::makeShared (sUUID, sName, eJobStatus, sTimeStamp, sStorageStreamUUID, nStorageStreamSize, sUserUUID, sUserName, nLayerCount, (uint32_t) nExecutionCount, sThumbnailUUID, m_pSQLHandler, m_pStorageState));
+        pJobIterator->AddJob (CBuildJob::makeShared (sUUID, sName, eJobStatus, sTimeStamp, sStorageStreamUUID, nStorageStreamSize, sUserUUID, sUserName, nLayerCount, (uint32_t) nExecutionCount, sThumbnailUUID, nIncrementalID, pSQLHandler, pStorageState));
     }
+}
+
+IBuildJobIterator* CBuildJobHandler::ListJobsByStatus(const LibMCData::eBuildJobStatus eStatus)
+{
+    std::unique_ptr<CBuildJobIterator> pJobIterator(new CBuildJobIterator());
+
+    std::string sQuery = sBuildJobListSelect + " WHERE buildjobs.status=? ORDER BY buildjobs.timestamp DESC";
+    auto pStatement = m_pSQLHandler->prepareStatement(sQuery);
+    pStatement->setString(1, CBuildJob::convertBuildJobStatusToString(eStatus));
+    addJobsFromStatement(pStatement, pJobIterator.get(), m_pSQLHandler, m_pStorageState);
+
+    return pJobIterator.release();
+}
+
+IBuildJobIterator* CBuildJobHandler::ListJobsChangedSince(const LibMCData_uint64 nIncrementalID)
+{
+    std::unique_ptr<CBuildJobIterator> pJobIterator(new CBuildJobIterator());
+
+    std::string sQuery = sBuildJobListSelect + " WHERE buildjobs.incremental_id>? ORDER BY buildjobs.timestamp DESC";
+    auto pStatement = m_pSQLHandler->prepareStatement(sQuery);
+    pStatement->setInt64(1, (int64_t) nIncrementalID);
+    addJobsFromStatement(pStatement, pJobIterator.get(), m_pSQLHandler, m_pStorageState);
 
     return pJobIterator.release();
 }
@@ -206,7 +231,7 @@ IBuildJobExecution* CBuildJobHandler::RetrieveJobExecution(const std::string& sE
 
 IBuildJobExecutionIterator* CBuildJobHandler::ListJobExecutions(const std::string& sMinTimestamp, const std::string& sMaxTimestamp, const std::string& sJournalUUIDFilter)
 {
-    std::string sQuery = "SELECT buildjobexecutions.uuid, buildjobexecutions.jobuuid, buildjobexecutions.journaluuid, buildjobexecutions.useruuid, buildjobexecutions.startjournaltimestamp, buildjobs.name, buildjobs.status, buildjobs.layercount FROM buildjobexecutions LEFT JOIN buildjobs ON buildjobs.uuid=buildjobexecutions.jobuuid WHERE buildjobexecutions.active=?";
+    std::string sQuery = CBuildJobExecution::selectQueryWithoutConditions() + " WHERE buildjobexecutions.active=?";
     if (!sJournalUUIDFilter.empty())
         sQuery += " AND buildjobexecutions.journaluuid=?";
     if (!sMinTimestamp.empty ())
@@ -243,18 +268,66 @@ IBuildJobExecutionIterator* CBuildJobHandler::ListJobExecutions(const std::strin
     std::unique_ptr<CBuildJobExecutionIterator> buildJobIterator(new CBuildJobExecutionIterator());
 
     while (pStatement->nextRow()) {
-        // ATTENTION: All callers of makeFromStatement MUST BE in Sync in terms of column order!!
-        // Column 1: Execution UUID
-        // Column 2: Job UUID
-        // Column 3: Journal UUID
-        // Column 4: User UUID
-        // Column 5: Start TimeStamp
-        // Column 6: Job Name
-        // Column 7: Job Status
-        // Column 8: Job Layer Count
-
+        // Columns: see CBuildJobExecution::selectQueryWithoutConditions
         buildJobIterator->AddJobExecution(CBuildJobExecution::makeSharedFromStatement(m_pSQLHandler, pStatement, m_pStorageState));
     }
 
     return buildJobIterator.release();
+}
+
+IBuildJobExecutionIterator* CBuildJobHandler::ListJobExecutionsChangedSince(const LibMCData_uint64 nIncrementalID)
+{
+    std::string sQuery = CBuildJobExecution::selectQueryWithoutConditions() + " WHERE buildjobexecutions.active=? AND buildjobexecutions.incremental_id>? ORDER BY buildjobexecutions.startjournaltimestamp DESC";
+
+    auto pStatement = m_pSQLHandler->prepareStatement(sQuery);
+    pStatement->setInt(1, 1);
+    pStatement->setInt64(2, (int64_t) nIncrementalID);
+
+    std::unique_ptr<CBuildJobExecutionIterator> buildJobIterator(new CBuildJobExecutionIterator());
+    while (pStatement->nextRow()) {
+        // Columns: see CBuildJobExecution::selectQueryWithoutConditions
+        buildJobIterator->AddJobExecution(CBuildJobExecution::makeSharedFromStatement(m_pSQLHandler, pStatement, m_pStorageState));
+    }
+
+    return buildJobIterator.release();
+}
+
+LibMCData_uint64 CBuildJobHandler::GetBuildListHeadID()
+{
+    std::string sQuery = "SELECT COALESCE(MAX(incremental_id), 0) FROM buildjobs";
+    auto pStatement = m_pSQLHandler->prepareStatement(sQuery);
+    if (!pStatement->nextRow())
+        return 0;
+    return (uint64_t) pStatement->getColumnInt64(1);
+}
+
+std::string CBuildJobHandler::ListRemovedJobExecutionsSince(const LibMCData_uint64 nIncrementalID)
+{
+    // A deleted execution keeps its row as a marker: inactive, with the incremental ID of its deletion.
+    std::string sResult;
+
+    auto pStatement = m_pSQLHandler->prepareStatement("SELECT uuid FROM buildjobexecutions WHERE active=? AND incremental_id>?");
+    pStatement->setInt(1, 0);
+    pStatement->setInt64(2, (int64_t)nIncrementalID);
+    while (pStatement->nextRow()) {
+        if (!sResult.empty())
+            sResult += ",";
+        sResult += AMCCommon::CUtils::normalizeUUIDString(pStatement->getColumnString(1));
+    }
+
+    return sResult;
+}
+
+LibMCData_uint64 CBuildJobHandler::GetExecutionListHeadID()
+{
+    std::string sQuery = "SELECT COALESCE(MAX(incremental_id), 0) FROM buildjobexecutions";
+    auto pStatement = m_pSQLHandler->prepareStatement(sQuery);
+    if (!pStatement->nextRow())
+        return 0;
+    return (uint64_t) pStatement->getColumnInt64(1);
+}
+
+IDataCapture* CBuildJobHandler::RetrieveDataCapture(const std::string& sDataCaptureUUID)
+{
+    return CDataCapture::makeFromDatabaseByUUID(m_pSQLHandler, m_pStorageState, sDataCaptureUUID);
 }

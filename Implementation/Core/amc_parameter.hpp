@@ -36,10 +36,15 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #error Never include amc_parameter.hpp from outside of amc_parameter.cpp and amc_parametergroup.cpp
 #endif
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
 #include "amc_parametertype.hpp"
+#include "amc_scalarfunction.hpp"
+#include "amc_assetdefinition.hpp"
+#include "amc_enumdefinition.hpp"
+#include "amc_uuidlist.hpp"
 
 namespace AMC {
 
@@ -75,6 +80,12 @@ namespace AMC {
 		virtual std::string getOriginalPath() = 0;
 
 		virtual uint64_t getChangeCounter() = 0;
+
+		// Null unless the parameter is of type scalar function or asset.
+		virtual PScalarFunctionDefinition getScalarFunctionDefinition() const = 0;
+		virtual PAssetDefinition getAssetDefinition() const = 0;
+		virtual PEnumDefinition getEnumDefinition() const = 0;
+		virtual PUUIDListDefinition getUUIDListDefinition() const = 0;
 	};
 
 	

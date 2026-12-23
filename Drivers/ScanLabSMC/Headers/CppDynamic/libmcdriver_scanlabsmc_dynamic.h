@@ -244,7 +244,7 @@ typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCJob_WaitForExec
 typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCJob_StopExecutionPtr) (LibMCDriver_ScanLabSMC_SMCJob pSMCJob);
 
 /**
-* Reads the SMC Simulation data into a data table.
+* Reads the SMC Simulation data into a data table. Can be called once per job: after a successful read the simulation output files (or the RTC log record file in hardware mode) are deleted. Fails with SIMULATIONFILEOUTPUTDISABLED if the configuration disabled the simulation file output.
 *
 * @param[in] pSMCJob - SMCJob instance.
 * @param[in] pSimulationDataTable - Data table object to read the simulation into.
@@ -253,7 +253,7 @@ typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCJob_StopExecuti
 typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCJob_LoadSimulationDataPtr) (LibMCDriver_ScanLabSMC_SMCJob pSMCJob, LibMCEnv_DataTable pSimulationDataTable);
 
 /**
-* Returns raw simulation data.
+* Returns raw simulation data. Can be called once per job (one size query followed by one data read): after a successful read the temporary module file is deleted.
 *
 * @param[in] pSMCJob - SMCJob instance.
 * @param[in] nDataBufferSize - Number of elements in buffer
@@ -373,6 +373,24 @@ typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCConfiguration_S
 * @return error code or 0 (success)
 */
 typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCConfiguration_GetSendToHardwarePtr) (LibMCDriver_ScanLabSMC_SMCConfiguration pSMCConfiguration, bool * pSendToHardware);
+
+/**
+* Sets if SMC shall write its simulation output files (SimOutputFileDirectory) during job execution. Default is true. Set to false if LoadSimulationData is never called: this saves several GB of disk space and minutes of planning time per large layer.
+*
+* @param[in] pSMCConfiguration - SMCConfiguration instance.
+* @param[in] bEnabled - Flag, if the simulation output files shall be written.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCConfiguration_SetSimulationFileOutputEnabledPtr) (LibMCDriver_ScanLabSMC_SMCConfiguration pSMCConfiguration, bool bEnabled);
+
+/**
+* Returns if SMC shall write its simulation output files during job execution.
+*
+* @param[in] pSMCConfiguration - SMCConfiguration instance.
+* @param[out] pEnabled - Flag, if the simulation output files shall be written.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCConfiguration_GetSimulationFileOutputEnabledPtr) (LibMCDriver_ScanLabSMC_SMCConfiguration pSMCConfiguration, bool * pEnabled);
 
 /**
 * Sets the RTC Serial number. MUST be larger than 0.
@@ -626,6 +644,37 @@ typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_ResetLa
 * @return error code or 0 (success)
 */
 typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_GetLaserFieldPtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC_double * pMinX, LibMCDriver_ScanLabSMC_double * pMinY, LibMCDriver_ScanLabSMC_double * pMaxX, LibMCDriver_ScanLabSMC_double * pMaxY, bool * pHasLaserField);
+
+/**
+* Sets how laser powers outside of the range between 0 and the maximum laser power are handled by jobs that are started afterwards. Strict fails the job, Clamp limits the power to the range. Default is Clamp.
+*
+* @param[in] pSMCContext - SMCContext instance.
+* @param[in] ePolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy);
+
+/**
+* Returns how laser powers outside of the range between 0 and the maximum laser power are handled.
+*
+* @param[in] pSMCContext - SMCContext instance.
+* @param[out] pPolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC::eLaserPowerPolicy * pPolicy);
+
+/**
+* Checks if the laser powers of a build fit between 0 and the maximum laser power of a job. Only reads the toolpath profiles and their modifiers, not the layers. Loads the toolpath of the build into memory if necessary.
+*
+* @param[in] pSMCContext - SMCContext instance.
+* @param[in] pBuild - Build to check.
+* @param[in] dMaxPowerInWatts - Maximum laser power in Watts, as passed to BeginJob or DrawLayer.
+* @param[out] pMinRequestedPowerInWatts - Minimal laser power that the build requests. 0 if no profile has a laser power.
+* @param[out] pMaxRequestedPowerInWatts - Maximal laser power that the build requests. 0 if no profile has a laser power.
+* @param[out] pIsInRange - Returns true if all requested laser powers are in range.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_ScanLabSMCResult (*PLibMCDriver_ScanLabSMCSMCContext_CheckBuildLaserPowerRangePtr) (LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCEnv_Build pBuild, LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double * pMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double * pMaxRequestedPowerInWatts, bool * pIsInRange);
 
 /**
 * Starts a new job definition. Fails if another job is not finalized yet.
@@ -898,6 +947,8 @@ typedef struct {
 	PLibMCDriver_ScanLabSMCSMCConfiguration_GetBlendModePtr m_SMCConfiguration_GetBlendMode;
 	PLibMCDriver_ScanLabSMCSMCConfiguration_SetSendToHardwarePtr m_SMCConfiguration_SetSendToHardware;
 	PLibMCDriver_ScanLabSMCSMCConfiguration_GetSendToHardwarePtr m_SMCConfiguration_GetSendToHardware;
+	PLibMCDriver_ScanLabSMCSMCConfiguration_SetSimulationFileOutputEnabledPtr m_SMCConfiguration_SetSimulationFileOutputEnabled;
+	PLibMCDriver_ScanLabSMCSMCConfiguration_GetSimulationFileOutputEnabledPtr m_SMCConfiguration_GetSimulationFileOutputEnabled;
 	PLibMCDriver_ScanLabSMCSMCConfiguration_SetSerialNumberPtr m_SMCConfiguration_SetSerialNumber;
 	PLibMCDriver_ScanLabSMCSMCConfiguration_GetSerialNumberPtr m_SMCConfiguration_GetSerialNumber;
 	PLibMCDriver_ScanLabSMCSMCConfiguration_SetIPAddressPtr m_SMCConfiguration_SetIPAddress;
@@ -923,6 +974,9 @@ typedef struct {
 	PLibMCDriver_ScanLabSMCSMCContext_SetLaserFieldPtr m_SMCContext_SetLaserField;
 	PLibMCDriver_ScanLabSMCSMCContext_ResetLaserFieldPtr m_SMCContext_ResetLaserField;
 	PLibMCDriver_ScanLabSMCSMCContext_GetLaserFieldPtr m_SMCContext_GetLaserField;
+	PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr m_SMCContext_SetLaserPowerPolicy;
+	PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr m_SMCContext_GetLaserPowerPolicy;
+	PLibMCDriver_ScanLabSMCSMCContext_CheckBuildLaserPowerRangePtr m_SMCContext_CheckBuildLaserPowerRange;
 	PLibMCDriver_ScanLabSMCSMCContext_BeginJobPtr m_SMCContext_BeginJob;
 	PLibMCDriver_ScanLabSMCSMCContext_GetUnfinishedJobPtr m_SMCContext_GetUnfinishedJob;
 	PLibMCDriver_ScanLabSMCSMCContext_DrawLayerPtr m_SMCContext_DrawLayer;

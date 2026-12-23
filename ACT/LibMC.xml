@@ -726,7 +726,109 @@
 		<error name="TELEMETRYCHUNKINDEXOUTOFRANGE" code="701" description="Telemetry Chunk index out of range." />	
 		<error name="TELEMETRYCHUNKIDMISMATCH" code="702" description="Telemetry Chunk ID mismatch." />	
 		<error name="TELEMETRYCHUNKISREADONLY" code="703" description="Telemetry Chunk is readonly." />	
-		<error name="TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY" code="704" description="Telemetry Chunks can only be archived if readonly." />	
+		<error name="TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY" code="704" description="Telemetry Chunks can only be archived if readonly." />			
+		<error name="INVALIDTELEMETRYCHANNELTYPE" code="705" description="Invalid telemetry channel type." />	
+		<error name="MISSINGTELEMETRYCHANNELIDENTIFIER" code="706" description="Missing telemetry channel identifier." />	
+		<error name="MISSINGTELEMETRYCHANNELDESCRIPTION" code="707" description="Missing telemetry channel description." />	
+		<error name="XMLNODEHASNULLNAMESPACE" code="708" description="XML node has a null namespace. Ensure the XML document declares a namespace on the root element." />				
+		<error name="RESOURCEENTRYSIZISMISMATCH" code="709" description="Resource entry size mismatch between index and ZIP content." />
+		<error name="RESOURCEENTRYCHECKSUMMISMATCH" code="710" description="Resource entry SHA256 checksum mismatch." />
+		<error name="INVALIDRESOURCEENTRYSHA256" code="711" description="Invalid resource entry SHA256 value." />
+		<error name="SESSIONVARIABLENOTFOUND" code="712" description="Session variable not found." />
+		<error name="DUPLICATESESSIONVARIABLE" code="713" description="Duplicate session variable." />
+		<error name="INVALIDSESSIONVARIABLENAME" code="714" description="Invalid session variable name." />
+		<error name="MISSINGSESSIONVARIABLENAME" code="715" description="Missing session variable name." />
+		<error name="MISSINGSESSIONVARIABLETYPE" code="716" description="Missing session variable type." />
+		<error name="INVALIDSESSIONREFERENCE" code="717" description="Invalid session reference in UI expression." />
+		<error name="INVALIDTELEMETRYSETTING" code="718" description="Invalid telemetry setting." />
+		<error name="INVALIDTOOLPATHPROFILEINDEX" code="719" description="Invalid toolpath profile index." />
+		<error name="INVALIDTOOLPATHMODIFIERINDEX" code="720" description="Invalid toolpath modifier index." />
+		<error name="INVALIDOPERATIONTYPENAME" code="721" description="Invalid operation type name. MUST be a non-empty alphanumeric identifier." />
+		<error name="OPERATIONTYPENOTFOUND" code="722" description="Operation type not found." />
+		<error name="OPERATIONTYPEDEFINITIONMISMATCH" code="723" description="Operation type or parameter already registered with a different definition." />
+		<error name="OPERATIONTARGETSTATENOTFOUND" code="724" description="Target state of the operation type does not exist in the state machine." />
+		<error name="INVALIDOPERATIONPARAMETERNAME" code="725" description="Invalid operation parameter name. MUST be an alphanumeric identifier and MUST NOT be a reserved attribute name." />
+		<error name="OPERATIONPARAMETERNOTFOUND" code="726" description="Operation parameter not found." />
+		<error name="INVALIDOPERATIONPARAMETERDEFAULT" code="727" description="Default value of the operation parameter is outside of its range or not a valid enum option." />
+		<error name="OPERATIONITEMLISTNOTFOUND" code="728" description="Operation item list not found." />
+		<error name="OPERATIONITEMLISTFULL" code="729" description="Operation item list has reached its maximum item count." />
+		<error name="INVALIDOPERATIONSEQUENCENAME" code="730" description="Invalid operation sequence name. MUST be a non-empty alphanumeric identifier." />
+		<error name="OPERATIONSEQUENCENOTFOUND" code="731" description="Operation sequence not found." />
+		<error name="INVALIDOPERATIONSEQUENCEXML" code="732" description="Operation sequence XML is malformed or has an unknown root element or namespace." />
+		<error name="OPERATIONSEQUENCEVALIDATIONFAILED" code="733" description="Operation sequence validation failed." />
+		<error name="OPERATIONSEQUENCEREVISIONCONFLICT" code="734" description="A newer revision of the operation sequence has been published in the meantime." />
+		<error name="OPERATIONSEQUENCEISPUBLISHED" code="735" description="Published operation sequences are immutable. Create a working copy to make changes." />
+		<error name="OPERATIONNOTFOUND" code="736" description="Operation not found in the sequence." />
+		<error name="OPERATIONPARAMETEREVALUATIONFAILED" code="737" description="An operation parameter value could not be evaluated." />
+		<error name="OPERATIONSEQUENCEEXECUTIONNOTFOUND" code="738" description="Operation sequence execution not found." />
+		<error name="OPERATIONSEQUENCEEXECUTIONNOTRUNNING" code="739" description="Operation sequence execution is not running." />
+		<error name="NOOPERATIONDISPATCHED" code="740" description="No operation has been dispatched in this state machine." />
+		<error name="OPERATIONVALUETYPEMISMATCH" code="741" description="Operation parameter cannot be returned in the requested type." />
+		<error name="OPERATIONDISPATCHERTRANSITIONMISSING" code="742" description="A dispatcher state is missing an outstate to an operation target state, or a target state is missing an outstate back to the dispatcher." />
+		<error name="OPERATIONSEQUENCESTORAGEFAILED" code="743" description="The operation sequence revision could not be stored in the database." />
+		<error name="OPERATIONSEQUENCEREGISTRYNOTFOUND" code="744" description="No operation sequence registry exists for the state machine instance." />
+		<error name="OPERATIONTYPEREGISTRATIONNOTALLOWED" code="745" description="Operation types can only be registered from the state environment of the owning state machine." />
+		<error name="INVALIDOPERATIONITEMINDEX" code="746" description="Invalid operation item index." />
+		<error name="INVALIDOPERATIONINDEX" code="747" description="Invalid operation index." />
+		<error name="INVALIDOPERATIONSEQUENCEISSUEINDEX" code="748" description="Invalid operation sequence issue index." />
+		<error name="INVALIDOPERATIONENUMOPTIONINDEX" code="749" description="Invalid operation enum option index." />
+		<error name="OPERATIONPARAMETERHASNORANGE" code="750" description="Operation parameter has no range." />
+		<error name="INVALIDOPERATIONEXPRESSIONMODE" code="751" description="Invalid operation expression mode for this parameter type." />
+		<error name="MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE" code="752" description="The operationsequenceeditor element requires a statemachine attribute." />
+		<error name="OPERATIONSEQUENCEEDITNOTPERMITTED" code="753" description="The user is not permitted to edit operation sequences." />
+		<error name="INVALIDOPERATIONSEQUENCEJSON" code="754" description="Invalid operation sequence JSON." />
+		<error name="OPERATIONICONRESOURCENOTFOUND" code="755" description="Operation icon resource not found." />
+		<error name="USERMANAGEMENTNOTPERMITTED" code="756" description="The user is not permitted to perform this user management operation." />
+		<error name="ROLENOTASSIGNABLE" code="757" description="The role can not be assigned by the current user." />
+		<error name="CANNOTMODIFYOWNUSER" code="758" description="This operation is not allowed on the own user account." />
+		<error name="LASTUSERMANAGER" code="759" description="The operation would leave too few users with user management rights." />
+		<error name="INVALIDPASSWORDPROOF" code="760" description="The current password is not correct." />
+		<error name="PASSWORDCHALLENGENOTFOUND" code="761" description="The password challenge does not exist or has expired." />
+		<error name="INVALIDUSERMANAGEMENTCAPABILITY" code="762" description="Invalid user management capability." />
+		<error name="DUPLICATEUSERMANAGEMENTCAPABILITY" code="763" description="Duplicate user management capability." />
+		<error name="USERALREADYEXISTS" code="764" description="A user with this login already exists." />
+		<error name="INVALIDUSERDESCRIPTION" code="765" description="Invalid user description." />
+		<error name="FIRSTRUNALREADYCOMPLETED" code="766" description="The first-run setup has already been completed." />
+		<error name="INVALIDSETUPCODE" code="767" description="Invalid setup code." />
+		<error name="FIRSTRUNADMINROLEINVALID" code="768" description="The first-run administrator role is invalid." />
+		<error name="INVALIDFIRSTRUNSETUPCODEMODE" code="769" description="Invalid first-run setup code mode." />
+		<error name="FIRSTRUNNOTAVAILABLE" code="770" description="The first-run setup is not available." />
+		<error name="INVALIDSERVERSETUPCODE" code="771" description="Invalid setup code in the server configuration. It needs 8 to 64 letters or digits." />
+		<error name="INVALIDSCALARFUNCTION" code="772" description="Invalid scalar function value." />
+		<error name="INVALIDSCALARFUNCTIONDEFINITION" code="773" description="Invalid scalar function parameter declaration." />
+		<error name="SCALARFUNCTIONNOTINVERTIBLE" code="774" description="Scalar function is not invertible." />
+		<error name="SCALARFUNCTIONVALUEOUTOFDOMAIN" code="775" description="Scalar function evaluation value is outside of the scalar function domain." />
+		<error name="PARAMETERISNOTASCALARFUNCTION" code="776" description="Parameter is not a scalar function parameter." />
+		<error name="PARAMETERISNOTANASSET" code="777" description="Parameter is not an asset parameter." />
+		<error name="INVALIDASSETDEFINITION" code="778" description="Invalid asset parameter declaration." />
+		<error name="MACHINECONFIGURATIONASSETNOTFOUND" code="779" description="Machine configuration asset not found." />
+		<error name="MACHINECONFIGURATIONASSETMISMATCH" code="780" description="Machine configuration asset does not match its declaration." />
+		<error name="INVALIDMACHINECONFIGURATIONASSETUPLOAD" code="781" description="Invalid machine configuration asset upload." />
+		<error name="INVALIDENUMERATIONDEFINITION" code="782" description="Invalid enumeration declaration." />
+		<error name="ENUMERATIONNOTFOUND" code="783" description="Enumeration not found." />
+		<error name="INVALIDENUMVALUE" code="784" description="Value is not an option of the enumeration." />
+		<error name="ENUMOPTIONRETIRED" code="785" description="Enumeration option is retired and cannot be selected." />
+		<error name="PARAMETERISNOTANENUM" code="786" description="Parameter is not an enum parameter." />
+		<error name="ENUMOPTIONREMOVED" code="787" description="A known enumeration option was removed from the configuration. Retire it with replacedby instead." />
+		<error name="INVALIDUUIDLIST" code="788" description="Invalid UUID list value." />
+		<error name="INVALIDUUIDLISTDEFINITION" code="789" description="Invalid UUID list parameter declaration." />
+		<error name="PARAMETERISNOTAUUIDLIST" code="790" description="Parameter is not a UUID list parameter." />
+				
+		<error name="NOSTREAMRESULT" code="791" description="API response is not a stream." />
+		<error name="DOWNLOADCANCELLED" code="792" description="Download was cancelled." />
+		<error name="INVALIDSTREAMCHUNK" code="793" description="Invalid stream chunk range." />
+		<error name="DOWNLOADTICKETEXPIRED" code="794" description="Download ticket has expired or has been revoked." />
+		<error name="TOOMANYDOWNLOADS" code="795" description="Too many concurrent downloads." />
+		<error name="CLIENTACTIONNOTFOUND" code="796" description="Client action not found." />
+		<error name="CLIENTACTIONALREADYCLAIMED" code="797" description="Client action has already been claimed." />
+		<error name="STREAMHASACTIVEDOWNLOADS" code="798" description="Storage stream has active downloads." />
+		<error name="SESSIONHANDLERNOTAVAILABLE" code="799" description="Session handler is not available." />
+		<error name="LIBRARYEDITNOTPERMITTED" code="800" description="The user is not permitted to change library entries." />
+		<error name="LIBRARYSELECTNOTPERMITTED" code="802" description="The user is not permitted to select library entries." />
+		<error name="LIBRARYKINDNOTREGISTERED" code="803" description="Library kind is not registered." />
+		<error name="INVALIDLIBRARYREQUEST" code="804" description="Invalid library request." />
+		<error name="MISSINGLIBRARYKIND" code="805" description="Library widget has no kind." />
+
 		
 		
 		
@@ -752,6 +854,7 @@
 	</enum>	
 
 	<enum name="StreamConnectionType">
+		<option name="Unknown" value="0"/>
 		<option name="JSONEventStream" value="1"/>
 		<option name="JPEGImageStream" value="2"/>
 	</enum>	
@@ -787,6 +890,14 @@
 
 		<method name="GetStreamType" description="Returns the stream type.">
 			<param name="StreamType" type="enum" class="StreamConnectionType" pass="return" description="Content type of the stream." />	
+		</method>
+
+		<method name="SetResumeEventID" description="Sets the last event ID that the client has already received, taken from the SSE Last-Event-ID header. Must be called before the first GetNewContent call. Streams that do not support resuming ignore it.">
+			<param name="EventID" type="uint64" pass="in" description="Last event ID the client has received. 0 means that no resume point is known and a full snapshot is sent." />	
+		</method>
+
+		<method name="IsActive" description="Returns if the stream connection is still active. Returns false once the underlying stream has ended, for example because its session was closed. The caller should then terminate the connection.">
+			<param name="IsActive" type="bool" pass="return" description="Flag if the stream connection is still active." />	
 		</method>
 
 	</class>
@@ -840,9 +951,33 @@
 		</method>
 		
 		<method name="GetContentDispositionName" description="returns the cached stream content disposition string of the resulting data. Call only after Handle().">
-			<param name="ContentDispositionName" type="string" pass="return" description="Returns non-empty string if content disposition header should be added." />	
+			<param name="ContentDispositionName" type="string" pass="return" description="Returns non-empty string if content disposition header should be added." />
 		</method>
-		
+
+		<method name="SetClientAddress" description="Sets the network address of the client that sent the request. Call before Handle().">
+			<param name="ClientAddress" type="string" pass="in" description="Remote IP address of the connection, as seen by the server socket." />
+		</method>
+
+		<method name="HasStreamResult" description="Returns true if the result is a storage stream that must be sent in chunks with ReadResultStreamChunk instead of a buffer. Call only after Handle().">
+			<param name="HasStream" type="bool" pass="return" description="Result is a stream." />
+		</method>
+
+		<method name="GetResultStreamInfo" description="Returns size and validators of the result stream. Fails if the result is not a stream.">
+			<param name="Size" type="uint64" pass="out" description="Stream size in bytes." />
+			<param name="ETag" type="string" pass="out" description="Strong entity tag of the stream, without quotes." />
+			<param name="LastModified" type="string" pass="out" description="Creation time of the stream as HTTP date." />
+		</method>
+
+		<method name="ReadResultStreamChunk" description="Reads a part of the result stream and records it as sent. Fails if the range is outside the stream, the length exceeds 16 MiB or the download was cancelled.">
+			<param name="Offset" type="uint64" pass="in" description="Start position in bytes." />
+			<param name="Length" type="uint64" pass="in" description="Number of bytes to read." />
+			<param name="Data" type="basicarray" class="uint8" pass="out" description="Data that was read." />
+		</method>
+
+		<method name="FinishStreamResult" description="Reports that sending the result stream has ended. May be called more than once and without any chunk having been read.">
+			<param name="Success" type="bool" pass="in" description="All requested bytes were sent." />
+		</method>
+
 	</class>
 
 
@@ -857,6 +992,10 @@
 
 		<method name="SetTempBasePath" description="sets the base path for temporary files.">
 			<param name="TempBasePath" type="string" pass="in" description="Base path for temporary files." />
+		</method>
+
+		<method name="SetFirstRunSetupCode" description="sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.">
+			<param name="SetupCode" type="string" pass="in" description="Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits." />
 		</method>
 
 		<method name="ParseConfiguration" description="parses and initialises the state machines from a configuration XML.">

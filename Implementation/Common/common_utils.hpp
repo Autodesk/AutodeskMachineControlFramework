@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef __AMC_UTILS
 #define __AMC_UTILS
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -106,6 +107,8 @@ namespace AMCCommon {
 
 		static bool stringIsValidAlphanumericNameString(const std::string& sString); // Only alphanumeric characters and underscore, underscore not as first character!
 		static bool stringIsValidAlphanumericPathString(const std::string& sString); // Only alphanumeric name strings separated by dots
+		static bool stringIsValidLanguageIdentifier(const std::string& sString); // BCP 47 style tag, for example en, de-CH or pt-BR
+		static bool stringIsValidLanguageStringIdentifier(const std::string& sString); // Alphanumeric path string with at most 63 characters, for example alerts.dooropen
 		static bool stringIsValidFileName(const std::string& sFileName); // No path delimiters or reserved characters
 
 		static std::string getCurrentUserHomeDirectory();

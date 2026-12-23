@@ -983,6 +983,56 @@ LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smcconfiguration_getsendtoha
 	}
 }
 
+LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smcconfiguration_setsimulationfileoutputenabled(LibMCDriver_ScanLabSMC_SMCConfiguration pSMCConfiguration, bool bEnabled)
+{
+	IBase* pIBaseClass = (IBase *)pSMCConfiguration;
+
+	try {
+		ISMCConfiguration* pISMCConfiguration = dynamic_cast<ISMCConfiguration*>(pIBaseClass);
+		if (!pISMCConfiguration)
+			throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDCAST);
+		
+		pISMCConfiguration->SetSimulationFileOutputEnabled(bEnabled);
+
+		return LIBMCDRIVER_SCANLABSMC_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabSMCInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabSMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smcconfiguration_getsimulationfileoutputenabled(LibMCDriver_ScanLabSMC_SMCConfiguration pSMCConfiguration, bool * pEnabled)
+{
+	IBase* pIBaseClass = (IBase *)pSMCConfiguration;
+
+	try {
+		if (pEnabled == nullptr)
+			throw ELibMCDriver_ScanLabSMCInterfaceException (LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+		ISMCConfiguration* pISMCConfiguration = dynamic_cast<ISMCConfiguration*>(pIBaseClass);
+		if (!pISMCConfiguration)
+			throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDCAST);
+		
+		*pEnabled = pISMCConfiguration->GetSimulationFileOutputEnabled();
+
+		return LIBMCDRIVER_SCANLABSMC_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabSMCInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabSMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smcconfiguration_setserialnumber(LibMCDriver_ScanLabSMC_SMCConfiguration pSMCConfiguration, LibMCDriver_ScanLabSMC_uint32 nValue)
 {
 	IBase* pIBaseClass = (IBase *)pSMCConfiguration;
@@ -1761,6 +1811,91 @@ LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_getlaserfield(Lib
 	}
 }
 
+LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, eLibMCDriver_ScanLabSMCLaserPowerPolicy ePolicy)
+{
+	IBase* pIBaseClass = (IBase *)pSMCContext;
+
+	try {
+		ISMCContext* pISMCContext = dynamic_cast<ISMCContext*>(pIBaseClass);
+		if (!pISMCContext)
+			throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDCAST);
+		
+		pISMCContext->SetLaserPowerPolicy(ePolicy);
+
+		return LIBMCDRIVER_SCANLABSMC_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabSMCInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabSMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, eLibMCDriver_ScanLabSMCLaserPowerPolicy * pPolicy)
+{
+	IBase* pIBaseClass = (IBase *)pSMCContext;
+
+	try {
+		if (pPolicy == nullptr)
+			throw ELibMCDriver_ScanLabSMCInterfaceException (LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+		ISMCContext* pISMCContext = dynamic_cast<ISMCContext*>(pIBaseClass);
+		if (!pISMCContext)
+			throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDCAST);
+		
+		*pPolicy = pISMCContext->GetLaserPowerPolicy();
+
+		return LIBMCDRIVER_SCANLABSMC_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabSMCInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabSMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCEnv_Build pBuild, LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double * pMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double * pMaxRequestedPowerInWatts, bool * pIsInRange)
+{
+	IBase* pIBaseClass = (IBase *)pSMCContext;
+
+	try {
+		if (!pMinRequestedPowerInWatts)
+			throw ELibMCDriver_ScanLabSMCInterfaceException (LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+		if (!pMaxRequestedPowerInWatts)
+			throw ELibMCDriver_ScanLabSMCInterfaceException (LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+		if (pIsInRange == nullptr)
+			throw ELibMCDriver_ScanLabSMCInterfaceException (LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+		LibMCEnv::PBuild pIBuild = std::make_shared<LibMCEnv::CBuild>(CWrapper::sPLibMCEnvWrapper.get(), pBuild);
+		CWrapper::sPLibMCEnvWrapper->AcquireInstance(pIBuild.get());
+		if (!pIBuild)
+			throw ELibMCDriver_ScanLabSMCInterfaceException (LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDCAST);
+		
+		ISMCContext* pISMCContext = dynamic_cast<ISMCContext*>(pIBaseClass);
+		if (!pISMCContext)
+			throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDCAST);
+		
+		*pIsInRange = pISMCContext->CheckBuildLaserPowerRange(pIBuild, dMaxPowerInWatts, *pMinRequestedPowerInWatts, *pMaxRequestedPowerInWatts);
+
+		return LIBMCDRIVER_SCANLABSMC_SUCCESS;
+	}
+	catch (ELibMCDriver_ScanLabSMCInterfaceException & Exception) {
+		return handleLibMCDriver_ScanLabSMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDriver_ScanLabSMCResult libmcdriver_scanlabsmc_smccontext_beginjob(LibMCDriver_ScanLabSMC_SMCContext pSMCContext, LibMCDriver_ScanLabSMC_double dStartPositionX, LibMCDriver_ScanLabSMC_double dStartPositionY, LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_SMCJob * pJobInstance)
 {
 	IBase* pIBaseClass = (IBase *)pSMCContext;
@@ -2297,6 +2432,10 @@ LibMCDriver_ScanLabSMCResult LibMCDriver_ScanLabSMC::Impl::LibMCDriver_ScanLabSM
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smcconfiguration_setsendtohardware;
 	if (sProcName == "libmcdriver_scanlabsmc_smcconfiguration_getsendtohardware") 
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smcconfiguration_getsendtohardware;
+	if (sProcName == "libmcdriver_scanlabsmc_smcconfiguration_setsimulationfileoutputenabled") 
+		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smcconfiguration_setsimulationfileoutputenabled;
+	if (sProcName == "libmcdriver_scanlabsmc_smcconfiguration_getsimulationfileoutputenabled") 
+		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smcconfiguration_getsimulationfileoutputenabled;
 	if (sProcName == "libmcdriver_scanlabsmc_smcconfiguration_setserialnumber") 
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smcconfiguration_setserialnumber;
 	if (sProcName == "libmcdriver_scanlabsmc_smcconfiguration_getserialnumber") 
@@ -2347,6 +2486,12 @@ LibMCDriver_ScanLabSMCResult LibMCDriver_ScanLabSMC::Impl::LibMCDriver_ScanLabSM
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_resetlaserfield;
 	if (sProcName == "libmcdriver_scanlabsmc_smccontext_getlaserfield") 
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_getlaserfield;
+	if (sProcName == "libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy") 
+		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy;
+	if (sProcName == "libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy") 
+		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy;
+	if (sProcName == "libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange") 
+		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange;
 	if (sProcName == "libmcdriver_scanlabsmc_smccontext_beginjob") 
 		*ppProcAddress = (void*) &libmcdriver_scanlabsmc_smccontext_beginjob;
 	if (sProcName == "libmcdriver_scanlabsmc_smccontext_getunfinishedjob") 

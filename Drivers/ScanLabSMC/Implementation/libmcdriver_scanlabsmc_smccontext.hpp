@@ -93,6 +93,12 @@ public:
 
 	bool GetLaserField(LibMCDriver_ScanLabSMC_double & dMinX, LibMCDriver_ScanLabSMC_double & dMinY, LibMCDriver_ScanLabSMC_double & dMaxX, LibMCDriver_ScanLabSMC_double & dMaxY) override;
 
+	void SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy) override;
+
+	LibMCDriver_ScanLabSMC::eLaserPowerPolicy GetLaserPowerPolicy() override;
+
+	bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double & dMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double & dMaxRequestedPowerInWatts) override;
+
 	ISMCJob * BeginJob(const LibMCDriver_ScanLabSMC_double dStartPositionX, const LibMCDriver_ScanLabSMC_double dStartPositionY, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts) override;
 
 	ISMCJob * GetUnfinishedJob() override;

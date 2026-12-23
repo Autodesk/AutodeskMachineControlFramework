@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef __AMC_UI_MODULE_CONTENTITEM_UPLOAD
 #define __AMC_UI_MODULE_CONTENTITEM_UPLOAD
 
+#include <cstdint>
 #include "header_protection.hpp"
 
 #ifndef __AMCIMPL_UI_MODULE
@@ -61,17 +62,19 @@ namespace AMC {
 		std::string m_sSuccessEvent;
 		std::string m_sFailureEvent;
 		std::string m_sAcceptedTypes;
+		// Busy mode: while the busy expression is true the upload zone is the button of a running operation.
+		// It shows its caption, opens no file dialog and triggers the busy event on a click.
+		CUIExpression m_Busy;
+		std::string m_sBusyEvent;
 		CUIModule_ContentRegistry* m_pOwner;
 
 	public:
 
 		static PUIModule_ContentUpload makeFromXML(const pugi::xml_node& xmlNode, const std::string& sItemName, const std::string& sModulePath, PUIModuleEnvironment pUIModuleEnvironment);
 
-		CUIModule_ContentUpload(CUIModule_ContentRegistry* pOwner, CUIExpression uploadClass, CUIExpression uploadCaption, const std::string & sSuccessEvent, const std::string& sFailureEvent, const std::string& sAcceptedTypes, const std::string& sItemName, const std::string& sModulePath, PStateMachineData pStateMachineData);
+		CUIModule_ContentUpload(CUIModule_ContentRegistry* pOwner, CUIExpression uploadClass, CUIExpression uploadCaption, const std::string & sSuccessEvent, const std::string& sFailureEvent, const std::string& sAcceptedTypes, CUIExpression busy, const std::string& sBusyEvent, const std::string& sItemName, const std::string& sModulePath, PStateMachineData pStateMachineData);
 
 		virtual ~CUIModule_ContentUpload();
-
-		void addLegacyContentToJSON(CJSONWriter& writer, CJSONWriterObject& object, CParameterHandler* pClientVariableHandler, uint32_t nStateID) override;
 
 		virtual void configurePostLoading() override;
 
@@ -81,7 +84,9 @@ namespace AMC {
 
 		virtual std::string findElementPathByUUID(const std::string& sUUID) override;
 
-
+		// New UI Frontend System
+		virtual std::string getItemType() override;
+		virtual void registerFrontendAttributes() override;
 
 	};
 

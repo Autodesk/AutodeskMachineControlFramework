@@ -44,6 +44,7 @@ Abstract: This is the class declaration of CUIEnvironment
 #include "amc_userinformation.hpp"
 #include "amc_ui_systemstate.hpp"
 #include "amc_api_auth.hpp"
+#include "amc_ui_eventformvalues.hpp"
 
 #include <vector>
 
@@ -87,6 +88,18 @@ private:
 	std::shared_ptr<rapidjson::Document> m_ExternalEventParameters;
 	std::shared_ptr<rapidjson::Document> m_ExternalEventReturnValues;
 
+	// Client session that resolves session and user references of formulas; null without a session.
+	AMC::PUIFrontendState getFormulaFrontendState();
+
+	// Form values posted with the event being handled.
+	AMC::PUIEventFormValues m_pEventFormValues;
+
+	AMC::PParameterGroup getUIPropertyGroupForRead(const std::string& sElementPath, const std::string& sPropertyName);
+
+	// Resolves the state machine parameter a form field names in one of its client variables.
+	AMC::PParameterGroup findBoundParameterGroup(AMC::CParameterGroup* pPropertyGroup, const std::string& sReferenceName, std::string& sParameterName);
+	AMC::PParameterGroup getUIPropertyGroupForWrite(const std::string& sElementPath, const std::string& sPropertyName);
+
 protected:
 
 public:
@@ -109,6 +122,8 @@ public:
 
 	std::string RetrieveEventSenderUUID() override;
 
+	bool SenderHasTag(const std::string & sTag) override;
+
 	ISignalTrigger * PrepareSignal(const std::string & sMachineInstance, const std::string & sSignalName) override;
 
 	std::string GetMachineState(const std::string & sMachineInstance) override;
@@ -130,6 +145,14 @@ public:
 
 	bool GetMachineParameterAsBool(const std::string& sMachineInstance, const std::string& sParameterGroup, const std::string& sParameterName) override;
 
+	LibMCEnv_uint32 GetMachineParameterGroupParameterCount(const std::string& sMachineInstance, const std::string& sParameterGroup) override;
+
+	std::string GetMachineParameterGroupParameterName(const std::string& sMachineInstance, const std::string& sParameterGroup, const LibMCEnv_uint32 nIndex) override;
+
+	std::string GetMachineParameterGroupParameterDescription(const std::string& sMachineInstance, const std::string& sParameterGroup, const LibMCEnv_uint32 nIndex) override;
+
+	LibMCEnv::eParameterDataType GetMachineParameterGroupParameterType(const std::string& sMachineInstance, const std::string& sParameterGroup, const std::string& sParameterName) override;
+
 	std::string GetUIProperty(const std::string& sElementPath, const std::string& sPropertyName) override;
 
 	std::string GetUIPropertyAsUUID(const std::string& sElementPath, const std::string& sPropertyName) override;
@@ -139,6 +162,18 @@ public:
 	LibMCEnv_int64 GetUIPropertyAsInteger(const std::string& sElementPath, const std::string& sPropertyName) override;
 
 	bool GetUIPropertyAsBool(const std::string& sElementPath, const std::string& sPropertyName) override;
+
+	IScalarFunction* GetUIPropertyAsScalarFunction(const std::string& sElementPath, const std::string& sPropertyName) override;
+
+	IScalarFunction* CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer) override;
+
+	std::string GetUIPropertyAsEnum(const std::string& sElementPath, const std::string& sPropertyName) override;
+
+	IUUIDList* GetUIPropertyAsUUIDList(const std::string& sElementPath, const std::string& sPropertyName) override;
+
+	IUUIDList* CreateUUIDList() override;
+
+	IEnumeration* GetEnumeration(const std::string& sEnumerationName) override;
 
 	void SetUIProperty(const std::string& sElementPath, const std::string& sPropertyName, const std::string& sValue) override;
 
@@ -150,9 +185,37 @@ public:
 
 	void SetUIPropertyAsBool(const std::string& sElementPath, const std::string& sPropertyName, const bool bValue) override;
 
+	std::string GetSessionUUID() override;
+
+	bool HasSessionVariable(const std::string& sVariableName) override;
+
+	std::string GetSessionVariable(const std::string& sVariableName) override;
+
+	std::string GetSessionVariableAsUUID(const std::string& sVariableName) override;
+
+	LibMCEnv_double GetSessionVariableAsDouble(const std::string& sVariableName) override;
+
+	LibMCEnv_int64 GetSessionVariableAsInteger(const std::string& sVariableName) override;
+
+	bool GetSessionVariableAsBool(const std::string& sVariableName) override;
+
+	void SetSessionVariable(const std::string& sVariableName, const std::string& sValue) override;
+
+	void SetSessionVariableAsUUID(const std::string& sVariableName, const std::string& sValue) override;
+
+	void SetSessionVariableAsDouble(const std::string& sVariableName, const LibMCEnv_double dValue) override;
+
+	void SetSessionVariableAsInteger(const std::string& sVariableName, const LibMCEnv_int64 nValue) override;
+
+	void SetSessionVariableAsBool(const std::string& sVariableName, const bool bValue) override;
+
 	IImageData* CreateEmptyImage(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY, const LibMCEnv::eImagePixelFormat ePixelFormat) override;
 
 	IImageLoader* CreateImageLoader() override;
+
+	IVideoStream* CreateVideoStream(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, const LibMCEnv_uint32 nPauseToleranceInMicroseconds, const LibMCEnv_uint32 nFrameCacheDurationInMicroseconds) override;
+
+	IVideoStream* FindVideoStream(const std::string& sStreamUUID) override;
 
 	LibMCEnv_uint64 GetGlobalTimerInMilliseconds() override;
 
@@ -166,11 +229,16 @@ public:
 
 	void HideHint() override;
 
+	void ShowNotification(const LibMCEnv::eNotificationSeverity eSeverity, const std::string& sTitle, const std::string& sMessage) override;
+
 	std::string ShowMessageDlg(const std::string& sCaption, const std::string& sTitle, const LibMCEnv::eMessageDialogType eDialogType, const std::string& sYesEvent, const std::string& sNoEvent, const std::string& sCancelEvent) override;
 
 	std::vector<AMC::PUIClientAction>& getClientActions();
 
 	void setExternalEventParameters(const std::string & sParametersJSON);
+
+	// Keeps sPostedValue as this event's value of sElementPath, whatever polls write to the client variable meanwhile.
+	void capturePostedFormValue(const std::string& sElementPath, AMC::PParameterGroup pClientVariableGroup, const std::string& sPostedValue);
 
 	std::string getExternalEventReturnValues();
 
@@ -199,6 +267,8 @@ public:
 	IBuildExecution* GetBuildExecution(const std::string& sExecutionUUID) override;
 
 	IBuildIterator* GetRecentBuildJobs(const LibMCEnv_uint32 nMaxCount) override;
+
+	std::string CreateBuildJobFromStorage(const std::string& sStorageStreamUUID, const std::string& sBuildName) override;
 
 	IDiscreteFieldData2D* CreateDiscreteField2D(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY, const LibMCEnv_double dOriginX, const LibMCEnv_double dOriginY, const LibMCEnv_double dDefaultValue) override;
 
@@ -284,6 +354,20 @@ public:
 	IJSONObject* GetExternalEventResults() override;
 
 	IMachineConfigurationHandler* CreateMachineConfigurationHandler() override;
+
+	ILibraryHandler* CreateLibraryHandler() override;
+
+	IFormula* CreateFormula(const std::string& sFormula) override;
+
+	std::string EvaluateFormula(const std::string& sFormula) override;
+
+	LibMCEnv_double EvaluateFormulaAsDouble(const std::string& sFormula) override;
+
+	LibMCEnv_int64 EvaluateFormulaAsInteger(const std::string& sFormula) override;
+
+	bool EvaluateFormulaAsBool(const std::string& sFormula) override;
+
+	IOperationSequenceHandler* GetOperationSequenceHandler(const std::string& sMachineInstance) override;
 };
 
 } // namespace Impl

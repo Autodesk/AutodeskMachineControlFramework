@@ -49,9 +49,19 @@ Abstract: This is a stub class definition of CUIEnvironment
 #include "libmcenv_tempstreamwriter.hpp"
 #include "libmcenv_zipstreamwriter.hpp"
 #include "libmcenv_imageloader.hpp"
+#include "libmcenv_videostream.hpp"
 #include "libmcenv_machineconfigurationhandler.hpp"
+#include "libmcenv_libraryhandler.hpp"
+#include "libmcenv_scalarfunction.hpp"
+#include "libmcenv_enumeration.hpp"
+#include "libmcenv_uuidlist.hpp"
+#include "libmcenv_formula.hpp"
+#include "libmcenv_operationsequencehandler.hpp"
+#include "libmcenv_operationsequenceerrors.hpp"
+#include "amc_operationsequencehandler.hpp"
 
 #include "amc_systemstate.hpp"
+#include "amc_streamregistry.hpp"
 #include "amc_accesscontrol.hpp"
 #include "amc_meshhandler.hpp"
 #include "amc_dataserieshandler.hpp"
@@ -69,13 +79,17 @@ Abstract: This is a stub class definition of CUIEnvironment
 #include "amc_toolpathhandler.hpp"
 #include "amc_logger.hpp"
 #include "amc_statemachinedata.hpp"
+#include "amc_parameterhandler.hpp"
+#include "amc_parametergroup.hpp"
 #include "amc_ui_handler.hpp"
+#include "amc_ui_frontendstate.hpp"
 #include "libmcdata_dynamic.hpp"
 
 // Include custom headers here.
 #include "common_utils.hpp"
 
 #include <cmath>
+#include <sstream>
 
 #define DOWNLOADFILENAME_MAXLENGTH 256
 
@@ -124,6 +138,7 @@ CUIEnvironment::CUIEnvironment(AMC::CUIHandler* pUIHandler, const std::string& s
 
     m_pUISystemState = pUIHandler->getUISystemState();
     m_pLogger = m_pUISystemState->getLogger();
+    m_pEventFormValues = std::make_shared<AMC::CUIEventFormValues>(m_pUISystemState->getGlobalChronoInstance());
 
     if (!sSenderUUID.empty()) {
         m_sSenderUUID = (AMCCommon::CUtils::normalizeUUIDString(sSenderUUID));
@@ -223,6 +238,32 @@ std::string CUIEnvironment::RetrieveEventSenderUUID()
 }
 
 
+bool CUIEnvironment::SenderHasTag(const std::string& sTag)
+{
+    if (sTag.empty())
+        return false;
+
+    // Tags are exposed as the sender element's "tags" UI property (a space-separated
+    // list). Reading it fails for elements that do not declare tags (e.g. non-button
+    // senders), which simply means "no such tag".
+    std::string sTags;
+    try {
+        sTags = GetUIProperty(m_sSenderName, "tags");
+    }
+    catch (...) {
+        return false;
+    }
+
+    std::stringstream tagStream(sTags);
+    std::string sCurrentTag;
+    while (tagStream >> sCurrentTag) {
+        if (sCurrentTag == sTag)
+            return true;
+    }
+    return false;
+}
+
+
 ISignalTrigger * CUIEnvironment::PrepareSignal(const std::string & sMachineInstance, const std::string & sSignalName)
 {
     auto pSignalInstance = m_pUISystemState->getSignalHandler()->getInstance(sMachineInstance);
@@ -290,75 +331,212 @@ bool CUIEnvironment::GetMachineParameterAsBool(const std::string& sMachineInstan
     return pGroup->getBoolParameterValueByName(sParameterName);
 }
 
-
-std::string CUIEnvironment::GetUIProperty(const std::string& sElementPath, const std::string& sPropertyName) 
-{   
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
-        throw ELibMCEnvInterfaceException (LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
-
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
-    return pGroup->getParameterValueByName(sPropertyName);
+LibMCEnv_uint32 CUIEnvironment::GetMachineParameterGroupParameterCount(const std::string& sMachineInstance, const std::string& sParameterGroup)
+{
+    auto pParameterHandler = m_pUISystemState->getStateMachineData()->getParameterHandler(sMachineInstance);
+    auto pGroup = pParameterHandler->findGroup(sParameterGroup, true);
+    return pGroup->getParameterCount();
 }
 
-std::string CUIEnvironment::GetUIPropertyAsUUID(const std::string& sElementPath, const std::string& sPropertyName)
+std::string CUIEnvironment::GetMachineParameterGroupParameterName(const std::string& sMachineInstance, const std::string& sParameterGroup, const LibMCEnv_uint32 nIndex)
+{
+    auto pParameterHandler = m_pUISystemState->getStateMachineData()->getParameterHandler(sMachineInstance);
+    auto pGroup = pParameterHandler->findGroup(sParameterGroup, true);
+    if (nIndex >= pGroup->getParameterCount())
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "parameter index out of range: " + sParameterGroup + "/" + std::to_string(nIndex));
+
+    std::string sName, sDescription, sDefaultValue;
+    pGroup->getParameterInfo(nIndex, sName, sDescription, sDefaultValue);
+    return sName;
+}
+
+std::string CUIEnvironment::GetMachineParameterGroupParameterDescription(const std::string& sMachineInstance, const std::string& sParameterGroup, const LibMCEnv_uint32 nIndex)
+{
+    auto pParameterHandler = m_pUISystemState->getStateMachineData()->getParameterHandler(sMachineInstance);
+    auto pGroup = pParameterHandler->findGroup(sParameterGroup, true);
+    if (nIndex >= pGroup->getParameterCount())
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "parameter index out of range: " + sParameterGroup + "/" + std::to_string(nIndex));
+
+    std::string sName, sDescription, sDefaultValue;
+    pGroup->getParameterInfo(nIndex, sName, sDescription, sDefaultValue);
+    return sDescription;
+}
+
+// Maps an internal parameter data type to the plugin-facing enum.
+static LibMCEnv::eParameterDataType parameterDataTypeToEnum(AMC::eParameterDataType eType)
+{
+    switch (eType) {
+        case AMC::eParameterDataType::String: return LibMCEnv::eParameterDataType::String;
+        case AMC::eParameterDataType::UUID: return LibMCEnv::eParameterDataType::UUID;
+        case AMC::eParameterDataType::Integer: return LibMCEnv::eParameterDataType::Integer;
+        case AMC::eParameterDataType::Double: return LibMCEnv::eParameterDataType::Double;
+        case AMC::eParameterDataType::Bool: return LibMCEnv::eParameterDataType::Bool;
+        default: return LibMCEnv::eParameterDataType::Unknown;
+    }
+}
+
+LibMCEnv::eParameterDataType CUIEnvironment::GetMachineParameterGroupParameterType(const std::string& sMachineInstance, const std::string& sParameterGroup, const std::string& sParameterName)
+{
+    auto pParameterHandler = m_pUISystemState->getStateMachineData()->getParameterHandler(sMachineInstance);
+    auto pGroup = pParameterHandler->findGroup(sParameterGroup, true);
+    return parameterDataTypeToEnum(pGroup->getParameterDataTypeByName(sParameterName));
+}
+
+
+AMC::PParameterGroup CUIEnvironment::getUIPropertyGroupForRead(const std::string& sElementPath, const std::string& sPropertyName)
 {
     auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
     if (pClientVariableHandler == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
 
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
+    return m_pEventFormValues->groupForRead(pClientVariableHandler, sElementPath, sPropertyName);
+}
+
+AMC::PParameterGroup CUIEnvironment::getUIPropertyGroupForWrite(const std::string& sElementPath, const std::string& sPropertyName)
+{
+    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
+    if (pClientVariableHandler == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    return m_pEventFormValues->groupForWrite(pClientVariableHandler, sElementPath, sPropertyName);
+}
+
+void CUIEnvironment::capturePostedFormValue(const std::string& sElementPath, AMC::PParameterGroup pClientVariableGroup, const std::string& sPostedValue)
+{
+    m_pEventFormValues->capturePostedValue(sElementPath, pClientVariableGroup, sPostedValue);
+}
+
+std::string CUIEnvironment::GetUIProperty(const std::string& sElementPath, const std::string& sPropertyName) 
+{   
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
+    return pGroup->getParameterValueByName(sPropertyName);
+}
+
+std::string CUIEnvironment::GetUIPropertyAsUUID(const std::string& sElementPath, const std::string& sPropertyName)
+{
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
     return pGroup->getParameterValueByName(sPropertyName);
 
 }
 
 LibMCEnv_double CUIEnvironment::GetUIPropertyAsDouble(const std::string& sElementPath, const std::string& sPropertyName)
 {
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
-
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
     return pGroup->getDoubleParameterValueByName(sPropertyName);
 }
 
 LibMCEnv_int64 CUIEnvironment::GetUIPropertyAsInteger(const std::string& sElementPath, const std::string& sPropertyName)
 {
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
-
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
     return pGroup->getIntParameterValueByName(sPropertyName);
 }
 
 bool CUIEnvironment::GetUIPropertyAsBool(const std::string& sElementPath, const std::string& sPropertyName)
 {
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
-
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
     return pGroup->getBoolParameterValueByName(sPropertyName);
+}
+
+IScalarFunction* CUIEnvironment::GetUIPropertyAsScalarFunction(const std::string& sElementPath, const std::string& sPropertyName)
+{
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
+    auto pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sPropertyName);
+    std::string sScalarFunctionJSON = pGroup->getParameterValueByName(sPropertyName);
+
+    // A <scalarfunction> form field holds its value as text and names the parameter whose declaration applies.
+    if ((pScalarFunctionDefinition.get() == nullptr) && pGroup->hasParameter(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE)) {
+        std::string sInstanceName, sGroupName, sParameterName;
+        AMC::CStateMachineData::extractParameterDetailsFromDotString(pGroup->getParameterValueByName(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE), sInstanceName, sGroupName, sParameterName, false, true);
+        auto pBoundGroup = m_pUISystemState->getStateMachineData()->getParameterHandler(sInstanceName)->findGroup(sGroupName, true);
+        pScalarFunctionDefinition = pBoundGroup->getScalarFunctionDefinitionByName(sParameterName);
+    }
+
+    AMC::PScalarFunction pScalarFunction;
+    CScalarFunction::translateScalarFunctionErrors([&]() {
+        pScalarFunction = AMC::CScalarFunction::makeFromJSON(sScalarFunctionJSON, pScalarFunctionDefinition);
+    });
+    return new CScalarFunction(pScalarFunction);
+}
+
+IScalarFunction* CUIEnvironment::CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer)
+{
+    return new CScalarFunction(CScalarFunction::makeFromArrays(nXValuesBufferSize, pXValuesBuffer, nYValuesBufferSize, pYValuesBuffer));
+}
+
+AMC::PParameterGroup CUIEnvironment::findBoundParameterGroup(AMC::CParameterGroup* pPropertyGroup, const std::string& sReferenceName, std::string& sParameterName)
+{
+    std::string sInstanceName, sGroupName;
+    AMC::CStateMachineData::extractParameterDetailsFromDotString(pPropertyGroup->getParameterValueByName(sReferenceName), sInstanceName, sGroupName, sParameterName, false, true);
+    return m_pUISystemState->getStateMachineData()->getParameterHandler(sInstanceName)->findGroup(sGroupName, true);
+}
+
+std::string CUIEnvironment::GetUIPropertyAsEnum(const std::string& sElementPath, const std::string& sPropertyName)
+{
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
+    if (!pGroup->hasParameter(AMC_ENUM_UIPARAMETERREFERENCE))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, sElementPath + " is not bound to an enum parameter");
+
+    std::string sValue = pGroup->getParameterValueByName(sPropertyName);
+
+    std::string sParameterName;
+    auto pBoundGroup = findBoundParameterGroup(pGroup.get(), AMC_ENUM_UIPARAMETERREFERENCE, sParameterName);
+    auto pEnumDefinition = pBoundGroup->getEnumDefinitionByName(sParameterName);
+    if (pEnumDefinition.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, sElementPath + " is not bound to an enum parameter");
+
+    CEnumeration::translateEnumErrors([&]() {
+        pEnumDefinition->checkSelectableValue(sValue);
+    });
+
+    // A deprecated option may be kept, but not newly chosen.
+    if ((pEnumDefinition->getOptionStatus(sValue) == AMC::eEnumOptionStatus::Deprecated) && (pBoundGroup->getParameterValueByName(sParameterName) != sValue))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_ENUMOPTIONDEPRECATED, pEnumDefinition->getName() + ": " + sValue + " is deprecated and can no longer be chosen");
+
+    return sValue;
+}
+
+IUUIDList* CUIEnvironment::GetUIPropertyAsUUIDList(const std::string& sElementPath, const std::string& sPropertyName)
+{
+    auto pGroup = getUIPropertyGroupForRead(sElementPath, sPropertyName);
+    if (!pGroup->hasParameter(AMC_UUIDLIST_UIPARAMETERREFERENCE))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, sElementPath + " is not bound to a UUID list parameter");
+
+    std::string sValue = pGroup->getParameterValueByName(sPropertyName);
+
+    std::string sParameterName;
+    auto pBoundGroup = findBoundParameterGroup(pGroup.get(), AMC_UUIDLIST_UIPARAMETERREFERENCE, sParameterName);
+    auto pDefinition = pBoundGroup->getUUIDListDefinitionByName(sParameterName);
+
+    AMC::PUUIDList pUUIDList;
+    CUUIDList::translateUUIDListErrors([&]() {
+        pUUIDList = AMC::CUUIDList::makeFromJSON(sValue, pDefinition.get());
+    });
+    return new CUUIDList(pUUIDList);
+}
+
+IUUIDList* CUIEnvironment::CreateUUIDList()
+{
+    return new CUUIDList();
+}
+
+IEnumeration* CUIEnvironment::GetEnumeration(const std::string& sEnumerationName)
+{
+    AMC::PEnumDefinition pEnumDefinition;
+    CEnumeration::translateEnumErrors([&]() {
+        pEnumDefinition = m_pUISystemState->getStateMachineData()->findEnumDefinition(sEnumerationName, true);
+    });
+    return new CEnumeration(pEnumDefinition);
 }
 
 void CUIEnvironment::SetUIProperty(const std::string& sElementPath, const std::string& sPropertyName, const std::string& sValue)
 {
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
-
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
+    auto pGroup = getUIPropertyGroupForWrite(sElementPath, sPropertyName);
     pGroup->setParameterValueByName(sPropertyName, sValue);
 }
 
 void CUIEnvironment::SetUIPropertyAsUUID(const std::string& sElementPath, const std::string& sPropertyName, const std::string& sValue)
 {
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
-
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
+    auto pGroup = getUIPropertyGroupForWrite(sElementPath, sPropertyName);
     if (!sValue.empty())
         pGroup->setParameterValueByName(sPropertyName, AMCCommon::CUtils::normalizeUUIDString (sValue));
     else
@@ -367,33 +545,121 @@ void CUIEnvironment::SetUIPropertyAsUUID(const std::string& sElementPath, const 
 
 void CUIEnvironment::SetUIPropertyAsDouble(const std::string& sElementPath, const std::string& sPropertyName, const LibMCEnv_double dValue) 
 {
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
-
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
+    auto pGroup = getUIPropertyGroupForWrite(sElementPath, sPropertyName);
     pGroup->setDoubleParameterValueByName(sPropertyName, dValue);
 
 }
 
 void CUIEnvironment::SetUIPropertyAsInteger(const std::string& sElementPath, const std::string& sPropertyName, const LibMCEnv_int64 nValue) 
 {
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
-
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
+    auto pGroup = getUIPropertyGroupForWrite(sElementPath, sPropertyName);
     pGroup->setIntParameterValueByName(sPropertyName, nValue);
 }
 
 void CUIEnvironment::SetUIPropertyAsBool(const std::string& sElementPath, const std::string& sPropertyName, const bool bValue)
 {
-    auto pClientVariableHandler = m_pAPIAuth->getLegacyParameterHandler(true);
-    if (pClientVariableHandler == nullptr)
+    auto pGroup = getUIPropertyGroupForWrite(sElementPath, sPropertyName);
+    pGroup->setBoolParameterValueByName(sPropertyName, bValue);
+}
+
+std::string CUIEnvironment::GetSessionUUID()
+{
+    return m_pAPIAuth->getSessionUUID();
+}
+
+bool CUIEnvironment::HasSessionVariable(const std::string& sVariableName)
+{
+    return m_pUIHandler->getFrontendDefinition()->hasSessionVariable(sVariableName);
+}
+
+std::string CUIEnvironment::GetSessionVariable(const std::string& sVariableName)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
 
-    auto pGroup = pClientVariableHandler->findGroup(sElementPath, true);
-    pGroup->setBoolParameterValueByName(sPropertyName, bValue);
+    return pFrontendState->getSessionVariable(sVariableName);
+}
+
+std::string CUIEnvironment::GetSessionVariableAsUUID(const std::string& sVariableName)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    return pFrontendState->getSessionVariableAsUUID(sVariableName);
+}
+
+LibMCEnv_double CUIEnvironment::GetSessionVariableAsDouble(const std::string& sVariableName)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    return pFrontendState->getSessionVariableAsDouble(sVariableName);
+}
+
+LibMCEnv_int64 CUIEnvironment::GetSessionVariableAsInteger(const std::string& sVariableName)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    return pFrontendState->getSessionVariableAsInteger(sVariableName);
+}
+
+bool CUIEnvironment::GetSessionVariableAsBool(const std::string& sVariableName)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    return pFrontendState->getSessionVariableAsBool(sVariableName);
+}
+
+void CUIEnvironment::SetSessionVariable(const std::string& sVariableName, const std::string& sValue)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    pFrontendState->setSessionVariable(sVariableName, sValue);
+}
+
+void CUIEnvironment::SetSessionVariableAsUUID(const std::string& sVariableName, const std::string& sValue)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    pFrontendState->setSessionVariableAsUUID(sVariableName, sValue);
+}
+
+void CUIEnvironment::SetSessionVariableAsDouble(const std::string& sVariableName, const LibMCEnv_double dValue)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    pFrontendState->setSessionVariableAsDouble(sVariableName, dValue);
+}
+
+void CUIEnvironment::SetSessionVariableAsInteger(const std::string& sVariableName, const LibMCEnv_int64 nValue)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    pFrontendState->setSessionVariableAsInteger(sVariableName, nValue);
+}
+
+void CUIEnvironment::SetSessionVariableAsBool(const std::string& sVariableName, const bool bValue)
+{
+    auto pFrontendState = m_pAPIAuth->getFrontendState();
+    if (pFrontendState.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNNOTACCESSCLIENTVARIABLES);
+
+    pFrontendState->setSessionVariableAsBool(sVariableName, bValue);
 }
 
 
@@ -411,6 +677,30 @@ IImageLoader* CUIEnvironment::CreateImageLoader()
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
 
     return new CImageLoader (pCoreResourcePackage);
+}
+
+IVideoStream* CUIEnvironment::CreateVideoStream(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, const LibMCEnv_uint32 nPauseToleranceInMicroseconds, const LibMCEnv_uint32 nFrameCacheDurationInMicroseconds)
+{
+    auto pRegistry = m_pUISystemState->getStreamRegistry();
+    if (pRegistry.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
+
+    auto pInstance = pRegistry->createVideoStream(nPixelSizeX, nPixelSizeY, nDesiredFrameDurationInMicroseconds, nPauseToleranceInMicroseconds, nFrameCacheDurationInMicroseconds);
+
+    return new CVideoStream(pInstance);
+}
+
+IVideoStream* CUIEnvironment::FindVideoStream(const std::string& sStreamUUID)
+{
+    auto pRegistry = m_pUISystemState->getStreamRegistry();
+    if (pRegistry.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
+
+    auto pInstance = pRegistry->findVideoStream(sStreamUUID);
+    if (pInstance.get() == nullptr)
+        return nullptr;
+
+    return new CVideoStream(pInstance);
 }
 
 
@@ -454,6 +744,28 @@ void CUIEnvironment::ShowHintColored(const std::string& sHint, const LibMCEnv_ui
 void CUIEnvironment::HideHint()
 {
     m_ClientActions.push_back(std::make_shared<AMC::CUIClientAction_HideHint>());
+}
+
+void CUIEnvironment::ShowNotification(const LibMCEnv::eNotificationSeverity eSeverity, const std::string& sTitle, const std::string& sMessage)
+{
+    std::string sSeverity;
+    switch (eSeverity) {
+    case LibMCEnv::eNotificationSeverity::Info:
+        sSeverity = "info"; break;
+    case LibMCEnv::eNotificationSeverity::Success:
+        sSeverity = "success"; break;
+    case LibMCEnv::eNotificationSeverity::Warning:
+        sSeverity = "warning"; break;
+    case LibMCEnv::eNotificationSeverity::Error:
+        sSeverity = "error"; break;
+    default:
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "invalid notification severity");
+    }
+
+    if (sTitle.empty() && sMessage.empty())
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "a notification needs a title or a message");
+
+    m_ClientActions.push_back(std::make_shared<AMC::CUIClientAction_ShowNotification>(sSeverity, sTitle, sMessage));
 }
 
 std::string CUIEnvironment::ShowMessageDlg(const std::string& sCaption, const std::string& sTitle, const LibMCEnv::eMessageDialogType eDialogType, const std::string& sYesEvent, const std::string& sNoEvent, const std::string& sCancelEvent)
@@ -642,6 +954,96 @@ IBuildIterator* CUIEnvironment::GetRecentBuildJobs(const LibMCEnv_uint32 nMaxCou
     }
 
     return pResultIterator.release();
+}
+
+std::string CUIEnvironment::CreateBuildJobFromStorage(const std::string& sStorageStreamUUID, const std::string& sBuildName)
+{
+    // Validate inputs
+    std::string sNormalizedStorageUUID = AMCCommon::CUtils::normalizeUUIDString(sStorageStreamUUID);
+
+    if (sBuildName.empty())
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "build name must not be empty");
+
+    // Get services
+    auto pDataModel = m_pUISystemState->getDataModel();
+    auto pStorage = pDataModel->CreateStorage();
+    auto pGlobalChrono = m_pUISystemState->getGlobalChronoInstance();
+
+    // Verify stream exists and is 3MF
+    if (!pStorage->StreamIsReady(sNormalizedStorageUUID))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "storage stream does not exist: " + sNormalizedStorageUUID);
+
+    auto pStream = pStorage->RetrieveStream(sNormalizedStorageUUID);
+    if (pStream->GetMIMEType() != "application/3mf")
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "storage stream is not a 3MF file (MIME type: " + pStream->GetMIMEType() + ")");
+
+    // Create build job
+    std::string sBuildUUID = AMCCommon::CUtils::createUUID();
+    auto pBuildJobHandler = pDataModel->CreateBuildJobHandler();
+    pBuildJobHandler->CreateJob(
+        sBuildUUID,
+        sBuildName,
+        m_pAPIAuth->getUserUUID(),
+        sNormalizedStorageUUID,
+        pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970()
+    );
+
+    // Validate and extract metadata
+    auto pBuildJob = pBuildJobHandler->RetrieveJob(sBuildUUID);
+    auto pToolpathHandler = m_pUISystemState->getToolpathHandler();
+
+    pBuildJob->StartValidating();
+
+    std::set<std::string> attachmentRelationsToRead;
+    AMC::CToolpathEntity toolpathEntity(
+        pDataModel,
+        sNormalizedStorageUUID,
+        pToolpathHandler->getLib3MFWrapper(),
+        sBuildName,
+        true,
+        attachmentRelationsToRead
+    );
+
+    pBuildJob->FinishValidating(toolpathEntity.getLayerCount());
+
+    // Add toolpath data
+    pBuildJob->AddJobData(
+        pStream->GetContextIdentifier(),
+        pStream->GetName(),
+        pStream,
+        LibMCData::eCustomDataType::Toolpath,
+        m_pAPIAuth->getUserUUID(),
+        pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970()
+    );
+
+    // Extract and add thumbnail if present
+    std::vector<uint8_t> thumbNailBuffer;
+    std::string thumbNailMimeType;
+    if (toolpathEntity.readThumbnail(thumbNailBuffer, thumbNailMimeType)) {
+        std::string sThumbnailUUID = AMCCommon::CUtils::createUUID();
+        pStorage->StoreNewStream(
+            sThumbnailUUID,
+            "thumbnail",
+            thumbNailMimeType,
+            thumbNailBuffer,
+            m_pAPIAuth->getUserUUID(),
+            pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970()
+        );
+        auto pThumbnailStream = pStorage->RetrieveStream(sThumbnailUUID);
+
+        pBuildJob->AddJobData(
+            "thumbnail",
+            "thumbnail",
+            pThumbnailStream,
+            LibMCData::eCustomDataType::Thumbnail,
+            m_pAPIAuth->getUserUUID(),
+            pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970()
+        );
+
+        pBuildJob->SetThumbnailStreamUUID(sThumbnailUUID);
+    }
+
+    return sBuildUUID;
 }
 
 
@@ -1196,5 +1598,66 @@ IJSONObject* CUIEnvironment::ParseJSONData(const LibMCEnv_uint64 nJSONDataBuffer
 
 IMachineConfigurationHandler* CUIEnvironment::CreateMachineConfigurationHandler()
 {
-    return new CMachineConfigurationHandler(m_pUISystemState->getDataModel());
+    return new CMachineConfigurationHandler(m_pUISystemState->getDataModel(), m_pUISystemState->getStateMachineData(), m_pUIHandler->getCoreResourcePackage());
+}
+
+ILibraryHandler* CUIEnvironment::CreateLibraryHandler()
+{
+    sLibraryEnvironment environment;
+    environment.m_pDataModel = m_pUISystemState->getDataModel();
+    environment.m_pStateMachineData = m_pUISystemState->getStateMachineData();
+    environment.m_pResourcePackage = m_pUIHandler->getCoreResourcePackage();
+    environment.m_pOperationSequenceHandler = m_pUISystemState->getOperationSequenceHandler();
+    return new CLibraryHandler(environment);
+}
+
+AMC::PUIFrontendState CUIEnvironment::getFormulaFrontendState()
+{
+    if (m_pAPIAuth.get() == nullptr)
+        return nullptr;
+    return m_pAPIAuth->getFrontendState();
+}
+
+IFormula* CUIEnvironment::CreateFormula(const std::string& sFormula)
+{
+    return new CFormula(sFormula, m_pUISystemState->getStateMachineData(), getFormulaFrontendState());
+}
+
+std::string CUIEnvironment::EvaluateFormula(const std::string& sFormula)
+{
+    CFormula formula(sFormula, m_pUISystemState->getStateMachineData(), getFormulaFrontendState());
+    return formula.Evaluate();
+}
+
+LibMCEnv_double CUIEnvironment::EvaluateFormulaAsDouble(const std::string& sFormula)
+{
+    CFormula formula(sFormula, m_pUISystemState->getStateMachineData(), getFormulaFrontendState());
+    return formula.EvaluateAsDouble();
+}
+
+LibMCEnv_int64 CUIEnvironment::EvaluateFormulaAsInteger(const std::string& sFormula)
+{
+    CFormula formula(sFormula, m_pUISystemState->getStateMachineData(), getFormulaFrontendState());
+    return formula.EvaluateAsInteger();
+}
+
+bool CUIEnvironment::EvaluateFormulaAsBool(const std::string& sFormula)
+{
+    CFormula formula(sFormula, m_pUISystemState->getStateMachineData(), getFormulaFrontendState());
+    return formula.EvaluateAsBool();
+}
+
+IOperationSequenceHandler* CUIEnvironment::GetOperationSequenceHandler(const std::string& sMachineInstance)
+{
+    auto pHandler = m_pUISystemState->getOperationSequenceHandler();
+    if (pHandler.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
+
+    auto pRegistry = callOperationSequenceCore([&]() { return pHandler->findRegistry(sMachineInstance, true); });
+
+    AMC::PResourcePackage pResourcePackage;
+    if (m_pUIHandler != nullptr)
+        pResourcePackage = m_pUIHandler->getCoreResourcePackage();
+
+    return new COperationSequenceHandler(pRegistry, false, pResourcePackage, AMC::eOperationSequenceOrigin::Editor);
 }

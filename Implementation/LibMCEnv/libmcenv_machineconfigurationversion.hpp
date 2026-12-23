@@ -93,6 +93,8 @@ public:
 
 	virtual std::string GetParentUUID() override;
 
+	virtual std::string GetName() override;
+
 	virtual std::string GetConfigurationXMLString() override;
 
 	virtual IXMLDocument* GetConfigurationXML() override;
@@ -101,9 +103,16 @@ public:
 
 	virtual std::string GetTimestamp() override;
 
-	virtual IMachineConfigurationVersion* CreateNewVersion(const std::string& sXMLString, const std::string& sUserUUID) override;
+	virtual IMachineConfigurationVersion* CreateNewVersion(const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName) override;
 
-	virtual IMachineConfigurationVersion* MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string& sXMLString, const std::string& sUserUUID) override;
+	virtual IMachineConfigurationVersion* MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string& sXMLString, const std::string& sUserUUID, const std::string& sName) override;
+
+	LibMCEnv_uint32 GetSchemaVersion() override;
+
+	std::string GetRestoredFromUUID() override;
+
+	// Trims the name and throws INVALIDCONFIGURATIONVERSIONNAME if it is empty or longer than 256 characters.
+	static std::string checkVersionName(const std::string& sName);
 
 };
 

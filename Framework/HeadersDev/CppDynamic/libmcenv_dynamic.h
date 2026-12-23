@@ -1388,6 +1388,15 @@ typedef LibMCEnvResult (*PLibMCEnvDataTable_HasColumnPtr) (LibMCEnv_DataTable pD
 typedef LibMCEnvResult (*PLibMCEnvDataTable_GetRowCountPtr) (LibMCEnv_DataTable pDataTable, LibMCEnv_uint32 * pRowCount);
 
 /**
+* Returns the current row count as 64 bit value. GetRowCount is kept for ABI compatibility and truncates large row counts.
+*
+* @param[in] pDataTable - DataTable instance.
+* @param[out] pRowCount - Number of rows.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTable_GetRowCount64Ptr) (LibMCEnv_DataTable pDataTable, LibMCEnv_uint64 * pRowCount);
+
+/**
 * Returns the current column count.
 *
 * @param[in] pDataTable - DataTable instance.
@@ -1504,6 +1513,42 @@ typedef LibMCEnvResult (*PLibMCEnvDataTable_GetUint32ColumnValuesPtr) (LibMCEnv_
 typedef LibMCEnvResult (*PLibMCEnvDataTable_GetUint64ColumnValuesPtr) (LibMCEnv_DataTable pDataTable, const char * pIdentifier, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_uint64 * pValuesBuffer);
 
 /**
+* Returns the values of a float (32 bit) column. Will fail if column does not exist or type is not float.
+*
+* @param[in] pDataTable - DataTable instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[out] pValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pValuesBuffer - single  buffer of Value array of a column.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTable_GetFloatColumnValuesPtr) (LibMCEnv_DataTable pDataTable, const char * pIdentifier, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_single * pValuesBuffer);
+
+/**
+* Returns the values of a bool column as bytes (0 = false, 1 = true). Will fail if column does not exist or type is not bool.
+*
+* @param[in] pDataTable - DataTable instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[out] pValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pValuesBuffer - uint8  buffer of Value array of a column. Each entry is 0 or 1.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTable_GetBoolColumnValuesPtr) (LibMCEnv_DataTable pDataTable, const char * pIdentifier, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_uint8 * pValuesBuffer);
+
+/**
+* Returns the values of a timestamp column in microseconds. Will fail if column does not exist or type is not timestamp.
+*
+* @param[in] pDataTable - DataTable instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[out] pValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pValuesBuffer - uint64  buffer of Value array of a column. Timestamps in microseconds.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTable_GetTimestampColumnValuesPtr) (LibMCEnv_DataTable pDataTable, const char * pIdentifier, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_uint64 * pValuesBuffer);
+
+/**
 * Sets the values of a double column. Will fail if column does not exist or type is not double.
 *
 * @param[in] pDataTable - DataTable instance.
@@ -1557,6 +1602,39 @@ typedef LibMCEnvResult (*PLibMCEnvDataTable_SetUint32ColumnValuesPtr) (LibMCEnv_
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvDataTable_SetUint64ColumnValuesPtr) (LibMCEnv_DataTable pDataTable, const char * pIdentifier, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint64 * pValuesBuffer);
+
+/**
+* Sets the values of a float (32 bit) column. Will fail if column does not exist or type is not float.
+*
+* @param[in] pDataTable - DataTable instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - single buffer of New Value array of a column. Array length should match RowCount. Values will be filled up with 0, if length is less than RowCount. RowCount will be extended if length is larger than RowCount.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTable_SetFloatColumnValuesPtr) (LibMCEnv_DataTable pDataTable, const char * pIdentifier, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_single * pValuesBuffer);
+
+/**
+* Sets the values of a bool column from bytes (0 = false, nonzero = true). Will fail if column does not exist or type is not bool.
+*
+* @param[in] pDataTable - DataTable instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - uint8 buffer of New Value array of a column. Array length should match RowCount. Values will be filled up with 0, if length is less than RowCount. RowCount will be extended if length is larger than RowCount.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTable_SetBoolColumnValuesPtr) (LibMCEnv_DataTable pDataTable, const char * pIdentifier, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint8 * pValuesBuffer);
+
+/**
+* Sets the values of a timestamp column in microseconds. Will fail if column does not exist or type is not timestamp.
+*
+* @param[in] pDataTable - DataTable instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - uint64 buffer of New Value array of a column. Array length should match RowCount. Values will be filled up with 0, if length is less than RowCount. RowCount will be extended if length is larger than RowCount.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTable_SetTimestampColumnValuesPtr) (LibMCEnv_DataTable pDataTable, const char * pIdentifier, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint64 * pValuesBuffer);
 
 /**
 * Creates a Write Option.
@@ -1623,6 +1701,690 @@ typedef LibMCEnvResult (*PLibMCEnvDataTable_CreateScatterPlotOptionsPtr) (LibMCE
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvDataTable_CalculateScatterPlotPtr) (LibMCEnv_DataTable pDataTable, LibMCEnv_DataTableScatterPlotOptions pScatterPlotOptions, LibMCEnv_ScatterPlot * pScatterPlot);
+
+/*************************************************************************************************************************
+ Class definition for DataCaptureOptions
+**************************************************************************************************************************/
+
+/**
+* Sets the number of rows a chunk can hold. Default is 65536.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[in] nChunkRowCount - Rows per chunk. MUST be between 1 and 16777216.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_SetChunkRowCountPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv_uint32 nChunkRowCount);
+
+/**
+* Returns the number of rows a chunk can hold.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[out] pChunkRowCount - Rows per chunk.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_GetChunkRowCountPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv_uint32 * pChunkRowCount);
+
+/**
+* Sets the size at which the capture rolls over into a new segment stream. Default is 1 GB.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[in] nSegmentSizeInBytes - Maximum segment size in bytes. 0 means the capture never rolls over. A segment always holds at least one chunk.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_SetSegmentSizeInBytesPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv_uint64 nSegmentSizeInBytes);
+
+/**
+* Returns the size at which the capture rolls over into a new segment stream.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[out] pSegmentSizeInBytes - Maximum segment size in bytes. 0 means the capture never rolls over.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_GetSegmentSizeInBytesPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv_uint64 * pSegmentSizeInBytes);
+
+/**
+* Sets the maximum number of committed chunks that may wait for the writer thread. Default is 16.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[in] nMaxQueuedChunks - Queue depth. MUST be between 1 and 1024.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_SetMaxQueuedChunksPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv_uint32 nMaxQueuedChunks);
+
+/**
+* Returns the maximum number of committed chunks that may wait for the writer thread.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[out] pMaxQueuedChunks - Queue depth.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_GetMaxQueuedChunksPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv_uint32 * pMaxQueuedChunks);
+
+/**
+* Sets what happens when the producer is faster than the disk. Default is Block.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[in] eBackpressureMode - Block waits for the writer, DropOldest discards the oldest queued chunk, Fail raises an error.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_SetBackpressureModePtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv::eDataCaptureBackpressureMode eBackpressureMode);
+
+/**
+* Returns what happens when the producer is faster than the disk.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[out] pBackpressureMode - Backpressure mode.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_GetBackpressureModePtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv::eDataCaptureBackpressureMode * pBackpressureMode);
+
+/**
+* Sets the retention limit for all data capture segments stored on this machine. When it is exceeded after a segment has been finalized, the oldest stored segments are deleted first. Default is 0.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[in] nStorageLimitInBytes - Total size limit in bytes. 0 disables retention.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_SetStorageLimitInBytesPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv_uint64 nStorageLimitInBytes);
+
+/**
+* Returns the retention limit for all data capture segments stored on this machine.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[out] pStorageLimitInBytes - Total size limit in bytes. 0 means retention is disabled.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_GetStorageLimitInBytesPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv_uint64 * pStorageLimitInBytes);
+
+/**
+* Sets the codec the pages of the capture are compressed with. Default is LZ4. A page is stored uncompressed if the codec does not make it smaller.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[in] eCompression - None, LZ4 or Deflate. Deflate is meant for cold data, it costs considerably more processing time than LZ4.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_SetCompressionPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv::eDataCaptureCompression eCompression);
+
+/**
+* Returns the codec the pages of the capture are compressed with.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[out] pCompression - Compression codec.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_GetCompressionPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, LibMCEnv::eDataCaptureCompression * pCompression);
+
+/**
+* Sets the encoding of a column. Default is Automatic, which uses Delta for integer and timestamp columns, BitPack for bool columns and Plain for float and double columns. The column MUST exist when the capture starts recording and the encoding MUST fit its type.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[in] pColumnIdentifier - Identifier of the column.
+* @param[in] eEncoding - Automatic, Plain, Delta or BitPack.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_SetColumnEncodingPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, const char * pColumnIdentifier, LibMCEnv::eDataCaptureEncoding eEncoding);
+
+/**
+* Opts a double column into lossy storage: values are stored as integer multiples of the step with Delta encoding. Columns that are not quantised stay bit-exact. The step is recorded in the capture and the column MUST be a double column.
+*
+* @param[in] pDataCaptureOptions - DataCaptureOptions instance.
+* @param[in] pColumnIdentifier - Identifier of the column.
+* @param[in] dStep - Quantisation step. MUST be positive. 0 removes the quantisation.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureOptions_SetDoubleQuantizationPtr) (LibMCEnv_DataCaptureOptions pDataCaptureOptions, const char * pColumnIdentifier, LibMCEnv_double dStep);
+
+/*************************************************************************************************************************
+ Class definition for DataCaptureChunk
+**************************************************************************************************************************/
+
+/**
+* Returns the number of rows the chunk can hold.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[out] pCapacity - Number of rows.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_GetCapacityPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 * pCapacity);
+
+/**
+* Returns the number of rows in the chunk. This is the row count of the longest column.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[out] pRowCount - Number of rows.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_GetRowCountPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 * pRowCount);
+
+/**
+* Returns if the chunk has reached its capacity.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[out] pFull - Returns true if no more rows fit into the chunk.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_IsFullPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, bool * pFull);
+
+/**
+* Sets all rows of a double column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - double buffer of Values of the column. All columns of a chunk MUST have the same length on commit.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetDoubleColumnValuesPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_double * pValuesBuffer);
+
+/**
+* Sets all rows of an int32 column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - int32 buffer of Values of the column. All columns of a chunk MUST have the same length on commit.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetInt32ColumnValuesPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_int32 * pValuesBuffer);
+
+/**
+* Sets all rows of an uint32 column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - uint32 buffer of Values of the column. All columns of a chunk MUST have the same length on commit.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetUint32ColumnValuesPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint32 * pValuesBuffer);
+
+/**
+* Sets all rows of an int64 column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - int64 buffer of Values of the column. All columns of a chunk MUST have the same length on commit.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetInt64ColumnValuesPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_int64 * pValuesBuffer);
+
+/**
+* Sets all rows of an uint64 column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - uint64 buffer of Values of the column. All columns of a chunk MUST have the same length on commit.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetUint64ColumnValuesPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint64 * pValuesBuffer);
+
+/**
+* Sets all rows of a float (32 bit) column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - single buffer of Values of the column. All columns of a chunk MUST have the same length on commit.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetFloatColumnValuesPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_single * pValuesBuffer);
+
+/**
+* Sets all rows of a bool column in this chunk from bytes (0 = false, nonzero = true). Fails if the column type does not match or the capacity is exceeded.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - uint8 buffer of Values of the column. All columns of a chunk MUST have the same length on commit.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetBoolColumnValuesPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint8 * pValuesBuffer);
+
+/**
+* Sets all rows of a timestamp column in this chunk in microseconds. Fails if the column type does not match or the capacity is exceeded.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[in] pValuesBuffer - uint64 buffer of Values of the column. All columns of a chunk MUST have the same length on commit.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetTimestampColumnValuesPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint64 * pValuesBuffer);
+
+/**
+* Starts a new row at the end of the chunk. This is the convenience path for low-rate producers. Fails if the chunk is full, a row is open or the columns have different row counts.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_BeginRowPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk);
+
+/**
+* Sets a value of the open row. The column MUST be of type double or float.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] dValue - Value to set.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetRowDoubleValuePtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_double dValue);
+
+/**
+* Sets a value of the open row. The column MUST be of an integer, bool or timestamp type and the value MUST be in its range.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nValue - Value to set.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_SetRowIntegerValuePtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk, LibMCEnv_uint32 nColumnIndex, LibMCEnv_int64 nValue);
+
+/**
+* Finishes the open row. Columns that have not been set in this row are zero.
+*
+* @param[in] pDataCaptureChunk - DataCaptureChunk instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCaptureChunk_EndRowPtr) (LibMCEnv_DataCaptureChunk pDataCaptureChunk);
+
+/*************************************************************************************************************************
+ Class definition for DataCapture
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the capture.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of UUID of the capture., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetUUIDPtr) (LibMCEnv_DataCapture pDataCapture, const LibMCEnv_uint32 nUUIDBufferSize, LibMCEnv_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
+* Returns the identifier of the capture. It is unique within the build execution.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pIdentifierBuffer -  buffer of Identifier of the capture., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetIdentifierPtr) (LibMCEnv_DataCapture pDataCapture, const LibMCEnv_uint32 nIdentifierBufferSize, LibMCEnv_uint32* pIdentifierNeededChars, char * pIdentifierBuffer);
+
+/**
+* Returns the human readable name of the capture.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the capture., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetNamePtr) (LibMCEnv_DataCapture pDataCapture, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the status of the capture.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pStatus - Status of the capture.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetStatusPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv::eDataCaptureStatus * pStatus);
+
+/**
+* Adds a column to the capture. The schema is frozen with the first call to BeginChunk.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] pIdentifier - Identifier of the column. MUST be unique, alphanumeric and not empty.
+* @param[in] pDescription - Description of the column.
+* @param[in] eColumnType - Data type of the column.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_AddColumnPtr) (LibMCEnv_DataCapture pDataCapture, const char * pIdentifier, const char * pDescription, LibMCEnv::eDataTableColumnType eColumnType);
+
+/**
+* Returns the number of columns of the capture.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pColumnCount - Number of columns.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetColumnCountPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_uint32 * pColumnCount);
+
+/**
+* Borrows an empty chunk from the chunk pool. Freezes the schema on the first call. If no chunk is free, the backpressure mode of the capture applies.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pChunkInstance - Chunk to fill.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_BeginChunkPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_DataCaptureChunk * pChunkInstance);
+
+/**
+* Hands a filled chunk over to the writer thread and returns immediately. All columns MUST have the same row count. The chunk instance MUST NOT be used afterwards.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] pChunkInstance - Chunk that has been returned by BeginChunk.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_CommitChunkPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_DataCaptureChunk pChunkInstance);
+
+/**
+* Blocks until all committed chunks have been written to storage.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_FlushPtr) (LibMCEnv_DataCapture pDataCapture);
+
+/**
+* Returns the number of rows that have been committed and not dropped.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pRowCount - Number of rows.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetCapturedRowCountPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_uint64 * pRowCount);
+
+/**
+* Returns the number of bytes that have been written to storage so far.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pSizeInBytes - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetStorageSizeInBytesPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_uint64 * pSizeInBytes);
+
+/**
+* Returns the number of segment streams that have been opened so far.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pSegmentCount - Number of segments.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetSegmentCountPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_uint32 * pSegmentCount);
+
+/**
+* Returns the number of committed chunks that are waiting for the writer thread.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pQueuedChunkCount - Number of queued chunks.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetQueuedChunkCountPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_uint32 * pQueuedChunkCount);
+
+/**
+* Returns the number of rows that have been discarded by the DropOldest backpressure mode.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pDroppedRowCount - Number of dropped rows.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_GetDroppedRowCountPtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_uint64 * pDroppedRowCount);
+
+/**
+* Writes all committed chunks, closes the last segment and marks the capture as finished. Fails if a chunk is uncommitted.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nCaptureUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pCaptureUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pCaptureUUIDBuffer -  buffer of UUID of the capture., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_FinishPtr) (LibMCEnv_DataCapture pDataCapture, const LibMCEnv_uint32 nCaptureUUIDBufferSize, LibMCEnv_uint32* pCaptureUUIDNeededChars, char * pCaptureUUIDBuffer);
+
+/**
+* Stops the capture and deletes all its segments.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_AbortPtr) (LibMCEnv_DataCapture pDataCapture);
+
+/**
+* Adds one column to the capture for every column of a data table, with the same identifier, description and type and in the same order. Fails if the schema is frozen or an identifier already exists.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] pDataTable - Data table whose columns describe the schema. Its rows are not read.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_AddColumnsFromDataTablePtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_DataTable pDataTable);
+
+/**
+* Appends all rows of a data table to the capture and splits them into chunks. Every column of the capture MUST exist in the table with the same identifier and type, and these columns MUST have the same row count. Further columns of the table are ignored. Freezes the schema on the first call. If no chunk is free, the backpressure mode of the capture applies. Fails if a chunk is uncommitted.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] pDataTable - Data table that holds the rows to append.
+* @param[out] pRowCount - Number of rows that have been appended.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataCapture_AppendDataTablePtr) (LibMCEnv_DataCapture pDataCapture, LibMCEnv_DataTable pDataTable, LibMCEnv_uint64 * pRowCount);
+
+/*************************************************************************************************************************
+ Class definition for DataTableReader
+**************************************************************************************************************************/
+
+/**
+* Returns the number of rows of the capture, including rows in segments that have been deleted by retention.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[out] pRowCount - Number of rows.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetRowCountPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint64 * pRowCount);
+
+/**
+* Returns the index of the first row that is still stored. Rows before it have been deleted by retention.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[out] pFirstAvailableRow - Row index. Equal to the row count if nothing is stored.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetFirstAvailableRowPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint64 * pFirstAvailableRow);
+
+/**
+* Returns the number of columns.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[out] pColumnCount - Number of columns.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetColumnCountPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint32 * pColumnCount);
+
+/**
+* Returns if a column exists.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[out] pColumnExists - Returns if the column exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_HasColumnPtr) (LibMCEnv_DataTableReader pDataTableReader, const char * pIdentifier, bool * pColumnExists);
+
+/**
+* Returns the schema information of a column. Fails if the index is out of bounds.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] nColumnIndex - Index of column. 0-based.
+* @param[in] nIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pIdentifierBuffer -  buffer of Identifier of the column., may be NULL
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the column., may be NULL
+* @param[out] pColumnType - Data type of the column.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetColumnInformationPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint32 nIdentifierBufferSize, LibMCEnv_uint32* pIdentifierNeededChars, char * pIdentifierBuffer, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer, LibMCEnv::eDataTableColumnType * pColumnType);
+
+/**
+* Returns the quantisation step of a column. Values of a quantised column are exact to half a step.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[out] pStep - Quantisation step. 0 if the column is not quantised.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetColumnQuantizationPtr) (LibMCEnv_DataTableReader pDataTableReader, const char * pIdentifier, LibMCEnv_double * pStep);
+
+/**
+* Returns the number of segments of the capture, including deleted ones.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[out] pSegmentCount - Number of segments.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetSegmentCountPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint32 * pSegmentCount);
+
+/**
+* Returns the row range and the size of a segment. Fails if the index is out of bounds.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] nSegmentIndex - Index of the segment. 0-based.
+* @param[out] pFirstRow - Index of the first row of the segment.
+* @param[out] pRowCount - Number of rows in the segment.
+* @param[out] pSizeInBytes - Size of the segment stream in bytes.
+* @param[out] pIsAvailable - Returns false if the segment has been deleted by retention.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetSegmentInformationPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint32 nSegmentIndex, LibMCEnv_uint64 * pFirstRow, LibMCEnv_uint64 * pRowCount, LibMCEnv_uint64 * pSizeInBytes, bool * pIsAvailable);
+
+/**
+* Returns the number of chunks of the capture, including chunks in deleted segments.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[out] pChunkCount - Number of chunks.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetChunkCountPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint64 * pChunkCount);
+
+/**
+* Returns the position of a chunk. Fails if the index is out of bounds.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] nChunkIndex - Index of the chunk. 0-based.
+* @param[out] pSegmentIndex - Index of the segment that holds the chunk.
+* @param[out] pFirstRow - Index of the first row of the chunk. For a chunk in a deleted segment this is the first row of the segment.
+* @param[out] pRowCount - Number of rows in the chunk. 0 for a chunk in a deleted segment.
+* @param[out] pIsAvailable - Returns false if the chunk has been deleted by retention.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetChunkInformationPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint64 nChunkIndex, LibMCEnv_uint32 * pSegmentIndex, LibMCEnv_uint64 * pFirstRow, LibMCEnv_uint64 * pRowCount, bool * pIsAvailable);
+
+/**
+* Returns the minimum and maximum of a column in a chunk from the page directory, without reading the chunk.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] nChunkIndex - Index of the chunk. 0-based.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[out] pMinValue - Minimum value of the column in the chunk.
+* @param[out] pMaxValue - Maximum value of the column in the chunk.
+* @param[out] pHasStatistics - Returns false if the chunk has been deleted or holds no comparable value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_GetChunkStatisticsPtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint64 nChunkIndex, const char * pIdentifier, LibMCEnv_double * pMinValue, LibMCEnv_double * pMaxValue, bool * pHasStatistics);
+
+/**
+* Reads a row range of a column as doubles. Works for every column type. Only the pages that overlap the range are read.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nFromRow - Index of the first row to read.
+* @param[in] nRowCount - Number of rows to read.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[out] pValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pValuesBuffer - double  buffer of Values of the row range.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_ReadDoubleColumnRangePtr) (LibMCEnv_DataTableReader pDataTableReader, const char * pIdentifier, LibMCEnv_uint64 nFromRow, LibMCEnv_uint64 nRowCount, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_double * pValuesBuffer);
+
+/**
+* Reads a row range of a float or double column as floats.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nFromRow - Index of the first row to read.
+* @param[in] nRowCount - Number of rows to read.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[out] pValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pValuesBuffer - single  buffer of Values of the row range.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_ReadFloatColumnRangePtr) (LibMCEnv_DataTableReader pDataTableReader, const char * pIdentifier, LibMCEnv_uint64 nFromRow, LibMCEnv_uint64 nRowCount, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_single * pValuesBuffer);
+
+/**
+* Reads a row range of an integer, bool or timestamp column as 64 bit integers.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nFromRow - Index of the first row to read.
+* @param[in] nRowCount - Number of rows to read.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[out] pValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pValuesBuffer - int64  buffer of Values of the row range.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_ReadInt64ColumnRangePtr) (LibMCEnv_DataTableReader pDataTableReader, const char * pIdentifier, LibMCEnv_uint64 nFromRow, LibMCEnv_uint64 nRowCount, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_int64 * pValuesBuffer);
+
+/**
+* Reads a row range of a bool column as bytes (0 = false, 1 = true).
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nFromRow - Index of the first row to read.
+* @param[in] nRowCount - Number of rows to read.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[out] pValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pValuesBuffer - uint8  buffer of Values of the row range.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_ReadBoolColumnRangePtr) (LibMCEnv_DataTableReader pDataTableReader, const char * pIdentifier, LibMCEnv_uint64 nFromRow, LibMCEnv_uint64 nRowCount, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_uint8 * pValuesBuffer);
+
+/**
+* Reduces a row range of a column to at most TargetPoints buckets without materialising the range. Stride returns the first value of each bucket, Average the mean and MinMax the minimum followed by the maximum of each bucket, which preserves the envelope of the signal.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] nFromRow - Index of the first row of the range.
+* @param[in] nRowCount - Number of rows of the range.
+* @param[in] nTargetPoints - Maximum number of buckets. MUST be positive.
+* @param[in] eMode - Stride, MinMax or Average.
+* @param[in] nValuesBufferSize - Number of elements in buffer
+* @param[out] pValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pValuesBuffer - double  buffer of One value per bucket, or two values per bucket in MinMax mode. The number of buckets is the smaller of TargetPoints and RowCount.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_ReadColumnDownsampledPtr) (LibMCEnv_DataTableReader pDataTableReader, const char * pIdentifier, LibMCEnv_uint64 nFromRow, LibMCEnv_uint64 nRowCount, LibMCEnv_uint32 nTargetPoints, LibMCEnv::eDataTableDownsampleMode eMode, const LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_double * pValuesBuffer);
+
+/**
+* Finds the chunks whose value range of a column overlaps a given range. Only the page directory is used, no chunk is read.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] dMinValue - Lower bound of the value range.
+* @param[in] dMaxValue - Upper bound of the value range.
+* @param[in] nChunkIndicesBufferSize - Number of elements in buffer
+* @param[out] pChunkIndicesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pChunkIndicesBuffer - uint64  buffer of Indices of the chunks that may hold a value in the range.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_FindChunksInValueRangePtr) (LibMCEnv_DataTableReader pDataTableReader, const char * pIdentifier, LibMCEnv_double dMinValue, LibMCEnv_double dMaxValue, const LibMCEnv_uint64 nChunkIndicesBufferSize, LibMCEnv_uint64* pChunkIndicesNeededCount, LibMCEnv_uint64 * pChunkIndicesBuffer);
+
+/**
+* Materialises a row range as an ordinary in-memory data table.
+*
+* @param[in] pDataTableReader - DataTableReader instance.
+* @param[in] nFromRow - Index of the first row of the range.
+* @param[in] nRowCount - Number of rows of the range.
+* @param[in] pColumnIdentifiers - Comma separated identifiers of the columns to extract. An empty string extracts all columns.
+* @param[out] pDataTableInstance - Data table instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDataTableReader_ExtractDataTablePtr) (LibMCEnv_DataTableReader pDataTableReader, LibMCEnv_uint64 nFromRow, LibMCEnv_uint64 nRowCount, const char * pColumnIdentifiers, LibMCEnv_DataTable * pDataTableInstance);
 
 /*************************************************************************************************************************
  Class definition for DataSeries
@@ -3002,6 +3764,37 @@ typedef LibMCEnvResult (*PLibMCEnvToolpathPart_GetNamePtr) (LibMCEnv_ToolpathPar
 typedef LibMCEnvResult (*PLibMCEnvToolpathPart_GetUUIDPtr) (LibMCEnv_ToolpathPart pToolpathPart, const LibMCEnv_uint32 nUUIDBufferSize, LibMCEnv_uint32* pUUIDNeededChars, char * pUUIDBuffer);
 
 /**
+* Returns the part number of the build item.
+*
+* @param[in] pToolpathPart - ToolpathPart instance.
+* @param[in] nPartNumberBufferSize - size of the buffer (including trailing 0)
+* @param[out] pPartNumberNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pPartNumberBuffer -  buffer of Returns the part number. Empty if not set., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathPart_GetPartNumberPtr) (LibMCEnv_ToolpathPart pToolpathPart, const LibMCEnv_uint32 nPartNumberBufferSize, LibMCEnv_uint32* pPartNumberNeededChars, char * pPartNumberBuffer);
+
+/**
+* Returns the UUID of the part's mesh object.
+*
+* @param[in] pToolpathPart - ToolpathPart instance.
+* @param[in] nMeshUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMeshUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMeshUUIDBuffer -  buffer of Returns the mesh object uuid., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathPart_GetMeshUUIDPtr) (LibMCEnv_ToolpathPart pToolpathPart, const LibMCEnv_uint32 nMeshUUIDBufferSize, LibMCEnv_uint32* pMeshUUIDNeededChars, char * pMeshUUIDBuffer);
+
+/**
+* Returns if the part has been disabled with Build.DisablePart. Layers loaded through a toolpath accessor do not contain segments of disabled parts.
+*
+* @param[in] pToolpathPart - ToolpathPart instance.
+* @param[out] pIsDisabled - Returns true if the part is disabled.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathPart_IsDisabledPtr) (LibMCEnv_ToolpathPart pToolpathPart, bool * pIsDisabled);
+
+/**
 * Returns the Root Component of the part.
 *
 * @param[in] pToolpathPart - ToolpathPart instance.
@@ -3337,6 +4130,47 @@ typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_GetSegmentProfileTypedValueDefPt
 typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_GetSegmentProfileTypedModificationTypePtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv::eToolpathProfileModificationType * pModificationType);
 
 /**
+* Retrieves the number of modifiers of the profile assigned to a segment.
+*
+* @param[in] pToolpathLayer - ToolpathLayer instance.
+* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+* @param[out] pModifierCount - Number of modifiers of the profile.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_GetSegmentProfileModifierCountPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv_uint32 * pModifierCount);
+
+/**
+* Retrieves a modifier of the profile assigned to a segment.
+*
+* @param[in] pToolpathLayer - ToolpathLayer instance.
+* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+* @param[in] nModifierIndex - Index of the modifier. Must be between 0 and ModifierCount - 1.
+* @param[in] nNamespaceBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNamespaceNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNamespaceBuffer -  buffer of Namespace of the modified profile value. Empty for standard values., may be NULL
+* @param[in] nValueNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueNameBuffer -  buffer of Name of the modified profile value., may be NULL
+* @param[out] pModificationType - Modification type.
+* @param[out] pModificationFactor - Factor that the layer data uses for this modifier.
+* @param[out] pMinValue - Value for a factor of 0.
+* @param[out] pMaxValue - Value for a factor of 1.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_GetSegmentProfileModifierInfoPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv_uint32 nModifierIndex, const LibMCEnv_uint32 nNamespaceBufferSize, LibMCEnv_uint32* pNamespaceNeededChars, char * pNamespaceBuffer, const LibMCEnv_uint32 nValueNameBufferSize, LibMCEnv_uint32* pValueNameNeededChars, char * pValueNameBuffer, LibMCEnv::eToolpathProfileModificationType * pModificationType, LibMCEnv::eToolpathProfileModificationFactor * pModificationFactor, LibMCEnv_double * pMinValue, LibMCEnv_double * pMaxValue);
+
+/**
+* Returns if the layer data of a segment carries factors of the given type. Segments without factors are evaluated with the nominal profile value.
+*
+* @param[in] pToolpathLayer - ToolpathLayer instance.
+* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+* @param[in] eModificationFactor - Modification factor to check.
+* @param[out] pHasFactors - Returns true if the segment carries factors of the given type.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_SegmentHasModificationFactorsPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv::eToolpathProfileModificationFactor eModificationFactor, bool * pHasFactors);
+
+/**
 * Retrieves the assigned segment part uuid.
 *
 * @param[in] pToolpathLayer - ToolpathLayer instance.
@@ -3407,7 +4241,7 @@ typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_GetSegmentHatchDataPtr) (LibMCEn
 typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_GetSegmentHatchDataInMMPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, const LibMCEnv_uint64 nHatchDataBufferSize, LibMCEnv_uint64* pHatchDataNeededCount, LibMCEnv::sFloatHatch2D * pHatchDataBuffer);
 
 /**
-* Evaluates a typed profile value with its modifier factors. Fails if segment type is not hatch.
+* Evaluates a typed profile value with its modifier factors. Segments without factors of the modifier return the nominal profile value. Fails if segment type is not hatch.
 *
 * @param[in] pToolpathLayer - ToolpathLayer instance.
 * @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
@@ -3437,6 +4271,30 @@ typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_EvaluateTypedHatchProfileModifie
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_EvaluateTypedHatchProfileInterpolationPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv::eToolpathProfileValueType eValueType, const LibMCEnv_uint64 nCountArrayBufferSize, LibMCEnv_uint64* pCountArrayNeededCount, LibMCEnv_uint32 * pCountArrayBuffer, const LibMCEnv_uint64 nEvaluationDataBufferSize, LibMCEnv_uint64* pEvaluationDataNeededCount, LibMCEnv::sHatch2DSubInterpolationData * pEvaluationDataBuffer);
+
+/**
+* Evaluates a typed profile value with its modifier factors for each line of a polyline or loop segment. A line takes the factor of the point it ends in; the closing line of a loop takes the factor of the first point. Segments without factors of the modifier return the nominal profile value. Fails if segment type is not polyline.
+*
+* @param[in] pToolpathLayer - ToolpathLayer instance.
+* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+* @param[in] eValueType - Enum to query for. MUST NOT be custom. Fails if value type does not exist.
+* @param[in] nEvaluationDataBufferSize - Number of elements in buffer
+* @param[out] pEvaluationDataNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pEvaluationDataBuffer - double  buffer of Evaluated value of each line. Will return PointCount - 1 elements.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_EvaluateTypedPolylineProfileModifierPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv::eToolpathProfileValueType eValueType, const LibMCEnv_uint64 nEvaluationDataBufferSize, LibMCEnv_uint64* pEvaluationDataNeededCount, LibMCEnv_double * pEvaluationDataBuffer);
+
+/**
+* Retrieves the additional wait times before and after a segment, as defined by the profile values prewaittime and postwaittime. If modified, the pre wait time takes the value of the first point and the post wait time takes the value of the last point of the segment. The last point of a loop is its closing point. Profiles without these values fall back to the deprecated values predelay and postdelay. Negative values are clamped to 0.
+*
+* @param[in] pToolpathLayer - ToolpathLayer instance.
+* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+* @param[out] pPreWaitTime - Wait time before the segment in microseconds. 0 if not given.
+* @param[out] pPostWaitTime - Wait time after the segment in microseconds. 0 if not given.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathLayer_GetSegmentWaitTimesPtr) (LibMCEnv_ToolpathLayer pToolpathLayer, LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double * pPreWaitTime, LibMCEnv_double * pPostWaitTime);
 
 /**
 * Retrieves the layers Z Value in units.
@@ -3602,6 +4460,18 @@ typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_RegisterCustomSegmentAttribut
 typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_LoadLayerPtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nLayerIndex, LibMCEnv_ToolpathLayer * pLayerData);
 
 /**
+* Searches a layer range for the first layer that contains at least one segment. Segments of parts disabled with Build.DisablePart still count, so a layer that only contains disabled parts is not empty, even though LoadLayer returns it without segments. The emptiness of each layer is cached for as long as the toolpath is loaded, so repeated searches are cheap. Fails with NONONEMPTYLAYERFOUND if all layers in the range are empty.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nMinLayerIndex - Lower border of the search range (inclusive).
+* @param[in] nMaxLayerIndex - Upper border of the search range (inclusive). Clamped to LayerCount - 1. MUST NOT be smaller than MinLayerIndex.
+* @param[in] bFromMinToMax - If true, the search starts at MinLayerIndex and moves upwards, otherwise it starts at MaxLayerIndex and moves downwards.
+* @param[out] pLayerIndex - Index of the first non-empty layer in search direction.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_FindNonEmptyLayerPtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nMinLayerIndex, LibMCEnv_uint32 nMaxLayerIndex, bool bFromMinToMax, LibMCEnv_uint32 * pLayerIndex);
+
+/**
 * Retrieves the toolpath units in mm.
 *
 * @param[in] pToolpathAccessor - ToolpathAccessor instance.
@@ -3638,6 +4508,98 @@ typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_GetPartPtr) (LibMCEnv_Toolpat
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_FindPartByUUIDPtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, const char * pPartUUID, LibMCEnv_ToolpathPart * pPart);
+
+/**
+* Retrieves the number of toolpath profiles.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[out] pProfileCount - Number of profiles.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_GetProfileCountPtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 * pProfileCount);
+
+/**
+* Retrieves the UUID and name of a toolpath profile.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of UUID of the profile., may be NULL
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the profile., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_GetProfileInfoPtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, const LibMCEnv_uint32 nUUIDBufferSize, LibMCEnv_uint32* pUUIDNeededChars, char * pUUIDBuffer, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Retrieves the number of modifiers of a toolpath profile.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[out] pModifierCount - Number of modifiers of the profile.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_GetProfileModifierCountPtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, LibMCEnv_uint32 * pModifierCount);
+
+/**
+* Retrieves a modifier of a toolpath profile. Allows checking all modifiers of a build before it starts.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[in] nModifierIndex - Index of the modifier. MUST be between 0 and ModifierCount - 1.
+* @param[in] nNamespaceBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNamespaceNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNamespaceBuffer -  buffer of Namespace of the modified profile value. Empty for standard values., may be NULL
+* @param[in] nValueNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueNameBuffer -  buffer of Name of the modified profile value., may be NULL
+* @param[out] pModificationType - Modification type.
+* @param[out] pModificationFactor - Factor that the layer data uses for this modifier.
+* @param[out] pMinValue - Value for a factor of 0.
+* @param[out] pMaxValue - Value for a factor of 1.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_GetProfileModifierInfoPtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, LibMCEnv_uint32 nModifierIndex, const LibMCEnv_uint32 nNamespaceBufferSize, LibMCEnv_uint32* pNamespaceNeededChars, char * pNamespaceBuffer, const LibMCEnv_uint32 nValueNameBufferSize, LibMCEnv_uint32* pValueNameNeededChars, char * pValueNameBuffer, LibMCEnv::eToolpathProfileModificationType * pModificationType, LibMCEnv::eToolpathProfileModificationFactor * pModificationFactor, LibMCEnv_double * pMinValue, LibMCEnv_double * pMaxValue);
+
+/**
+* Returns if a toolpath profile defines a value.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[in] pNamespace - Namespace of the value. Empty for standard values.
+* @param[in] pValueName - Name of the value.
+* @param[out] pHasValue - Returns true if the profile defines the value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_ProfileHasValuePtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, const char * pNamespace, const char * pValueName, bool * pHasValue);
+
+/**
+* Retrieves a double value of a toolpath profile. Fails if the value exists but is not a double value.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[in] pNamespace - Namespace of the value. Empty for standard values.
+* @param[in] pValueName - Name of the value.
+* @param[in] dDefaultValue - Value to return if the profile does not define the value.
+* @param[out] pValue - Value of the profile.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_GetProfileDoubleValueDefPtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, const char * pNamespace, const char * pValueName, LibMCEnv_double dDefaultValue, LibMCEnv_double * pValue);
+
+/**
+* Retrieves the range that a profile value of a standard type can take in the layers, from its nominal value and the values of its modifiers for a factor of 0 and 1. Does not read any layer, so it allows checking a build against the limits of a machine before it starts.
+*
+* @param[in] pToolpathAccessor - ToolpathAccessor instance.
+* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+* @param[in] eValueType - Value type to query for. MUST NOT be custom.
+* @param[out] pMinValue - Minimal value. 0 if the profile neither defines nor modifies the value.
+* @param[out] pMaxValue - Maximal value. 0 if the profile neither defines nor modifies the value.
+* @param[out] pHasValue - Returns false if the profile neither defines nor modifies the value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvToolpathAccessor_GetProfileTypedValueRangePtr) (LibMCEnv_ToolpathAccessor pToolpathAccessor, LibMCEnv_uint32 nProfileIndex, LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_double * pMinValue, LibMCEnv_double * pMaxValue, bool * pHasValue);
 
 /**
 * Retrieves the build height in units.
@@ -4221,6 +5183,79 @@ typedef LibMCEnvResult (*PLibMCEnvBuildExecution_GetMetaDataStringPtr) (LibMCEnv
 */
 typedef LibMCEnvResult (*PLibMCEnvBuildExecution_LoadAttachedJournalPtr) (LibMCEnv_BuildExecution pBuildExecution, LibMCEnv_uint32 nCacheMemoryQuotaInMegabytes, LibMCEnv_JournalHandler * pJournalHandler);
 
+/**
+* Creates an options object for a data capture with default values.
+*
+* @param[in] pBuildExecution - BuildExecution instance.
+* @param[out] pOptions - Data capture options instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuildExecution_CreateDataCaptureOptionsPtr) (LibMCEnv_BuildExecution pBuildExecution, LibMCEnv_DataCaptureOptions * pOptions);
+
+/**
+* Creates a streaming data capture in this build execution. The execution MUST be in process.
+*
+* @param[in] pBuildExecution - BuildExecution instance.
+* @param[in] pIdentifier - Unique identifier of the capture in this execution. Fails if the identifier already exists or is invalid.
+* @param[in] pName - Human readable name of the capture.
+* @param[in] pOptions - Data capture options. Defaults are used if not given.
+* @param[in] pUserUUID - User UUID of the user that this data comes from. Empty string means no user attached.
+* @param[out] pDataCaptureInstance - Data capture instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuildExecution_CreateDataCapturePtr) (LibMCEnv_BuildExecution pBuildExecution, const char * pIdentifier, const char * pName, LibMCEnv_DataCaptureOptions pOptions, const char * pUserUUID, LibMCEnv_DataCapture * pDataCaptureInstance);
+
+/**
+* Returns if the execution has a data capture with a certain identifier.
+*
+* @param[in] pBuildExecution - BuildExecution instance.
+* @param[in] pIdentifier - Identifier of the capture.
+* @param[out] pCaptureExists - Returns true if the capture exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuildExecution_HasDataCapturePtr) (LibMCEnv_BuildExecution pBuildExecution, const char * pIdentifier, bool * pCaptureExists);
+
+/**
+* Returns the number of rows in all registered segments of a data capture, including segments purged by the storage limit. Fails if the capture does not exist.
+*
+* @param[in] pBuildExecution - BuildExecution instance.
+* @param[in] pIdentifier - Identifier of the capture.
+* @param[out] pRowCount - Number of rows.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuildExecution_GetDataCaptureRowCountPtr) (LibMCEnv_BuildExecution pBuildExecution, const char * pIdentifier, LibMCEnv_uint64 * pRowCount);
+
+/**
+* Returns the number of registered segments of a data capture, including segments purged by the storage limit. Fails if the capture does not exist.
+*
+* @param[in] pBuildExecution - BuildExecution instance.
+* @param[in] pIdentifier - Identifier of the capture.
+* @param[out] pSegmentCount - Number of segments.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuildExecution_GetDataCaptureSegmentCountPtr) (LibMCEnv_BuildExecution pBuildExecution, const char * pIdentifier, LibMCEnv_uint32 * pSegmentCount);
+
+/**
+* Loads one segment of a data capture as in-memory data table. Fails if the capture or the segment does not exist or the segment has been deleted by retention.
+*
+* @param[in] pBuildExecution - BuildExecution instance.
+* @param[in] pIdentifier - Identifier of the capture.
+* @param[in] nSegmentIndex - Index of the segment. 0-based.
+* @param[out] pDataTableInstance - Loaded data table instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuildExecution_LoadDataCaptureSegmentPtr) (LibMCEnv_BuildExecution pBuildExecution, const char * pIdentifier, LibMCEnv_uint32 nSegmentIndex, LibMCEnv_DataTable * pDataTableInstance);
+
+/**
+* Opens a reader on the stored segments of a data capture. Fails if the capture does not exist.
+*
+* @param[in] pBuildExecution - BuildExecution instance.
+* @param[in] pIdentifier - Identifier of the capture.
+* @param[out] pReaderInstance - Reader instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuildExecution_OpenDataCaptureReaderPtr) (LibMCEnv_BuildExecution pBuildExecution, const char * pIdentifier, LibMCEnv_DataTableReader * pReaderInstance);
+
 /*************************************************************************************************************************
  Class definition for BuildExecutionIterator
 **************************************************************************************************************************/
@@ -4386,6 +5421,33 @@ typedef LibMCEnvResult (*PLibMCEnvBuild_ToolpathIsLoadedPtr) (LibMCEnv_Build pBu
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvBuild_CreateToolpathAccessorPtr) (LibMCEnv_Build pBuild, LibMCEnv_ToolpathAccessor * pToolpathInstance);
+
+/**
+* Disables a part of the build. From then on, layers loaded through a toolpath accessor do not contain any segments of this part, so it is no longer exposed. Layer emptiness (ToolpathAccessor.FindNonEmptyLayer) is not affected. The state is kept in memory until EnableAllParts is called or the server restarts. Toolpath MUST have been loaded with LoadToolpath before.
+*
+* @param[in] pBuild - Build instance.
+* @param[in] pPartUUID - Build item UUID of the part. Fails with TOOLPATHPARTNOTFOUND if the part does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuild_DisablePartPtr) (LibMCEnv_Build pBuild, const char * pPartUUID);
+
+/**
+* Returns if a part of the build has been disabled.
+*
+* @param[in] pBuild - Build instance.
+* @param[in] pPartUUID - Build item UUID of the part.
+* @param[out] pIsDisabled - Returns true if the part is disabled.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuild_PartIsDisabledPtr) (LibMCEnv_Build pBuild, const char * pPartUUID, bool * pIsDisabled);
+
+/**
+* Re-enables all disabled parts of the build.
+*
+* @param[in] pBuild - Build instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvBuild_EnableAllPartsPtr) (LibMCEnv_Build pBuild);
 
 /**
 * Returns if the Build has an attached data with a certain UUID
@@ -6861,6 +7923,17 @@ typedef LibMCEnvResult (*PLibMCEnvDriverStatusUpdateSession_GetIntegerParameterP
 */
 typedef LibMCEnvResult (*PLibMCEnvDriverStatusUpdateSession_GetBoolParameterPtr) (LibMCEnv_DriverStatusUpdateSession pDriverStatusUpdateSession, const char * pParameterName, bool * pValue);
 
+/**
+* Returns a telemetry channel from the current state machine.
+*
+* @param[in] pDriverStatusUpdateSession - DriverStatusUpdateSession instance.
+* @param[in] pChannelIdentifier - Channel Identifier to return. Must be a alphanumerical path string.
+* @param[in] bFailIfNotExisting - If true, the call will fail if the channel identifier does not exist. If false, the call will return NULL if the channel identifier does not exist..
+* @param[out] pChannelInstance - Channel instance. NULL if Channel does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDriverStatusUpdateSession_FindTelemetryChannelPtr) (LibMCEnv_DriverStatusUpdateSession pDriverStatusUpdateSession, const char * pChannelIdentifier, bool bFailIfNotExisting, LibMCEnv_TelemetryChannel * pChannelInstance);
+
 /*************************************************************************************************************************
  Class definition for DriverEnvironment
 **************************************************************************************************************************/
@@ -7226,6 +8299,29 @@ typedef LibMCEnvResult (*PLibMCEnvDriverEnvironment_LogWarningPtr) (LibMCEnv_Dri
 typedef LibMCEnvResult (*PLibMCEnvDriverEnvironment_LogInfoPtr) (LibMCEnv_DriverEnvironment pDriverEnvironment, const char * pLogString);
 
 /**
+* Registers a telemetry channel for the current state machine. Fails if identifier already exists.
+*
+* @param[in] pDriverEnvironment - DriverEnvironment instance.
+* @param[in] pChannelIdentifier - Channel Identifier. Must be a alphanumerical path string.
+* @param[in] pChannelDescription - Description of Channel. MUST NOT be empty.
+* @param[in] eChannelType - Type of Channel.
+* @param[out] pChannelInstance - Channel instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDriverEnvironment_RegisterTelemetryChannelPtr) (LibMCEnv_DriverEnvironment pDriverEnvironment, const char * pChannelIdentifier, const char * pChannelDescription, LibMCEnv::eTelemetryChannelType eChannelType, LibMCEnv_TelemetryChannel * pChannelInstance);
+
+/**
+* Returns a telemetry channel from the current state machine.
+*
+* @param[in] pDriverEnvironment - DriverEnvironment instance.
+* @param[in] pChannelIdentifier - Channel Identifier to return. Must be a alphanumerical path string.
+* @param[in] bFailIfNotExisting - If true, the call will fail if the channel identifier does not exist. If false, the call will return NULL if the channel identifier does not exist..
+* @param[out] pChannelInstance - Channel instance. NULL if Channel does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDriverEnvironment_FindTelemetryChannelPtr) (LibMCEnv_DriverEnvironment pDriverEnvironment, const char * pChannelIdentifier, bool bFailIfNotExisting, LibMCEnv_TelemetryChannel * pChannelInstance);
+
+/**
 * creates an empty image object.
 *
 * @param[in] pDriverEnvironment - DriverEnvironment instance.
@@ -7247,6 +8343,30 @@ typedef LibMCEnvResult (*PLibMCEnvDriverEnvironment_CreateEmptyImagePtr) (LibMCE
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvDriverEnvironment_CreateImageLoaderPtr) (LibMCEnv_DriverEnvironment pDriverEnvironment, LibMCEnv_ImageLoader * pImageLoaderInstance);
+
+/**
+* creates a video stream object for MJPEG streaming.
+*
+* @param[in] pDriverEnvironment - DriverEnvironment instance.
+* @param[in] nPixelSizeX - Width of the video stream in pixels. MUST be positive.
+* @param[in] nPixelSizeY - Height of the video stream in pixels. MUST be positive.
+* @param[in] nDesiredFrameDurationInMicroseconds - Duration of a frame in microseconds. MUST be between 10000 and 60000000.
+* @param[in] nPauseToleranceInMicroseconds - How many microseconds can pass without new frames until the stream becomes inactive. MUST exceed frame duration.
+* @param[in] nFrameCacheDurationInMicroseconds - How long frames will be cached. MUST not be smaller than DesiredFrameDuration or exceed 100 times DesiredFrameDuration.
+* @param[out] pVideoStreamInstance - Video stream instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDriverEnvironment_CreateVideoStreamPtr) (LibMCEnv_DriverEnvironment pDriverEnvironment, LibMCEnv_uint32 nPixelSizeX, LibMCEnv_uint32 nPixelSizeY, LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, LibMCEnv_uint32 nPauseToleranceInMicroseconds, LibMCEnv_uint32 nFrameCacheDurationInMicroseconds, LibMCEnv_VideoStream * pVideoStreamInstance);
+
+/**
+* Finds a video stream by UUID. Returns null if the stream does not exist.
+*
+* @param[in] pDriverEnvironment - DriverEnvironment instance.
+* @param[in] pStreamUUID - UUID of the video stream to find.
+* @param[out] pVideoStreamInstance - Video stream instance, or null if not found.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDriverEnvironment_FindVideoStreamPtr) (LibMCEnv_DriverEnvironment pDriverEnvironment, const char * pStreamUUID, LibMCEnv_VideoStream * pVideoStreamInstance);
 
 /**
 * Creates an empty discrete field.
@@ -7932,6 +9052,157 @@ typedef LibMCEnvResult (*PLibMCEnvZIPStreamWriter_CreateZIPEntryPtr) (LibMCEnv_Z
 */
 typedef LibMCEnvResult (*PLibMCEnvZIPStreamWriter_CreateZIPEntryFromStreamPtr) (LibMCEnv_ZIPStreamWriter pZIPStreamWriter, const char * pFileName, LibMCEnv_StreamReader pStreamReader);
 
+/**
+* Discards the unfinished ZIP stream. The file on disk and the stream entry are deleted. Fails if the stream has been finished already. A ZIP writer that is released without Finish is discarded automatically.
+*
+* @param[in] pZIPStreamWriter - ZIPStreamWriter instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamWriter_DiscardPtr) (LibMCEnv_ZIPStreamWriter pZIPStreamWriter);
+
+/*************************************************************************************************************************
+ Class definition for ZIPEntryExtractor
+**************************************************************************************************************************/
+
+/**
+* Extracts the next piece of the entry. Checks size and CRC when the entry is complete. On failure the partial file is deleted.
+*
+* @param[in] pZIPEntryExtractor - ZIPEntryExtractor instance.
+* @param[in] nMaxBytes - Maximum number of uncompressed bytes to extract in this call. MUST be larger than 0.
+* @param[out] pFinished - True if the entry has been extracted completely.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPEntryExtractor_ExtractChunkPtr) (LibMCEnv_ZIPEntryExtractor pZIPEntryExtractor, LibMCEnv_uint64 nMaxBytes, bool * pFinished);
+
+/**
+* Returns the number of uncompressed bytes extracted so far.
+*
+* @param[in] pZIPEntryExtractor - ZIPEntryExtractor instance.
+* @param[out] pExtractedBytes - Extracted bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPEntryExtractor_GetExtractedBytesPtr) (LibMCEnv_ZIPEntryExtractor pZIPEntryExtractor, LibMCEnv_uint64 * pExtractedBytes);
+
+/**
+* Returns the uncompressed size of the entry.
+*
+* @param[in] pZIPEntryExtractor - ZIPEntryExtractor instance.
+* @param[out] pEntrySize - Uncompressed size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPEntryExtractor_GetEntrySizePtr) (LibMCEnv_ZIPEntryExtractor pZIPEntryExtractor, LibMCEnv_uint64 * pEntrySize);
+
+/**
+* Returns if the entry has been extracted completely.
+*
+* @param[in] pZIPEntryExtractor - ZIPEntryExtractor instance.
+* @param[out] pFinished - True if the entry has been extracted completely.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPEntryExtractor_IsFinishedPtr) (LibMCEnv_ZIPEntryExtractor pZIPEntryExtractor, bool * pFinished);
+
+/**
+* Returns the extracted file. Fails before the extraction is complete.
+*
+* @param[in] pZIPEntryExtractor - ZIPEntryExtractor instance.
+* @param[out] pWorkingFile - Working file instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPEntryExtractor_GetWorkingFilePtr) (LibMCEnv_ZIPEntryExtractor pZIPEntryExtractor, LibMCEnv_WorkingFile * pWorkingFile);
+
+/*************************************************************************************************************************
+ Class definition for ZIPStreamReader
+**************************************************************************************************************************/
+
+/**
+* Returns the number of entries of the ZIP file.
+*
+* @param[in] pZIPStreamReader - ZIPStreamReader instance.
+* @param[out] pCount - Number of entries.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamReader_GetEntryCountPtr) (LibMCEnv_ZIPStreamReader pZIPStreamReader, LibMCEnv_uint64 * pCount);
+
+/**
+* Returns the name of an entry.
+*
+* @param[in] pZIPStreamReader - ZIPStreamReader instance.
+* @param[in] nIndex - Index of the entry. 0-based.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the entry as stored in the ZIP file., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamReader_GetEntryNamePtr) (LibMCEnv_ZIPStreamReader pZIPStreamReader, LibMCEnv_uint64 nIndex, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the uncompressed size of an entry.
+*
+* @param[in] pZIPStreamReader - ZIPStreamReader instance.
+* @param[in] nIndex - Index of the entry. 0-based.
+* @param[out] pSize - Uncompressed size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamReader_GetEntrySizePtr) (LibMCEnv_ZIPStreamReader pZIPStreamReader, LibMCEnv_uint64 nIndex, LibMCEnv_uint64 * pSize);
+
+/**
+* Returns if an entry with the given name exists.
+*
+* @param[in] pZIPStreamReader - ZIPStreamReader instance.
+* @param[in] pName - Name of the entry.
+* @param[out] pExists - True if the entry exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamReader_HasEntryPtr) (LibMCEnv_ZIPStreamReader pZIPStreamReader, const char * pName, bool * pExists);
+
+/**
+* Returns the uncompressed size of an entry. Fails if the entry does not exist.
+*
+* @param[in] pZIPStreamReader - ZIPStreamReader instance.
+* @param[in] pName - Name of the entry.
+* @param[out] pSize - Uncompressed size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamReader_GetEntrySizeByNamePtr) (LibMCEnv_ZIPStreamReader pZIPStreamReader, const char * pName, LibMCEnv_uint64 * pSize);
+
+/**
+* Reads an entry completely and checks its CRC. Fails if the entry is larger than MaxSize or if its compression method is not supported.
+*
+* @param[in] pZIPStreamReader - ZIPStreamReader instance.
+* @param[in] pName - Name of the entry.
+* @param[in] nMaxSize - Maximum uncompressed size in bytes.
+* @param[in] nContentBufferSize - size of the buffer (including trailing 0)
+* @param[out] pContentNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pContentBuffer -  buffer of Content of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamReader_ReadEntryAsStringPtr) (LibMCEnv_ZIPStreamReader pZIPStreamReader, const char * pName, LibMCEnv_uint64 nMaxSize, const LibMCEnv_uint32 nContentBufferSize, LibMCEnv_uint32* pContentNeededChars, char * pContentBuffer);
+
+/**
+* Returns at most MaxBytes from the beginning of the uncompressed entry, the whole entry if it is shorter. No CRC check. Used to look at the first line of a large entry without extracting it. Fails if the compression method of the entry is not supported.
+*
+* @param[in] pZIPStreamReader - ZIPStreamReader instance.
+* @param[in] pName - Name of the entry.
+* @param[in] nMaxBytes - Maximum number of bytes to read. MUST NOT be larger than 16 MiB.
+* @param[in] nContentBufferSize - size of the buffer (including trailing 0)
+* @param[out] pContentNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pContentBuffer -  buffer of Beginning of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamReader_ReadEntryHeadPtr) (LibMCEnv_ZIPStreamReader pZIPStreamReader, const char * pName, LibMCEnv_uint64 nMaxBytes, const LibMCEnv_uint32 nContentBufferSize, LibMCEnv_uint32* pContentNeededChars, char * pContentBuffer);
+
+/**
+* Prepares the extraction of an entry into a managed file of a working directory. The file name is given by the caller, entry paths are never used as file paths. Fails if the compression method of the entry is not supported.
+*
+* @param[in] pZIPStreamReader - ZIPStreamReader instance.
+* @param[in] pName - Name of the entry.
+* @param[in] pWorkingDirectory - Working directory that receives the file.
+* @param[in] pFileName - File name in the working directory. Can not include any path delimiters or ..
+* @param[out] pExtractor - Extractor instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvZIPStreamReader_CreateEntryExtractorPtr) (LibMCEnv_ZIPStreamReader pZIPStreamReader, const char * pName, LibMCEnv_WorkingDirectory pWorkingDirectory, const char * pFileName, LibMCEnv_ZIPEntryExtractor * pExtractor);
+
 /*************************************************************************************************************************
  Class definition for StreamReader
 **************************************************************************************************************************/
@@ -8083,6 +9354,17 @@ typedef LibMCEnvResult (*PLibMCEnvUniformJournalSampling_GetSamplePtr) (LibMCEnv
 */
 typedef LibMCEnvResult (*PLibMCEnvUniformJournalSampling_GetAllSamplesPtr) (LibMCEnv_UniformJournalSampling pUniformJournalSampling, const LibMCEnv_uint64 nSamplesBufferSize, LibMCEnv_uint64* pSamplesNeededCount, LibMCEnv::sTimeStreamEntry * pSamplesBuffer);
 
+/**
+* Returns all timestamps together with the min/max/average/last value of each bucket of the sampling. Enables faithful multi-scale visualisation of large journals.
+*
+* @param[in] pUniformJournalSampling - UniformJournalSampling instance.
+* @param[in] nSamplesBufferSize - Number of elements in buffer
+* @param[out] pSamplesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pSamplesBuffer - TimeStreamEnvelopeEntry  buffer of Array of Timestream envelope entries, in increasing order.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUniformJournalSampling_GetAllSamplesWithBoundsPtr) (LibMCEnv_UniformJournalSampling pUniformJournalSampling, const LibMCEnv_uint64 nSamplesBufferSize, LibMCEnv_uint64* pSamplesNeededCount, LibMCEnv::sTimeStreamEnvelopeEntry * pSamplesBuffer);
+
 /*************************************************************************************************************************
  Class definition for JournalVariable
 **************************************************************************************************************************/
@@ -8117,6 +9399,18 @@ typedef LibMCEnvResult (*PLibMCEnvJournalVariable_ComputeDoubleSamplePtr) (LibMC
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvJournalVariable_ComputeIntegerSamplePtr) (LibMCEnv_JournalVariable pJournalVariable, LibMCEnv_uint64 nTimeInMicroSeconds, LibMCEnv_int64 * pSampleValue);
+
+/**
+* Downsamples the variable's history over a time range into a fixed number of min/max/average/last buckets. Used for multi-scale visualisation of large journals.
+*
+* @param[in] pJournalVariable - JournalVariable instance.
+* @param[in] nStartTimeStamp - Start time stamp to sample in microseconds. MUST be smaller than end time stamp.
+* @param[in] nEndTimeStamp - End time stamp to sample in microseconds. MUST be larger than start time stamp.
+* @param[in] nNumberOfSamples - Number of buckets to generate. MUST be greater than 0.
+* @param[out] pSampling - Resulting uniform sampling instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvJournalVariable_SampleUniformPtr) (LibMCEnv_JournalVariable pJournalVariable, LibMCEnv_uint64 nStartTimeStamp, LibMCEnv_uint64 nEndTimeStamp, LibMCEnv_uint32 nNumberOfSamples, LibMCEnv_UniformJournalSampling * pSampling);
 
 /*************************************************************************************************************************
  Class definition for Alert
@@ -8312,6 +9606,29 @@ typedef LibMCEnvResult (*PLibMCEnvLogEntryList_GetEntryTimePtr) (LibMCEnv_LogEnt
 typedef LibMCEnvResult (*PLibMCEnvJournalHandler_RetrieveJournalVariablePtr) (LibMCEnv_JournalHandler pJournalHandler, const char * pVariableName, LibMCEnv_JournalVariable * pJournalVariable);
 
 /**
+* Returns the number of recorded variables in the journal.
+*
+* @param[in] pJournalHandler - JournalHandler instance.
+* @param[out] pCount - Number of recorded variables.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvJournalHandler_GetVariableCountPtr) (LibMCEnv_JournalHandler pJournalHandler, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns metadata of a recorded variable by index.
+*
+* @param[in] pJournalHandler - JournalHandler instance.
+* @param[in] nIndex - Index of the variable. 0-based. MUST be smaller than the variable count.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name (parameter path) of the variable., may be NULL
+* @param[out] pDataType - Data type of the variable.
+* @param[out] pUnits - Quantization units of the variable (0 for non-double variables).
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvJournalHandler_GetVariableInformationPtr) (LibMCEnv_JournalHandler pJournalHandler, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer, LibMCEnv::eParameterDataType * pDataType, LibMCEnv_double * pUnits);
+
+/**
 * Retrieves the reference start time of the journal.
 *
 * @param[in] pJournalHandler - JournalHandler instance.
@@ -8381,6 +9698,277 @@ typedef LibMCEnvResult (*PLibMCEnvJournalHandler_RetrieveAlertsPtr) (LibMCEnv_Jo
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvJournalHandler_RetrieveAlertsFromTimeIntervalPtr) (LibMCEnv_JournalHandler pJournalHandler, LibMCEnv_uint64 nStartTimeInMicroseconds, LibMCEnv_uint64 nEndTimeInMicroseconds, LibMCEnv_AlertIterator * pIteratorInstance);
+
+/**
+* Loads the telemetry handler for this journal.
+*
+* @param[in] pJournalHandler - JournalHandler instance.
+* @param[out] pTelemetryHandlerInstance - Telemetry handler instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvJournalHandler_LoadTelemetryHandlerPtr) (LibMCEnv_JournalHandler pJournalHandler, LibMCEnv_TelemetryHandler * pTelemetryHandlerInstance);
+
+/*************************************************************************************************************************
+ Class definition for TelemetryInterval
+**************************************************************************************************************************/
+
+/**
+* Returns the marker ID.
+*
+* @param[in] pTelemetryInterval - TelemetryInterval instance.
+* @param[out] pMarkerID - Marker ID
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryInterval_GetMarkerIDPtr) (LibMCEnv_TelemetryInterval pTelemetryInterval, LibMCEnv_uint64 * pMarkerID);
+
+/**
+* Returns the channel identifier.
+*
+* @param[in] pTelemetryInterval - TelemetryInterval instance.
+* @param[in] nIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pIdentifierBuffer -  buffer of Channel identifier, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryInterval_GetChannelIdentifierPtr) (LibMCEnv_TelemetryInterval pTelemetryInterval, const LibMCEnv_uint32 nIdentifierBufferSize, LibMCEnv_uint32* pIdentifierNeededChars, char * pIdentifierBuffer);
+
+/**
+* Returns the start timestamp in microseconds.
+*
+* @param[in] pTelemetryInterval - TelemetryInterval instance.
+* @param[out] pTimestamp - Start timestamp
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryInterval_GetStartTimestampPtr) (LibMCEnv_TelemetryInterval pTelemetryInterval, LibMCEnv_uint64 * pTimestamp);
+
+/**
+* Returns the end timestamp in microseconds.
+*
+* @param[in] pTelemetryInterval - TelemetryInterval instance.
+* @param[out] pTimestamp - End timestamp
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryInterval_GetEndTimestampPtr) (LibMCEnv_TelemetryInterval pTelemetryInterval, LibMCEnv_uint64 * pTimestamp);
+
+/**
+* Returns the duration in microseconds.
+*
+* @param[in] pTelemetryInterval - TelemetryInterval instance.
+* @param[out] pDuration - Duration
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryInterval_GetDurationPtr) (LibMCEnv_TelemetryInterval pTelemetryInterval, LibMCEnv_uint64 * pDuration);
+
+/**
+* Returns the context data.
+*
+* @param[in] pTelemetryInterval - TelemetryInterval instance.
+* @param[out] pContextData - Context data
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryInterval_GetContextDataPtr) (LibMCEnv_TelemetryInterval pTelemetryInterval, LibMCEnv_uint64 * pContextData);
+
+/*************************************************************************************************************************
+ Class definition for TelemetryIntervalIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current interval.
+*
+* @param[in] pTelemetryIntervalIterator - TelemetryIntervalIterator instance.
+* @param[out] pInterval - Current interval
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryIntervalIterator_GetCurrentIntervalPtr) (LibMCEnv_TelemetryIntervalIterator pTelemetryIntervalIterator, LibMCEnv_TelemetryInterval * pInterval);
+
+/*************************************************************************************************************************
+ Class definition for TelemetryChannelStatistics
+**************************************************************************************************************************/
+
+/**
+* Returns the channel identifier.
+*
+* @param[in] pTelemetryChannelStatistics - TelemetryChannelStatistics instance.
+* @param[in] nIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pIdentifierBuffer -  buffer of Channel identifier, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannelStatistics_GetChannelIdentifierPtr) (LibMCEnv_TelemetryChannelStatistics pTelemetryChannelStatistics, const LibMCEnv_uint32 nIdentifierBufferSize, LibMCEnv_uint32* pIdentifierNeededChars, char * pIdentifierBuffer);
+
+/**
+* Returns the number of completed intervals.
+*
+* @param[in] pTelemetryChannelStatistics - TelemetryChannelStatistics instance.
+* @param[out] pCount - Number of intervals
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannelStatistics_GetIntervalCountPtr) (LibMCEnv_TelemetryChannelStatistics pTelemetryChannelStatistics, LibMCEnv_uint64 * pCount);
+
+/**
+* Returns the number of instant markers.
+*
+* @param[in] pTelemetryChannelStatistics - TelemetryChannelStatistics instance.
+* @param[out] pCount - Number of instant markers
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannelStatistics_GetInstantMarkerCountPtr) (LibMCEnv_TelemetryChannelStatistics pTelemetryChannelStatistics, LibMCEnv_uint64 * pCount);
+
+/**
+* Returns the total duration of all intervals.
+*
+* @param[in] pTelemetryChannelStatistics - TelemetryChannelStatistics instance.
+* @param[out] pDuration - Total duration in microseconds
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannelStatistics_GetTotalDurationPtr) (LibMCEnv_TelemetryChannelStatistics pTelemetryChannelStatistics, LibMCEnv_uint64 * pDuration);
+
+/**
+* Returns the minimum interval duration.
+*
+* @param[in] pTelemetryChannelStatistics - TelemetryChannelStatistics instance.
+* @param[out] pDuration - Min duration in microseconds
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannelStatistics_GetMinDurationPtr) (LibMCEnv_TelemetryChannelStatistics pTelemetryChannelStatistics, LibMCEnv_uint64 * pDuration);
+
+/**
+* Returns the maximum interval duration.
+*
+* @param[in] pTelemetryChannelStatistics - TelemetryChannelStatistics instance.
+* @param[out] pDuration - Max duration in microseconds
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannelStatistics_GetMaxDurationPtr) (LibMCEnv_TelemetryChannelStatistics pTelemetryChannelStatistics, LibMCEnv_uint64 * pDuration);
+
+/**
+* Returns the average interval duration.
+*
+* @param[in] pTelemetryChannelStatistics - TelemetryChannelStatistics instance.
+* @param[out] pDuration - Average duration in microseconds
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannelStatistics_GetAverageDurationPtr) (LibMCEnv_TelemetryChannelStatistics pTelemetryChannelStatistics, LibMCEnv_uint64 * pDuration);
+
+/*************************************************************************************************************************
+ Class definition for TelemetryHandler
+**************************************************************************************************************************/
+
+/**
+* Returns the session UUID.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of Session UUID, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_GetSessionUUIDPtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, const LibMCEnv_uint32 nUUIDBufferSize, LibMCEnv_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
+* Returns the session start time.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[out] pDateTimeInstance - DateTime Instance
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_GetStartTimePtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, LibMCEnv_DateTime * pDateTimeInstance);
+
+/**
+* Returns the session end time.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[out] pDateTimeInstance - DateTime Instance
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_GetEndTimePtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, LibMCEnv_DateTime * pDateTimeInstance);
+
+/**
+* Returns the session lifetime in microseconds.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[out] pLifeTime - Lifetime
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_GetLifeTimeInMicrosecondsPtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, LibMCEnv_uint64 * pLifeTime);
+
+/**
+* Returns the number of telemetry channels.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[out] pCount - Number of channels
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_GetChannelCountPtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns the identifier for a channel by index.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[in] nChannelIndex - Channel index (0-based)
+* @param[in] nIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pIdentifierBuffer -  buffer of Channel identifier, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_GetChannelIdentifierPtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, LibMCEnv_uint32 nChannelIndex, const LibMCEnv_uint32 nIdentifierBufferSize, LibMCEnv_uint32* pIdentifierNeededChars, char * pIdentifierBuffer);
+
+/**
+* Checks if a channel exists.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[in] pIdentifier - Channel identifier
+* @param[out] pExists - True if channel exists
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_HasChannelPtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, const char * pIdentifier, bool * pExists);
+
+/**
+* Returns the description of a channel.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[in] pIdentifier - Channel identifier
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Channel description, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_GetChannelDescriptionPtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, const char * pIdentifier, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Queries intervals from the last N microseconds.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[in] pChannelIdentifier - Channel identifier. Empty string for all channels.
+* @param[in] nTimeDeltaInMicroseconds - Time delta from the end of the session.
+* @param[out] pIterator - Iterator over intervals
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_QueryIntervalsFromTimeDeltaPtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, const char * pChannelIdentifier, LibMCEnv_uint64 nTimeDeltaInMicroseconds, LibMCEnv_TelemetryIntervalIterator * pIterator);
+
+/**
+* Queries intervals within a time range.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[in] pChannelIdentifier - Channel identifier. Empty string for all channels.
+* @param[in] nStartTimeInMicroseconds - Start time.
+* @param[in] nEndTimeInMicroseconds - End time.
+* @param[out] pIterator - Iterator over intervals
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_QueryIntervalsFromTimeRangePtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, const char * pChannelIdentifier, LibMCEnv_uint64 nStartTimeInMicroseconds, LibMCEnv_uint64 nEndTimeInMicroseconds, LibMCEnv_TelemetryIntervalIterator * pIterator);
+
+/**
+* Gets aggregated statistics for a channel.
+*
+* @param[in] pTelemetryHandler - TelemetryHandler instance.
+* @param[in] pChannelIdentifier - Channel identifier.
+* @param[in] nStartTimeInMicroseconds - Start time (0 for beginning of session).
+* @param[in] nEndTimeInMicroseconds - End time (0 for end of session).
+* @param[out] pStatistics - Statistics instance
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryHandler_GetChannelStatisticsPtr) (LibMCEnv_TelemetryHandler pTelemetryHandler, const char * pChannelIdentifier, LibMCEnv_uint64 nStartTimeInMicroseconds, LibMCEnv_uint64 nEndTimeInMicroseconds, LibMCEnv_TelemetryChannelStatistics * pStatistics);
 
 /*************************************************************************************************************************
  Class definition for UserDetailList
@@ -8749,6 +10337,468 @@ typedef LibMCEnvResult (*PLibMCEnvUserManagementHandler_SetUserPasswordByUUIDPtr
 typedef LibMCEnvResult (*PLibMCEnvUserManagementHandler_GetActiveUsersPtr) (LibMCEnv_UserManagementHandler pUserManagementHandler, LibMCEnv_UserDetailList * pListInstance);
 
 /*************************************************************************************************************************
+ Class definition for ScalarFunction
+**************************************************************************************************************************/
+
+/**
+* Returns the number of points.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pPointCount - Number of points. Always at least 1.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetPointCountPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_uint32 * pPointCount);
+
+/**
+* Returns a point of the scalar function.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] nIndex - Index of the point, 0-based. Fails if out of range.
+* @param[out] pX - X value of the point.
+* @param[out] pY - Y value of the point.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetPointPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_uint32 nIndex, LibMCEnv_double * pX, LibMCEnv_double * pY);
+
+/**
+* Returns all points of the scalar function.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] nXValuesBufferSize - Number of elements in buffer
+* @param[out] pXValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pXValuesBuffer - double  buffer of X values in strictly increasing order.
+* @param[in] nYValuesBufferSize - Number of elements in buffer
+* @param[out] pYValuesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pYValuesBuffer - double  buffer of Y values, same cardinality as XValues.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetPointsPtr) (LibMCEnv_ScalarFunction pScalarFunction, const LibMCEnv_uint64 nXValuesBufferSize, LibMCEnv_uint64* pXValuesNeededCount, LibMCEnv_double * pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, LibMCEnv_uint64* pYValuesNeededCount, LibMCEnv_double * pYValuesBuffer);
+
+/**
+* Returns the x range covered by the points.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pMinX - X value of the first point.
+* @param[out] pMaxX - X value of the last point.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetDomainPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_double * pMinX, LibMCEnv_double * pMaxX);
+
+/**
+* Returns the y range covered by the points.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pMinY - Smallest y value.
+* @param[out] pMaxY - Largest y value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetRangePtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_double * pMinY, LibMCEnv_double * pMaxY);
+
+/**
+* Returns the declared monotonicity of the scalar function.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pMonotonicity - Declared monotonicity. Scalar functions without a declaration return None.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetMonotonicityPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv::eScalarFunctionMonotonicity * pMonotonicity);
+
+/**
+* Returns the interpolation between points.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pInterpolation - Interpolation mode.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetInterpolationPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv::eScalarFunctionInterpolation * pInterpolation);
+
+/**
+* Returns the behaviour outside of the domain.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pExtrapolation - Extrapolation mode.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_GetExtrapolationPtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv::eScalarFunctionExtrapolation * pExtrapolation);
+
+/**
+* Evaluates the scalar function with its interpolation and extrapolation.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] dX - X value.
+* @param[out] pY - Y value. Fails with SCALARFUNCTIONVALUEOUTOFDOMAIN if X is outside the domain and the extrapolation is Error.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_EvaluatePtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_double dX, LibMCEnv_double * pY);
+
+/**
+* Returns whether EvaluateInverse is available. True for scalar functions declared strictly increasing or strictly decreasing, and for undeclared scalar functions whose points are strictly monotonic.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[out] pInvertible - True if the inverse is unique.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_IsInvertiblePtr) (LibMCEnv_ScalarFunction pScalarFunction, bool * pInvertible);
+
+/**
+* Returns the x value for a y value. Fails with SCALARFUNCTIONNOTINVERTIBLE if the scalar function is not invertible.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] dY - Y value. Values outside the range follow the extrapolation of the scalar function.
+* @param[out] pX - X value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_EvaluateInversePtr) (LibMCEnv_ScalarFunction pScalarFunction, LibMCEnv_double dY, LibMCEnv_double * pX);
+
+/**
+* Returns the canonical JSON representation of the points as an array of x and y pairs.
+*
+* @param[in] pScalarFunction - ScalarFunction instance.
+* @param[in] nJSONBufferSize - size of the buffer (including trailing 0)
+* @param[out] pJSONNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pJSONBuffer -  buffer of Canonical JSON array of x and y pairs., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvScalarFunction_ToJSONPtr) (LibMCEnv_ScalarFunction pScalarFunction, const LibMCEnv_uint32 nJSONBufferSize, LibMCEnv_uint32* pJSONNeededChars, char * pJSONBuffer);
+
+/*************************************************************************************************************************
+ Class definition for Enumeration
+**************************************************************************************************************************/
+
+/**
+* Returns the name of the enumeration.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the enumeration., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetNamePtr) (LibMCEnv_Enumeration pEnumeration, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the description of the enumeration.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the enumeration., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetDescriptionPtr) (LibMCEnv_Enumeration pEnumeration, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns the number of options, including deprecated and retired ones.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[out] pOptionCount - Number of options.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetOptionCountPtr) (LibMCEnv_Enumeration pEnumeration, LibMCEnv_uint32 * pOptionCount);
+
+/**
+* Returns an option in declaration order.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] nIndex - Index of the option, 0-based. Fails with INVALIDENUMOPTIONINDEX if out of range.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Key of the option., may be NULL
+* @param[in] nCaptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pCaptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pCaptionBuffer -  buffer of Display text of the option., may be NULL
+* @param[out] pStatus - Status of the option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetOptionPtr) (LibMCEnv_Enumeration pEnumeration, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer, const LibMCEnv_uint32 nCaptionBufferSize, LibMCEnv_uint32* pCaptionNeededChars, char * pCaptionBuffer, LibMCEnv::eEnumerationOptionStatus * pStatus);
+
+/**
+* Returns if a key is an option of the enumeration, in any status.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] pValue - Key of the option.
+* @param[out] pOptionExists - True if the key is an option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_HasOptionPtr) (LibMCEnv_Enumeration pEnumeration, const char * pValue, bool * pOptionExists);
+
+/**
+* Returns the status of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] pValue - Key of the option.
+* @param[out] pStatus - Status of the option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetOptionStatusPtr) (LibMCEnv_Enumeration pEnumeration, const char * pValue, LibMCEnv::eEnumerationOptionStatus * pStatus);
+
+/**
+* Returns the display text of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] pValue - Key of the option.
+* @param[in] nCaptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pCaptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pCaptionBuffer -  buffer of Display text of the option., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_GetOptionCaptionPtr) (LibMCEnv_Enumeration pEnumeration, const char * pValue, const LibMCEnv_uint32 nCaptionBufferSize, LibMCEnv_uint32* pCaptionNeededChars, char * pCaptionBuffer);
+
+/**
+* Maps a retired key to its replacement, following replacedby chains. Active and deprecated keys are returned unchanged. Fails with INVALIDENUMVALUE if the key is not an option.
+*
+* @param[in] pEnumeration - Enumeration instance.
+* @param[in] pValue - Key of the option.
+* @param[in] nResolvedValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pResolvedValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pResolvedValueBuffer -  buffer of Active or deprecated key., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvEnumeration_ResolveValuePtr) (LibMCEnv_Enumeration pEnumeration, const char * pValue, const LibMCEnv_uint32 nResolvedValueBufferSize, LibMCEnv_uint32* pResolvedValueNeededChars, char * pResolvedValueBuffer);
+
+/*************************************************************************************************************************
+ Class definition for UUIDList
+**************************************************************************************************************************/
+
+/**
+* Returns the number of UUIDs.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[out] pCount - Number of UUIDs.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_GetCountPtr) (LibMCEnv_UUIDList pUUIDList, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns a UUID of the list.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] nIndex - Index of the UUID, 0-based. Fails with INVALIDUUIDLISTINDEX if out of range.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of UUID in canonical form., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_GetUUIDPtr) (LibMCEnv_UUIDList pUUIDList, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nUUIDBufferSize, LibMCEnv_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
+* Returns if the list contains a UUID.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] pUUID - UUID to look for.
+* @param[out] pContainsUUID - True if the UUID is in the list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_ContainsPtr) (LibMCEnv_UUIDList pUUIDList, const char * pUUID, bool * pContainsUUID);
+
+/**
+* Appends a UUID. Fails with INVALIDUUIDLIST if the UUID is invalid, nil, already in the list, or the list is full.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] pUUID - UUID to add.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_AddPtr) (LibMCEnv_UUIDList pUUIDList, const char * pUUID);
+
+/**
+* Removes a UUID. Does nothing if the UUID is not in the list.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] pUUID - UUID to remove.
+* @param[out] pWasRemoved - True if the UUID was in the list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_RemovePtr) (LibMCEnv_UUIDList pUUIDList, const char * pUUID, bool * pWasRemoved);
+
+/**
+* Removes all UUIDs.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_ClearPtr) (LibMCEnv_UUIDList pUUIDList);
+
+/**
+* Returns the list as JSON array of UUID strings.
+*
+* @param[in] pUUIDList - UUIDList instance.
+* @param[in] nJSONBufferSize - size of the buffer (including trailing 0)
+* @param[out] pJSONNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pJSONBuffer -  buffer of JSON array., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUUIDList_ToJSONPtr) (LibMCEnv_UUIDList pUUIDList, const LibMCEnv_uint32 nJSONBufferSize, LibMCEnv_uint32* pJSONNeededChars, char * pJSONBuffer);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfigurationAsset
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nAssetUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetUUIDBuffer -  buffer of UUID of the asset., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetUUIDPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nAssetUUIDBufferSize, LibMCEnv_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer);
+
+/**
+* Returns the UUID of the configuration type that owns the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nTypeUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTypeUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTypeUUIDBuffer -  buffer of UUID of the configuration type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetTypeUUIDPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nTypeUUIDBufferSize, LibMCEnv_uint32* pTypeUUIDNeededChars, char * pTypeUUIDBuffer);
+
+/**
+* Returns the logical asset class, e.g. scanlab.correction.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nAssetClassBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetClassNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetClassBuffer -  buffer of Asset class., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetAssetClassPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nAssetClassBufferSize, LibMCEnv_uint32* pAssetClassNeededChars, char * pAssetClassBuffer);
+
+/**
+* Returns the original file name.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nFileNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pFileNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pFileNameBuffer -  buffer of File name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetFileNamePtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nFileNameBufferSize, LibMCEnv_uint32* pFileNameNeededChars, char * pFileNameBuffer);
+
+/**
+* Returns the mime type.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nMimeTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMimeTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMimeTypeBuffer -  buffer of Mime type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetMimeTypePtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nMimeTypeBufferSize, LibMCEnv_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer);
+
+/**
+* Returns the content size in bytes.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[out] pSize - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetSizePtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, LibMCEnv_uint64 * pSize);
+
+/**
+* Returns the SHA256 of the content.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetSHA256Ptr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nSHA256BufferSize, LibMCEnv_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the origin of the asset: upload, or resource:name for packaged factory defaults.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nOriginBufferSize - size of the buffer (including trailing 0)
+* @param[out] pOriginNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pOriginBuffer -  buffer of Origin., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetOriginPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nOriginBufferSize, LibMCEnv_uint32* pOriginNeededChars, char * pOriginBuffer);
+
+/**
+* Returns the UUID of the user who created the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetUserUUIDPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nUserUUIDBufferSize, LibMCEnv_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp of creation., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetTimestampPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nTimeStampUTCBufferSize, LibMCEnv_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/**
+* Returns the description.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetDescriptionPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns the UUID of the storage stream holding the content.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nStreamUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDBuffer -  buffer of UUID of the storage stream., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_GetStreamUUIDPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint32 nStreamUUIDBufferSize, LibMCEnv_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer);
+
+/**
+* Reads the content. Fails with MACHINECONFIGURATIONASSETCHECKSUMMISMATCH if the content does not match the SHA256 of the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nBufferBufferSize - Number of elements in buffer
+* @param[out] pBufferNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pBufferBuffer - uint8  buffer of Content of the asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_ReadDataPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCEnv_uint64 nBufferBufferSize, LibMCEnv_uint64* pBufferNeededCount, LibMCEnv_uint8 * pBufferBuffer);
+
+/**
+* Writes the content into a working directory, for SDKs that only accept file paths. Verifies the SHA256 like ReadData.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] pWorkingDirectory - Working directory to write to.
+* @param[in] pFileName - File name to store to. An empty string uses the original file name. Can not include any path delimiters or ..
+* @param[out] pWorkingFile - Written working file.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAsset_WriteToWorkingDirectoryPtr) (LibMCEnv_MachineConfigurationAsset pMachineConfigurationAsset, LibMCEnv_WorkingDirectory pWorkingDirectory, const char * pFileName, LibMCEnv_WorkingFile * pWorkingFile);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfigurationAssetIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current MachineConfigurationAsset instance.
+*
+* @param[in] pMachineConfigurationAssetIterator - MachineConfigurationAssetIterator instance.
+* @param[out] pInstance - Currently selected asset instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationAssetIterator_GetCurrentPtr) (LibMCEnv_MachineConfigurationAssetIterator pMachineConfigurationAssetIterator, LibMCEnv_MachineConfigurationAsset * pInstance);
+
+/*************************************************************************************************************************
  Class definition for MachineConfigurationXSD
 **************************************************************************************************************************/
 
@@ -8865,6 +10915,17 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_GetNumericVersionP
 typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_GetParentUUIDPtr) (LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCEnv_uint32 nParentUUIDBufferSize, LibMCEnv_uint32* pParentUUIDNeededChars, char * pParentUUIDBuffer);
 
 /**
+* Returns the name of the configuration version.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the configuration version. Default configurations are named 'Default configuration'. Versions created before names were introduced return an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_GetNamePtr) (LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
 * Returns the configuration XML content as string.
 *
 * @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
@@ -8912,10 +10973,11 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_GetTimestampPtr) (
 * @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
 * @param[in] pXMLString - New XML Configuration String. MUST conform to current XSD.
 * @param[in] pUserUUID - User UUID for logging the user who initiated the change.
+* @param[in] pName - Name of the new version, shown in the configuration history. Leading and trailing whitespace is removed. Fails with INVALIDCONFIGURATIONVERSIONNAME if the name is empty or longer than 256 characters.
 * @param[out] pCurrentInstance - Returns the newly created MachineConfigurationVersion instance.
 * @return error code or 0 (success)
 */
-typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_CreateNewVersionPtr) (LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXMLString, const char * pUserUUID, LibMCEnv_MachineConfigurationVersion * pCurrentInstance);
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_CreateNewVersionPtr) (LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXMLString, const char * pUserUUID, const char * pName, LibMCEnv_MachineConfigurationVersion * pCurrentInstance);
 
 /**
 * Creates a new configuration version from this one but with a different XSD.
@@ -8924,10 +10986,31 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_CreateNewVersionPt
 * @param[in] pNewXSD - New XSD to use. MUST be of the same type as the current. MUST have an increased version number.
 * @param[in] pXMLString - New XML Configuration String. MUST conform to new XSD.
 * @param[in] pUserUUID - User UUID for logging the user who initiated the change.
+* @param[in] pName - Name of the new version, shown in the configuration history. Fails with INVALIDCONFIGURATIONVERSIONNAME if the name is empty or longer than 256 characters.
 * @param[out] pCurrentInstance - Returns the newly created MachineConfigurationVersion instance.
 * @return error code or 0 (success)
 */
-typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_MigrateToNewXSDPtr) (LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, LibMCEnv_MachineConfigurationXSD pNewXSD, const char * pXMLString, const char * pUserUUID, LibMCEnv_MachineConfigurationVersion * pCurrentInstance);
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_MigrateToNewXSDPtr) (LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, LibMCEnv_MachineConfigurationXSD pNewXSD, const char * pXMLString, const char * pUserUUID, const char * pName, LibMCEnv_MachineConfigurationVersion * pCurrentInstance);
+
+/**
+* Returns the schema version (XSD version) this configuration version was written with.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_GetSchemaVersionPtr) (LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, LibMCEnv_uint32 * pSchemaVersion);
+
+/**
+* Returns the version this version restores.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] nRestoredFromUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pRestoredFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pRestoredFromUUIDBuffer -  buffer of UUID of the restored version, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_GetRestoredFromUUIDPtr) (LibMCEnv_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCEnv_uint32 nRestoredFromUUIDBufferSize, LibMCEnv_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationVersionIterator
@@ -8941,6 +11024,317 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersion_MigrateToNewXSDPtr
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationVersionIterator_GetCurrentPtr) (LibMCEnv_MachineConfigurationVersionIterator pMachineConfigurationVersionIterator, LibMCEnv_MachineConfigurationVersion * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfiguration
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the underlying configuration version this working copy was created from.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the configuration version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetVersionUUIDPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/**
+* Returns the numeric version of the underlying configuration version.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[out] pConfigurationNumericVersion - Returns the configuration numeric version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetNumericVersionPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, LibMCEnv_uint32 * pConfigurationNumericVersion);
+
+/**
+* Returns the UUID of the XSD used by this configuration.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] nXSDUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pXSDUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pXSDUUIDBuffer -  buffer of UUID of the configuration XSD., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetXSDUUIDPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const LibMCEnv_uint32 nXSDUUIDBufferSize, LibMCEnv_uint32* pXSDUUIDNeededChars, char * pXSDUUIDBuffer);
+
+/**
+* Returns the current in-memory configuration as an XML document instance for advanced access. The returned document reflects any uncommitted changes.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[out] pXMLInstance - XML Document.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetXMLDocumentPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, LibMCEnv_XMLDocument * pXMLInstance);
+
+/**
+* Returns whether a parameter exists at the given path.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root, e.g. 'PLCConfig/IPAddress'.
+* @param[out] pParameterExists - True if the parameter node and its value attribute exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_HasParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool * pParameterExists);
+
+/**
+* Returns the string value of a parameter. Fails if the parameter does not exist.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Parameter value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetStringParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Returns the integer value of a parameter. Fails if the parameter does not exist or is not an integer in range.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] nMinValue - Minimum allowed value.
+* @param[in] nMaxValue - Maximum allowed value.
+* @param[out] pValue - Parameter value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetIntegerParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_int64 nMinValue, LibMCEnv_int64 nMaxValue, LibMCEnv_int64 * pValue);
+
+/**
+* Returns the double value of a parameter. Fails if the parameter does not exist or is not a double in range.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] dMinValue - Minimum allowed value.
+* @param[in] dMaxValue - Maximum allowed value.
+* @param[out] pValue - Parameter value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetDoubleParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_double dMinValue, LibMCEnv_double dMaxValue, LibMCEnv_double * pValue);
+
+/**
+* Returns the boolean value of a parameter. Fails if the parameter does not exist or is not a boolean.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pValue - Parameter value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetBoolParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool * pValue);
+
+/**
+* Returns the string value of a parameter. Returns the default value if the parameter does not exist.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] pDefaultValue - Default value.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Parameter value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetStringParameterDefPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, const char * pDefaultValue, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Returns the integer value of a parameter. Returns the default value if the parameter does not exist or is not a valid integer in range.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] nMinValue - Minimum allowed value.
+* @param[in] nMaxValue - Maximum allowed value.
+* @param[in] nDefaultValue - Default value. MUST be in valid range.
+* @param[out] pValue - Parameter value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetIntegerParameterDefPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_int64 nMinValue, LibMCEnv_int64 nMaxValue, LibMCEnv_int64 nDefaultValue, LibMCEnv_int64 * pValue);
+
+/**
+* Returns the double value of a parameter. Returns the default value if the parameter does not exist or is not a valid double in range.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] dMinValue - Minimum allowed value.
+* @param[in] dMaxValue - Maximum allowed value.
+* @param[in] dDefaultValue - Default value. MUST be in valid range.
+* @param[out] pValue - Parameter value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetDoubleParameterDefPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_double dMinValue, LibMCEnv_double dMaxValue, LibMCEnv_double dDefaultValue, LibMCEnv_double * pValue);
+
+/**
+* Returns the boolean value of a parameter. Returns the default value if the parameter does not exist or is not a valid boolean.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] bDefaultValue - Default value.
+* @param[out] pValue - Parameter value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetBoolParameterDefPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool bDefaultValue, bool * pValue);
+
+/**
+* Sets the string value of a parameter, creating missing intermediate nodes and the value attribute as needed. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] pValue - Value to set.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetStringParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, const char * pValue);
+
+/**
+* Sets the integer value of a parameter, creating missing intermediate nodes and the value attribute as needed. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] nValue - Value to set.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetIntegerParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_int64 nValue);
+
+/**
+* Sets the double value of a parameter, creating missing intermediate nodes and the value attribute as needed. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] dValue - Value to set.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetDoubleParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_double dValue);
+
+/**
+* Sets the boolean value of a parameter, creating missing intermediate nodes and the value attribute as needed. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] bValue - Value to set.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetBoolParameterPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool bValue);
+
+/**
+* Returns whether a scalar function exists at the given path.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pScalarFunctionExists - True if the node exists and has at least one Point child.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_HasScalarFunctionPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool * pScalarFunctionExists);
+
+/**
+* Returns the scalar function stored at the given path. If the path is mapped to a scalar function parameter, the scalar function carries and is validated against that declaration. Fails if the scalar function does not exist or is invalid.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pScalarFunctionInstance - Scalar function instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetScalarFunctionPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* Stores a scalar function at the given path, replacing all Point children. If the path is mapped to a scalar function parameter, the scalar function is validated against that declaration first. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] pScalarFunctionInstance - Scalar function to store.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetScalarFunctionPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_ScalarFunction pScalarFunctionInstance);
+
+/**
+* Returns whether an asset is referenced at the given path.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pAssetExists - True if the node exists and references an asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_HasAssetPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool * pAssetExists);
+
+/**
+* Returns the asset referenced at the given path. Fails if no asset is referenced, the asset does not exist, or its checksum differs from the reference.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pAssetInstance - Referenced asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetAssetPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* References an asset at the given path. The asset MUST belong to the configuration type. If the path is mapped to an asset parameter, the asset class MUST match its declaration. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] pAssetUUID - UUID of the asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetAssetPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, const char * pAssetUUID);
+
+/**
+* Returns if a UUID list is stored at the given path. An empty list counts as stored.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pExists - True if the path exists and holds no value attribute.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_HasUUIDListPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, bool * pExists);
+
+/**
+* Reads the UUID list at the given path. If the path is mapped to a UUID list parameter, the list is validated against its declaration.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[out] pUUIDListInstance - UUID list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_GetUUIDListPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
+* Writes a UUID list at the given path. If the path is mapped to a UUID list parameter, the list MUST satisfy its declaration. Change is held in memory until committed.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pPath - Slash-separated element path beneath the root.
+* @param[in] pUUIDListInstance - UUID list to store.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_SetUUIDListPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pPath, LibMCEnv_UUIDList pUUIDListInstance);
+
+/**
+* Returns whether the in-memory working copy has uncommitted changes.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[out] pHasUncommittedChanges - True if there are uncommitted changes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_HasChangesPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, bool * pHasUncommittedChanges);
+
+/**
+* Commits the current in-memory state as a new configuration version (child of the version this working copy is based on). Does not change the active version. After committing, the working copy is rebased on the new version.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pUserUUID - User UUID for logging who initiated the change.
+* @param[in] pName - Name of the new version, shown in the configuration history. Leading and trailing whitespace is removed. Fails with INVALIDCONFIGURATIONVERSIONNAME if the name is empty or longer than 256 characters.
+* @param[out] pVersionInstance - Returns the newly created configuration version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_CommitPtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pUserUUID, const char * pName, LibMCEnv_MachineConfigurationVersion * pVersionInstance);
+
+/**
+* Commits the current in-memory state as a new configuration version and sets it as the active version for the type. After committing, the working copy is rebased on the new version.
+*
+* @param[in] pMachineConfiguration - MachineConfiguration instance.
+* @param[in] pUserUUID - User UUID for logging who initiated the change.
+* @param[in] pName - Name of the new version, shown in the configuration history. Leading and trailing whitespace is removed. Fails with INVALIDCONFIGURATIONVERSIONNAME if the name is empty or longer than 256 characters.
+* @param[out] pVersionInstance - Returns the newly created and now active configuration version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfiguration_CommitAndActivatePtr) (LibMCEnv_MachineConfiguration pMachineConfiguration, const char * pUserUUID, const char * pName, LibMCEnv_MachineConfigurationVersion * pVersionInstance);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationType
@@ -9139,13 +11533,196 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_GetActiveConfiguratio
 typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_GetLatestConfigurationXMLPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_XMLDocument * pXMLInstance);
 
 /**
-* Sets the active configuration version for this type.
+* Sets the active configuration version for this type. Once this software has registered its schema version, the newest version is always the active one: activating another version creates a new version with its content on top, like RestoreVersion.
 *
 * @param[in] pMachineConfigurationType - MachineConfigurationType instance.
 * @param[in] pVersionUUID - UUID of the version to set as active.
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_SetActiveConfigurationVersionPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pVersionUUID);
+
+/**
+* Returns an ergonomic, typed working copy of the currently active configuration version. Fails if no version is active.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[out] pConfigurationInstance - Working copy of the active configuration.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_GetActiveConfigurationPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_MachineConfiguration * pConfigurationInstance);
+
+/**
+* Returns an ergonomic, typed working copy of the active configuration, activating the latest version first if none is currently active. Fails if no configuration version exists at all.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[out] pConfigurationInstance - Working copy of the active configuration.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_EnsureActiveConfigurationPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_MachineConfiguration * pConfigurationInstance);
+
+/**
+* Registers a new XSD version together with its default configuration, but only if the given version is newer than the latest registered XSD. Returns null if the given version is not newer (no-op). Collapses the common bootstrap pattern of RegisterNewXSD + CreateDefaultConfiguration.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pXSDString - XSD String of the version. MUST be a valid schema of this type.
+* @param[in] nXSDVersion - Version to add. Registered only if larger than GetLatestXSDNumericVersion.
+* @param[in] pDefaultXML - Default configuration XML string conforming to the given XSD.
+* @param[out] pXSDInstance - The newly registered XSD, or null if the version was not newer than the latest.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_EnsureXSDVersionPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCEnv_uint32 nXSDVersion, const char * pDefaultXML, LibMCEnv_MachineConfigurationXSD * pXSDInstance);
+
+/**
+* Registers a new XSD version and generates its default configuration from state-machine parameters mapped to this configuration schema. Returns null if the given version is not newer.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pXSDString - XSD String of the version. MUST be a valid schema of this type.
+* @param[in] nXSDVersion - Version to add. Registered only if larger than GetLatestXSDNumericVersion.
+* @param[out] pXSDInstance - The newly registered XSD, or null if the version was not newer than the latest.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_EnsureXSDVersionFromParameterDefaultsPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCEnv_uint32 nXSDVersion, LibMCEnv_MachineConfigurationXSD * pXSDInstance);
+
+/**
+* Applies every parameter of the active configuration to the state-machine parameters mapped to this configuration schema. All values are validated before any runtime parameter is changed.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[out] pAppliedParameterCount - Number of mapped runtime parameters that have been synchronized.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_SynchronizeParametersPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 * pAppliedParameterCount);
+
+/**
+* Creates and activates a new auditable configuration version from the mapped state-machine parameter defaults, then synchronizes the runtime parameters. Existing configuration history is preserved.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pUserUUID - UUID of the user requesting the reset.
+* @param[in] pName - Name of the new factory-reset configuration version.
+* @param[out] pVersionInstance - The newly created and active factory-reset configuration version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ResetToParameterDefaultsPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pUserUUID, const char * pName, LibMCEnv_MachineConfigurationVersion * pVersionInstance);
+
+/**
+* Returns the configuration version that SynchronizeParameters last applied to the runtime parameters since the server started.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the applied version, or 00000000-0000-0000-0000-000000000000 if the type has not been synchronized yet., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_GetSynchronizedVersionUUIDPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/**
+* Imports a file as an asset of this type. Imports are idempotent: if an asset with the same content exists, it is returned instead. Fails if that asset has a different asset class.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Logical asset class. MUST NOT be empty.
+* @param[in] pFileName - Original file name. MUST NOT be empty.
+* @param[in] pMimeType - Mime type. An empty string uses application/octet-stream.
+* @param[in] nBufferBufferSize - Number of elements in buffer
+* @param[in] pBufferBuffer - uint8 buffer of File content. MUST NOT be empty.
+* @param[in] pUserUUID - UUID of the user importing the file.
+* @param[out] pAssetInstance - Imported or existing asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ImportAssetFromBufferPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, const char * pFileName, const char * pMimeType, LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint8 * pBufferBuffer, const char * pUserUUID, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Imports a finished storage stream (for example an upload) as an asset of this type. Idempotent like ImportAssetFromBuffer.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Logical asset class. MUST NOT be empty.
+* @param[in] pStreamUUID - UUID of the storage stream. MUST be finished.
+* @param[in] pUserUUID - UUID of the user importing the file.
+* @param[out] pAssetInstance - Imported or existing asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ImportAssetFromStreamPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, const char * pStreamUUID, const char * pUserUUID, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Imports an entry of the machine resource package as an asset of this type, with origin resource:name. Idempotent like ImportAssetFromBuffer.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Logical asset class. MUST NOT be empty.
+* @param[in] pResourceName - Resource name. MUST exist.
+* @param[out] pAssetInstance - Imported or existing asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ImportAssetFromResourcePtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, const char * pResourceName, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Finds an asset of this type.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pAssetInstance - Asset, or null if it does not exist for this type.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_FindAssetByUUIDPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Lists the assets of this type, newest first.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Asset class to filter by. An empty string lists all assets.
+* @param[out] pAssetIterator - List of assets.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ListAssetsPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, LibMCEnv_MachineConfigurationAssetIterator * pAssetIterator);
+
+/**
+* Lists all configuration versions of this type that reference an asset.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pVersionIterator - Versions referencing the asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_ListVersionsReferencingAssetPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCEnv_MachineConfigurationVersionIterator * pVersionIterator);
+
+/**
+* Returns the schema version this software writes, as passed to EnsureXSDVersion or EnsureXSDVersionFromParameterDefaults since the server started.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[out] pSchemaVersion - Schema version, or 0 if it has not been registered yet.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_GetRuntimeSchemaVersionPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 * pSchemaVersion);
+
+/**
+* Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
+* @param[in] pFromPath - Slash-separated path in the older schema.
+* @param[in] pToPath - Slash-separated path in the target schema.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_AddMoveMigrationStepPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nTargetSchemaVersion, const char * pFromPath, const char * pToPath);
+
+/**
+* Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
+* @param[in] pPath - Slash-separated path, after preceding move steps have been applied.
+* @param[in] dFactor - Factor.
+* @param[in] dOffset - Offset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_AddLinearConversionMigrationStepPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, LibMCEnv_uint32 nTargetSchemaVersion, const char * pPath, LibMCEnv_double dFactor, LibMCEnv_double dOffset);
+
+/**
+* Creates a new version on top of the current version with the content of an earlier version, and activates it. A version of an older schema is migrated. History is never rewritten.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pVersionUUID - UUID of the version to restore.
+* @param[in] pUserUUID - UUID of the user restoring the version.
+* @param[out] pVersionInstance - The new, active version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationType_RestoreVersionPtr) (LibMCEnv_MachineConfigurationType pMachineConfigurationType, const char * pVersionUUID, const char * pUserUUID, LibMCEnv_MachineConfigurationVersion * pVersionInstance);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationTypeIterator
@@ -9215,6 +11792,2820 @@ typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationHandler_FindConfigurationT
 typedef LibMCEnvResult (*PLibMCEnvMachineConfigurationHandler_FindConfigurationTypeBySchemaPtr) (LibMCEnv_MachineConfigurationHandler pMachineConfigurationHandler, const char * pSchemaType, LibMCEnv_MachineConfigurationType * pTypeInstance);
 
 /*************************************************************************************************************************
+ Class definition for LibraryGroup
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nGroupUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupUUIDBuffer -  buffer of UUID of the group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryGroup_GetUUIDPtr) (LibMCEnv_LibraryGroup pLibraryGroup, const LibMCEnv_uint32 nGroupUUIDBufferSize, LibMCEnv_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer);
+
+/**
+* Returns the name of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryGroup_GetNamePtr) (LibMCEnv_LibraryGroup pLibraryGroup, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the sort order of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[out] pSortOrder - Sort order. Groups are listed ascending.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryGroup_GetSortOrderPtr) (LibMCEnv_LibraryGroup pLibraryGroup, LibMCEnv_int64 * pSortOrder);
+
+/*************************************************************************************************************************
+ Class definition for LibraryGroupIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current group.
+*
+* @param[in] pLibraryGroupIterator - LibraryGroupIterator instance.
+* @param[out] pInstance - Current group.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryGroupIterator_GetCurrentPtr) (LibMCEnv_LibraryGroupIterator pLibraryGroupIterator, LibMCEnv_LibraryGroup * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryVersion
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetUUIDPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/**
+* Returns the UUID of the entry.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetEntryUUIDPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nEntryUUIDBufferSize, LibMCEnv_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Returns the version number. Unique within the entry, increasing with creation.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[out] pVersionNumber - Version number.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetVersionNumberPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, LibMCEnv_uint32 * pVersionNumber);
+
+/**
+* Returns the schema version the version was written with.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetSchemaVersionPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, LibMCEnv_uint32 * pSchemaVersion);
+
+/**
+* Returns the parent version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nParentUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pParentUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pParentUUIDBuffer -  buffer of UUID of the parent version, or an empty string for the first version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetParentUUIDPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nParentUUIDBufferSize, LibMCEnv_uint32* pParentUUIDNeededChars, char * pParentUUIDBuffer);
+
+/**
+* Returns the version this version restores.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nRestoredFromUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pRestoredFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pRestoredFromUUIDBuffer -  buffer of UUID of the restored version, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetRestoredFromUUIDPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nRestoredFromUUIDBufferSize, LibMCEnv_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
+
+/**
+* Returns the name of the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetNamePtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the settings document (declared parameters and custom parameters).
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nSettingsXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSettingsXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSettingsXMLBuffer -  buffer of Settings XML., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetSettingsXMLPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nSettingsXMLBufferSize, LibMCEnv_uint32* pSettingsXMLNeededChars, char * pSettingsXMLBuffer);
+
+/**
+* Returns the sequences document (one operation sequence per slot).
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nSequencesXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSequencesXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSequencesXMLBuffer -  buffer of Sequences XML., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetSequencesXMLPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nSequencesXMLBufferSize, LibMCEnv_uint32* pSequencesXMLNeededChars, char * pSequencesXMLBuffer);
+
+/**
+* Returns the user who created the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of UUID of the user., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetUserUUIDPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nUserUUIDBufferSize, LibMCEnv_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nTimestampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimestampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimestampUTCBuffer -  buffer of ISO 8601 UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersion_GetTimestampPtr) (LibMCEnv_LibraryEntryVersion pLibraryEntryVersion, const LibMCEnv_uint32 nTimestampUTCBufferSize, LibMCEnv_uint32* pTimestampUTCNeededChars, char * pTimestampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryVersionIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current version.
+*
+* @param[in] pLibraryEntryVersionIterator - LibraryEntryVersionIterator instance.
+* @param[out] pInstance - Current version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryVersionIterator_GetCurrentPtr) (LibMCEnv_LibraryEntryVersionIterator pLibraryEntryVersionIterator, LibMCEnv_LibraryEntryVersion * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryWorkingCopy
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the entry.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetEntryUUIDPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const LibMCEnv_uint32 nEntryUUIDBufferSize, LibMCEnv_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Returns the version this working copy is based on.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the base version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetBaseVersionUUIDPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/**
+* Returns the schema version of the working copy.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetSchemaVersionPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, LibMCEnv_uint32 * pSchemaVersion);
+
+/**
+* Returns if a declared parameter exists.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root, e.g. Parameters/Warmup/Temperature.
+* @param[out] pParameterExists - True if the parameter exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_HasParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, bool * pParameterExists);
+
+/**
+* Returns the value of a declared parameter.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetStringParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Returns the value of a declared parameter as double.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root.
+* @param[out] pValue - Value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetDoubleParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, LibMCEnv_double * pValue);
+
+/**
+* Returns the value of a declared parameter as integer.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root.
+* @param[out] pValue - Value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetIntegerParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, LibMCEnv_int64 * pValue);
+
+/**
+* Returns the value of a declared parameter as bool.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root.
+* @param[out] pValue - Value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetBoolParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, bool * pValue);
+
+/**
+* Sets the value of a declared parameter. The parameter MUST exist.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root.
+* @param[in] pValue - Value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_SetStringParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, const char * pValue);
+
+/**
+* Sets the value of a declared parameter. The parameter MUST exist.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root.
+* @param[in] dValue - Value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_SetDoubleParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, LibMCEnv_double dValue);
+
+/**
+* Sets the value of a declared parameter. The parameter MUST exist.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root.
+* @param[in] nValue - Value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_SetIntegerParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, LibMCEnv_int64 nValue);
+
+/**
+* Sets the value of a declared parameter. The parameter MUST exist.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pPath - Slash-separated path beneath the root.
+* @param[in] bValue - Value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_SetBoolParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pPath, bool bValue);
+
+/**
+* Returns the number of custom parameters. Custom parameters are free key/value pairs that operation sequences of the slots can reference by name with a leading dollar sign.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[out] pCount - Number of custom parameters.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetCustomParameterCountPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns the name of a custom parameter.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] nIndex - Index, 0-based.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetCustomParameterNamePtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns if a custom parameter exists.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pName - Name.
+* @param[out] pParameterExists - True if it exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_HasCustomParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pName, bool * pParameterExists);
+
+/**
+* Returns the value of a custom parameter. Fails if it does not exist.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pName - Name.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetCustomParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Adds or changes a custom parameter.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pName - Name. MUST be alphanumeric.
+* @param[in] pValue - Value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_SetCustomParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pName, const char * pValue);
+
+/**
+* Removes a custom parameter, if it exists.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pName - Name.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_RemoveCustomParameterPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pName);
+
+/**
+* Returns if the entry carries a sequence for a slot.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pSlotName - Slot name.
+* @param[out] pSequenceExists - True if a sequence exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_HasSlotSequencePtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pSlotName, bool * pSequenceExists);
+
+/**
+* Returns the operation sequence XML of a slot. Fails if there is none.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pSlotName - Slot name.
+* @param[in] nSequenceXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSequenceXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSequenceXMLBuffer -  buffer of Operation sequence XML., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetSlotSequenceXMLPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pSlotName, const LibMCEnv_uint32 nSequenceXMLBufferSize, LibMCEnv_uint32* pSequenceXMLNeededChars, char * pSequenceXMLBuffer);
+
+/**
+* Sets the operation sequence of a slot. The slot MUST be registered.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pSlotName - Slot name.
+* @param[in] pSequenceXML - Operation sequence XML. MUST parse.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_SetSlotSequenceXMLPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pSlotName, const char * pSequenceXML);
+
+/**
+* Returns the current settings document.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] nSettingsXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSettingsXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSettingsXMLBuffer -  buffer of Settings XML., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetSettingsXMLPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const LibMCEnv_uint32 nSettingsXMLBufferSize, LibMCEnv_uint32* pSettingsXMLNeededChars, char * pSettingsXMLBuffer);
+
+/**
+* Returns the current sequences document.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] nSequencesXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSequencesXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSequencesXMLBuffer -  buffer of Sequences XML., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_GetSequencesXMLPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const LibMCEnv_uint32 nSequencesXMLBufferSize, LibMCEnv_uint32* pSequencesXMLNeededChars, char * pSequencesXMLBuffer);
+
+/**
+* Returns if there are uncommitted changes.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[out] pHasUncommittedChanges - True if there are uncommitted changes.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_HasChangesPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, bool * pHasUncommittedChanges);
+
+/**
+* Commits the working copy as a new version on top of the current version. Fails with CONFIGURATIONVERSIONCONFLICT if a newer version has been saved since the working copy was created. The working copy is rebased on the new version.
+*
+* @param[in] pLibraryEntryWorkingCopy - LibraryEntryWorkingCopy instance.
+* @param[in] pUserUUID - UUID of the user.
+* @param[in] pName - Name of the new version. MUST NOT be empty or longer than 256 characters.
+* @param[out] pVersionInstance - The new version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryWorkingCopy_CommitPtr) (LibMCEnv_LibraryEntryWorkingCopy pLibraryEntryWorkingCopy, const char * pUserUUID, const char * pName, LibMCEnv_LibraryEntryVersion * pVersionInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntry
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the entry. The UUID is kept on export and import.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_GetUUIDPtr) (LibMCEnv_LibraryEntry pLibraryEntry, const LibMCEnv_uint32 nEntryUUIDBufferSize, LibMCEnv_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Returns the name of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_GetNamePtr) (LibMCEnv_LibraryEntry pLibraryEntry, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the description of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_GetDescriptionPtr) (LibMCEnv_LibraryEntry pLibraryEntry, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns the group of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nGroupUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupUUIDBuffer -  buffer of UUID of the group, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_GetGroupUUIDPtr) (LibMCEnv_LibraryEntry pLibraryEntry, const LibMCEnv_uint32 nGroupUUIDBufferSize, LibMCEnv_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer);
+
+/**
+* Returns if the entry is archived. Archived entries can not be selected.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[out] pArchived - True if archived.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_IsArchivedPtr) (LibMCEnv_LibraryEntry pLibraryEntry, bool * pArchived);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nTimestampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimestampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimestampUTCBuffer -  buffer of ISO 8601 UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_GetTimestampPtr) (LibMCEnv_LibraryEntry pLibraryEntry, const LibMCEnv_uint32 nTimestampUTCBufferSize, LibMCEnv_uint32* pTimestampUTCNeededChars, char * pTimestampUTCBuffer);
+
+/**
+* Changes the metadata of the entry. Metadata is not versioned.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pName - Name. MUST NOT be empty or longer than 256 characters.
+* @param[in] pDescription - Description. MUST NOT be longer than 1024 characters.
+* @param[in] pGroupUUID - UUID of the group, or an empty string.
+* @param[in] bArchived - Archived flag.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_UpdatePtr) (LibMCEnv_LibraryEntry pLibraryEntry, const char * pName, const char * pDescription, const char * pGroupUUID, bool bArchived);
+
+/**
+* Returns a working copy of the current version. A version of an older schema is migrated in memory and stored on commit.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[out] pWorkingCopyInstance - Working copy.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_CreateWorkingCopyPtr) (LibMCEnv_LibraryEntry pLibraryEntry, LibMCEnv_LibraryEntryWorkingCopy * pWorkingCopyInstance);
+
+/**
+* Lists all versions, ascending by version number.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[out] pVersionIterator - Versions.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_ListVersionsPtr) (LibMCEnv_LibraryEntry pLibraryEntry, LibMCEnv_LibraryEntryVersionIterator * pVersionIterator);
+
+/**
+* Finds a version of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pVersionUUID - UUID of the version.
+* @param[out] pVersionInstance - Version, or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_FindVersionPtr) (LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID, LibMCEnv_LibraryEntryVersion * pVersionInstance);
+
+/**
+* Returns the current version: the newest version whose schema this software can read.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the current version, or an empty string if there is none., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_GetCurrentVersionUUIDPtr) (LibMCEnv_LibraryEntry pLibraryEntry, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/**
+* Creates a new version on top of the current version with the content of an earlier version. A version of an older schema is migrated. History is never rewritten.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pVersionUUID - UUID of the version to restore. MUST NOT have a newer schema than this software.
+* @param[in] pUserUUID - UUID of the user.
+* @param[out] pVersionInstance - The new version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_RestoreVersionPtr) (LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID, const char * pUserUUID, LibMCEnv_LibraryEntryVersion * pVersionInstance);
+
+/**
+* Exports a version as a self-contained package (settings, sequences and entry metadata). Importing keeps the entry UUID.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pVersionUUID - UUID of the version. An empty string exports the current version.
+* @param[in] nPackageXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pPackageXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pPackageXMLBuffer -  buffer of Package XML., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntry_ExportPtr) (LibMCEnv_LibraryEntry pLibraryEntry, const char * pVersionUUID, const LibMCEnv_uint32 nPackageXMLBufferSize, LibMCEnv_uint32* pPackageXMLNeededChars, char * pPackageXMLBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current entry.
+*
+* @param[in] pLibraryEntryIterator - LibraryEntryIterator instance.
+* @param[out] pInstance - Current entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryEntryIterator_GetCurrentPtr) (LibMCEnv_LibraryEntryIterator pLibraryEntryIterator, LibMCEnv_LibraryEntry * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryKind
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetUUIDPtr) (LibMCEnv_LibraryKind pLibraryKind, const LibMCEnv_uint32 nKindUUIDBufferSize, LibMCEnv_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the schema type of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nSchemaTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSchemaTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSchemaTypeBuffer -  buffer of Schema type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetSchemaTypePtr) (LibMCEnv_LibraryKind pLibraryKind, const LibMCEnv_uint32 nSchemaTypeBufferSize, LibMCEnv_uint32* pSchemaTypeNeededChars, char * pSchemaTypeBuffer);
+
+/**
+* Returns the display name of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Display name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetNamePtr) (LibMCEnv_LibraryKind pLibraryKind, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Registers the schema version this software writes, together with its default settings. Registers the XSD if it is not known yet.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pXSDString - XSD of the settings document.
+* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
+* @param[in] pDefaultSettingsXML - Default settings document of the schema version.
+* @param[out] pNewlyRegistered - True if the XSD was registered by this call.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_EnsureXSDVersionPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, const char * pDefaultSettingsXML, bool * pNewlyRegistered);
+
+/**
+* Like EnsureXSDVersion, but generates the default settings from the state machine parameters mapped to this schema type (configschema/configpath).
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pXSDString - XSD of the settings document.
+* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
+* @param[out] pNewlyRegistered - True if the XSD was registered by this call.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_EnsureXSDVersionFromParameterDefaultsPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pXSDString, LibMCEnv_uint32 nSchemaVersion, bool * pNewlyRegistered);
+
+/**
+* Returns the schema version this software writes.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pSchemaVersion - Schema version, or 0 if EnsureXSDVersion has not been called yet.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetRuntimeSchemaVersionPtr) (LibMCEnv_LibraryKind pLibraryKind, LibMCEnv_uint32 * pSchemaVersion);
+
+/**
+* Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
+* @param[in] pFromPath - Slash-separated path in the older schema.
+* @param[in] pToPath - Slash-separated path in the target schema.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_AddMoveMigrationStepPtr) (LibMCEnv_LibraryKind pLibraryKind, LibMCEnv_uint32 nTargetSchemaVersion, const char * pFromPath, const char * pToPath);
+
+/**
+* Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
+* @param[in] pPath - Slash-separated path, after preceding move steps have been applied.
+* @param[in] dFactor - Factor.
+* @param[in] dOffset - Offset.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_AddLinearConversionMigrationStepPtr) (LibMCEnv_LibraryKind pLibraryKind, LibMCEnv_uint32 nTargetSchemaVersion, const char * pPath, LibMCEnv_double dFactor, LibMCEnv_double dOffset);
+
+/**
+* Registers a slot for an operation sequence. When an entry is loaded, its slot sequences are pinned into the operation sequence registry of the state machine under the slot name.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pSlotName - Slot name, also the sequence name in the state machine. MUST be alphanumeric.
+* @param[in] pStateMachine - State machine instance that executes the sequence.
+* @param[in] bRequired - If true, entries without a sequence for this slot can not be loaded.
+* @param[in] pDefaultResourceName - Resource with the sequence of new entries. May be empty.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_RegisterSlotPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pSlotName, const char * pStateMachine, bool bRequired, const char * pDefaultResourceName);
+
+/**
+* Returns the number of registered slots.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pCount - Number of slots.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetSlotCountPtr) (LibMCEnv_LibraryKind pLibraryKind, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns the name of a slot.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nIndex - Index, 0-based.
+* @param[in] nSlotNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSlotNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSlotNameBuffer -  buffer of Slot name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetSlotNamePtr) (LibMCEnv_LibraryKind pLibraryKind, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nSlotNameBufferSize, LibMCEnv_uint32* pSlotNameNeededChars, char * pSlotNameBuffer);
+
+/**
+* Returns the state machine of a slot.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pSlotName - Slot name.
+* @param[in] nStateMachineBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStateMachineNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStateMachineBuffer -  buffer of State machine instance., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetSlotStateMachinePtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pSlotName, const LibMCEnv_uint32 nStateMachineBufferSize, LibMCEnv_uint32* pStateMachineNeededChars, char * pStateMachineBuffer);
+
+/**
+* Creates a group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pName - Name.
+* @param[in] nSortOrder - Sort order.
+* @param[in] nGroupUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupUUIDBuffer -  buffer of UUID of the new group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_CreateGroupPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pName, LibMCEnv_int64 nSortOrder, const LibMCEnv_uint32 nGroupUUIDBufferSize, LibMCEnv_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer);
+
+/**
+* Renames or reorders a group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pGroupUUID - UUID of the group.
+* @param[in] pName - Name.
+* @param[in] nSortOrder - Sort order.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_UpdateGroupPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pGroupUUID, const char * pName, LibMCEnv_int64 nSortOrder);
+
+/**
+* Deletes an empty group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pGroupUUID - UUID of the group.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_DeleteGroupPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pGroupUUID);
+
+/**
+* Lists the groups.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pGroupIterator - Groups.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_ListGroupsPtr) (LibMCEnv_LibraryKind pLibraryKind, LibMCEnv_LibraryGroupIterator * pGroupIterator);
+
+/**
+* Creates an entry with a first version from the default settings and the default slot sequences.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pName - Name.
+* @param[in] pDescription - Description.
+* @param[in] pGroupUUID - UUID of the group, or an empty string.
+* @param[in] pUserUUID - UUID of the user.
+* @param[out] pEntryInstance - New entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_CreateEntryPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pName, const char * pDescription, const char * pGroupUUID, const char * pUserUUID, LibMCEnv_LibraryEntry * pEntryInstance);
+
+/**
+* Creates an entry with a first version that copies the current version of another entry.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pSourceEntryUUID - UUID of the entry to copy.
+* @param[in] pName - Name of the new entry.
+* @param[in] pUserUUID - UUID of the user.
+* @param[out] pEntryInstance - New entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_DuplicateEntryPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pSourceEntryUUID, const char * pName, const char * pUserUUID, LibMCEnv_LibraryEntry * pEntryInstance);
+
+/**
+* Finds an entry of this kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the entry.
+* @param[out] pEntryInstance - Entry, or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_FindEntryPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID, LibMCEnv_LibraryEntry * pEntryInstance);
+
+/**
+* Lists the entries, sorted by name.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] bIncludeArchived - If true, archived entries are listed too.
+* @param[out] pEntryIterator - Entries.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_ListEntriesPtr) (LibMCEnv_LibraryKind pLibraryKind, bool bIncludeArchived, LibMCEnv_LibraryEntryIterator * pEntryIterator);
+
+/**
+* Imports an export package. If the entry exists, the package becomes a new version on top of its current version; otherwise the entry is created with the UUID of the package.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pPackageXML - Package XML created by LibraryEntry.Export.
+* @param[in] pUserUUID - UUID of the user.
+* @param[out] pEntryInstance - Imported entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_ImportEntryPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pPackageXML, const char * pUserUUID, LibMCEnv_LibraryEntry * pEntryInstance);
+
+/**
+* Returns the selected entry. The selection is persistent.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the selected entry, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetSelectedEntryUUIDPtr) (LibMCEnv_LibraryKind pLibraryKind, const LibMCEnv_uint32 nEntryUUIDBufferSize, LibMCEnv_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Persists the selection of an entry. Does not load it.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the entry, or an empty string to clear the selection. MUST NOT be archived.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_SelectEntryPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID);
+
+/**
+* Loads the current version of an entry: applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters. A version of an older schema is migrated in memory.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_LoadEntryPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID);
+
+/**
+* Loads the selected entry like LoadEntry.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pEntryLoaded - False if no entry is selected.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_LoadSelectedEntryPtr) (LibMCEnv_LibraryKind pLibraryKind, bool * pEntryLoaded);
+
+/**
+* Loads a specific version of an entry. A version of an older schema is migrated in memory only. Fails if the version has a newer schema than this software.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the entry.
+* @param[in] pVersionUUID - UUID of the version.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_LoadEntryVersionPtr) (LibMCEnv_LibraryKind pLibraryKind, const char * pEntryUUID, const char * pVersionUUID);
+
+/**
+* Unpins the slot sequences and clears the custom parameters. Declared parameters keep their values.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_UnloadEntryPtr) (LibMCEnv_LibraryKind pLibraryKind);
+
+/**
+* Returns if an entry is loaded.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pEntryLoaded - True if an entry is loaded.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_IsEntryLoadedPtr) (LibMCEnv_LibraryKind pLibraryKind, bool * pEntryLoaded);
+
+/**
+* Returns the loaded entry.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the loaded entry, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetLoadedEntryUUIDPtr) (LibMCEnv_LibraryKind pLibraryKind, const LibMCEnv_uint32 nEntryUUIDBufferSize, LibMCEnv_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Returns the loaded version.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the loaded version, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKind_GetLoadedVersionUUIDPtr) (LibMCEnv_LibraryKind pLibraryKind, const LibMCEnv_uint32 nVersionUUIDBufferSize, LibMCEnv_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryKindIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current kind.
+*
+* @param[in] pLibraryKindIterator - LibraryKindIterator instance.
+* @param[out] pInstance - Current kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryKindIterator_GetCurrentPtr) (LibMCEnv_LibraryKindIterator pLibraryKindIterator, LibMCEnv_LibraryKind * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryHandler
+**************************************************************************************************************************/
+
+/**
+* Registers a kind or returns the existing one.
+*
+* @param[in] pLibraryHandler - LibraryHandler instance.
+* @param[in] pSchemaType - Schema type, e.g. com.autodesk.visios.material.
+* @param[in] pName - Display name.
+* @param[out] pKindInstance - Kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryHandler_RegisterKindPtr) (LibMCEnv_LibraryHandler pLibraryHandler, const char * pSchemaType, const char * pName, LibMCEnv_LibraryKind * pKindInstance);
+
+/**
+* Finds a kind.
+*
+* @param[in] pLibraryHandler - LibraryHandler instance.
+* @param[in] pSchemaType - Schema type.
+* @param[out] pKindInstance - Kind, or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryHandler_FindKindPtr) (LibMCEnv_LibraryHandler pLibraryHandler, const char * pSchemaType, LibMCEnv_LibraryKind * pKindInstance);
+
+/**
+* Lists the kinds.
+*
+* @param[in] pLibraryHandler - LibraryHandler instance.
+* @param[out] pKindIterator - Kinds.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryHandler_ListKindsPtr) (LibMCEnv_LibraryHandler pLibraryHandler, LibMCEnv_LibraryKindIterator * pKindIterator);
+
+/**
+* Returns a JSON document with the active version of every machine configuration type and the loaded entry of every library kind. Store it with the build execution to make the build traceable.
+*
+* @param[in] pLibraryHandler - LibraryHandler instance.
+* @param[in] nSnapshotJSONBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSnapshotJSONNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSnapshotJSONBuffer -  buffer of Snapshot JSON., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvLibraryHandler_CreateConfigurationSnapshotPtr) (LibMCEnv_LibraryHandler pLibraryHandler, const LibMCEnv_uint32 nSnapshotJSONBufferSize, LibMCEnv_uint32* pSnapshotJSONNeededChars, char * pSnapshotJSONBuffer);
+
+/*************************************************************************************************************************
+ Class definition for TelemetryMarkerScope
+**************************************************************************************************************************/
+
+/**
+* Returns the global marker ID
+*
+* @param[in] pTelemetryMarkerScope - TelemetryMarkerScope instance.
+* @param[out] pMarkerID - Global marker id.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryMarkerScope_GetMarkerIDPtr) (LibMCEnv_TelemetryMarkerScope pTelemetryMarkerScope, LibMCEnv_uint64 * pMarkerID);
+
+/**
+* Returns the Identifier of the Parent (State machine or Driver) of the channel.
+*
+* @param[in] pTelemetryMarkerScope - TelemetryMarkerScope instance.
+* @param[in] nParentIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pParentIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pParentIdentifierBuffer -  buffer of Parent Identifier, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryMarkerScope_GetParentPtr) (LibMCEnv_TelemetryMarkerScope pTelemetryMarkerScope, const LibMCEnv_uint32 nParentIdentifierBufferSize, LibMCEnv_uint32* pParentIdentifierNeededChars, char * pParentIdentifierBuffer);
+
+/**
+* Returns the Identifier of the Channel.
+*
+* @param[in] pTelemetryMarkerScope - TelemetryMarkerScope instance.
+* @param[in] nChannelIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pChannelIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pChannelIdentifierBuffer -  buffer of Channel Identifier. Will be a alphanumerical path string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryMarkerScope_GetIdentifierPtr) (LibMCEnv_TelemetryMarkerScope pTelemetryMarkerScope, const LibMCEnv_uint32 nChannelIdentifierBufferSize, LibMCEnv_uint32* pChannelIdentifierNeededChars, char * pChannelIdentifierBuffer);
+
+/**
+* Returns the global Identifier of the Channel, which is ParentIdentifier.ChannelIdentifier
+*
+* @param[in] pTelemetryMarkerScope - TelemetryMarkerScope instance.
+* @param[in] nGlobalIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGlobalIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGlobalIdentifierBuffer -  buffer of Global Identifier. Will be a alphanumerical path string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryMarkerScope_GetGlobalIdentifierPtr) (LibMCEnv_TelemetryMarkerScope pTelemetryMarkerScope, const LibMCEnv_uint32 nGlobalIdentifierBufferSize, LibMCEnv_uint32* pGlobalIdentifierNeededChars, char * pGlobalIdentifierBuffer);
+
+/**
+* Returns start timestamp of the marker
+*
+* @param[in] pTelemetryMarkerScope - TelemetryMarkerScope instance.
+* @param[out] pStartTimestamp - Start timestamp.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryMarkerScope_GetStartTimestampPtr) (LibMCEnv_TelemetryMarkerScope pTelemetryMarkerScope, LibMCEnv_uint64 * pStartTimestamp);
+
+/*************************************************************************************************************************
+ Class definition for TelemetryChannel
+**************************************************************************************************************************/
+
+/**
+* Returns the Identifier of the Parent (State machine or Driver) of the channel.
+*
+* @param[in] pTelemetryChannel - TelemetryChannel instance.
+* @param[in] nParentIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pParentIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pParentIdentifierBuffer -  buffer of Parent Identifier, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannel_GetParentPtr) (LibMCEnv_TelemetryChannel pTelemetryChannel, const LibMCEnv_uint32 nParentIdentifierBufferSize, LibMCEnv_uint32* pParentIdentifierNeededChars, char * pParentIdentifierBuffer);
+
+/**
+* Returns the Identifier of the Channel.
+*
+* @param[in] pTelemetryChannel - TelemetryChannel instance.
+* @param[in] nChannelIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pChannelIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pChannelIdentifierBuffer -  buffer of Channel Identifier. Will be a alphanumerical path string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannel_GetIdentifierPtr) (LibMCEnv_TelemetryChannel pTelemetryChannel, const LibMCEnv_uint32 nChannelIdentifierBufferSize, LibMCEnv_uint32* pChannelIdentifierNeededChars, char * pChannelIdentifierBuffer);
+
+/**
+* Returns the global Identifier of the Channel, which is ParentIdentifier.ChannelIdentifier
+*
+* @param[in] pTelemetryChannel - TelemetryChannel instance.
+* @param[in] nGlobalIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGlobalIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGlobalIdentifierBuffer -  buffer of Global Identifier. Will be a alphanumerical path string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannel_GetGlobalIdentifierPtr) (LibMCEnv_TelemetryChannel pTelemetryChannel, const LibMCEnv_uint32 nGlobalIdentifierBufferSize, LibMCEnv_uint32* pGlobalIdentifierNeededChars, char * pGlobalIdentifierBuffer);
+
+/**
+* Starts a marker scope object.
+*
+* @param[in] pTelemetryChannel - TelemetryChannel instance.
+* @param[in] nUserContextData - User data to be stored with the marker.
+* @param[out] pTelemetryMarkerScopeInstance - Marker scope instance. Will finish when freed.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannel_StartMarkerScopePtr) (LibMCEnv_TelemetryChannel pTelemetryChannel, LibMCEnv_uint64 nUserContextData, LibMCEnv_TelemetryMarkerScope * pTelemetryMarkerScopeInstance);
+
+/**
+* Creates a marker of length 0.
+*
+* @param[in] pTelemetryChannel - TelemetryChannel instance.
+* @param[in] nUserContextData - User data to be stored with the marker.
+* @param[out] pMarkerID - Global marker ID.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvTelemetryChannel_CreateInstantMarkerPtr) (LibMCEnv_TelemetryChannel pTelemetryChannel, LibMCEnv_uint64 nUserContextData, LibMCEnv_uint64 * pMarkerID);
+
+/*************************************************************************************************************************
+ Class definition for Formula
+**************************************************************************************************************************/
+
+/**
+* Returns the formula text.
+*
+* @param[in] pFormula - Formula instance.
+* @param[in] nFormulaBufferSize - size of the buffer (including trailing 0)
+* @param[out] pFormulaNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pFormulaBuffer -  buffer of Formula text., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvFormula_GetFormulaPtr) (LibMCEnv_Formula pFormula, const LibMCEnv_uint32 nFormulaBufferSize, LibMCEnv_uint32* pFormulaNeededChars, char * pFormulaBuffer);
+
+/**
+* Returns the number of distinct references of the formula.
+*
+* @param[in] pFormula - Formula instance.
+* @param[out] pCount - Number of distinct references.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvFormula_GetReferenceCountPtr) (LibMCEnv_Formula pFormula, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns a reference of the formula, in order of first appearance.
+*
+* @param[in] pFormula - Formula instance.
+* @param[in] nIndex - Index of the reference, 0-based. Fails if larger or equal to the reference count.
+* @param[in] nPathBufferSize - size of the buffer (including trailing 0)
+* @param[out] pPathNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pPathBuffer -  buffer of Reference as written in the formula, for example main.jobinfo.currentlayer or session.name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvFormula_GetReferencePtr) (LibMCEnv_Formula pFormula, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nPathBufferSize, LibMCEnv_uint32* pPathNeededChars, char * pPathBuffer);
+
+/**
+* Returns if the formula references session or user values.
+*
+* @param[in] pFormula - Formula instance.
+* @param[out] pHasSessionReferences - True, if the formula contains a session or user reference.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvFormula_HasSessionReferencesPtr) (LibMCEnv_Formula pFormula, bool * pHasSessionReferences);
+
+/**
+* Evaluates the formula and returns the result as string. Booleans are returned as 1 and 0. Fails with FORMULAEVALUATIONFAILED on runtime errors like a division by zero or an unknown parameter.
+*
+* @param[in] pFormula - Formula instance.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Result of the formula., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvFormula_EvaluatePtr) (LibMCEnv_Formula pFormula, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Evaluates the formula and returns the result as double. An empty result is 0. Fails if the result is a text that is not a number.
+*
+* @param[in] pFormula - Formula instance.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvFormula_EvaluateAsDoublePtr) (LibMCEnv_Formula pFormula, LibMCEnv_double * pValue);
+
+/**
+* Evaluates the formula and returns the result as integer. Doubles are rounded to the nearest integer. An empty result is 0. Fails if the result is a text that is not a number.
+*
+* @param[in] pFormula - Formula instance.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvFormula_EvaluateAsIntegerPtr) (LibMCEnv_Formula pFormula, LibMCEnv_int64 * pValue);
+
+/**
+* Evaluates the formula and returns the result as bool. Numbers are true unless zero; strings are true unless empty, 0 or false.
+*
+* @param[in] pFormula - Formula instance.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvFormula_EvaluateAsBoolPtr) (LibMCEnv_Formula pFormula, bool * pValue);
+
+/*************************************************************************************************************************
+ Class definition for OperationParameterDefinition
+**************************************************************************************************************************/
+
+/**
+* Returns the parameter name, which is also the XML attribute name.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Parameter name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetNamePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the display name.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] nDisplayNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDisplayNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDisplayNameBuffer -  buffer of Display name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetDisplayNamePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const LibMCEnv_uint32 nDisplayNameBufferSize, LibMCEnv_uint32* pDisplayNameNeededChars, char * pDisplayNameBuffer);
+
+/**
+* Sets the display name.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] pDisplayName - Display name.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_SetDisplayNamePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const char * pDisplayName);
+
+/**
+* Returns the description.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetDescriptionPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Sets the description.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] pDescription - Description.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_SetDescriptionPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const char * pDescription);
+
+/**
+* Returns the data type.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[out] pParameterType - Data type.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetParameterTypePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, LibMCEnv::eOperationParameterType * pParameterType);
+
+/**
+* Returns the default value as string.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] nDefaultValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDefaultValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDefaultValueBuffer -  buffer of Default value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetDefaultValuePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const LibMCEnv_uint32 nDefaultValueBufferSize, LibMCEnv_uint32* pDefaultValueNeededChars, char * pDefaultValueBuffer);
+
+/**
+* Returns the display unit. Informational only.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] nUnitBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUnitNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUnitBuffer -  buffer of Unit, e.g. um/s. May be empty., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetUnitPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const LibMCEnv_uint32 nUnitBufferSize, LibMCEnv_uint32* pUnitNeededChars, char * pUnitBuffer);
+
+/**
+* Sets the display unit. Informational only.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] pUnit - Unit, e.g. um/s.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_SetUnitPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const char * pUnit);
+
+/**
+* Returns if resolved values are clamped to a range. Only numeric parameters have ranges.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[out] pHasRange - True if a range is defined.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_HasRangePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, bool * pHasRange);
+
+/**
+* Returns the range. Fails if no range is defined.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[out] pMinimum - Minimum value.
+* @param[out] pMaximum - Maximum value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetRangePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, LibMCEnv_double * pMinimum, LibMCEnv_double * pMaximum);
+
+/**
+* Returns which kinds of raw values are accepted.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[out] pExpressionMode - Expression mode.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetExpressionModePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, LibMCEnv::eOperationExpressionMode * pExpressionMode);
+
+/**
+* Restricts the kinds of raw values that are accepted. Formula is only allowed for numeric and bool parameters.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] eExpressionMode - Expression mode.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_SetExpressionModePtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, LibMCEnv::eOperationExpressionMode eExpressionMode);
+
+/**
+* Returns if the parameter must be set explicitly in a sequence.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[out] pIsRequired - True if required.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_IsRequiredPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, bool * pIsRequired);
+
+/**
+* Sets if the parameter must be set explicitly in a sequence. Default is false.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] bIsRequired - True if required.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_SetRequiredPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, bool bIsRequired);
+
+/**
+* Adds an option to an enum parameter. Fails for other types or if the value exists with a different display name.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] pValue - Option value as written in the sequence.
+* @param[in] pDisplayName - Display name of the option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_AddEnumOptionPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, const char * pValue, const char * pDisplayName);
+
+/**
+* Returns the number of enum options.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[out] pCount - Number of options.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetEnumOptionCountPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns an enum option.
+*
+* @param[in] pOperationParameterDefinition - OperationParameterDefinition instance.
+* @param[in] nIndex - Index, 0-based.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Option value., may be NULL
+* @param[in] nDisplayNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDisplayNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDisplayNameBuffer -  buffer of Display name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinition_GetEnumOptionPtr) (LibMCEnv_OperationParameterDefinition pOperationParameterDefinition, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer, const LibMCEnv_uint32 nDisplayNameBufferSize, LibMCEnv_uint32* pDisplayNameNeededChars, char * pDisplayNameBuffer);
+
+/*************************************************************************************************************************
+ Class definition for OperationParameterDefinitionIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current parameter definition.
+*
+* @param[in] pOperationParameterDefinitionIterator - OperationParameterDefinitionIterator instance.
+* @param[out] pInstance - Parameter definition.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterDefinitionIterator_GetCurrentPtr) (LibMCEnv_OperationParameterDefinitionIterator pOperationParameterDefinitionIterator, LibMCEnv_OperationParameterDefinition * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for OperationParameterContainer
+**************************************************************************************************************************/
+
+/**
+* Adds a string parameter. Default expression mode is LiteralOrReference.
+*
+* @param[in] pOperationParameterContainer - OperationParameterContainer instance.
+* @param[in] pName - Parameter name.
+* @param[in] pDisplayName - Display name.
+* @param[in] pDefaultValue - Default value.
+* @param[out] pDefinition - Parameter definition.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterContainer_AddStringParameterPtr) (LibMCEnv_OperationParameterContainer pOperationParameterContainer, const char * pName, const char * pDisplayName, const char * pDefaultValue, LibMCEnv_OperationParameterDefinition * pDefinition);
+
+/**
+* Adds an integer parameter. Resolved values are clamped to the range and rounded. If Maximum is smaller than Minimum, no range is applied.
+*
+* @param[in] pOperationParameterContainer - OperationParameterContainer instance.
+* @param[in] pName - Parameter name.
+* @param[in] pDisplayName - Display name.
+* @param[in] nDefaultValue - Default value.
+* @param[in] nMinimum - Minimum value.
+* @param[in] nMaximum - Maximum value.
+* @param[out] pDefinition - Parameter definition.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterContainer_AddIntegerParameterPtr) (LibMCEnv_OperationParameterContainer pOperationParameterContainer, const char * pName, const char * pDisplayName, LibMCEnv_int64 nDefaultValue, LibMCEnv_int64 nMinimum, LibMCEnv_int64 nMaximum, LibMCEnv_OperationParameterDefinition * pDefinition);
+
+/**
+* Adds a double parameter. Resolved values are clamped to the range. If Maximum is smaller than Minimum, no range is applied.
+*
+* @param[in] pOperationParameterContainer - OperationParameterContainer instance.
+* @param[in] pName - Parameter name.
+* @param[in] pDisplayName - Display name.
+* @param[in] dDefaultValue - Default value.
+* @param[in] dMinimum - Minimum value.
+* @param[in] dMaximum - Maximum value.
+* @param[out] pDefinition - Parameter definition.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterContainer_AddDoubleParameterPtr) (LibMCEnv_OperationParameterContainer pOperationParameterContainer, const char * pName, const char * pDisplayName, LibMCEnv_double dDefaultValue, LibMCEnv_double dMinimum, LibMCEnv_double dMaximum, LibMCEnv_OperationParameterDefinition * pDefinition);
+
+/**
+* Adds a bool parameter.
+*
+* @param[in] pOperationParameterContainer - OperationParameterContainer instance.
+* @param[in] pName - Parameter name.
+* @param[in] pDisplayName - Display name.
+* @param[in] bDefaultValue - Default value.
+* @param[out] pDefinition - Parameter definition.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterContainer_AddBoolParameterPtr) (LibMCEnv_OperationParameterContainer pOperationParameterContainer, const char * pName, const char * pDisplayName, bool bDefaultValue, LibMCEnv_OperationParameterDefinition * pDefinition);
+
+/**
+* Adds an enum parameter. Options are added with AddEnumOption. The default MUST become a valid option before the first sequence is validated.
+*
+* @param[in] pOperationParameterContainer - OperationParameterContainer instance.
+* @param[in] pName - Parameter name.
+* @param[in] pDisplayName - Display name.
+* @param[in] pDefaultValue - Default option value.
+* @param[out] pDefinition - Parameter definition.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterContainer_AddEnumParameterPtr) (LibMCEnv_OperationParameterContainer pOperationParameterContainer, const char * pName, const char * pDisplayName, const char * pDefaultValue, LibMCEnv_OperationParameterDefinition * pDefinition);
+
+/**
+* Returns if a parameter exists.
+*
+* @param[in] pOperationParameterContainer - OperationParameterContainer instance.
+* @param[in] pName - Parameter name.
+* @param[out] pExists - True if the parameter exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterContainer_HasParameterPtr) (LibMCEnv_OperationParameterContainer pOperationParameterContainer, const char * pName, bool * pExists);
+
+/**
+* Returns a parameter definition.
+*
+* @param[in] pOperationParameterContainer - OperationParameterContainer instance.
+* @param[in] pName - Parameter name.
+* @param[in] bFailIfNotExisting - If true, fails with OPERATIONPARAMETERNOTFOUND; otherwise returns null.
+* @param[out] pDefinition - Parameter definition or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterContainer_FindParameterPtr) (LibMCEnv_OperationParameterContainer pOperationParameterContainer, const char * pName, bool bFailIfNotExisting, LibMCEnv_OperationParameterDefinition * pDefinition);
+
+/**
+* Lists all parameter definitions in registration order.
+*
+* @param[in] pOperationParameterContainer - OperationParameterContainer instance.
+* @param[out] pIterator - Parameter definitions.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationParameterContainer_ListParametersPtr) (LibMCEnv_OperationParameterContainer pOperationParameterContainer, LibMCEnv_OperationParameterDefinitionIterator * pIterator);
+
+/*************************************************************************************************************************
+ Class definition for OperationItemListDefinition
+**************************************************************************************************************************/
+
+/**
+* Returns the item list name, which is also the XML element name of its items.
+*
+* @param[in] pOperationItemListDefinition - OperationItemListDefinition instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Item list name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItemListDefinition_GetNamePtr) (LibMCEnv_OperationItemListDefinition pOperationItemListDefinition, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the display name.
+*
+* @param[in] pOperationItemListDefinition - OperationItemListDefinition instance.
+* @param[in] nDisplayNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDisplayNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDisplayNameBuffer -  buffer of Display name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItemListDefinition_GetDisplayNamePtr) (LibMCEnv_OperationItemListDefinition pOperationItemListDefinition, const LibMCEnv_uint32 nDisplayNameBufferSize, LibMCEnv_uint32* pDisplayNameNeededChars, char * pDisplayNameBuffer);
+
+/**
+* Returns the maximum number of items. Sequences with more items fail validation.
+*
+* @param[in] pOperationItemListDefinition - OperationItemListDefinition instance.
+* @param[out] pMaxItemCount - Maximum item count.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItemListDefinition_GetMaxItemCountPtr) (LibMCEnv_OperationItemListDefinition pOperationItemListDefinition, LibMCEnv_uint32 * pMaxItemCount);
+
+/*************************************************************************************************************************
+ Class definition for OperationItemListDefinitionIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current item list definition.
+*
+* @param[in] pOperationItemListDefinitionIterator - OperationItemListDefinitionIterator instance.
+* @param[out] pInstance - Item list definition.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItemListDefinitionIterator_GetCurrentPtr) (LibMCEnv_OperationItemListDefinitionIterator pOperationItemListDefinitionIterator, LibMCEnv_OperationItemListDefinition * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for OperationTypeDefinition
+**************************************************************************************************************************/
+
+/**
+* Returns the type name as used in the type attribute of an operation.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Type name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_GetNamePtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the state that executes operations of this type.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] nTargetStateBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTargetStateNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTargetStateBuffer -  buffer of State name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_GetTargetStatePtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const LibMCEnv_uint32 nTargetStateBufferSize, LibMCEnv_uint32* pTargetStateNeededChars, char * pTargetStateBuffer);
+
+/**
+* Returns the display name.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] nDisplayNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDisplayNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDisplayNameBuffer -  buffer of Display name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_GetDisplayNamePtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const LibMCEnv_uint32 nDisplayNameBufferSize, LibMCEnv_uint32* pDisplayNameNeededChars, char * pDisplayNameBuffer);
+
+/**
+* Sets the display name. Defaults to the type name.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] pDisplayName - Display name.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_SetDisplayNamePtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const char * pDisplayName);
+
+/**
+* Returns the description.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_GetDescriptionPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Sets the description.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] pDescription - Description.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_SetDescriptionPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const char * pDescription);
+
+/**
+* Returns the palette category.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] nCategoryBufferSize - size of the buffer (including trailing 0)
+* @param[out] pCategoryNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pCategoryBuffer -  buffer of Category., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_GetCategoryPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const LibMCEnv_uint32 nCategoryBufferSize, LibMCEnv_uint32* pCategoryNeededChars, char * pCategoryBuffer);
+
+/**
+* Sets the palette category, e.g. Motion or Temperature.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] pCategory - Category.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_SetCategoryPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const char * pCategory);
+
+/**
+* Returns the icon resource name.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] nResourceNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pResourceNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pResourceNameBuffer -  buffer of Resource name. May be empty., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_GetIconResourcePtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const LibMCEnv_uint32 nResourceNameBufferSize, LibMCEnv_uint32* pResourceNameNeededChars, char * pResourceNameBuffer);
+
+/**
+* Sets an SVG or PNG resource of the plugin package as icon. Fails if the resource does not exist.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] pResourceName - Resource name.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_SetIconResourcePtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const char * pResourceName);
+
+/**
+* Returns the comma-separated sequence contexts this type may be used in.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] nContextsBufferSize - size of the buffer (including trailing 0)
+* @param[out] pContextsNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pContextsBuffer -  buffer of Contexts. Empty means all., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_GetAllowedContextsPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const LibMCEnv_uint32 nContextsBufferSize, LibMCEnv_uint32* pContextsNeededChars, char * pContextsBuffer);
+
+/**
+* Restricts the type to sequences with one of the given contexts.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] pContexts - Comma-separated contexts, e.g. build. Empty means all.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_SetAllowedContextsPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const char * pContexts);
+
+/**
+* Adds an item list. Returns the existing one if identical.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] pName - Item list name, also the XML element name.
+* @param[in] pDisplayName - Display name.
+* @param[in] nMaxItemCount - Maximum number of items. MUST be larger than 0.
+* @param[out] pDefinition - Item list definition.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_AddItemListPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const char * pName, const char * pDisplayName, LibMCEnv_uint32 nMaxItemCount, LibMCEnv_OperationItemListDefinition * pDefinition);
+
+/**
+* Returns an item list definition.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[in] pName - Item list name.
+* @param[in] bFailIfNotExisting - If true, fails with OPERATIONITEMLISTNOTFOUND; otherwise returns null.
+* @param[out] pDefinition - Item list definition or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_FindItemListPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, const char * pName, bool bFailIfNotExisting, LibMCEnv_OperationItemListDefinition * pDefinition);
+
+/**
+* Lists all item list definitions.
+*
+* @param[in] pOperationTypeDefinition - OperationTypeDefinition instance.
+* @param[out] pIterator - Item list definitions.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinition_ListItemListsPtr) (LibMCEnv_OperationTypeDefinition pOperationTypeDefinition, LibMCEnv_OperationItemListDefinitionIterator * pIterator);
+
+/*************************************************************************************************************************
+ Class definition for OperationTypeDefinitionIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current operation type.
+*
+* @param[in] pOperationTypeDefinitionIterator - OperationTypeDefinitionIterator instance.
+* @param[out] pInstance - Operation type.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationTypeDefinitionIterator_GetCurrentPtr) (LibMCEnv_OperationTypeDefinitionIterator pOperationTypeDefinitionIterator, LibMCEnv_OperationTypeDefinition * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for OperationItem
+**************************************************************************************************************************/
+
+/**
+* Returns the index in the item list.
+*
+* @param[in] pOperationItem - OperationItem instance.
+* @param[out] pIndex - Index, 0-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItem_GetIndexPtr) (LibMCEnv_OperationItem pOperationItem, LibMCEnv_uint32 * pIndex);
+
+/**
+* Returns if a value is set explicitly.
+*
+* @param[in] pOperationItem - OperationItem instance.
+* @param[in] pName - Parameter name.
+* @param[out] pHasValue - True if set.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItem_HasValuePtr) (LibMCEnv_OperationItem pOperationItem, const char * pName, bool * pHasValue);
+
+/**
+* Returns the raw value as written. Returns the default if not set.
+*
+* @param[in] pOperationItem - OperationItem instance.
+* @param[in] pName - Parameter name.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Raw value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItem_GetRawValuePtr) (LibMCEnv_OperationItem pOperationItem, const char * pName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Sets a raw value. Fails if the sequence is published or the parameter is not defined.
+*
+* @param[in] pOperationItem - OperationItem instance.
+* @param[in] pName - Parameter name.
+* @param[in] pValue - Literal, dollar-prefixed parameter reference or formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItem_SetRawValuePtr) (LibMCEnv_OperationItem pOperationItem, const char * pName, const char * pValue);
+
+/**
+* Removes an explicit value, so the default applies. Fails if the sequence is published.
+*
+* @param[in] pOperationItem - OperationItem instance.
+* @param[in] pName - Parameter name.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationItem_ClearValuePtr) (LibMCEnv_OperationItem pOperationItem, const char * pName);
+
+/*************************************************************************************************************************
+ Class definition for Operation
+**************************************************************************************************************************/
+
+/**
+* Returns the stable UUID of the operation.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_GetUUIDPtr) (LibMCEnv_Operation pOperation, const LibMCEnv_uint32 nUUIDBufferSize, LibMCEnv_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
+* Returns the position in the sequence.
+*
+* @param[in] pOperation - Operation instance.
+* @param[out] pIndex - Index, 0-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_GetIndexPtr) (LibMCEnv_Operation pOperation, LibMCEnv_uint32 * pIndex);
+
+/**
+* Returns the operation type name.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] nTypeNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTypeNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTypeNameBuffer -  buffer of Type name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_GetTypeNamePtr) (LibMCEnv_Operation pOperation, const LibMCEnv_uint32 nTypeNameBufferSize, LibMCEnv_uint32* pTypeNameNeededChars, char * pTypeNameBuffer);
+
+/**
+* Returns if the operation is executed. Disabled operations are skipped at dispatch.
+*
+* @param[in] pOperation - Operation instance.
+* @param[out] pIsEnabled - True if enabled.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_IsEnabledPtr) (LibMCEnv_Operation pOperation, bool * pIsEnabled);
+
+/**
+* Enables or disables the operation. Fails if the sequence is published.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] bIsEnabled - True to enable.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_SetEnabledPtr) (LibMCEnv_Operation pOperation, bool bIsEnabled);
+
+/**
+* Returns the comment.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] nCommentBufferSize - size of the buffer (including trailing 0)
+* @param[out] pCommentNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pCommentBuffer -  buffer of Comment., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_GetCommentPtr) (LibMCEnv_Operation pOperation, const LibMCEnv_uint32 nCommentBufferSize, LibMCEnv_uint32* pCommentNeededChars, char * pCommentBuffer);
+
+/**
+* Sets the comment. Fails if the sequence is published.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pComment - Comment.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_SetCommentPtr) (LibMCEnv_Operation pOperation, const char * pComment);
+
+/**
+* Returns if a parameter value is set explicitly.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pName - Parameter name.
+* @param[out] pHasValue - True if set.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_HasValuePtr) (LibMCEnv_Operation pOperation, const char * pName, bool * pHasValue);
+
+/**
+* Returns the raw value as written. Returns the default if not set.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pName - Parameter name.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Raw value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_GetRawValuePtr) (LibMCEnv_Operation pOperation, const char * pName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Returns how a raw value will be resolved.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pName - Parameter name.
+* @param[out] pValueKind - Default, Literal, Reference or Formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_GetValueKindPtr) (LibMCEnv_Operation pOperation, const char * pName, LibMCEnv::eOperationValueKind * pValueKind);
+
+/**
+* Sets a raw value. Fails if the sequence is published or the parameter is not defined for the type.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pName - Parameter name.
+* @param[in] pValue - Literal, dollar-prefixed parameter reference or formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_SetRawValuePtr) (LibMCEnv_Operation pOperation, const char * pName, const char * pValue);
+
+/**
+* Removes an explicit value, so the default applies. Fails if the sequence is published.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pName - Parameter name.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_ClearValuePtr) (LibMCEnv_Operation pOperation, const char * pName);
+
+/**
+* Returns the number of items of an item list.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pListName - Item list name.
+* @param[out] pCount - Number of items.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_GetItemCountPtr) (LibMCEnv_Operation pOperation, const char * pListName, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns an item of an item list.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pListName - Item list name.
+* @param[in] nIndex - Index, 0-based.
+* @param[out] pItem - Item.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_GetItemPtr) (LibMCEnv_Operation pOperation, const char * pListName, LibMCEnv_uint32 nIndex, LibMCEnv_OperationItem * pItem);
+
+/**
+* Appends an item. Fails with OPERATIONITEMLISTFULL at the maximum count, or if the sequence is published.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pListName - Item list name.
+* @param[out] pItem - New item.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_AddItemPtr) (LibMCEnv_Operation pOperation, const char * pListName, LibMCEnv_OperationItem * pItem);
+
+/**
+* Removes an item. Fails if the sequence is published.
+*
+* @param[in] pOperation - Operation instance.
+* @param[in] pListName - Item list name.
+* @param[in] nIndex - Index, 0-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperation_RemoveItemPtr) (LibMCEnv_Operation pOperation, const char * pListName, LibMCEnv_uint32 nIndex);
+
+/*************************************************************************************************************************
+ Class definition for OperationIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current operation.
+*
+* @param[in] pOperationIterator - OperationIterator instance.
+* @param[out] pInstance - Operation.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationIterator_GetCurrentPtr) (LibMCEnv_OperationIterator pOperationIterator, LibMCEnv_Operation * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for OperationSequence
+**************************************************************************************************************************/
+
+/**
+* Returns the sequence name.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetNamePtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the display name.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nDisplayNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDisplayNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDisplayNameBuffer -  buffer of Display name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetDisplayNamePtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nDisplayNameBufferSize, LibMCEnv_uint32* pDisplayNameNeededChars, char * pDisplayNameBuffer);
+
+/**
+* Sets the display name. Fails if published.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] pDisplayName - Display name.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_SetDisplayNamePtr) (LibMCEnv_OperationSequence pOperationSequence, const char * pDisplayName);
+
+/**
+* Returns the description.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetDescriptionPtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Sets the description. Fails if published.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] pDescription - Description.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_SetDescriptionPtr) (LibMCEnv_OperationSequence pOperationSequence, const char * pDescription);
+
+/**
+* Returns the context, e.g. build or manual.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nContextBufferSize - size of the buffer (including trailing 0)
+* @param[out] pContextNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pContextBuffer -  buffer of Context. May be empty., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetContextPtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nContextBufferSize, LibMCEnv_uint32* pContextNeededChars, char * pContextBuffer);
+
+/**
+* Sets the context. Fails if published.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] pContext - Context.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_SetContextPtr) (LibMCEnv_OperationSequence pOperationSequence, const char * pContext);
+
+/**
+* Returns the default parameter group for dollar-prefixed parameter references.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nGroupNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupNameBuffer -  buffer of Parameter group. May be empty., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetBindingGroupPtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nGroupNameBufferSize, LibMCEnv_uint32* pGroupNameNeededChars, char * pGroupNameBuffer);
+
+/**
+* Sets the default parameter group for dollar-prefixed parameter references. Fails if published.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] pGroupName - Parameter group.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_SetBindingGroupPtr) (LibMCEnv_OperationSequence pOperationSequence, const char * pGroupName);
+
+/**
+* Returns if this is an immutable published revision.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pIsPublished - True if published.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_IsPublishedPtr) (LibMCEnv_OperationSequence pOperationSequence, bool * pIsPublished);
+
+/**
+* Returns the revision. For a working copy, returns the revision it was based on, or 0.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pRevision - Revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetRevisionPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv_uint32 * pRevision);
+
+/**
+* Returns the UUID of the stored revision. Use it to reference the revision from build metadata.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nRevisionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pRevisionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pRevisionUUIDBuffer -  buffer of Revision UUID. Empty for working copies., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetRevisionUUIDPtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nRevisionUUIDBufferSize, LibMCEnv_uint32* pRevisionUUIDNeededChars, char * pRevisionUUIDBuffer);
+
+/**
+* Returns if the revision passed validation against the currently registered types. A stored revision can become invalid after a plugin update. Invalid revisions cannot be started.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pIsValid - True if valid. Always true for revisions published in this session.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_IsValidPtr) (LibMCEnv_OperationSequence pOperationSequence, bool * pIsValid);
+
+/**
+* Returns the result of validating the revision against the currently registered types.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pResult - Validation result.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetValidationResultPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv_OperationSequenceValidationResult * pResult);
+
+/**
+* Returns where the sequence came from.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pOrigin - Origin.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetOriginPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv::eOperationSequenceOrigin * pOrigin);
+
+/**
+* Returns the publish timestamp. Empty for working copies.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nTimestampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimestampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimestampUTCBuffer -  buffer of ISO 8601 UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetTimestampPtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nTimestampUTCBufferSize, LibMCEnv_uint32* pTimestampUTCNeededChars, char * pTimestampUTCBuffer);
+
+/**
+* Returns the user that published the revision.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID. Empty for working copies., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetUserUUIDPtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nUserUUIDBufferSize, LibMCEnv_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the number of operations, including disabled ones.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pCount - Number of operations.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetOperationCountPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns an operation by index.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nIndex - Index, 0-based.
+* @param[out] pOperation - Operation.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_GetOperationPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv_uint32 nIndex, LibMCEnv_Operation * pOperation);
+
+/**
+* Returns an operation by UUID.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] pUUID - Operation UUID.
+* @param[in] bFailIfNotExisting - If true, fails with OPERATIONNOTFOUND; otherwise returns null.
+* @param[out] pOperation - Operation or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_FindOperationPtr) (LibMCEnv_OperationSequence pOperationSequence, const char * pUUID, bool bFailIfNotExisting, LibMCEnv_Operation * pOperation);
+
+/**
+* Lists all operations in order.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pIterator - Operations.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_ListOperationsPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv_OperationIterator * pIterator);
+
+/**
+* Appends an operation of a registered type with default values. Fails if published.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] pTypeName - Operation type.
+* @param[out] pOperation - New operation.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_AddOperationPtr) (LibMCEnv_OperationSequence pOperationSequence, const char * pTypeName, LibMCEnv_Operation * pOperation);
+
+/**
+* Inserts an operation before the given index. Fails if published.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nIndex - Index, 0-based. The operation count appends.
+* @param[in] pTypeName - Operation type.
+* @param[out] pOperation - New operation.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_InsertOperationPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv_uint32 nIndex, const char * pTypeName, LibMCEnv_Operation * pOperation);
+
+/**
+* Removes an operation. Fails if published.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] pUUID - Operation UUID.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_RemoveOperationPtr) (LibMCEnv_OperationSequence pOperationSequence, const char * pUUID);
+
+/**
+* Moves an operation to a new index. Fails if published.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] pUUID - Operation UUID.
+* @param[in] nNewIndex - New index, 0-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_MoveOperationPtr) (LibMCEnv_OperationSequence pOperationSequence, const char * pUUID, LibMCEnv_uint32 nNewIndex);
+
+/**
+* Returns an editable deep copy, based on this revision. Operation UUIDs are kept.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pWorkingCopy - Working copy.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_CreateWorkingCopyPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv_OperationSequence * pWorkingCopy);
+
+/**
+* Serializes the sequence in the operationsequence/2026/11 format. Only explicitly set values are written.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[in] nXMLStringBufferSize - size of the buffer (including trailing 0)
+* @param[out] pXMLStringNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pXMLStringBuffer -  buffer of XML string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_SerializeToXMLStringPtr) (LibMCEnv_OperationSequence pOperationSequence, const LibMCEnv_uint32 nXMLStringBufferSize, LibMCEnv_uint32* pXMLStringNeededChars, char * pXMLStringBuffer);
+
+/**
+* Serializes the sequence into a new XML document.
+*
+* @param[in] pOperationSequence - OperationSequence instance.
+* @param[out] pDocument - XML document.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequence_SerializeToXMLDocumentPtr) (LibMCEnv_OperationSequence pOperationSequence, LibMCEnv_XMLDocument * pDocument);
+
+/*************************************************************************************************************************
+ Class definition for OperationSequenceIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current sequence.
+*
+* @param[in] pOperationSequenceIterator - OperationSequenceIterator instance.
+* @param[out] pInstance - Sequence.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceIterator_GetCurrentPtr) (LibMCEnv_OperationSequenceIterator pOperationSequenceIterator, LibMCEnv_OperationSequence * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for OperationSequenceValidationResult
+**************************************************************************************************************************/
+
+/**
+* Returns true if there are no errors. Warnings do not prevent publishing.
+*
+* @param[in] pOperationSequenceValidationResult - OperationSequenceValidationResult instance.
+* @param[out] pIsValid - True if valid.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceValidationResult_IsValidPtr) (LibMCEnv_OperationSequenceValidationResult pOperationSequenceValidationResult, bool * pIsValid);
+
+/**
+* Returns the number of errors and warnings.
+*
+* @param[in] pOperationSequenceValidationResult - OperationSequenceValidationResult instance.
+* @param[out] pCount - Number of issues.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceValidationResult_GetIssueCountPtr) (LibMCEnv_OperationSequenceValidationResult pOperationSequenceValidationResult, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns an issue.
+*
+* @param[in] pOperationSequenceValidationResult - OperationSequenceValidationResult instance.
+* @param[in] nIndex - Index, 0-based.
+* @param[out] pSeverity - Severity.
+* @param[in] nOperationUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pOperationUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pOperationUUIDBuffer -  buffer of Operation UUID, or empty for sequence-level issues., may be NULL
+* @param[in] nParameterNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pParameterNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pParameterNameBuffer -  buffer of Parameter or item list name. May be empty., may be NULL
+* @param[in] nMessageBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMessageNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMessageBuffer -  buffer of Human readable message., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceValidationResult_GetIssuePtr) (LibMCEnv_OperationSequenceValidationResult pOperationSequenceValidationResult, LibMCEnv_uint32 nIndex, LibMCEnv::eOperationSequenceIssueSeverity * pSeverity, const LibMCEnv_uint32 nOperationUUIDBufferSize, LibMCEnv_uint32* pOperationUUIDNeededChars, char * pOperationUUIDBuffer, const LibMCEnv_uint32 nParameterNameBufferSize, LibMCEnv_uint32* pParameterNameNeededChars, char * pParameterNameBuffer, const LibMCEnv_uint32 nMessageBufferSize, LibMCEnv_uint32* pMessageNeededChars, char * pMessageBuffer);
+
+/*************************************************************************************************************************
+ Class definition for OperationSequenceHandler
+**************************************************************************************************************************/
+
+/**
+* Returns the state machine the registry belongs to.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] nMachineInstanceBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMachineInstanceNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMachineInstanceBuffer -  buffer of State machine instance name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_GetStateMachineInstancePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const LibMCEnv_uint32 nMachineInstanceBufferSize, LibMCEnv_uint32* pMachineInstanceNeededChars, char * pMachineInstanceBuffer);
+
+/**
+* Registers an operation type, or returns the existing one if it has the same target state. Only allowed from the state environment of the owning state machine.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pTypeName - Type name. Case sensitive.
+* @param[in] pTargetState - State that executes the operation. MUST exist.
+* @param[out] pDefinition - Operation type.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_RegisterOperationTypePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pTypeName, const char * pTargetState, LibMCEnv_OperationTypeDefinition * pDefinition);
+
+/**
+* Returns if a type is registered.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pTypeName - Type name.
+* @param[out] pExists - True if registered.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_HasOperationTypePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pTypeName, bool * pExists);
+
+/**
+* Returns a registered type.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pTypeName - Type name.
+* @param[in] bFailIfNotExisting - If true, fails with OPERATIONTYPENOTFOUND; otherwise returns null.
+* @param[out] pDefinition - Operation type or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_FindOperationTypePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pTypeName, bool bFailIfNotExisting, LibMCEnv_OperationTypeDefinition * pDefinition);
+
+/**
+* Lists all registered types.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[out] pIterator - Operation types.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_ListOperationTypesPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, LibMCEnv_OperationTypeDefinitionIterator * pIterator);
+
+/**
+* Creates an empty working copy.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pSequenceName - Sequence name.
+* @param[out] pWorkingCopy - Working copy.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_CreateSequencePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pSequenceName, LibMCEnv_OperationSequence * pWorkingCopy);
+
+/**
+* Parses a sequence XML string into a working copy. Accepts the operationsequence/2026/11 and processsequence/2025/03 formats. Does not validate.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pXMLString - XML string.
+* @param[out] pWorkingCopy - Working copy.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_ParseSequenceFromStringPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pXMLString, LibMCEnv_OperationSequence * pWorkingCopy);
+
+/**
+* Parses a sequence resource of the plugin package into a working copy. Does not validate.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pResourceName - Resource name.
+* @param[out] pWorkingCopy - Working copy.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_ParseSequenceFromResourcePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pResourceName, LibMCEnv_OperationSequence * pWorkingCopy);
+
+/**
+* Parses a sequence element of an XML document into a working copy. Does not validate.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pDocument - XML document.
+* @param[in] pNodePath - Slash-separated path to the sequence element. Empty for the root.
+* @param[out] pWorkingCopy - Working copy.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_ParseSequenceFromXMLDocumentPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, LibMCEnv_XMLDocument pDocument, const char * pNodePath, LibMCEnv_OperationSequence * pWorkingCopy);
+
+/**
+* Validates a sequence against the registered types and its default binding group.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pSequence - Sequence to validate.
+* @param[out] pResult - Validation result.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_ValidateSequencePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, LibMCEnv_OperationSequence pSequence, LibMCEnv_OperationSequenceValidationResult * pResult);
+
+/**
+* Validates a working copy and publishes it as the next revision. Fails with OPERATIONSEQUENCEVALIDATIONFAILED or OPERATIONSEQUENCEREVISIONCONFLICT.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pWorkingCopy - Working copy.
+* @param[in] pUserUUID - User that publishes the revision.
+* @param[in] bOverwriteNewerRevision - If true, publishes even if a newer revision than the working copy's base exists.
+* @param[out] pPublished - Published revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_PublishSequencePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, LibMCEnv_OperationSequence pWorkingCopy, const char * pUserUUID, bool bOverwriteNewerRevision, LibMCEnv_OperationSequence * pPublished);
+
+/**
+* Returns the stored latest revision if it is valid. If nothing is stored, publishes the resource as revision 1. If the stored latest revision is invalid against the registered types, publishes the resource as a new revision and logs a warning. Fails with OPERATIONSEQUENCEVALIDATIONFAILED if the resource itself is invalid.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pSequenceName - Sequence name. Overrides the name in the file.
+* @param[in] pResourceName - Resource name.
+* @param[out] pPublished - Latest revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_EnsureSequenceFromResourcePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pSequenceName, const char * pResourceName, LibMCEnv_OperationSequence * pPublished);
+
+/**
+* Returns if a sequence is published.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pSequenceName - Sequence name.
+* @param[out] pExists - True if published.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_HasSequencePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pSequenceName, bool * pExists);
+
+/**
+* Returns the latest revision. Fails with OPERATIONSEQUENCENOTFOUND.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pSequenceName - Sequence name.
+* @param[out] pPublished - Latest revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_GetSequencePtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pSequenceName, LibMCEnv_OperationSequence * pPublished);
+
+/**
+* Returns a specific revision. Fails with OPERATIONSEQUENCENOTFOUND.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pSequenceName - Sequence name.
+* @param[in] nRevision - Revision, 1-based.
+* @param[out] pPublished - Revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_GetSequenceRevisionPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pSequenceName, LibMCEnv_uint32 nRevision, LibMCEnv_OperationSequence * pPublished);
+
+/**
+* Lists the latest revision of all sequences, sorted by name.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[out] pIterator - Sequences.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_ListSequencesPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, LibMCEnv_OperationSequenceIterator * pIterator);
+
+/**
+* Lists all stored revisions of a sequence, newest first. Fails with OPERATIONSEQUENCENOTFOUND.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pSequenceName - Sequence name.
+* @param[out] pIterator - Revisions.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_ListSequenceRevisionsPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pSequenceName, LibMCEnv_OperationSequenceIterator * pIterator);
+
+/**
+* Returns a stored revision by its revision UUID, e.g. from build metadata.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pRevisionUUID - Revision UUID.
+* @param[in] bFailIfNotExisting - If true, fails with OPERATIONSEQUENCENOTFOUND; otherwise returns null.
+* @param[out] pPublished - Revision or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_FindSequenceRevisionByUUIDPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pRevisionUUID, bool bFailIfNotExisting, LibMCEnv_OperationSequence * pPublished);
+
+/**
+* Checks that the dispatcher state declares an outstate to the target state of every registered type, and that every target state declares an outstate back to the dispatcher. Fails with OPERATIONDISPATCHERTRANSITIONMISSING and lists all missing outstates. Only allowed from the state environment of the owning state machine.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pDispatcherState - Orchestrator state. MUST exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_ValidateDispatcherTransitionsPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pDispatcherState);
+
+/**
+* Mirrors execution status and resolved values into a declared parameter group of the owning state machine. Only existing parameters are written.
+*
+* @param[in] pOperationSequenceHandler - OperationSequenceHandler instance.
+* @param[in] pGroupName - Parameter group. Empty disables mirroring.
+* @param[in] pValuePrefix - Prefix for the type and resolved values, e.g. op_.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceHandler_SetStatusParameterGroupPtr) (LibMCEnv_OperationSequenceHandler pOperationSequenceHandler, const char * pGroupName, const char * pValuePrefix);
+
+/*************************************************************************************************************************
+ Class definition for DispatchedOperation
+**************************************************************************************************************************/
+
+/**
+* Returns the operation UUID.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetUUIDPtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const LibMCEnv_uint32 nUUIDBufferSize, LibMCEnv_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
+* Returns the operation type.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] nTypeNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTypeNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTypeNameBuffer -  buffer of Type name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetTypeNamePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const LibMCEnv_uint32 nTypeNameBufferSize, LibMCEnv_uint32* pTypeNameNeededChars, char * pTypeNameBuffer);
+
+/**
+* Returns the index in the sequence.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[out] pIndex - Index, 0-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetIndexPtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, LibMCEnv_uint32 * pIndex);
+
+/**
+* Returns the execution that dispatched the operation.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] nExecutionNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pExecutionNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pExecutionNameBuffer -  buffer of Execution name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetExecutionNamePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const LibMCEnv_uint32 nExecutionNameBufferSize, LibMCEnv_uint32* pExecutionNameNeededChars, char * pExecutionNameBuffer);
+
+/**
+* Returns the sequence name.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] nSequenceNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSequenceNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSequenceNameBuffer -  buffer of Sequence name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetSequenceNamePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const LibMCEnv_uint32 nSequenceNameBufferSize, LibMCEnv_uint32* pSequenceNameNeededChars, char * pSequenceNameBuffer);
+
+/**
+* Returns the sequence revision.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[out] pRevision - Revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetRevisionPtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, LibMCEnv_uint32 * pRevision);
+
+/**
+* Returns the comment.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] nCommentBufferSize - size of the buffer (including trailing 0)
+* @param[out] pCommentNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pCommentBuffer -  buffer of Comment., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetCommentPtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const LibMCEnv_uint32 nCommentBufferSize, LibMCEnv_uint32* pCommentNeededChars, char * pCommentBuffer);
+
+/**
+* Returns the state that executes the operation.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] nTargetStateBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTargetStateNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTargetStateBuffer -  buffer of State name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetTargetStatePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const LibMCEnv_uint32 nTargetStateBufferSize, LibMCEnv_uint32* pTargetStateNeededChars, char * pTargetStateBuffer);
+
+/**
+* Returns the state to continue with when the operation is done.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] nReturnStateBufferSize - size of the buffer (including trailing 0)
+* @param[out] pReturnStateNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pReturnStateBuffer -  buffer of State name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetReturnStatePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const LibMCEnv_uint32 nReturnStateBufferSize, LibMCEnv_uint32* pReturnStateNeededChars, char * pReturnStateBuffer);
+
+/**
+* Returns if the sequence set the value explicitly, rather than using the default.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pName - Parameter name.
+* @param[out] pHasValue - True if set explicitly.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_HasExplicitValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pName, bool * pHasValue);
+
+/**
+* Returns a resolved value as string. Works for all parameter types.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pName - Parameter name.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Resolved value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetStringValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Returns a resolved numeric or bool value as integer. Doubles are rounded. Fails with OPERATIONVALUETYPEMISMATCH for string and enum parameters.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pName - Parameter name.
+* @param[out] pValue - Resolved value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetIntegerValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pName, LibMCEnv_int64 * pValue);
+
+/**
+* Returns a resolved numeric or bool value as double. Fails with OPERATIONVALUETYPEMISMATCH for string and enum parameters.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pName - Parameter name.
+* @param[out] pValue - Resolved value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetDoubleValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pName, LibMCEnv_double * pValue);
+
+/**
+* Returns a resolved value as bool. Numbers are true unless zero.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pName - Parameter name.
+* @param[out] pValue - Resolved value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetBoolValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pName, bool * pValue);
+
+/**
+* Evaluates the raw value again against the current parameter values and clamps it.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pName - Parameter name.
+* @param[out] pValue - Current value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_ReevaluateDoubleValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pName, LibMCEnv_double * pValue);
+
+/**
+* Evaluates the raw value again against the current parameter values, clamps and rounds it.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pName - Parameter name.
+* @param[out] pValue - Current value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_ReevaluateIntegerValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pName, LibMCEnv_int64 * pValue);
+
+/**
+* Returns the number of items of an item list.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pListName - Item list name.
+* @param[out] pCount - Number of items.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetItemCountPtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pListName, LibMCEnv_uint32 * pCount);
+
+/**
+* Returns a resolved item value as string.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pListName - Item list name.
+* @param[in] nIndex - Item index, 0-based.
+* @param[in] pName - Parameter name.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Resolved value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetItemStringValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pListName, LibMCEnv_uint32 nIndex, const char * pName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Returns a resolved item value as integer.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pListName - Item list name.
+* @param[in] nIndex - Item index, 0-based.
+* @param[in] pName - Parameter name.
+* @param[out] pValue - Resolved value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetItemIntegerValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pListName, LibMCEnv_uint32 nIndex, const char * pName, LibMCEnv_int64 * pValue);
+
+/**
+* Returns a resolved item value as double.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pListName - Item list name.
+* @param[in] nIndex - Item index, 0-based.
+* @param[in] pName - Parameter name.
+* @param[out] pValue - Resolved value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetItemDoubleValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pListName, LibMCEnv_uint32 nIndex, const char * pName, LibMCEnv_double * pValue);
+
+/**
+* Returns a resolved item value as bool.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pListName - Item list name.
+* @param[in] nIndex - Item index, 0-based.
+* @param[in] pName - Parameter name.
+* @param[out] pValue - Resolved value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_GetItemBoolValuePtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pListName, LibMCEnv_uint32 nIndex, const char * pName, bool * pValue);
+
+/**
+* Marks the operation and its execution as failed, logs the message and updates the status mirror. The caller chooses the next state.
+*
+* @param[in] pDispatchedOperation - DispatchedOperation instance.
+* @param[in] pMessage - Failure reason.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvDispatchedOperation_MarkFailedPtr) (LibMCEnv_DispatchedOperation pDispatchedOperation, const char * pMessage);
+
+/*************************************************************************************************************************
+ Class definition for OperationSequenceExecution
+**************************************************************************************************************************/
+
+/**
+* Returns the execution name.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Execution name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_GetNamePtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the pinned revision.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[out] pSequence - Pinned revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_GetSequencePtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, LibMCEnv_OperationSequence * pSequence);
+
+/**
+* Returns the parameter group used for dollar-prefixed parameter references.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[in] nGroupNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupNameBuffer -  buffer of Parameter group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_GetBindingGroupPtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, const LibMCEnv_uint32 nGroupNameBufferSize, LibMCEnv_uint32* pGroupNameNeededChars, char * pGroupNameBuffer);
+
+/**
+* Changes the parameter group for subsequent dispatches. MUST exist.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[in] pGroupName - Parameter group.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_SetBindingGroupPtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, const char * pGroupName);
+
+/**
+* Returns the state that op states return to.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[in] nReturnStateBufferSize - size of the buffer (including trailing 0)
+* @param[out] pReturnStateNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pReturnStateBuffer -  buffer of State name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_GetReturnStatePtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, const LibMCEnv_uint32 nReturnStateBufferSize, LibMCEnv_uint32* pReturnStateNeededChars, char * pReturnStateBuffer);
+
+/**
+* Returns the execution status.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[out] pStatus - Status.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_GetStatusPtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, LibMCEnv::eOperationSequenceExecutionStatus * pStatus);
+
+/**
+* Returns the index the next dispatch starts searching from.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[out] pIndex - Index, 0-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_GetNextOperationIndexPtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, LibMCEnv_uint32 * pIndex);
+
+/**
+* Returns how often the execution has been restarted.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[out] pCount - Number of restarts.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_GetIterationCountPtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, LibMCEnv_uint32 * pCount);
+
+/**
+* Skips disabled operations, resolves the next operation and makes it the dispatched operation of the state machine. Returns null and sets the status to Completed at the end. Fails with OPERATIONPARAMETEREVALUATIONFAILED and sets the status to Failed if a value cannot be resolved.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[out] pOperation - Dispatched operation, or null at the end of the sequence.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_DispatchNextOperationPtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, LibMCEnv_DispatchedOperation * pOperation);
+
+/**
+* Starts again at the first operation of the pinned revision and increments the iteration count. Newer revisions are only used by the next StartOperationSequence.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_RestartPtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution);
+
+/**
+* Sets the status to Aborted, logs the reason and updates the status mirror.
+*
+* @param[in] pOperationSequenceExecution - OperationSequenceExecution instance.
+* @param[in] pReason - Reason.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvOperationSequenceExecution_AbortPtr) (LibMCEnv_OperationSequenceExecution pOperationSequenceExecution, const char * pReason);
+
+/*************************************************************************************************************************
  Class definition for StateEnvironment
 **************************************************************************************************************************/
 
@@ -9263,7 +14654,7 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_PrepareSignalPtr) (LibMCEnv_S
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_ClaimSignalFromQueuePtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pSignalTypeName, LibMCEnv_SignalHandler * pHandlerInstance);
 
 /**
-* Returns if a signal queue is empty for a specific type...
+* Returns if a signal queue is empty for a specific type... Equivalent to NOT QueueHasSignal.
 *
 * @param[in] pStateEnvironment - StateEnvironment instance.
 * @param[in] pSignalTypeName - Name Of Signal to be returned
@@ -9271,6 +14662,16 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_ClaimSignalFromQueuePtr) (Lib
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SignalQueueIsEmptyPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pSignalTypeName, bool * pIsEmpty);
+
+/**
+* Returns if a signal queue has a signal of a specific type. Equivalent to NOT SignalQueueIsEmpty ().
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pSignalTypeName - Name Of Signal to be returned
+* @param[out] pHasSignal - Returns if there is a signal in a signal queue. Please be aware that even a true return value does not guarantee that ClaimSignalFromQueue returns a non-null value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_QueueHasSignalPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pSignalTypeName, bool * pHasSignal);
 
 /**
 * Clears all InQueue or InProcess signals of a certain type and marks them as Cleared. Handled, failed or timedout signals are unaffected
@@ -9288,6 +14689,29 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_ClearUnhandledSignalsOfTypePt
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_ClearAllUnhandledSignalsPtr) (LibMCEnv_StateEnvironment pStateEnvironment);
+
+/**
+* Registers a telemetry channel for the current state machine. Fails if identifier already exists.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pChannelIdentifier - Channel Identifier. Must be a alphanumerical path string.
+* @param[in] pChannelDescription - Description of Channel. MUST NOT be empty.
+* @param[in] eChannelType - Type of Channel.
+* @param[out] pChannelInstance - Channel instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_RegisterTelemetryChannelPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pChannelIdentifier, const char * pChannelDescription, LibMCEnv::eTelemetryChannelType eChannelType, LibMCEnv_TelemetryChannel * pChannelInstance);
+
+/**
+* Returns a telemetry channel from the current state machine.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pChannelIdentifier - Channel Identifier to return. Must be a alphanumerical path string.
+* @param[in] bFailIfNotExisting - If true, the call will fail if the channel identifier does not exist. If false, the call will return NULL if the channel identifier does not exist..
+* @param[out] pChannelInstance - Channel instance. NULL if Channel does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_FindTelemetryChannelPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pChannelIdentifier, bool bFailIfNotExisting, LibMCEnv_TelemetryChannel * pChannelInstance);
 
 /**
 * Retrieves an InQueue or InProcess signal from the current state machine by UUID.
@@ -9558,6 +14982,130 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetStringParameterPtr) (LibMC
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetUUIDParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
 
 /**
+* returns the current value of a scalar function parameter, carrying its declaration. Fails with PARAMETERISNOTASCALARFUNCTION if the parameter is not of type scalar function.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pScalarFunctionInstance - Scalar function value
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetScalarFunctionParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* returns the asset referenced by an asset parameter. Fails with PARAMETERISNOTANASSET if the parameter is not of type asset, and with MACHINECONFIGURATIONASSETNOTSET if no asset is assigned.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pAssetInstance - Referenced asset
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetAssetParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] nXValuesBufferSize - Number of elements in buffer
+* @param[in] pXValuesBuffer - double buffer of X values. MUST be strictly increasing and MUST NOT be empty.
+* @param[in] nYValuesBufferSize - Number of elements in buffer
+* @param[in] pYValuesBuffer - double buffer of Y values. MUST have the same cardinality as XValues.
+* @param[out] pScalarFunctionInstance - Scalar function instance
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateScalarFunctionPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* returns the key of an enum parameter. The key is never a retired one. Fails with PARAMETERISNOTANENUM if the parameter is not of type enum.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Key of the current option., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetEnumParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* sets an enum parameter. Fails with INVALIDENUMVALUE for unknown keys and with ENUMOPTIONRETIRED for retired keys. Deprecated keys are accepted, with one log warning per parameter.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] pValue - Key of the option.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetEnumParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const char * pValue);
+
+/**
+* returns if an enum parameter has a given key. Fails with INVALIDENUMVALUE if the key is not an option and with ENUMOPTIONRETIRED if it is retired, so that misspelled or outdated keys are found.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] pValue - Key of the option.
+* @param[out] pIsValue - True if the parameter has this key.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_EnumParameterIsPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const char * pValue, bool * pIsValue);
+
+/**
+* returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pEnumerationName - Name of the enumeration.
+* @param[out] pEnumerationInstance - Enumeration declaration
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetEnumerationPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pEnumerationName, LibMCEnv_Enumeration * pEnumerationInstance);
+
+/**
+* returns the value of a UUID list parameter. Fails with PARAMETERISNOTAUUIDLIST if the parameter is not of type uuidlist.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pUUIDListInstance - UUID list
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetUUIDListParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
+* sets a UUID list parameter. The list MUST satisfy the declaration of the parameter. Unordered lists are stored sorted.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] pUUIDListInstance - UUID list
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetUUIDListParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv_UUIDList pUUIDListInstance);
+
+/**
+* returns if a UUID list parameter contains a UUID, without creating a list object.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[in] pUUID - UUID to look for.
+* @param[out] pContainsUUID - True if the UUID is in the list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_UUIDListParameterContainsPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, const char * pUUID, bool * pContainsUUID);
+
+/**
+* creates an empty UUID list.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[out] pUUIDListInstance - UUID list
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateUUIDListPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
 * returns a double parameter
 *
 * @param[in] pStateEnvironment - StateEnvironment instance.
@@ -9589,6 +15137,134 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetIntegerParameterPtr) (LibM
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetBoolParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, bool * pValue);
+
+/**
+* checks if a parameter group exists.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[out] pGroupExists - returns true if the parameter group exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_HasParameterGroupPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, bool * pGroupExists);
+
+/**
+* checks if a parameter exists within a given group.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pParameterExists - returns true if the parameter exists in the given group.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_HasParameterPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, bool * pParameterExists);
+
+/**
+* returns the number of parameters contained in a given parameter group.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[out] pCount - Number of parameters in the group.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetParameterGroupParameterCountPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, LibMCEnv_uint32 * pCount);
+
+/**
+* returns the name of a parameter in a given parameter group by index.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] nIndex - Index of the parameter (0-based). Fails if out of range.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the parameter., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetParameterGroupParameterNamePtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* returns the description of a parameter in a given parameter group by index.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] nIndex - Index of the parameter (0-based). Fails if out of range.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the parameter., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetParameterGroupParameterDescriptionPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* returns the data type of a parameter in a given parameter group by name.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pParameterType - Data type of the parameter.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetParameterGroupParameterTypePtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pParameterGroup, const char * pParameterName, LibMCEnv::eParameterDataType * pParameterType);
+
+/**
+* checks if a UI session variable is declared in the user interface configuration.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pVariableName - Session variable name.
+* @param[out] pVariableExists - returns true if the session variable is declared.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_HasSessionVariablePtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pVariableName, bool * pVariableExists);
+
+/**
+* sets a string UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] pValue - New value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pVariableName, const char * pValue);
+
+/**
+* sets a uuid UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] pValue - New value. An empty string sets the null UUID.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsAsUUIDPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pVariableName, const char * pValue);
+
+/**
+* sets a double UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] dValue - New value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsAsDoublePtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pVariableName, LibMCEnv_double dValue);
+
+/**
+* sets an integer UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] nValue - New value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsAsIntegerPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pVariableName, LibMCEnv_int64 nValue);
+
+/**
+* sets a bool UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] bValue - New value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsAsBoolPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pVariableName, bool bValue);
 
 /**
 * retrieves if the machine resources has data with the given identifier.
@@ -9648,6 +15324,30 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateEmptyImagePtr) (LibMCEn
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateImageLoaderPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_ImageLoader * pImageLoaderInstance);
 
 /**
+* creates a video stream object for MJPEG streaming.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] nPixelSizeX - Width of the video stream in pixels. MUST be positive.
+* @param[in] nPixelSizeY - Height of the video stream in pixels. MUST be positive.
+* @param[in] nDesiredFrameDurationInMicroseconds - Duration of a frame in microseconds. MUST be between 10000 and 60000000.
+* @param[in] nPauseToleranceInMicroseconds - How many microseconds can pass without new frames until the stream becomes inactive. MUST exceed frame duration.
+* @param[in] nFrameCacheDurationInMicroseconds - How long frames will be cached. MUST not be smaller than DesiredFrameDuration or exceed 100 times DesiredFrameDuration.
+* @param[out] pVideoStreamInstance - Video stream instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateVideoStreamPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_uint32 nPixelSizeX, LibMCEnv_uint32 nPixelSizeY, LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, LibMCEnv_uint32 nPauseToleranceInMicroseconds, LibMCEnv_uint32 nFrameCacheDurationInMicroseconds, LibMCEnv_VideoStream * pVideoStreamInstance);
+
+/**
+* Finds a video stream by UUID. Returns null if the stream does not exist.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pStreamUUID - UUID of the video stream to find.
+* @param[out] pVideoStreamInstance - Video stream instance, or null if not found.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_FindVideoStreamPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pStreamUUID, LibMCEnv_VideoStream * pVideoStreamInstance);
+
+/**
 * creates a machine configuration handler, dealing with all persistent machine settings that the user will store in the local database.
 *
 * @param[in] pStateEnvironment - StateEnvironment instance.
@@ -9655,6 +15355,15 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateImageLoaderPtr) (LibMCE
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateMachineConfigurationHandlerPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_MachineConfigurationHandler * pMachineConfigurationHandlerInstance);
+
+/**
+* creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[out] pLibraryHandlerInstance - LibraryHandler instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateLibraryHandlerPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_LibraryHandler * pLibraryHandlerInstance);
 
 /**
 * Creates an empty discrete field.
@@ -10054,6 +15763,194 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateZIPStreamPtr) (LibMCEnv
 */
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_LoadStreamPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pUUID, bool bMustExist, LibMCEnv_StreamReader * pStreamInstance);
 
+/**
+* Compiles a formula over the parameters and states of all state machines. Fails with INVALIDFORMULA on syntax errors and with FORMULASESSIONREFERENCESNOTAVAILABLE if the formula references session or user values.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pFormula - Formula text, for example main.jobinfo.currentlayer + 1.
+* @param[out] pFormulaInstance - Compiled formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateFormulaPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pFormula, LibMCEnv_Formula * pFormulaInstance);
+
+/**
+* Compiles and evaluates a formula once. See CreateFormula and Formula.Evaluate.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pFormula - Formula text.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Result of the formula., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_EvaluateFormulaPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pFormula, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsDouble.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pFormula - Formula text.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_EvaluateFormulaAsDoublePtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pFormula, LibMCEnv_double * pValue);
+
+/**
+* Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsInteger.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pFormula - Formula text.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_EvaluateFormulaAsIntegerPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pFormula, LibMCEnv_int64 * pValue);
+
+/**
+* Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsBool.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pFormula - Formula text.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_EvaluateFormulaAsBoolPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pFormula, bool * pValue);
+
+/**
+* Returns the operation sequence registry of this state machine.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[out] pHandler - Registry of this state machine.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetOperationSequenceHandlerPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_OperationSequenceHandler * pHandler);
+
+/**
+* Starts an execution pinned to the latest revision of a sequence. An execution with the same name is aborted and replaced. Fails with OPERATIONSEQUENCEVALIDATIONFAILED if the latest revision is invalid.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pExecutionName - Execution name, e.g. process.
+* @param[in] pSequenceName - Published sequence name.
+* @param[in] pBindingGroup - Parameter group for dollar-prefixed parameter references. Empty uses the sequence's binding group. MUST exist.
+* @param[in] pReturnState - State that op states return to. MUST exist.
+* @param[out] pExecution - New execution.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_StartOperationSequencePtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pExecutionName, const char * pSequenceName, const char * pBindingGroup, const char * pReturnState, LibMCEnv_OperationSequenceExecution * pExecution);
+
+/**
+* Returns an execution of this state machine by name.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pExecutionName - Execution name.
+* @param[in] bFailIfNotExisting - If true, fails with OPERATIONSEQUENCEEXECUTIONNOTFOUND; otherwise returns null.
+* @param[out] pExecution - Execution or null.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_FindOperationSequenceExecutionPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pExecutionName, bool bFailIfNotExisting, LibMCEnv_OperationSequenceExecution * pExecution);
+
+/**
+* Returns if an operation has been dispatched in this state machine.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[out] pHasOperation - True if an operation has been dispatched.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_HasDispatchedOperationPtr) (LibMCEnv_StateEnvironment pStateEnvironment, bool * pHasOperation);
+
+/**
+* Returns the operation dispatched most recently in this state machine. Fails with NOOPERATIONDISPATCHED.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[out] pOperation - Dispatched operation.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetDispatchedOperationPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_DispatchedOperation * pOperation);
+
+/**
+* Starts a stream download in the browser of a client session. Creates a download ticket for the user of the session and queues the download action for delivery to the session. Returns false if the session does not exist or is not authorized.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pSessionUUID - UUID of the client session.
+* @param[in] pStreamUUID - Storage stream. Fails if the stream does not exist or is not finished.
+* @param[in] pFileName - File name offered to the browser. Fails if empty.
+* @param[out] pSuccess - True if the download action was queued for the session.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_StartStreamDownloadForSessionPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pSessionUUID, const char * pStreamUUID, const char * pFileName, bool * pSuccess);
+
+/**
+* Returns the delivery progress of all downloads of a storage stream.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pStreamUUID - Storage stream.
+* @param[out] pActiveConnections - Connections that are sending the stream right now.
+* @param[out] pDeliveredBytes - Bytes from the start of the stream that were sent without a gap.
+* @param[out] pTotalBytes - Size of the stream.
+* @param[out] pCompleted - The last byte was sent and its connection ended successfully.
+* @param[out] pMillisecondsSinceActivity - Time since the last chunk was sent or since the download was handed over.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetStreamDownloadProgressPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pStreamUUID, LibMCEnv_uint32 * pActiveConnections, LibMCEnv_uint64 * pDeliveredBytes, LibMCEnv_uint64 * pTotalBytes, bool * pCompleted, LibMCEnv_uint64 * pMillisecondsSinceActivity);
+
+/**
+* Stops all running downloads of a storage stream, revokes its download tickets and drops its unclaimed download actions. Does nothing if the stream was already delivered completely.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pStreamUUID - Storage stream.
+* @param[out] pCancelled - False if the download had already completed and nothing was cancelled.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CancelStreamDownloadsPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pStreamUUID, bool * pCancelled);
+
+/**
+* Deletes a finished storage stream from disk and database, including its download tickets. Fails if the stream does not exist, is still being written or is being downloaded right now.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pUUID - UUID of the storage stream.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_DeleteStorageStreamPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pUUID);
+
+/**
+* Deletes all finished streams with the given name except the newest ones. Streams with running downloads or pending download actions are kept. Returns the number of deleted streams.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pName - Name of the streams.
+* @param[in] nKeepCount - Number of newest streams to keep.
+* @param[out] pDeletedCount - Number of deleted streams.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_EnforceStreamRetentionPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pName, LibMCEnv_uint32 nKeepCount, LibMCEnv_uint32 * pDeletedCount);
+
+/**
+* Opens a ZIP file of the storage for reading. Fails if the stream does not exist, is not finished or is not a readable ZIP file.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pUUID - UUID of the storage stream.
+* @param[out] pZIPStreamReader - ZIP stream reader instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_OpenZIPStreamPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pUUID, LibMCEnv_ZIPStreamReader * pZIPStreamReader);
+
+/**
+* Creates a temporary working directory below the temp base path of the server, like the working directories of the drivers. Driver and machine resource data can not be stored in it.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[out] pWorkingDirectory - Working directory instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_CreateWorkingDirectoryPtr) (LibMCEnv_StateEnvironment pStateEnvironment, LibMCEnv_WorkingDirectory * pWorkingDirectory);
+
+/**
+* Deletes a build execution with all its data: attachments, metadata, data captures and their storage streams. The execution disappears from all lists. Fails with EXECUTIONHASACTIVEDOWNLOADS if one of its streams is being downloaded, with EXECUTIONHASRECORDINGCAPTURE if a data capture of the execution has the status recording and AbortRecordingCaptures is false, and with COULDNOTDELETEEXECUTION if a stream could not be deleted. May be called again after a failure: it deletes what is left. Does nothing if the execution does not exist. Only a state machine can delete an execution; BuildExecution objects of the deleted execution must not be used any more.
+*
+* @param[in] pStateEnvironment - StateEnvironment instance.
+* @param[in] pExecutionUUID - UUID of the build execution.
+* @param[in] bAbortRecordingCaptures - True aborts the data captures of the execution that still have the status recording. The caller guarantees that no DataCapture object of this execution is alive in this process, for example after a server restart or after it has aborted and released its own capture object.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_DeleteBuildExecutionPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pExecutionUUID, bool bAbortRecordingCaptures);
+
 /*************************************************************************************************************************
  Class definition for UIItem
 **************************************************************************************************************************/
@@ -10194,6 +16091,17 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_ShowHintColoredPtr) (LibMCEnv_UI
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_HideHintPtr) (LibMCEnv_UIEnvironment pUIEnvironment);
 
 /**
+* Shows a notification in the user interface. Notifications are shown as toasts and kept in the notification history of the session.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] eSeverity - Severity. Success and info disappear after a few seconds, warnings stay longer, errors stay until they are dismissed.
+* @param[in] pTitle - Short title. May be empty.
+* @param[in] pMessage - Message text. MUST NOT be empty.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_ShowNotificationPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv::eNotificationSeverity eSeverity, const char * pTitle, const char * pMessage);
+
+/**
 * Starts a stream download on the client. Fails if stream does not exist.
 *
 * @param[in] pUIEnvironment - UIEnvironment instance.
@@ -10252,6 +16160,16 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_RetrieveEventSenderPagePtr) (Lib
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_RetrieveEventSenderUUIDPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const LibMCEnv_uint32 nSenderUUIDBufferSize, LibMCEnv_uint32* pSenderUUIDNeededChars, char * pSenderUUIDBuffer);
+
+/**
+* checks whether the UI control that triggered the event declares a given tag in its space-separated tag list.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pTag - Tag to check for.
+* @param[out] pTagExists - True if the sender declares the given tag.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_SenderHasTagPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pTag, bool * pTagExists);
 
 /**
 * prepares a signal object to trigger later.
@@ -10368,6 +16286,57 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetMachineParameterAsIntegerPtr)
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetMachineParameterAsBoolPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pMachineInstance, const char * pParameterGroup, const char * pParameterName, bool * pValue);
 
 /**
+* returns the number of parameters contained in a given parameter group of a state machine.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pMachineInstance - State machine instance name
+* @param[in] pParameterGroup - Parameter Group
+* @param[out] pCount - Number of parameters in the group.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterCountPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pMachineInstance, const char * pParameterGroup, LibMCEnv_uint32 * pCount);
+
+/**
+* returns the name of a parameter in a given parameter group of a state machine by index.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pMachineInstance - State machine instance name
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] nIndex - Index of the parameter (0-based). Fails if out of range.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the parameter., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterNamePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pMachineInstance, const char * pParameterGroup, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nNameBufferSize, LibMCEnv_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* returns the description of a parameter in a given parameter group of a state machine by index.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pMachineInstance - State machine instance name
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] nIndex - Index of the parameter (0-based). Fails if out of range.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the parameter., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterDescriptionPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pMachineInstance, const char * pParameterGroup, LibMCEnv_uint32 nIndex, const LibMCEnv_uint32 nDescriptionBufferSize, LibMCEnv_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* returns the data type of a parameter in a given parameter group of a state machine by name.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pMachineInstance - State machine instance name
+* @param[in] pParameterGroup - Parameter Group
+* @param[in] pParameterName - Parameter Name
+* @param[out] pParameterType - Data type of the parameter.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterTypePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pMachineInstance, const char * pParameterGroup, const char * pParameterName, LibMCEnv::eParameterDataType * pParameterType);
+
+/**
 * returns a string property of a UI element on the client
 *
 * @param[in] pUIEnvironment - UIEnvironment instance.
@@ -10392,6 +16361,73 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyPtr) (LibMCEnv_UIEn
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* returns the value of a scalar function form field. The posted value is validated against the scalar function parameter the field is declared with.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pElementPath - Path of UI Element. Fails if element does not exist.
+* @param[in] pPropertyName - Property name. Fails if property does not exist.
+* @param[out] pScalarFunctionInstance - Posted scalar function, carrying the declaration of the field.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsScalarFunctionPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] nXValuesBufferSize - Number of elements in buffer
+* @param[in] pXValuesBuffer - double buffer of X values. MUST be strictly increasing and MUST NOT be empty.
+* @param[in] nYValuesBufferSize - Number of elements in buffer
+* @param[in] pYValuesBuffer - double buffer of Y values. MUST have the same cardinality as XValues.
+* @param[out] pScalarFunctionInstance - Scalar function instance
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateScalarFunctionPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer, LibMCEnv_ScalarFunction * pScalarFunctionInstance);
+
+/**
+* returns the key posted by a combobox that is bound to an enum parameter. Fails for unknown and retired keys, and with ENUMOPTIONDEPRECATED if a deprecated key was newly chosen instead of kept.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pElementPath - Path of UI Element. Fails if element does not exist.
+* @param[in] pPropertyName - Property name. Fails if property does not exist.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Key of the chosen option., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsEnumPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* returns the value of a UUID list form field, validated against the UUID list parameter the field is bound to.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pElementPath - Path of UI Element. Fails if element does not exist.
+* @param[in] pPropertyName - Property name. Fails if property does not exist.
+* @param[out] pUUIDListInstance - Posted UUID list.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDListPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
+* creates an empty UUID list.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[out] pUUIDListInstance - UUID list
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateUUIDListPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_UUIDList * pUUIDListInstance);
+
+/**
+* returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pEnumerationName - Name of the enumeration.
+* @param[out] pEnumerationInstance - Enumeration declaration
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetEnumerationPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pEnumerationName, LibMCEnv_Enumeration * pEnumerationInstance);
 
 /**
 * returns a double variable of a UI element on the client
@@ -10482,6 +16518,131 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_SetUIPropertyAsIntegerPtr) (LibM
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_SetUIPropertyAsBoolPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pElementPath, const char * pPropertyName, bool bValue);
 
 /**
+* returns the UUID of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] nSessionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSessionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSessionUUIDBuffer -  buffer of Session UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetSessionUUIDPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const LibMCEnv_uint32 nSessionUUIDBufferSize, LibMCEnv_uint32* pSessionUUIDNeededChars, char * pSessionUUIDBuffer);
+
+/**
+* checks if a session variable is declared in the user interface configuration.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name.
+* @param[out] pVariableExists - returns true if the session variable is declared.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_HasSessionVariablePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, bool * pVariableExists);
+
+/**
+* returns a session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Current value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetSessionVariablePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* returns a uuid session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Current value., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetSessionVariableAsUUIDPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* returns a double session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[out] pValue - Current value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetSessionVariableAsDoublePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, LibMCEnv_double * pValue);
+
+/**
+* returns an integer session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[out] pValue - Current value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetSessionVariableAsIntegerPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, LibMCEnv_int64 * pValue);
+
+/**
+* returns a bool session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[out] pValue - Current value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetSessionVariableAsBoolPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, bool * pValue);
+
+/**
+* sets a session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] pValue - New value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_SetSessionVariablePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, const char * pValue);
+
+/**
+* sets a uuid session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] pValue - New value. An empty string sets the null UUID.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_SetSessionVariableAsUUIDPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, const char * pValue);
+
+/**
+* sets a double session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] dValue - New value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_SetSessionVariableAsDoublePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, LibMCEnv_double dValue);
+
+/**
+* sets an integer session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] nValue - New value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_SetSessionVariableAsIntegerPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, LibMCEnv_int64 nValue);
+
+/**
+* sets a bool session variable of the client session that triggered the event.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pVariableName - Session variable name. Fails if variable is not declared.
+* @param[in] bValue - New value.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_SetSessionVariableAsBoolPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pVariableName, bool bValue);
+
+/**
 * creates an empty image object.
 *
 * @param[in] pUIEnvironment - UIEnvironment instance.
@@ -10503,6 +16664,30 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateEmptyImagePtr) (LibMCEnv_U
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateImageLoaderPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_ImageLoader * pImageLoaderInstance);
+
+/**
+* creates a video stream object for MJPEG streaming.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] nPixelSizeX - Width of the video stream in pixels. MUST be positive.
+* @param[in] nPixelSizeY - Height of the video stream in pixels. MUST be positive.
+* @param[in] nDesiredFrameDurationInMicroseconds - Duration of a frame in microseconds. MUST be between 10000 and 60000000.
+* @param[in] nPauseToleranceInMicroseconds - How many microseconds can pass without new frames until the stream becomes inactive. MUST exceed frame duration.
+* @param[in] nFrameCacheDurationInMicroseconds - How long frames will be cached. MUST not be smaller than DesiredFrameDuration or exceed 100 times DesiredFrameDuration.
+* @param[out] pVideoStreamInstance - Video stream instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateVideoStreamPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_uint32 nPixelSizeX, LibMCEnv_uint32 nPixelSizeY, LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, LibMCEnv_uint32 nPauseToleranceInMicroseconds, LibMCEnv_uint32 nFrameCacheDurationInMicroseconds, LibMCEnv_VideoStream * pVideoStreamInstance);
+
+/**
+* Finds a video stream by UUID. Returns null if the stream does not exist.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pStreamUUID - UUID of the video stream to find.
+* @param[out] pVideoStreamInstance - Video stream instance, or null if not found.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_FindVideoStreamPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pStreamUUID, LibMCEnv_VideoStream * pVideoStreamInstance);
 
 /**
 * Returns the global timer in milliseconds.
@@ -10651,6 +16836,19 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetBuildExecutionPtr) (LibMCEnv_
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetRecentBuildJobsPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_uint32 nMaxCount, LibMCEnv_BuildIterator * pBuildIterator);
+
+/**
+* Creates a new build job from an existing storage stream. The storage stream must contain a valid 3MF file.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pStorageStreamUUID - UUID of the storage stream containing the 3MF file.
+* @param[in] pBuildName - Display name for the build job. Must not be empty.
+* @param[in] nBuildUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pBuildUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pBuildUUIDBuffer -  buffer of UUID of the newly created build job., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateBuildJobFromStoragePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pStorageStreamUUID, const char * pBuildName, const LibMCEnv_uint32 nBuildUUIDBufferSize, LibMCEnv_uint32* pBuildUUIDNeededChars, char * pBuildUUIDBuffer);
 
 /**
 * Creates an empty discrete field.
@@ -11061,6 +17259,77 @@ typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetExternalEventResultsPtr) (Lib
 */
 typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateMachineConfigurationHandlerPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_MachineConfigurationHandler * pMachineConfigurationHandlerInstance);
 
+/**
+* creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[out] pLibraryHandlerInstance - LibraryHandler instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateLibraryHandlerPtr) (LibMCEnv_UIEnvironment pUIEnvironment, LibMCEnv_LibraryHandler * pLibraryHandlerInstance);
+
+/**
+* Compiles a formula over the parameters and states of all state machines and the session and user values of the client session that triggered the event. Fails with INVALIDFORMULA on syntax errors.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pFormula - Formula text, for example session.formula_a + main.jobinfo.currentlayer.
+* @param[out] pFormulaInstance - Compiled formula. Session and user references keep resolving to the session of this event.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_CreateFormulaPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pFormula, LibMCEnv_Formula * pFormulaInstance);
+
+/**
+* Compiles and evaluates a formula once. See CreateFormula and Formula.Evaluate.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pFormula - Formula text.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Result of the formula., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_EvaluateFormulaPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pFormula, const LibMCEnv_uint32 nValueBufferSize, LibMCEnv_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsDouble.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pFormula - Formula text.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_EvaluateFormulaAsDoublePtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pFormula, LibMCEnv_double * pValue);
+
+/**
+* Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsInteger.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pFormula - Formula text.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_EvaluateFormulaAsIntegerPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pFormula, LibMCEnv_int64 * pValue);
+
+/**
+* Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsBool.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pFormula - Formula text.
+* @param[out] pValue - Result of the formula.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_EvaluateFormulaAsBoolPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pFormula, bool * pValue);
+
+/**
+* Returns the operation sequence registry of a state machine. Operation types cannot be registered from the user interface.
+*
+* @param[in] pUIEnvironment - UIEnvironment instance.
+* @param[in] pMachineInstance - State machine instance name.
+* @param[out] pHandler - Registry of the state machine.
+* @return error code or 0 (success)
+*/
+typedef LibMCEnvResult (*PLibMCEnvUIEnvironment_GetOperationSequenceHandlerPtr) (LibMCEnv_UIEnvironment pUIEnvironment, const char * pMachineInstance, LibMCEnv_OperationSequenceHandler * pHandler);
+
 /*************************************************************************************************************************
  Global functions
 **************************************************************************************************************************/
@@ -11236,6 +17505,7 @@ typedef struct {
 	PLibMCEnvDataTable_ClearPtr m_DataTable_Clear;
 	PLibMCEnvDataTable_HasColumnPtr m_DataTable_HasColumn;
 	PLibMCEnvDataTable_GetRowCountPtr m_DataTable_GetRowCount;
+	PLibMCEnvDataTable_GetRowCount64Ptr m_DataTable_GetRowCount64;
 	PLibMCEnvDataTable_GetColumnCountPtr m_DataTable_GetColumnCount;
 	PLibMCEnvDataTable_GetColumnIdentifierPtr m_DataTable_GetColumnIdentifier;
 	PLibMCEnvDataTable_GetColumnDescriptionPtr m_DataTable_GetColumnDescription;
@@ -11246,11 +17516,17 @@ typedef struct {
 	PLibMCEnvDataTable_GetInt64ColumnValuesPtr m_DataTable_GetInt64ColumnValues;
 	PLibMCEnvDataTable_GetUint32ColumnValuesPtr m_DataTable_GetUint32ColumnValues;
 	PLibMCEnvDataTable_GetUint64ColumnValuesPtr m_DataTable_GetUint64ColumnValues;
+	PLibMCEnvDataTable_GetFloatColumnValuesPtr m_DataTable_GetFloatColumnValues;
+	PLibMCEnvDataTable_GetBoolColumnValuesPtr m_DataTable_GetBoolColumnValues;
+	PLibMCEnvDataTable_GetTimestampColumnValuesPtr m_DataTable_GetTimestampColumnValues;
 	PLibMCEnvDataTable_SetDoubleColumnValuesPtr m_DataTable_SetDoubleColumnValues;
 	PLibMCEnvDataTable_SetInt32ColumnValuesPtr m_DataTable_SetInt32ColumnValues;
 	PLibMCEnvDataTable_SetInt64ColumnValuesPtr m_DataTable_SetInt64ColumnValues;
 	PLibMCEnvDataTable_SetUint32ColumnValuesPtr m_DataTable_SetUint32ColumnValues;
 	PLibMCEnvDataTable_SetUint64ColumnValuesPtr m_DataTable_SetUint64ColumnValues;
+	PLibMCEnvDataTable_SetFloatColumnValuesPtr m_DataTable_SetFloatColumnValues;
+	PLibMCEnvDataTable_SetBoolColumnValuesPtr m_DataTable_SetBoolColumnValues;
+	PLibMCEnvDataTable_SetTimestampColumnValuesPtr m_DataTable_SetTimestampColumnValues;
 	PLibMCEnvDataTable_CreateWriteOptionsPtr m_DataTable_CreateWriteOptions;
 	PLibMCEnvDataTable_CreateCSVWriteOptionsPtr m_DataTable_CreateCSVWriteOptions;
 	PLibMCEnvDataTable_WriteCSVToStreamPtr m_DataTable_WriteCSVToStream;
@@ -11258,6 +17534,71 @@ typedef struct {
 	PLibMCEnvDataTable_LoadFromStreamPtr m_DataTable_LoadFromStream;
 	PLibMCEnvDataTable_CreateScatterPlotOptionsPtr m_DataTable_CreateScatterPlotOptions;
 	PLibMCEnvDataTable_CalculateScatterPlotPtr m_DataTable_CalculateScatterPlot;
+	PLibMCEnvDataCaptureOptions_SetChunkRowCountPtr m_DataCaptureOptions_SetChunkRowCount;
+	PLibMCEnvDataCaptureOptions_GetChunkRowCountPtr m_DataCaptureOptions_GetChunkRowCount;
+	PLibMCEnvDataCaptureOptions_SetSegmentSizeInBytesPtr m_DataCaptureOptions_SetSegmentSizeInBytes;
+	PLibMCEnvDataCaptureOptions_GetSegmentSizeInBytesPtr m_DataCaptureOptions_GetSegmentSizeInBytes;
+	PLibMCEnvDataCaptureOptions_SetMaxQueuedChunksPtr m_DataCaptureOptions_SetMaxQueuedChunks;
+	PLibMCEnvDataCaptureOptions_GetMaxQueuedChunksPtr m_DataCaptureOptions_GetMaxQueuedChunks;
+	PLibMCEnvDataCaptureOptions_SetBackpressureModePtr m_DataCaptureOptions_SetBackpressureMode;
+	PLibMCEnvDataCaptureOptions_GetBackpressureModePtr m_DataCaptureOptions_GetBackpressureMode;
+	PLibMCEnvDataCaptureOptions_SetStorageLimitInBytesPtr m_DataCaptureOptions_SetStorageLimitInBytes;
+	PLibMCEnvDataCaptureOptions_GetStorageLimitInBytesPtr m_DataCaptureOptions_GetStorageLimitInBytes;
+	PLibMCEnvDataCaptureOptions_SetCompressionPtr m_DataCaptureOptions_SetCompression;
+	PLibMCEnvDataCaptureOptions_GetCompressionPtr m_DataCaptureOptions_GetCompression;
+	PLibMCEnvDataCaptureOptions_SetColumnEncodingPtr m_DataCaptureOptions_SetColumnEncoding;
+	PLibMCEnvDataCaptureOptions_SetDoubleQuantizationPtr m_DataCaptureOptions_SetDoubleQuantization;
+	PLibMCEnvDataCaptureChunk_GetCapacityPtr m_DataCaptureChunk_GetCapacity;
+	PLibMCEnvDataCaptureChunk_GetRowCountPtr m_DataCaptureChunk_GetRowCount;
+	PLibMCEnvDataCaptureChunk_IsFullPtr m_DataCaptureChunk_IsFull;
+	PLibMCEnvDataCaptureChunk_SetDoubleColumnValuesPtr m_DataCaptureChunk_SetDoubleColumnValues;
+	PLibMCEnvDataCaptureChunk_SetInt32ColumnValuesPtr m_DataCaptureChunk_SetInt32ColumnValues;
+	PLibMCEnvDataCaptureChunk_SetUint32ColumnValuesPtr m_DataCaptureChunk_SetUint32ColumnValues;
+	PLibMCEnvDataCaptureChunk_SetInt64ColumnValuesPtr m_DataCaptureChunk_SetInt64ColumnValues;
+	PLibMCEnvDataCaptureChunk_SetUint64ColumnValuesPtr m_DataCaptureChunk_SetUint64ColumnValues;
+	PLibMCEnvDataCaptureChunk_SetFloatColumnValuesPtr m_DataCaptureChunk_SetFloatColumnValues;
+	PLibMCEnvDataCaptureChunk_SetBoolColumnValuesPtr m_DataCaptureChunk_SetBoolColumnValues;
+	PLibMCEnvDataCaptureChunk_SetTimestampColumnValuesPtr m_DataCaptureChunk_SetTimestampColumnValues;
+	PLibMCEnvDataCaptureChunk_BeginRowPtr m_DataCaptureChunk_BeginRow;
+	PLibMCEnvDataCaptureChunk_SetRowDoubleValuePtr m_DataCaptureChunk_SetRowDoubleValue;
+	PLibMCEnvDataCaptureChunk_SetRowIntegerValuePtr m_DataCaptureChunk_SetRowIntegerValue;
+	PLibMCEnvDataCaptureChunk_EndRowPtr m_DataCaptureChunk_EndRow;
+	PLibMCEnvDataCapture_GetUUIDPtr m_DataCapture_GetUUID;
+	PLibMCEnvDataCapture_GetIdentifierPtr m_DataCapture_GetIdentifier;
+	PLibMCEnvDataCapture_GetNamePtr m_DataCapture_GetName;
+	PLibMCEnvDataCapture_GetStatusPtr m_DataCapture_GetStatus;
+	PLibMCEnvDataCapture_AddColumnPtr m_DataCapture_AddColumn;
+	PLibMCEnvDataCapture_GetColumnCountPtr m_DataCapture_GetColumnCount;
+	PLibMCEnvDataCapture_BeginChunkPtr m_DataCapture_BeginChunk;
+	PLibMCEnvDataCapture_CommitChunkPtr m_DataCapture_CommitChunk;
+	PLibMCEnvDataCapture_FlushPtr m_DataCapture_Flush;
+	PLibMCEnvDataCapture_GetCapturedRowCountPtr m_DataCapture_GetCapturedRowCount;
+	PLibMCEnvDataCapture_GetStorageSizeInBytesPtr m_DataCapture_GetStorageSizeInBytes;
+	PLibMCEnvDataCapture_GetSegmentCountPtr m_DataCapture_GetSegmentCount;
+	PLibMCEnvDataCapture_GetQueuedChunkCountPtr m_DataCapture_GetQueuedChunkCount;
+	PLibMCEnvDataCapture_GetDroppedRowCountPtr m_DataCapture_GetDroppedRowCount;
+	PLibMCEnvDataCapture_FinishPtr m_DataCapture_Finish;
+	PLibMCEnvDataCapture_AbortPtr m_DataCapture_Abort;
+	PLibMCEnvDataCapture_AddColumnsFromDataTablePtr m_DataCapture_AddColumnsFromDataTable;
+	PLibMCEnvDataCapture_AppendDataTablePtr m_DataCapture_AppendDataTable;
+	PLibMCEnvDataTableReader_GetRowCountPtr m_DataTableReader_GetRowCount;
+	PLibMCEnvDataTableReader_GetFirstAvailableRowPtr m_DataTableReader_GetFirstAvailableRow;
+	PLibMCEnvDataTableReader_GetColumnCountPtr m_DataTableReader_GetColumnCount;
+	PLibMCEnvDataTableReader_HasColumnPtr m_DataTableReader_HasColumn;
+	PLibMCEnvDataTableReader_GetColumnInformationPtr m_DataTableReader_GetColumnInformation;
+	PLibMCEnvDataTableReader_GetColumnQuantizationPtr m_DataTableReader_GetColumnQuantization;
+	PLibMCEnvDataTableReader_GetSegmentCountPtr m_DataTableReader_GetSegmentCount;
+	PLibMCEnvDataTableReader_GetSegmentInformationPtr m_DataTableReader_GetSegmentInformation;
+	PLibMCEnvDataTableReader_GetChunkCountPtr m_DataTableReader_GetChunkCount;
+	PLibMCEnvDataTableReader_GetChunkInformationPtr m_DataTableReader_GetChunkInformation;
+	PLibMCEnvDataTableReader_GetChunkStatisticsPtr m_DataTableReader_GetChunkStatistics;
+	PLibMCEnvDataTableReader_ReadDoubleColumnRangePtr m_DataTableReader_ReadDoubleColumnRange;
+	PLibMCEnvDataTableReader_ReadFloatColumnRangePtr m_DataTableReader_ReadFloatColumnRange;
+	PLibMCEnvDataTableReader_ReadInt64ColumnRangePtr m_DataTableReader_ReadInt64ColumnRange;
+	PLibMCEnvDataTableReader_ReadBoolColumnRangePtr m_DataTableReader_ReadBoolColumnRange;
+	PLibMCEnvDataTableReader_ReadColumnDownsampledPtr m_DataTableReader_ReadColumnDownsampled;
+	PLibMCEnvDataTableReader_FindChunksInValueRangePtr m_DataTableReader_FindChunksInValueRange;
+	PLibMCEnvDataTableReader_ExtractDataTablePtr m_DataTableReader_ExtractDataTable;
 	PLibMCEnvDataSeries_GetNamePtr m_DataSeries_GetName;
 	PLibMCEnvDataSeries_GetUUIDPtr m_DataSeries_GetUUID;
 	PLibMCEnvDataSeries_ClearPtr m_DataSeries_Clear;
@@ -11398,6 +17739,9 @@ typedef struct {
 	PLibMCEnvSceneHandler_Load3MFFromStreamPtr m_SceneHandler_Load3MFFromStream;
 	PLibMCEnvToolpathPart_GetNamePtr m_ToolpathPart_GetName;
 	PLibMCEnvToolpathPart_GetUUIDPtr m_ToolpathPart_GetUUID;
+	PLibMCEnvToolpathPart_GetPartNumberPtr m_ToolpathPart_GetPartNumber;
+	PLibMCEnvToolpathPart_GetMeshUUIDPtr m_ToolpathPart_GetMeshUUID;
+	PLibMCEnvToolpathPart_IsDisabledPtr m_ToolpathPart_IsDisabled;
 	PLibMCEnvToolpathPart_GetRootComponentPtr m_ToolpathPart_GetRootComponent;
 	PLibMCEnvToolpathLayer_GetLayerDataUUIDPtr m_ToolpathLayer_GetLayerDataUUID;
 	PLibMCEnvToolpathLayer_GetSegmentCountPtr m_ToolpathLayer_GetSegmentCount;
@@ -11427,6 +17771,9 @@ typedef struct {
 	PLibMCEnvToolpathLayer_GetSegmentProfileTypedValuePtr m_ToolpathLayer_GetSegmentProfileTypedValue;
 	PLibMCEnvToolpathLayer_GetSegmentProfileTypedValueDefPtr m_ToolpathLayer_GetSegmentProfileTypedValueDef;
 	PLibMCEnvToolpathLayer_GetSegmentProfileTypedModificationTypePtr m_ToolpathLayer_GetSegmentProfileTypedModificationType;
+	PLibMCEnvToolpathLayer_GetSegmentProfileModifierCountPtr m_ToolpathLayer_GetSegmentProfileModifierCount;
+	PLibMCEnvToolpathLayer_GetSegmentProfileModifierInfoPtr m_ToolpathLayer_GetSegmentProfileModifierInfo;
+	PLibMCEnvToolpathLayer_SegmentHasModificationFactorsPtr m_ToolpathLayer_SegmentHasModificationFactors;
 	PLibMCEnvToolpathLayer_GetSegmentPartUUIDPtr m_ToolpathLayer_GetSegmentPartUUID;
 	PLibMCEnvToolpathLayer_GetSegmentLocalPartIDPtr m_ToolpathLayer_GetSegmentLocalPartID;
 	PLibMCEnvToolpathLayer_GetSegmentPolylineDataPtr m_ToolpathLayer_GetSegmentPolylineData;
@@ -11435,6 +17782,8 @@ typedef struct {
 	PLibMCEnvToolpathLayer_GetSegmentHatchDataInMMPtr m_ToolpathLayer_GetSegmentHatchDataInMM;
 	PLibMCEnvToolpathLayer_EvaluateTypedHatchProfileModifierPtr m_ToolpathLayer_EvaluateTypedHatchProfileModifier;
 	PLibMCEnvToolpathLayer_EvaluateTypedHatchProfileInterpolationPtr m_ToolpathLayer_EvaluateTypedHatchProfileInterpolation;
+	PLibMCEnvToolpathLayer_EvaluateTypedPolylineProfileModifierPtr m_ToolpathLayer_EvaluateTypedPolylineProfileModifier;
+	PLibMCEnvToolpathLayer_GetSegmentWaitTimesPtr m_ToolpathLayer_GetSegmentWaitTimes;
 	PLibMCEnvToolpathLayer_GetZValuePtr m_ToolpathLayer_GetZValue;
 	PLibMCEnvToolpathLayer_GetZValueInMMPtr m_ToolpathLayer_GetZValueInMM;
 	PLibMCEnvToolpathLayer_GetUnitsPtr m_ToolpathLayer_GetUnits;
@@ -11450,10 +17799,18 @@ typedef struct {
 	PLibMCEnvToolpathAccessor_GetLayerCountPtr m_ToolpathAccessor_GetLayerCount;
 	PLibMCEnvToolpathAccessor_RegisterCustomSegmentAttributePtr m_ToolpathAccessor_RegisterCustomSegmentAttribute;
 	PLibMCEnvToolpathAccessor_LoadLayerPtr m_ToolpathAccessor_LoadLayer;
+	PLibMCEnvToolpathAccessor_FindNonEmptyLayerPtr m_ToolpathAccessor_FindNonEmptyLayer;
 	PLibMCEnvToolpathAccessor_GetUnitsPtr m_ToolpathAccessor_GetUnits;
 	PLibMCEnvToolpathAccessor_GetPartCountPtr m_ToolpathAccessor_GetPartCount;
 	PLibMCEnvToolpathAccessor_GetPartPtr m_ToolpathAccessor_GetPart;
 	PLibMCEnvToolpathAccessor_FindPartByUUIDPtr m_ToolpathAccessor_FindPartByUUID;
+	PLibMCEnvToolpathAccessor_GetProfileCountPtr m_ToolpathAccessor_GetProfileCount;
+	PLibMCEnvToolpathAccessor_GetProfileInfoPtr m_ToolpathAccessor_GetProfileInfo;
+	PLibMCEnvToolpathAccessor_GetProfileModifierCountPtr m_ToolpathAccessor_GetProfileModifierCount;
+	PLibMCEnvToolpathAccessor_GetProfileModifierInfoPtr m_ToolpathAccessor_GetProfileModifierInfo;
+	PLibMCEnvToolpathAccessor_ProfileHasValuePtr m_ToolpathAccessor_ProfileHasValue;
+	PLibMCEnvToolpathAccessor_GetProfileDoubleValueDefPtr m_ToolpathAccessor_GetProfileDoubleValueDef;
+	PLibMCEnvToolpathAccessor_GetProfileTypedValueRangePtr m_ToolpathAccessor_GetProfileTypedValueRange;
 	PLibMCEnvToolpathAccessor_GetBuildHeightInUnitsPtr m_ToolpathAccessor_GetBuildHeightInUnits;
 	PLibMCEnvToolpathAccessor_GetZValueInUnitsPtr m_ToolpathAccessor_GetZValueInUnits;
 	PLibMCEnvToolpathAccessor_GetBuildHeightInMMPtr m_ToolpathAccessor_GetBuildHeightInMM;
@@ -11508,6 +17865,13 @@ typedef struct {
 	PLibMCEnvBuildExecution_HasMetaDataStringPtr m_BuildExecution_HasMetaDataString;
 	PLibMCEnvBuildExecution_GetMetaDataStringPtr m_BuildExecution_GetMetaDataString;
 	PLibMCEnvBuildExecution_LoadAttachedJournalPtr m_BuildExecution_LoadAttachedJournal;
+	PLibMCEnvBuildExecution_CreateDataCaptureOptionsPtr m_BuildExecution_CreateDataCaptureOptions;
+	PLibMCEnvBuildExecution_CreateDataCapturePtr m_BuildExecution_CreateDataCapture;
+	PLibMCEnvBuildExecution_HasDataCapturePtr m_BuildExecution_HasDataCapture;
+	PLibMCEnvBuildExecution_GetDataCaptureRowCountPtr m_BuildExecution_GetDataCaptureRowCount;
+	PLibMCEnvBuildExecution_GetDataCaptureSegmentCountPtr m_BuildExecution_GetDataCaptureSegmentCount;
+	PLibMCEnvBuildExecution_LoadDataCaptureSegmentPtr m_BuildExecution_LoadDataCaptureSegment;
+	PLibMCEnvBuildExecution_OpenDataCaptureReaderPtr m_BuildExecution_OpenDataCaptureReader;
 	PLibMCEnvBuildExecutionIterator_GetCurrentExecutionPtr m_BuildExecutionIterator_GetCurrentExecution;
 	PLibMCEnvBuildIterator_GetCurrentBuildPtr m_BuildIterator_GetCurrentBuild;
 	PLibMCEnvBuild_GetNamePtr m_Build_GetName;
@@ -11524,6 +17888,9 @@ typedef struct {
 	PLibMCEnvBuild_UnloadToolpathPtr m_Build_UnloadToolpath;
 	PLibMCEnvBuild_ToolpathIsLoadedPtr m_Build_ToolpathIsLoaded;
 	PLibMCEnvBuild_CreateToolpathAccessorPtr m_Build_CreateToolpathAccessor;
+	PLibMCEnvBuild_DisablePartPtr m_Build_DisablePart;
+	PLibMCEnvBuild_PartIsDisabledPtr m_Build_PartIsDisabled;
+	PLibMCEnvBuild_EnableAllPartsPtr m_Build_EnableAllParts;
 	PLibMCEnvBuild_HasAttachmentPtr m_Build_HasAttachment;
 	PLibMCEnvBuild_HasAttachmentIdentifierPtr m_Build_HasAttachmentIdentifier;
 	PLibMCEnvBuild_AddBinaryDataPtr m_Build_AddBinaryData;
@@ -11756,6 +18123,7 @@ typedef struct {
 	PLibMCEnvDriverStatusUpdateSession_GetDoubleParameterPtr m_DriverStatusUpdateSession_GetDoubleParameter;
 	PLibMCEnvDriverStatusUpdateSession_GetIntegerParameterPtr m_DriverStatusUpdateSession_GetIntegerParameter;
 	PLibMCEnvDriverStatusUpdateSession_GetBoolParameterPtr m_DriverStatusUpdateSession_GetBoolParameter;
+	PLibMCEnvDriverStatusUpdateSession_FindTelemetryChannelPtr m_DriverStatusUpdateSession_FindTelemetryChannel;
 	PLibMCEnvDriverEnvironment_CreateStatusUpdateSessionPtr m_DriverEnvironment_CreateStatusUpdateSession;
 	PLibMCEnvDriverEnvironment_CreateWorkingDirectoryPtr m_DriverEnvironment_CreateWorkingDirectory;
 	PLibMCEnvDriverEnvironment_CreateTCPIPConnectionPtr m_DriverEnvironment_CreateTCPIPConnection;
@@ -11791,8 +18159,12 @@ typedef struct {
 	PLibMCEnvDriverEnvironment_LogMessagePtr m_DriverEnvironment_LogMessage;
 	PLibMCEnvDriverEnvironment_LogWarningPtr m_DriverEnvironment_LogWarning;
 	PLibMCEnvDriverEnvironment_LogInfoPtr m_DriverEnvironment_LogInfo;
+	PLibMCEnvDriverEnvironment_RegisterTelemetryChannelPtr m_DriverEnvironment_RegisterTelemetryChannel;
+	PLibMCEnvDriverEnvironment_FindTelemetryChannelPtr m_DriverEnvironment_FindTelemetryChannel;
 	PLibMCEnvDriverEnvironment_CreateEmptyImagePtr m_DriverEnvironment_CreateEmptyImage;
 	PLibMCEnvDriverEnvironment_CreateImageLoaderPtr m_DriverEnvironment_CreateImageLoader;
+	PLibMCEnvDriverEnvironment_CreateVideoStreamPtr m_DriverEnvironment_CreateVideoStream;
+	PLibMCEnvDriverEnvironment_FindVideoStreamPtr m_DriverEnvironment_FindVideoStream;
 	PLibMCEnvDriverEnvironment_CreateDiscreteField2DPtr m_DriverEnvironment_CreateDiscreteField2D;
 	PLibMCEnvDriverEnvironment_CreateDiscreteField2DFromImagePtr m_DriverEnvironment_CreateDiscreteField2DFromImage;
 	PLibMCEnvDriverEnvironment_HasBuildJobPtr m_DriverEnvironment_HasBuildJob;
@@ -11859,6 +18231,20 @@ typedef struct {
 	PLibMCEnvTempStreamWriter_CopyFromPtr m_TempStreamWriter_CopyFrom;
 	PLibMCEnvZIPStreamWriter_CreateZIPEntryPtr m_ZIPStreamWriter_CreateZIPEntry;
 	PLibMCEnvZIPStreamWriter_CreateZIPEntryFromStreamPtr m_ZIPStreamWriter_CreateZIPEntryFromStream;
+	PLibMCEnvZIPStreamWriter_DiscardPtr m_ZIPStreamWriter_Discard;
+	PLibMCEnvZIPEntryExtractor_ExtractChunkPtr m_ZIPEntryExtractor_ExtractChunk;
+	PLibMCEnvZIPEntryExtractor_GetExtractedBytesPtr m_ZIPEntryExtractor_GetExtractedBytes;
+	PLibMCEnvZIPEntryExtractor_GetEntrySizePtr m_ZIPEntryExtractor_GetEntrySize;
+	PLibMCEnvZIPEntryExtractor_IsFinishedPtr m_ZIPEntryExtractor_IsFinished;
+	PLibMCEnvZIPEntryExtractor_GetWorkingFilePtr m_ZIPEntryExtractor_GetWorkingFile;
+	PLibMCEnvZIPStreamReader_GetEntryCountPtr m_ZIPStreamReader_GetEntryCount;
+	PLibMCEnvZIPStreamReader_GetEntryNamePtr m_ZIPStreamReader_GetEntryName;
+	PLibMCEnvZIPStreamReader_GetEntrySizePtr m_ZIPStreamReader_GetEntrySize;
+	PLibMCEnvZIPStreamReader_HasEntryPtr m_ZIPStreamReader_HasEntry;
+	PLibMCEnvZIPStreamReader_GetEntrySizeByNamePtr m_ZIPStreamReader_GetEntrySizeByName;
+	PLibMCEnvZIPStreamReader_ReadEntryAsStringPtr m_ZIPStreamReader_ReadEntryAsString;
+	PLibMCEnvZIPStreamReader_ReadEntryHeadPtr m_ZIPStreamReader_ReadEntryHead;
+	PLibMCEnvZIPStreamReader_CreateEntryExtractorPtr m_ZIPStreamReader_CreateEntryExtractor;
 	PLibMCEnvStreamReader_GetUUIDPtr m_StreamReader_GetUUID;
 	PLibMCEnvStreamReader_GetNamePtr m_StreamReader_GetName;
 	PLibMCEnvStreamReader_GetMIMETypePtr m_StreamReader_GetMIMEType;
@@ -11873,9 +18259,11 @@ typedef struct {
 	PLibMCEnvUniformJournalSampling_GetEndTimeStampPtr m_UniformJournalSampling_GetEndTimeStamp;
 	PLibMCEnvUniformJournalSampling_GetSamplePtr m_UniformJournalSampling_GetSample;
 	PLibMCEnvUniformJournalSampling_GetAllSamplesPtr m_UniformJournalSampling_GetAllSamples;
+	PLibMCEnvUniformJournalSampling_GetAllSamplesWithBoundsPtr m_UniformJournalSampling_GetAllSamplesWithBounds;
 	PLibMCEnvJournalVariable_GetVariableNamePtr m_JournalVariable_GetVariableName;
 	PLibMCEnvJournalVariable_ComputeDoubleSamplePtr m_JournalVariable_ComputeDoubleSample;
 	PLibMCEnvJournalVariable_ComputeIntegerSamplePtr m_JournalVariable_ComputeIntegerSample;
+	PLibMCEnvJournalVariable_SampleUniformPtr m_JournalVariable_SampleUniform;
 	PLibMCEnvAlert_GetUUIDPtr m_Alert_GetUUID;
 	PLibMCEnvAlert_IsActivePtr m_Alert_IsActive;
 	PLibMCEnvAlert_GetAlertLevelPtr m_Alert_GetAlertLevel;
@@ -11893,6 +18281,8 @@ typedef struct {
 	PLibMCEnvLogEntryList_GetEntryPtr m_LogEntryList_GetEntry;
 	PLibMCEnvLogEntryList_GetEntryTimePtr m_LogEntryList_GetEntryTime;
 	PLibMCEnvJournalHandler_RetrieveJournalVariablePtr m_JournalHandler_RetrieveJournalVariable;
+	PLibMCEnvJournalHandler_GetVariableCountPtr m_JournalHandler_GetVariableCount;
+	PLibMCEnvJournalHandler_GetVariableInformationPtr m_JournalHandler_GetVariableInformation;
 	PLibMCEnvJournalHandler_GetStartTimePtr m_JournalHandler_GetStartTime;
 	PLibMCEnvJournalHandler_GetEndTimePtr m_JournalHandler_GetEndTime;
 	PLibMCEnvJournalHandler_GetJournalLifeTimeInMicrosecondsPtr m_JournalHandler_GetJournalLifeTimeInMicroseconds;
@@ -11900,6 +18290,32 @@ typedef struct {
 	PLibMCEnvJournalHandler_RetrieveLogEntriesFromTimeIntervalPtr m_JournalHandler_RetrieveLogEntriesFromTimeInterval;
 	PLibMCEnvJournalHandler_RetrieveAlertsPtr m_JournalHandler_RetrieveAlerts;
 	PLibMCEnvJournalHandler_RetrieveAlertsFromTimeIntervalPtr m_JournalHandler_RetrieveAlertsFromTimeInterval;
+	PLibMCEnvJournalHandler_LoadTelemetryHandlerPtr m_JournalHandler_LoadTelemetryHandler;
+	PLibMCEnvTelemetryInterval_GetMarkerIDPtr m_TelemetryInterval_GetMarkerID;
+	PLibMCEnvTelemetryInterval_GetChannelIdentifierPtr m_TelemetryInterval_GetChannelIdentifier;
+	PLibMCEnvTelemetryInterval_GetStartTimestampPtr m_TelemetryInterval_GetStartTimestamp;
+	PLibMCEnvTelemetryInterval_GetEndTimestampPtr m_TelemetryInterval_GetEndTimestamp;
+	PLibMCEnvTelemetryInterval_GetDurationPtr m_TelemetryInterval_GetDuration;
+	PLibMCEnvTelemetryInterval_GetContextDataPtr m_TelemetryInterval_GetContextData;
+	PLibMCEnvTelemetryIntervalIterator_GetCurrentIntervalPtr m_TelemetryIntervalIterator_GetCurrentInterval;
+	PLibMCEnvTelemetryChannelStatistics_GetChannelIdentifierPtr m_TelemetryChannelStatistics_GetChannelIdentifier;
+	PLibMCEnvTelemetryChannelStatistics_GetIntervalCountPtr m_TelemetryChannelStatistics_GetIntervalCount;
+	PLibMCEnvTelemetryChannelStatistics_GetInstantMarkerCountPtr m_TelemetryChannelStatistics_GetInstantMarkerCount;
+	PLibMCEnvTelemetryChannelStatistics_GetTotalDurationPtr m_TelemetryChannelStatistics_GetTotalDuration;
+	PLibMCEnvTelemetryChannelStatistics_GetMinDurationPtr m_TelemetryChannelStatistics_GetMinDuration;
+	PLibMCEnvTelemetryChannelStatistics_GetMaxDurationPtr m_TelemetryChannelStatistics_GetMaxDuration;
+	PLibMCEnvTelemetryChannelStatistics_GetAverageDurationPtr m_TelemetryChannelStatistics_GetAverageDuration;
+	PLibMCEnvTelemetryHandler_GetSessionUUIDPtr m_TelemetryHandler_GetSessionUUID;
+	PLibMCEnvTelemetryHandler_GetStartTimePtr m_TelemetryHandler_GetStartTime;
+	PLibMCEnvTelemetryHandler_GetEndTimePtr m_TelemetryHandler_GetEndTime;
+	PLibMCEnvTelemetryHandler_GetLifeTimeInMicrosecondsPtr m_TelemetryHandler_GetLifeTimeInMicroseconds;
+	PLibMCEnvTelemetryHandler_GetChannelCountPtr m_TelemetryHandler_GetChannelCount;
+	PLibMCEnvTelemetryHandler_GetChannelIdentifierPtr m_TelemetryHandler_GetChannelIdentifier;
+	PLibMCEnvTelemetryHandler_HasChannelPtr m_TelemetryHandler_HasChannel;
+	PLibMCEnvTelemetryHandler_GetChannelDescriptionPtr m_TelemetryHandler_GetChannelDescription;
+	PLibMCEnvTelemetryHandler_QueryIntervalsFromTimeDeltaPtr m_TelemetryHandler_QueryIntervalsFromTimeDelta;
+	PLibMCEnvTelemetryHandler_QueryIntervalsFromTimeRangePtr m_TelemetryHandler_QueryIntervalsFromTimeRange;
+	PLibMCEnvTelemetryHandler_GetChannelStatisticsPtr m_TelemetryHandler_GetChannelStatistics;
 	PLibMCEnvUserDetailList_CountPtr m_UserDetailList_Count;
 	PLibMCEnvUserDetailList_GetUserPropertiesPtr m_UserDetailList_GetUserProperties;
 	PLibMCEnvUserDetailList_GetUsernamePtr m_UserDetailList_GetUsername;
@@ -11929,6 +18345,48 @@ typedef struct {
 	PLibMCEnvUserManagementHandler_SetUserDescriptionByUUIDPtr m_UserManagementHandler_SetUserDescriptionByUUID;
 	PLibMCEnvUserManagementHandler_SetUserPasswordByUUIDPtr m_UserManagementHandler_SetUserPasswordByUUID;
 	PLibMCEnvUserManagementHandler_GetActiveUsersPtr m_UserManagementHandler_GetActiveUsers;
+	PLibMCEnvScalarFunction_GetPointCountPtr m_ScalarFunction_GetPointCount;
+	PLibMCEnvScalarFunction_GetPointPtr m_ScalarFunction_GetPoint;
+	PLibMCEnvScalarFunction_GetPointsPtr m_ScalarFunction_GetPoints;
+	PLibMCEnvScalarFunction_GetDomainPtr m_ScalarFunction_GetDomain;
+	PLibMCEnvScalarFunction_GetRangePtr m_ScalarFunction_GetRange;
+	PLibMCEnvScalarFunction_GetMonotonicityPtr m_ScalarFunction_GetMonotonicity;
+	PLibMCEnvScalarFunction_GetInterpolationPtr m_ScalarFunction_GetInterpolation;
+	PLibMCEnvScalarFunction_GetExtrapolationPtr m_ScalarFunction_GetExtrapolation;
+	PLibMCEnvScalarFunction_EvaluatePtr m_ScalarFunction_Evaluate;
+	PLibMCEnvScalarFunction_IsInvertiblePtr m_ScalarFunction_IsInvertible;
+	PLibMCEnvScalarFunction_EvaluateInversePtr m_ScalarFunction_EvaluateInverse;
+	PLibMCEnvScalarFunction_ToJSONPtr m_ScalarFunction_ToJSON;
+	PLibMCEnvEnumeration_GetNamePtr m_Enumeration_GetName;
+	PLibMCEnvEnumeration_GetDescriptionPtr m_Enumeration_GetDescription;
+	PLibMCEnvEnumeration_GetOptionCountPtr m_Enumeration_GetOptionCount;
+	PLibMCEnvEnumeration_GetOptionPtr m_Enumeration_GetOption;
+	PLibMCEnvEnumeration_HasOptionPtr m_Enumeration_HasOption;
+	PLibMCEnvEnumeration_GetOptionStatusPtr m_Enumeration_GetOptionStatus;
+	PLibMCEnvEnumeration_GetOptionCaptionPtr m_Enumeration_GetOptionCaption;
+	PLibMCEnvEnumeration_ResolveValuePtr m_Enumeration_ResolveValue;
+	PLibMCEnvUUIDList_GetCountPtr m_UUIDList_GetCount;
+	PLibMCEnvUUIDList_GetUUIDPtr m_UUIDList_GetUUID;
+	PLibMCEnvUUIDList_ContainsPtr m_UUIDList_Contains;
+	PLibMCEnvUUIDList_AddPtr m_UUIDList_Add;
+	PLibMCEnvUUIDList_RemovePtr m_UUIDList_Remove;
+	PLibMCEnvUUIDList_ClearPtr m_UUIDList_Clear;
+	PLibMCEnvUUIDList_ToJSONPtr m_UUIDList_ToJSON;
+	PLibMCEnvMachineConfigurationAsset_GetUUIDPtr m_MachineConfigurationAsset_GetUUID;
+	PLibMCEnvMachineConfigurationAsset_GetTypeUUIDPtr m_MachineConfigurationAsset_GetTypeUUID;
+	PLibMCEnvMachineConfigurationAsset_GetAssetClassPtr m_MachineConfigurationAsset_GetAssetClass;
+	PLibMCEnvMachineConfigurationAsset_GetFileNamePtr m_MachineConfigurationAsset_GetFileName;
+	PLibMCEnvMachineConfigurationAsset_GetMimeTypePtr m_MachineConfigurationAsset_GetMimeType;
+	PLibMCEnvMachineConfigurationAsset_GetSizePtr m_MachineConfigurationAsset_GetSize;
+	PLibMCEnvMachineConfigurationAsset_GetSHA256Ptr m_MachineConfigurationAsset_GetSHA256;
+	PLibMCEnvMachineConfigurationAsset_GetOriginPtr m_MachineConfigurationAsset_GetOrigin;
+	PLibMCEnvMachineConfigurationAsset_GetUserUUIDPtr m_MachineConfigurationAsset_GetUserUUID;
+	PLibMCEnvMachineConfigurationAsset_GetTimestampPtr m_MachineConfigurationAsset_GetTimestamp;
+	PLibMCEnvMachineConfigurationAsset_GetDescriptionPtr m_MachineConfigurationAsset_GetDescription;
+	PLibMCEnvMachineConfigurationAsset_GetStreamUUIDPtr m_MachineConfigurationAsset_GetStreamUUID;
+	PLibMCEnvMachineConfigurationAsset_ReadDataPtr m_MachineConfigurationAsset_ReadData;
+	PLibMCEnvMachineConfigurationAsset_WriteToWorkingDirectoryPtr m_MachineConfigurationAsset_WriteToWorkingDirectory;
+	PLibMCEnvMachineConfigurationAssetIterator_GetCurrentPtr m_MachineConfigurationAssetIterator_GetCurrent;
 	PLibMCEnvMachineConfigurationXSD_GetUUIDPtr m_MachineConfigurationXSD_GetUUID;
 	PLibMCEnvMachineConfigurationXSD_GetTypeUUIDPtr m_MachineConfigurationXSD_GetTypeUUID;
 	PLibMCEnvMachineConfigurationXSD_GetXSDVersionPtr m_MachineConfigurationXSD_GetXSDVersion;
@@ -11939,13 +18397,45 @@ typedef struct {
 	PLibMCEnvMachineConfigurationVersion_GetXSDUUIDPtr m_MachineConfigurationVersion_GetXSDUUID;
 	PLibMCEnvMachineConfigurationVersion_GetNumericVersionPtr m_MachineConfigurationVersion_GetNumericVersion;
 	PLibMCEnvMachineConfigurationVersion_GetParentUUIDPtr m_MachineConfigurationVersion_GetParentUUID;
+	PLibMCEnvMachineConfigurationVersion_GetNamePtr m_MachineConfigurationVersion_GetName;
 	PLibMCEnvMachineConfigurationVersion_GetConfigurationXMLStringPtr m_MachineConfigurationVersion_GetConfigurationXMLString;
 	PLibMCEnvMachineConfigurationVersion_GetConfigurationXMLPtr m_MachineConfigurationVersion_GetConfigurationXML;
 	PLibMCEnvMachineConfigurationVersion_GetUserUUIDPtr m_MachineConfigurationVersion_GetUserUUID;
 	PLibMCEnvMachineConfigurationVersion_GetTimestampPtr m_MachineConfigurationVersion_GetTimestamp;
 	PLibMCEnvMachineConfigurationVersion_CreateNewVersionPtr m_MachineConfigurationVersion_CreateNewVersion;
 	PLibMCEnvMachineConfigurationVersion_MigrateToNewXSDPtr m_MachineConfigurationVersion_MigrateToNewXSD;
+	PLibMCEnvMachineConfigurationVersion_GetSchemaVersionPtr m_MachineConfigurationVersion_GetSchemaVersion;
+	PLibMCEnvMachineConfigurationVersion_GetRestoredFromUUIDPtr m_MachineConfigurationVersion_GetRestoredFromUUID;
 	PLibMCEnvMachineConfigurationVersionIterator_GetCurrentPtr m_MachineConfigurationVersionIterator_GetCurrent;
+	PLibMCEnvMachineConfiguration_GetVersionUUIDPtr m_MachineConfiguration_GetVersionUUID;
+	PLibMCEnvMachineConfiguration_GetNumericVersionPtr m_MachineConfiguration_GetNumericVersion;
+	PLibMCEnvMachineConfiguration_GetXSDUUIDPtr m_MachineConfiguration_GetXSDUUID;
+	PLibMCEnvMachineConfiguration_GetXMLDocumentPtr m_MachineConfiguration_GetXMLDocument;
+	PLibMCEnvMachineConfiguration_HasParameterPtr m_MachineConfiguration_HasParameter;
+	PLibMCEnvMachineConfiguration_GetStringParameterPtr m_MachineConfiguration_GetStringParameter;
+	PLibMCEnvMachineConfiguration_GetIntegerParameterPtr m_MachineConfiguration_GetIntegerParameter;
+	PLibMCEnvMachineConfiguration_GetDoubleParameterPtr m_MachineConfiguration_GetDoubleParameter;
+	PLibMCEnvMachineConfiguration_GetBoolParameterPtr m_MachineConfiguration_GetBoolParameter;
+	PLibMCEnvMachineConfiguration_GetStringParameterDefPtr m_MachineConfiguration_GetStringParameterDef;
+	PLibMCEnvMachineConfiguration_GetIntegerParameterDefPtr m_MachineConfiguration_GetIntegerParameterDef;
+	PLibMCEnvMachineConfiguration_GetDoubleParameterDefPtr m_MachineConfiguration_GetDoubleParameterDef;
+	PLibMCEnvMachineConfiguration_GetBoolParameterDefPtr m_MachineConfiguration_GetBoolParameterDef;
+	PLibMCEnvMachineConfiguration_SetStringParameterPtr m_MachineConfiguration_SetStringParameter;
+	PLibMCEnvMachineConfiguration_SetIntegerParameterPtr m_MachineConfiguration_SetIntegerParameter;
+	PLibMCEnvMachineConfiguration_SetDoubleParameterPtr m_MachineConfiguration_SetDoubleParameter;
+	PLibMCEnvMachineConfiguration_SetBoolParameterPtr m_MachineConfiguration_SetBoolParameter;
+	PLibMCEnvMachineConfiguration_HasScalarFunctionPtr m_MachineConfiguration_HasScalarFunction;
+	PLibMCEnvMachineConfiguration_GetScalarFunctionPtr m_MachineConfiguration_GetScalarFunction;
+	PLibMCEnvMachineConfiguration_SetScalarFunctionPtr m_MachineConfiguration_SetScalarFunction;
+	PLibMCEnvMachineConfiguration_HasAssetPtr m_MachineConfiguration_HasAsset;
+	PLibMCEnvMachineConfiguration_GetAssetPtr m_MachineConfiguration_GetAsset;
+	PLibMCEnvMachineConfiguration_SetAssetPtr m_MachineConfiguration_SetAsset;
+	PLibMCEnvMachineConfiguration_HasUUIDListPtr m_MachineConfiguration_HasUUIDList;
+	PLibMCEnvMachineConfiguration_GetUUIDListPtr m_MachineConfiguration_GetUUIDList;
+	PLibMCEnvMachineConfiguration_SetUUIDListPtr m_MachineConfiguration_SetUUIDList;
+	PLibMCEnvMachineConfiguration_HasChangesPtr m_MachineConfiguration_HasChanges;
+	PLibMCEnvMachineConfiguration_CommitPtr m_MachineConfiguration_Commit;
+	PLibMCEnvMachineConfiguration_CommitAndActivatePtr m_MachineConfiguration_CommitAndActivate;
 	PLibMCEnvMachineConfigurationType_GetUUIDPtr m_MachineConfigurationType_GetUUID;
 	PLibMCEnvMachineConfigurationType_GetNamePtr m_MachineConfigurationType_GetName;
 	PLibMCEnvMachineConfigurationType_GetSchemaTypePtr m_MachineConfigurationType_GetSchemaType;
@@ -11966,19 +18456,301 @@ typedef struct {
 	PLibMCEnvMachineConfigurationType_GetActiveConfigurationXMLPtr m_MachineConfigurationType_GetActiveConfigurationXML;
 	PLibMCEnvMachineConfigurationType_GetLatestConfigurationXMLPtr m_MachineConfigurationType_GetLatestConfigurationXML;
 	PLibMCEnvMachineConfigurationType_SetActiveConfigurationVersionPtr m_MachineConfigurationType_SetActiveConfigurationVersion;
+	PLibMCEnvMachineConfigurationType_GetActiveConfigurationPtr m_MachineConfigurationType_GetActiveConfiguration;
+	PLibMCEnvMachineConfigurationType_EnsureActiveConfigurationPtr m_MachineConfigurationType_EnsureActiveConfiguration;
+	PLibMCEnvMachineConfigurationType_EnsureXSDVersionPtr m_MachineConfigurationType_EnsureXSDVersion;
+	PLibMCEnvMachineConfigurationType_EnsureXSDVersionFromParameterDefaultsPtr m_MachineConfigurationType_EnsureXSDVersionFromParameterDefaults;
+	PLibMCEnvMachineConfigurationType_SynchronizeParametersPtr m_MachineConfigurationType_SynchronizeParameters;
+	PLibMCEnvMachineConfigurationType_ResetToParameterDefaultsPtr m_MachineConfigurationType_ResetToParameterDefaults;
+	PLibMCEnvMachineConfigurationType_GetSynchronizedVersionUUIDPtr m_MachineConfigurationType_GetSynchronizedVersionUUID;
+	PLibMCEnvMachineConfigurationType_ImportAssetFromBufferPtr m_MachineConfigurationType_ImportAssetFromBuffer;
+	PLibMCEnvMachineConfigurationType_ImportAssetFromStreamPtr m_MachineConfigurationType_ImportAssetFromStream;
+	PLibMCEnvMachineConfigurationType_ImportAssetFromResourcePtr m_MachineConfigurationType_ImportAssetFromResource;
+	PLibMCEnvMachineConfigurationType_FindAssetByUUIDPtr m_MachineConfigurationType_FindAssetByUUID;
+	PLibMCEnvMachineConfigurationType_ListAssetsPtr m_MachineConfigurationType_ListAssets;
+	PLibMCEnvMachineConfigurationType_ListVersionsReferencingAssetPtr m_MachineConfigurationType_ListVersionsReferencingAsset;
+	PLibMCEnvMachineConfigurationType_GetRuntimeSchemaVersionPtr m_MachineConfigurationType_GetRuntimeSchemaVersion;
+	PLibMCEnvMachineConfigurationType_AddMoveMigrationStepPtr m_MachineConfigurationType_AddMoveMigrationStep;
+	PLibMCEnvMachineConfigurationType_AddLinearConversionMigrationStepPtr m_MachineConfigurationType_AddLinearConversionMigrationStep;
+	PLibMCEnvMachineConfigurationType_RestoreVersionPtr m_MachineConfigurationType_RestoreVersion;
 	PLibMCEnvMachineConfigurationTypeIterator_GetCurrentPtr m_MachineConfigurationTypeIterator_GetCurrent;
 	PLibMCEnvMachineConfigurationHandler_RegisterMachineConfigurationTypePtr m_MachineConfigurationHandler_RegisterMachineConfigurationType;
 	PLibMCEnvMachineConfigurationHandler_HasMachineConfigurationTypePtr m_MachineConfigurationHandler_HasMachineConfigurationType;
 	PLibMCEnvMachineConfigurationHandler_ListRegisteredTypesPtr m_MachineConfigurationHandler_ListRegisteredTypes;
 	PLibMCEnvMachineConfigurationHandler_FindConfigurationTypeByUUIDPtr m_MachineConfigurationHandler_FindConfigurationTypeByUUID;
 	PLibMCEnvMachineConfigurationHandler_FindConfigurationTypeBySchemaPtr m_MachineConfigurationHandler_FindConfigurationTypeBySchema;
+	PLibMCEnvLibraryGroup_GetUUIDPtr m_LibraryGroup_GetUUID;
+	PLibMCEnvLibraryGroup_GetNamePtr m_LibraryGroup_GetName;
+	PLibMCEnvLibraryGroup_GetSortOrderPtr m_LibraryGroup_GetSortOrder;
+	PLibMCEnvLibraryGroupIterator_GetCurrentPtr m_LibraryGroupIterator_GetCurrent;
+	PLibMCEnvLibraryEntryVersion_GetUUIDPtr m_LibraryEntryVersion_GetUUID;
+	PLibMCEnvLibraryEntryVersion_GetEntryUUIDPtr m_LibraryEntryVersion_GetEntryUUID;
+	PLibMCEnvLibraryEntryVersion_GetVersionNumberPtr m_LibraryEntryVersion_GetVersionNumber;
+	PLibMCEnvLibraryEntryVersion_GetSchemaVersionPtr m_LibraryEntryVersion_GetSchemaVersion;
+	PLibMCEnvLibraryEntryVersion_GetParentUUIDPtr m_LibraryEntryVersion_GetParentUUID;
+	PLibMCEnvLibraryEntryVersion_GetRestoredFromUUIDPtr m_LibraryEntryVersion_GetRestoredFromUUID;
+	PLibMCEnvLibraryEntryVersion_GetNamePtr m_LibraryEntryVersion_GetName;
+	PLibMCEnvLibraryEntryVersion_GetSettingsXMLPtr m_LibraryEntryVersion_GetSettingsXML;
+	PLibMCEnvLibraryEntryVersion_GetSequencesXMLPtr m_LibraryEntryVersion_GetSequencesXML;
+	PLibMCEnvLibraryEntryVersion_GetUserUUIDPtr m_LibraryEntryVersion_GetUserUUID;
+	PLibMCEnvLibraryEntryVersion_GetTimestampPtr m_LibraryEntryVersion_GetTimestamp;
+	PLibMCEnvLibraryEntryVersionIterator_GetCurrentPtr m_LibraryEntryVersionIterator_GetCurrent;
+	PLibMCEnvLibraryEntryWorkingCopy_GetEntryUUIDPtr m_LibraryEntryWorkingCopy_GetEntryUUID;
+	PLibMCEnvLibraryEntryWorkingCopy_GetBaseVersionUUIDPtr m_LibraryEntryWorkingCopy_GetBaseVersionUUID;
+	PLibMCEnvLibraryEntryWorkingCopy_GetSchemaVersionPtr m_LibraryEntryWorkingCopy_GetSchemaVersion;
+	PLibMCEnvLibraryEntryWorkingCopy_HasParameterPtr m_LibraryEntryWorkingCopy_HasParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_GetStringParameterPtr m_LibraryEntryWorkingCopy_GetStringParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_GetDoubleParameterPtr m_LibraryEntryWorkingCopy_GetDoubleParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_GetIntegerParameterPtr m_LibraryEntryWorkingCopy_GetIntegerParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_GetBoolParameterPtr m_LibraryEntryWorkingCopy_GetBoolParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_SetStringParameterPtr m_LibraryEntryWorkingCopy_SetStringParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_SetDoubleParameterPtr m_LibraryEntryWorkingCopy_SetDoubleParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_SetIntegerParameterPtr m_LibraryEntryWorkingCopy_SetIntegerParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_SetBoolParameterPtr m_LibraryEntryWorkingCopy_SetBoolParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_GetCustomParameterCountPtr m_LibraryEntryWorkingCopy_GetCustomParameterCount;
+	PLibMCEnvLibraryEntryWorkingCopy_GetCustomParameterNamePtr m_LibraryEntryWorkingCopy_GetCustomParameterName;
+	PLibMCEnvLibraryEntryWorkingCopy_HasCustomParameterPtr m_LibraryEntryWorkingCopy_HasCustomParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_GetCustomParameterPtr m_LibraryEntryWorkingCopy_GetCustomParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_SetCustomParameterPtr m_LibraryEntryWorkingCopy_SetCustomParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_RemoveCustomParameterPtr m_LibraryEntryWorkingCopy_RemoveCustomParameter;
+	PLibMCEnvLibraryEntryWorkingCopy_HasSlotSequencePtr m_LibraryEntryWorkingCopy_HasSlotSequence;
+	PLibMCEnvLibraryEntryWorkingCopy_GetSlotSequenceXMLPtr m_LibraryEntryWorkingCopy_GetSlotSequenceXML;
+	PLibMCEnvLibraryEntryWorkingCopy_SetSlotSequenceXMLPtr m_LibraryEntryWorkingCopy_SetSlotSequenceXML;
+	PLibMCEnvLibraryEntryWorkingCopy_GetSettingsXMLPtr m_LibraryEntryWorkingCopy_GetSettingsXML;
+	PLibMCEnvLibraryEntryWorkingCopy_GetSequencesXMLPtr m_LibraryEntryWorkingCopy_GetSequencesXML;
+	PLibMCEnvLibraryEntryWorkingCopy_HasChangesPtr m_LibraryEntryWorkingCopy_HasChanges;
+	PLibMCEnvLibraryEntryWorkingCopy_CommitPtr m_LibraryEntryWorkingCopy_Commit;
+	PLibMCEnvLibraryEntry_GetUUIDPtr m_LibraryEntry_GetUUID;
+	PLibMCEnvLibraryEntry_GetNamePtr m_LibraryEntry_GetName;
+	PLibMCEnvLibraryEntry_GetDescriptionPtr m_LibraryEntry_GetDescription;
+	PLibMCEnvLibraryEntry_GetGroupUUIDPtr m_LibraryEntry_GetGroupUUID;
+	PLibMCEnvLibraryEntry_IsArchivedPtr m_LibraryEntry_IsArchived;
+	PLibMCEnvLibraryEntry_GetTimestampPtr m_LibraryEntry_GetTimestamp;
+	PLibMCEnvLibraryEntry_UpdatePtr m_LibraryEntry_Update;
+	PLibMCEnvLibraryEntry_CreateWorkingCopyPtr m_LibraryEntry_CreateWorkingCopy;
+	PLibMCEnvLibraryEntry_ListVersionsPtr m_LibraryEntry_ListVersions;
+	PLibMCEnvLibraryEntry_FindVersionPtr m_LibraryEntry_FindVersion;
+	PLibMCEnvLibraryEntry_GetCurrentVersionUUIDPtr m_LibraryEntry_GetCurrentVersionUUID;
+	PLibMCEnvLibraryEntry_RestoreVersionPtr m_LibraryEntry_RestoreVersion;
+	PLibMCEnvLibraryEntry_ExportPtr m_LibraryEntry_Export;
+	PLibMCEnvLibraryEntryIterator_GetCurrentPtr m_LibraryEntryIterator_GetCurrent;
+	PLibMCEnvLibraryKind_GetUUIDPtr m_LibraryKind_GetUUID;
+	PLibMCEnvLibraryKind_GetSchemaTypePtr m_LibraryKind_GetSchemaType;
+	PLibMCEnvLibraryKind_GetNamePtr m_LibraryKind_GetName;
+	PLibMCEnvLibraryKind_EnsureXSDVersionPtr m_LibraryKind_EnsureXSDVersion;
+	PLibMCEnvLibraryKind_EnsureXSDVersionFromParameterDefaultsPtr m_LibraryKind_EnsureXSDVersionFromParameterDefaults;
+	PLibMCEnvLibraryKind_GetRuntimeSchemaVersionPtr m_LibraryKind_GetRuntimeSchemaVersion;
+	PLibMCEnvLibraryKind_AddMoveMigrationStepPtr m_LibraryKind_AddMoveMigrationStep;
+	PLibMCEnvLibraryKind_AddLinearConversionMigrationStepPtr m_LibraryKind_AddLinearConversionMigrationStep;
+	PLibMCEnvLibraryKind_RegisterSlotPtr m_LibraryKind_RegisterSlot;
+	PLibMCEnvLibraryKind_GetSlotCountPtr m_LibraryKind_GetSlotCount;
+	PLibMCEnvLibraryKind_GetSlotNamePtr m_LibraryKind_GetSlotName;
+	PLibMCEnvLibraryKind_GetSlotStateMachinePtr m_LibraryKind_GetSlotStateMachine;
+	PLibMCEnvLibraryKind_CreateGroupPtr m_LibraryKind_CreateGroup;
+	PLibMCEnvLibraryKind_UpdateGroupPtr m_LibraryKind_UpdateGroup;
+	PLibMCEnvLibraryKind_DeleteGroupPtr m_LibraryKind_DeleteGroup;
+	PLibMCEnvLibraryKind_ListGroupsPtr m_LibraryKind_ListGroups;
+	PLibMCEnvLibraryKind_CreateEntryPtr m_LibraryKind_CreateEntry;
+	PLibMCEnvLibraryKind_DuplicateEntryPtr m_LibraryKind_DuplicateEntry;
+	PLibMCEnvLibraryKind_FindEntryPtr m_LibraryKind_FindEntry;
+	PLibMCEnvLibraryKind_ListEntriesPtr m_LibraryKind_ListEntries;
+	PLibMCEnvLibraryKind_ImportEntryPtr m_LibraryKind_ImportEntry;
+	PLibMCEnvLibraryKind_GetSelectedEntryUUIDPtr m_LibraryKind_GetSelectedEntryUUID;
+	PLibMCEnvLibraryKind_SelectEntryPtr m_LibraryKind_SelectEntry;
+	PLibMCEnvLibraryKind_LoadEntryPtr m_LibraryKind_LoadEntry;
+	PLibMCEnvLibraryKind_LoadSelectedEntryPtr m_LibraryKind_LoadSelectedEntry;
+	PLibMCEnvLibraryKind_LoadEntryVersionPtr m_LibraryKind_LoadEntryVersion;
+	PLibMCEnvLibraryKind_UnloadEntryPtr m_LibraryKind_UnloadEntry;
+	PLibMCEnvLibraryKind_IsEntryLoadedPtr m_LibraryKind_IsEntryLoaded;
+	PLibMCEnvLibraryKind_GetLoadedEntryUUIDPtr m_LibraryKind_GetLoadedEntryUUID;
+	PLibMCEnvLibraryKind_GetLoadedVersionUUIDPtr m_LibraryKind_GetLoadedVersionUUID;
+	PLibMCEnvLibraryKindIterator_GetCurrentPtr m_LibraryKindIterator_GetCurrent;
+	PLibMCEnvLibraryHandler_RegisterKindPtr m_LibraryHandler_RegisterKind;
+	PLibMCEnvLibraryHandler_FindKindPtr m_LibraryHandler_FindKind;
+	PLibMCEnvLibraryHandler_ListKindsPtr m_LibraryHandler_ListKinds;
+	PLibMCEnvLibraryHandler_CreateConfigurationSnapshotPtr m_LibraryHandler_CreateConfigurationSnapshot;
+	PLibMCEnvTelemetryMarkerScope_GetMarkerIDPtr m_TelemetryMarkerScope_GetMarkerID;
+	PLibMCEnvTelemetryMarkerScope_GetParentPtr m_TelemetryMarkerScope_GetParent;
+	PLibMCEnvTelemetryMarkerScope_GetIdentifierPtr m_TelemetryMarkerScope_GetIdentifier;
+	PLibMCEnvTelemetryMarkerScope_GetGlobalIdentifierPtr m_TelemetryMarkerScope_GetGlobalIdentifier;
+	PLibMCEnvTelemetryMarkerScope_GetStartTimestampPtr m_TelemetryMarkerScope_GetStartTimestamp;
+	PLibMCEnvTelemetryChannel_GetParentPtr m_TelemetryChannel_GetParent;
+	PLibMCEnvTelemetryChannel_GetIdentifierPtr m_TelemetryChannel_GetIdentifier;
+	PLibMCEnvTelemetryChannel_GetGlobalIdentifierPtr m_TelemetryChannel_GetGlobalIdentifier;
+	PLibMCEnvTelemetryChannel_StartMarkerScopePtr m_TelemetryChannel_StartMarkerScope;
+	PLibMCEnvTelemetryChannel_CreateInstantMarkerPtr m_TelemetryChannel_CreateInstantMarker;
+	PLibMCEnvFormula_GetFormulaPtr m_Formula_GetFormula;
+	PLibMCEnvFormula_GetReferenceCountPtr m_Formula_GetReferenceCount;
+	PLibMCEnvFormula_GetReferencePtr m_Formula_GetReference;
+	PLibMCEnvFormula_HasSessionReferencesPtr m_Formula_HasSessionReferences;
+	PLibMCEnvFormula_EvaluatePtr m_Formula_Evaluate;
+	PLibMCEnvFormula_EvaluateAsDoublePtr m_Formula_EvaluateAsDouble;
+	PLibMCEnvFormula_EvaluateAsIntegerPtr m_Formula_EvaluateAsInteger;
+	PLibMCEnvFormula_EvaluateAsBoolPtr m_Formula_EvaluateAsBool;
+	PLibMCEnvOperationParameterDefinition_GetNamePtr m_OperationParameterDefinition_GetName;
+	PLibMCEnvOperationParameterDefinition_GetDisplayNamePtr m_OperationParameterDefinition_GetDisplayName;
+	PLibMCEnvOperationParameterDefinition_SetDisplayNamePtr m_OperationParameterDefinition_SetDisplayName;
+	PLibMCEnvOperationParameterDefinition_GetDescriptionPtr m_OperationParameterDefinition_GetDescription;
+	PLibMCEnvOperationParameterDefinition_SetDescriptionPtr m_OperationParameterDefinition_SetDescription;
+	PLibMCEnvOperationParameterDefinition_GetParameterTypePtr m_OperationParameterDefinition_GetParameterType;
+	PLibMCEnvOperationParameterDefinition_GetDefaultValuePtr m_OperationParameterDefinition_GetDefaultValue;
+	PLibMCEnvOperationParameterDefinition_GetUnitPtr m_OperationParameterDefinition_GetUnit;
+	PLibMCEnvOperationParameterDefinition_SetUnitPtr m_OperationParameterDefinition_SetUnit;
+	PLibMCEnvOperationParameterDefinition_HasRangePtr m_OperationParameterDefinition_HasRange;
+	PLibMCEnvOperationParameterDefinition_GetRangePtr m_OperationParameterDefinition_GetRange;
+	PLibMCEnvOperationParameterDefinition_GetExpressionModePtr m_OperationParameterDefinition_GetExpressionMode;
+	PLibMCEnvOperationParameterDefinition_SetExpressionModePtr m_OperationParameterDefinition_SetExpressionMode;
+	PLibMCEnvOperationParameterDefinition_IsRequiredPtr m_OperationParameterDefinition_IsRequired;
+	PLibMCEnvOperationParameterDefinition_SetRequiredPtr m_OperationParameterDefinition_SetRequired;
+	PLibMCEnvOperationParameterDefinition_AddEnumOptionPtr m_OperationParameterDefinition_AddEnumOption;
+	PLibMCEnvOperationParameterDefinition_GetEnumOptionCountPtr m_OperationParameterDefinition_GetEnumOptionCount;
+	PLibMCEnvOperationParameterDefinition_GetEnumOptionPtr m_OperationParameterDefinition_GetEnumOption;
+	PLibMCEnvOperationParameterDefinitionIterator_GetCurrentPtr m_OperationParameterDefinitionIterator_GetCurrent;
+	PLibMCEnvOperationParameterContainer_AddStringParameterPtr m_OperationParameterContainer_AddStringParameter;
+	PLibMCEnvOperationParameterContainer_AddIntegerParameterPtr m_OperationParameterContainer_AddIntegerParameter;
+	PLibMCEnvOperationParameterContainer_AddDoubleParameterPtr m_OperationParameterContainer_AddDoubleParameter;
+	PLibMCEnvOperationParameterContainer_AddBoolParameterPtr m_OperationParameterContainer_AddBoolParameter;
+	PLibMCEnvOperationParameterContainer_AddEnumParameterPtr m_OperationParameterContainer_AddEnumParameter;
+	PLibMCEnvOperationParameterContainer_HasParameterPtr m_OperationParameterContainer_HasParameter;
+	PLibMCEnvOperationParameterContainer_FindParameterPtr m_OperationParameterContainer_FindParameter;
+	PLibMCEnvOperationParameterContainer_ListParametersPtr m_OperationParameterContainer_ListParameters;
+	PLibMCEnvOperationItemListDefinition_GetNamePtr m_OperationItemListDefinition_GetName;
+	PLibMCEnvOperationItemListDefinition_GetDisplayNamePtr m_OperationItemListDefinition_GetDisplayName;
+	PLibMCEnvOperationItemListDefinition_GetMaxItemCountPtr m_OperationItemListDefinition_GetMaxItemCount;
+	PLibMCEnvOperationItemListDefinitionIterator_GetCurrentPtr m_OperationItemListDefinitionIterator_GetCurrent;
+	PLibMCEnvOperationTypeDefinition_GetNamePtr m_OperationTypeDefinition_GetName;
+	PLibMCEnvOperationTypeDefinition_GetTargetStatePtr m_OperationTypeDefinition_GetTargetState;
+	PLibMCEnvOperationTypeDefinition_GetDisplayNamePtr m_OperationTypeDefinition_GetDisplayName;
+	PLibMCEnvOperationTypeDefinition_SetDisplayNamePtr m_OperationTypeDefinition_SetDisplayName;
+	PLibMCEnvOperationTypeDefinition_GetDescriptionPtr m_OperationTypeDefinition_GetDescription;
+	PLibMCEnvOperationTypeDefinition_SetDescriptionPtr m_OperationTypeDefinition_SetDescription;
+	PLibMCEnvOperationTypeDefinition_GetCategoryPtr m_OperationTypeDefinition_GetCategory;
+	PLibMCEnvOperationTypeDefinition_SetCategoryPtr m_OperationTypeDefinition_SetCategory;
+	PLibMCEnvOperationTypeDefinition_GetIconResourcePtr m_OperationTypeDefinition_GetIconResource;
+	PLibMCEnvOperationTypeDefinition_SetIconResourcePtr m_OperationTypeDefinition_SetIconResource;
+	PLibMCEnvOperationTypeDefinition_GetAllowedContextsPtr m_OperationTypeDefinition_GetAllowedContexts;
+	PLibMCEnvOperationTypeDefinition_SetAllowedContextsPtr m_OperationTypeDefinition_SetAllowedContexts;
+	PLibMCEnvOperationTypeDefinition_AddItemListPtr m_OperationTypeDefinition_AddItemList;
+	PLibMCEnvOperationTypeDefinition_FindItemListPtr m_OperationTypeDefinition_FindItemList;
+	PLibMCEnvOperationTypeDefinition_ListItemListsPtr m_OperationTypeDefinition_ListItemLists;
+	PLibMCEnvOperationTypeDefinitionIterator_GetCurrentPtr m_OperationTypeDefinitionIterator_GetCurrent;
+	PLibMCEnvOperationItem_GetIndexPtr m_OperationItem_GetIndex;
+	PLibMCEnvOperationItem_HasValuePtr m_OperationItem_HasValue;
+	PLibMCEnvOperationItem_GetRawValuePtr m_OperationItem_GetRawValue;
+	PLibMCEnvOperationItem_SetRawValuePtr m_OperationItem_SetRawValue;
+	PLibMCEnvOperationItem_ClearValuePtr m_OperationItem_ClearValue;
+	PLibMCEnvOperation_GetUUIDPtr m_Operation_GetUUID;
+	PLibMCEnvOperation_GetIndexPtr m_Operation_GetIndex;
+	PLibMCEnvOperation_GetTypeNamePtr m_Operation_GetTypeName;
+	PLibMCEnvOperation_IsEnabledPtr m_Operation_IsEnabled;
+	PLibMCEnvOperation_SetEnabledPtr m_Operation_SetEnabled;
+	PLibMCEnvOperation_GetCommentPtr m_Operation_GetComment;
+	PLibMCEnvOperation_SetCommentPtr m_Operation_SetComment;
+	PLibMCEnvOperation_HasValuePtr m_Operation_HasValue;
+	PLibMCEnvOperation_GetRawValuePtr m_Operation_GetRawValue;
+	PLibMCEnvOperation_GetValueKindPtr m_Operation_GetValueKind;
+	PLibMCEnvOperation_SetRawValuePtr m_Operation_SetRawValue;
+	PLibMCEnvOperation_ClearValuePtr m_Operation_ClearValue;
+	PLibMCEnvOperation_GetItemCountPtr m_Operation_GetItemCount;
+	PLibMCEnvOperation_GetItemPtr m_Operation_GetItem;
+	PLibMCEnvOperation_AddItemPtr m_Operation_AddItem;
+	PLibMCEnvOperation_RemoveItemPtr m_Operation_RemoveItem;
+	PLibMCEnvOperationIterator_GetCurrentPtr m_OperationIterator_GetCurrent;
+	PLibMCEnvOperationSequence_GetNamePtr m_OperationSequence_GetName;
+	PLibMCEnvOperationSequence_GetDisplayNamePtr m_OperationSequence_GetDisplayName;
+	PLibMCEnvOperationSequence_SetDisplayNamePtr m_OperationSequence_SetDisplayName;
+	PLibMCEnvOperationSequence_GetDescriptionPtr m_OperationSequence_GetDescription;
+	PLibMCEnvOperationSequence_SetDescriptionPtr m_OperationSequence_SetDescription;
+	PLibMCEnvOperationSequence_GetContextPtr m_OperationSequence_GetContext;
+	PLibMCEnvOperationSequence_SetContextPtr m_OperationSequence_SetContext;
+	PLibMCEnvOperationSequence_GetBindingGroupPtr m_OperationSequence_GetBindingGroup;
+	PLibMCEnvOperationSequence_SetBindingGroupPtr m_OperationSequence_SetBindingGroup;
+	PLibMCEnvOperationSequence_IsPublishedPtr m_OperationSequence_IsPublished;
+	PLibMCEnvOperationSequence_GetRevisionPtr m_OperationSequence_GetRevision;
+	PLibMCEnvOperationSequence_GetRevisionUUIDPtr m_OperationSequence_GetRevisionUUID;
+	PLibMCEnvOperationSequence_IsValidPtr m_OperationSequence_IsValid;
+	PLibMCEnvOperationSequence_GetValidationResultPtr m_OperationSequence_GetValidationResult;
+	PLibMCEnvOperationSequence_GetOriginPtr m_OperationSequence_GetOrigin;
+	PLibMCEnvOperationSequence_GetTimestampPtr m_OperationSequence_GetTimestamp;
+	PLibMCEnvOperationSequence_GetUserUUIDPtr m_OperationSequence_GetUserUUID;
+	PLibMCEnvOperationSequence_GetOperationCountPtr m_OperationSequence_GetOperationCount;
+	PLibMCEnvOperationSequence_GetOperationPtr m_OperationSequence_GetOperation;
+	PLibMCEnvOperationSequence_FindOperationPtr m_OperationSequence_FindOperation;
+	PLibMCEnvOperationSequence_ListOperationsPtr m_OperationSequence_ListOperations;
+	PLibMCEnvOperationSequence_AddOperationPtr m_OperationSequence_AddOperation;
+	PLibMCEnvOperationSequence_InsertOperationPtr m_OperationSequence_InsertOperation;
+	PLibMCEnvOperationSequence_RemoveOperationPtr m_OperationSequence_RemoveOperation;
+	PLibMCEnvOperationSequence_MoveOperationPtr m_OperationSequence_MoveOperation;
+	PLibMCEnvOperationSequence_CreateWorkingCopyPtr m_OperationSequence_CreateWorkingCopy;
+	PLibMCEnvOperationSequence_SerializeToXMLStringPtr m_OperationSequence_SerializeToXMLString;
+	PLibMCEnvOperationSequence_SerializeToXMLDocumentPtr m_OperationSequence_SerializeToXMLDocument;
+	PLibMCEnvOperationSequenceIterator_GetCurrentPtr m_OperationSequenceIterator_GetCurrent;
+	PLibMCEnvOperationSequenceValidationResult_IsValidPtr m_OperationSequenceValidationResult_IsValid;
+	PLibMCEnvOperationSequenceValidationResult_GetIssueCountPtr m_OperationSequenceValidationResult_GetIssueCount;
+	PLibMCEnvOperationSequenceValidationResult_GetIssuePtr m_OperationSequenceValidationResult_GetIssue;
+	PLibMCEnvOperationSequenceHandler_GetStateMachineInstancePtr m_OperationSequenceHandler_GetStateMachineInstance;
+	PLibMCEnvOperationSequenceHandler_RegisterOperationTypePtr m_OperationSequenceHandler_RegisterOperationType;
+	PLibMCEnvOperationSequenceHandler_HasOperationTypePtr m_OperationSequenceHandler_HasOperationType;
+	PLibMCEnvOperationSequenceHandler_FindOperationTypePtr m_OperationSequenceHandler_FindOperationType;
+	PLibMCEnvOperationSequenceHandler_ListOperationTypesPtr m_OperationSequenceHandler_ListOperationTypes;
+	PLibMCEnvOperationSequenceHandler_CreateSequencePtr m_OperationSequenceHandler_CreateSequence;
+	PLibMCEnvOperationSequenceHandler_ParseSequenceFromStringPtr m_OperationSequenceHandler_ParseSequenceFromString;
+	PLibMCEnvOperationSequenceHandler_ParseSequenceFromResourcePtr m_OperationSequenceHandler_ParseSequenceFromResource;
+	PLibMCEnvOperationSequenceHandler_ParseSequenceFromXMLDocumentPtr m_OperationSequenceHandler_ParseSequenceFromXMLDocument;
+	PLibMCEnvOperationSequenceHandler_ValidateSequencePtr m_OperationSequenceHandler_ValidateSequence;
+	PLibMCEnvOperationSequenceHandler_PublishSequencePtr m_OperationSequenceHandler_PublishSequence;
+	PLibMCEnvOperationSequenceHandler_EnsureSequenceFromResourcePtr m_OperationSequenceHandler_EnsureSequenceFromResource;
+	PLibMCEnvOperationSequenceHandler_HasSequencePtr m_OperationSequenceHandler_HasSequence;
+	PLibMCEnvOperationSequenceHandler_GetSequencePtr m_OperationSequenceHandler_GetSequence;
+	PLibMCEnvOperationSequenceHandler_GetSequenceRevisionPtr m_OperationSequenceHandler_GetSequenceRevision;
+	PLibMCEnvOperationSequenceHandler_ListSequencesPtr m_OperationSequenceHandler_ListSequences;
+	PLibMCEnvOperationSequenceHandler_ListSequenceRevisionsPtr m_OperationSequenceHandler_ListSequenceRevisions;
+	PLibMCEnvOperationSequenceHandler_FindSequenceRevisionByUUIDPtr m_OperationSequenceHandler_FindSequenceRevisionByUUID;
+	PLibMCEnvOperationSequenceHandler_ValidateDispatcherTransitionsPtr m_OperationSequenceHandler_ValidateDispatcherTransitions;
+	PLibMCEnvOperationSequenceHandler_SetStatusParameterGroupPtr m_OperationSequenceHandler_SetStatusParameterGroup;
+	PLibMCEnvDispatchedOperation_GetUUIDPtr m_DispatchedOperation_GetUUID;
+	PLibMCEnvDispatchedOperation_GetTypeNamePtr m_DispatchedOperation_GetTypeName;
+	PLibMCEnvDispatchedOperation_GetIndexPtr m_DispatchedOperation_GetIndex;
+	PLibMCEnvDispatchedOperation_GetExecutionNamePtr m_DispatchedOperation_GetExecutionName;
+	PLibMCEnvDispatchedOperation_GetSequenceNamePtr m_DispatchedOperation_GetSequenceName;
+	PLibMCEnvDispatchedOperation_GetRevisionPtr m_DispatchedOperation_GetRevision;
+	PLibMCEnvDispatchedOperation_GetCommentPtr m_DispatchedOperation_GetComment;
+	PLibMCEnvDispatchedOperation_GetTargetStatePtr m_DispatchedOperation_GetTargetState;
+	PLibMCEnvDispatchedOperation_GetReturnStatePtr m_DispatchedOperation_GetReturnState;
+	PLibMCEnvDispatchedOperation_HasExplicitValuePtr m_DispatchedOperation_HasExplicitValue;
+	PLibMCEnvDispatchedOperation_GetStringValuePtr m_DispatchedOperation_GetStringValue;
+	PLibMCEnvDispatchedOperation_GetIntegerValuePtr m_DispatchedOperation_GetIntegerValue;
+	PLibMCEnvDispatchedOperation_GetDoubleValuePtr m_DispatchedOperation_GetDoubleValue;
+	PLibMCEnvDispatchedOperation_GetBoolValuePtr m_DispatchedOperation_GetBoolValue;
+	PLibMCEnvDispatchedOperation_ReevaluateDoubleValuePtr m_DispatchedOperation_ReevaluateDoubleValue;
+	PLibMCEnvDispatchedOperation_ReevaluateIntegerValuePtr m_DispatchedOperation_ReevaluateIntegerValue;
+	PLibMCEnvDispatchedOperation_GetItemCountPtr m_DispatchedOperation_GetItemCount;
+	PLibMCEnvDispatchedOperation_GetItemStringValuePtr m_DispatchedOperation_GetItemStringValue;
+	PLibMCEnvDispatchedOperation_GetItemIntegerValuePtr m_DispatchedOperation_GetItemIntegerValue;
+	PLibMCEnvDispatchedOperation_GetItemDoubleValuePtr m_DispatchedOperation_GetItemDoubleValue;
+	PLibMCEnvDispatchedOperation_GetItemBoolValuePtr m_DispatchedOperation_GetItemBoolValue;
+	PLibMCEnvDispatchedOperation_MarkFailedPtr m_DispatchedOperation_MarkFailed;
+	PLibMCEnvOperationSequenceExecution_GetNamePtr m_OperationSequenceExecution_GetName;
+	PLibMCEnvOperationSequenceExecution_GetSequencePtr m_OperationSequenceExecution_GetSequence;
+	PLibMCEnvOperationSequenceExecution_GetBindingGroupPtr m_OperationSequenceExecution_GetBindingGroup;
+	PLibMCEnvOperationSequenceExecution_SetBindingGroupPtr m_OperationSequenceExecution_SetBindingGroup;
+	PLibMCEnvOperationSequenceExecution_GetReturnStatePtr m_OperationSequenceExecution_GetReturnState;
+	PLibMCEnvOperationSequenceExecution_GetStatusPtr m_OperationSequenceExecution_GetStatus;
+	PLibMCEnvOperationSequenceExecution_GetNextOperationIndexPtr m_OperationSequenceExecution_GetNextOperationIndex;
+	PLibMCEnvOperationSequenceExecution_GetIterationCountPtr m_OperationSequenceExecution_GetIterationCount;
+	PLibMCEnvOperationSequenceExecution_DispatchNextOperationPtr m_OperationSequenceExecution_DispatchNextOperation;
+	PLibMCEnvOperationSequenceExecution_RestartPtr m_OperationSequenceExecution_Restart;
+	PLibMCEnvOperationSequenceExecution_AbortPtr m_OperationSequenceExecution_Abort;
 	PLibMCEnvStateEnvironment_GetMachineStatePtr m_StateEnvironment_GetMachineState;
 	PLibMCEnvStateEnvironment_GetPreviousStatePtr m_StateEnvironment_GetPreviousState;
 	PLibMCEnvStateEnvironment_PrepareSignalPtr m_StateEnvironment_PrepareSignal;
 	PLibMCEnvStateEnvironment_ClaimSignalFromQueuePtr m_StateEnvironment_ClaimSignalFromQueue;
 	PLibMCEnvStateEnvironment_SignalQueueIsEmptyPtr m_StateEnvironment_SignalQueueIsEmpty;
+	PLibMCEnvStateEnvironment_QueueHasSignalPtr m_StateEnvironment_QueueHasSignal;
 	PLibMCEnvStateEnvironment_ClearUnhandledSignalsOfTypePtr m_StateEnvironment_ClearUnhandledSignalsOfType;
 	PLibMCEnvStateEnvironment_ClearAllUnhandledSignalsPtr m_StateEnvironment_ClearAllUnhandledSignals;
+	PLibMCEnvStateEnvironment_RegisterTelemetryChannelPtr m_StateEnvironment_RegisterTelemetryChannel;
+	PLibMCEnvStateEnvironment_FindTelemetryChannelPtr m_StateEnvironment_FindTelemetryChannel;
 	PLibMCEnvStateEnvironment_GetUnhandledSignalByUUIDPtr m_StateEnvironment_GetUnhandledSignalByUUID;
 	PLibMCEnvStateEnvironment_GetDriverLibraryPtr m_StateEnvironment_GetDriverLibrary;
 	PLibMCEnvStateEnvironment_CreateDriverAccessPtr m_StateEnvironment_CreateDriverAccess;
@@ -12005,15 +18777,41 @@ typedef struct {
 	PLibMCEnvStateEnvironment_SetBoolParameterPtr m_StateEnvironment_SetBoolParameter;
 	PLibMCEnvStateEnvironment_GetStringParameterPtr m_StateEnvironment_GetStringParameter;
 	PLibMCEnvStateEnvironment_GetUUIDParameterPtr m_StateEnvironment_GetUUIDParameter;
+	PLibMCEnvStateEnvironment_GetScalarFunctionParameterPtr m_StateEnvironment_GetScalarFunctionParameter;
+	PLibMCEnvStateEnvironment_GetAssetParameterPtr m_StateEnvironment_GetAssetParameter;
+	PLibMCEnvStateEnvironment_CreateScalarFunctionPtr m_StateEnvironment_CreateScalarFunction;
+	PLibMCEnvStateEnvironment_GetEnumParameterPtr m_StateEnvironment_GetEnumParameter;
+	PLibMCEnvStateEnvironment_SetEnumParameterPtr m_StateEnvironment_SetEnumParameter;
+	PLibMCEnvStateEnvironment_EnumParameterIsPtr m_StateEnvironment_EnumParameterIs;
+	PLibMCEnvStateEnvironment_GetEnumerationPtr m_StateEnvironment_GetEnumeration;
+	PLibMCEnvStateEnvironment_GetUUIDListParameterPtr m_StateEnvironment_GetUUIDListParameter;
+	PLibMCEnvStateEnvironment_SetUUIDListParameterPtr m_StateEnvironment_SetUUIDListParameter;
+	PLibMCEnvStateEnvironment_UUIDListParameterContainsPtr m_StateEnvironment_UUIDListParameterContains;
+	PLibMCEnvStateEnvironment_CreateUUIDListPtr m_StateEnvironment_CreateUUIDList;
 	PLibMCEnvStateEnvironment_GetDoubleParameterPtr m_StateEnvironment_GetDoubleParameter;
 	PLibMCEnvStateEnvironment_GetIntegerParameterPtr m_StateEnvironment_GetIntegerParameter;
 	PLibMCEnvStateEnvironment_GetBoolParameterPtr m_StateEnvironment_GetBoolParameter;
+	PLibMCEnvStateEnvironment_HasParameterGroupPtr m_StateEnvironment_HasParameterGroup;
+	PLibMCEnvStateEnvironment_HasParameterPtr m_StateEnvironment_HasParameter;
+	PLibMCEnvStateEnvironment_GetParameterGroupParameterCountPtr m_StateEnvironment_GetParameterGroupParameterCount;
+	PLibMCEnvStateEnvironment_GetParameterGroupParameterNamePtr m_StateEnvironment_GetParameterGroupParameterName;
+	PLibMCEnvStateEnvironment_GetParameterGroupParameterDescriptionPtr m_StateEnvironment_GetParameterGroupParameterDescription;
+	PLibMCEnvStateEnvironment_GetParameterGroupParameterTypePtr m_StateEnvironment_GetParameterGroupParameterType;
+	PLibMCEnvStateEnvironment_HasSessionVariablePtr m_StateEnvironment_HasSessionVariable;
+	PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsPtr m_StateEnvironment_SetSessionVariableForAllSessions;
+	PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsAsUUIDPtr m_StateEnvironment_SetSessionVariableForAllSessionsAsUUID;
+	PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsAsDoublePtr m_StateEnvironment_SetSessionVariableForAllSessionsAsDouble;
+	PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsAsIntegerPtr m_StateEnvironment_SetSessionVariableForAllSessionsAsInteger;
+	PLibMCEnvStateEnvironment_SetSessionVariableForAllSessionsAsBoolPtr m_StateEnvironment_SetSessionVariableForAllSessionsAsBool;
 	PLibMCEnvStateEnvironment_HasResourceDataPtr m_StateEnvironment_HasResourceData;
 	PLibMCEnvStateEnvironment_LoadResourceDataPtr m_StateEnvironment_LoadResourceData;
 	PLibMCEnvStateEnvironment_LoadResourceStringPtr m_StateEnvironment_LoadResourceString;
 	PLibMCEnvStateEnvironment_CreateEmptyImagePtr m_StateEnvironment_CreateEmptyImage;
 	PLibMCEnvStateEnvironment_CreateImageLoaderPtr m_StateEnvironment_CreateImageLoader;
+	PLibMCEnvStateEnvironment_CreateVideoStreamPtr m_StateEnvironment_CreateVideoStream;
+	PLibMCEnvStateEnvironment_FindVideoStreamPtr m_StateEnvironment_FindVideoStream;
 	PLibMCEnvStateEnvironment_CreateMachineConfigurationHandlerPtr m_StateEnvironment_CreateMachineConfigurationHandler;
+	PLibMCEnvStateEnvironment_CreateLibraryHandlerPtr m_StateEnvironment_CreateLibraryHandler;
 	PLibMCEnvStateEnvironment_CreateDiscreteField2DPtr m_StateEnvironment_CreateDiscreteField2D;
 	PLibMCEnvStateEnvironment_CreateDiscreteField2DFromImagePtr m_StateEnvironment_CreateDiscreteField2DFromImage;
 	PLibMCEnvStateEnvironment_GetGlobalTimerInMillisecondsPtr m_StateEnvironment_GetGlobalTimerInMilliseconds;
@@ -12053,6 +18851,24 @@ typedef struct {
 	PLibMCEnvStateEnvironment_CreateTemporaryStreamPtr m_StateEnvironment_CreateTemporaryStream;
 	PLibMCEnvStateEnvironment_CreateZIPStreamPtr m_StateEnvironment_CreateZIPStream;
 	PLibMCEnvStateEnvironment_LoadStreamPtr m_StateEnvironment_LoadStream;
+	PLibMCEnvStateEnvironment_CreateFormulaPtr m_StateEnvironment_CreateFormula;
+	PLibMCEnvStateEnvironment_EvaluateFormulaPtr m_StateEnvironment_EvaluateFormula;
+	PLibMCEnvStateEnvironment_EvaluateFormulaAsDoublePtr m_StateEnvironment_EvaluateFormulaAsDouble;
+	PLibMCEnvStateEnvironment_EvaluateFormulaAsIntegerPtr m_StateEnvironment_EvaluateFormulaAsInteger;
+	PLibMCEnvStateEnvironment_EvaluateFormulaAsBoolPtr m_StateEnvironment_EvaluateFormulaAsBool;
+	PLibMCEnvStateEnvironment_GetOperationSequenceHandlerPtr m_StateEnvironment_GetOperationSequenceHandler;
+	PLibMCEnvStateEnvironment_StartOperationSequencePtr m_StateEnvironment_StartOperationSequence;
+	PLibMCEnvStateEnvironment_FindOperationSequenceExecutionPtr m_StateEnvironment_FindOperationSequenceExecution;
+	PLibMCEnvStateEnvironment_HasDispatchedOperationPtr m_StateEnvironment_HasDispatchedOperation;
+	PLibMCEnvStateEnvironment_GetDispatchedOperationPtr m_StateEnvironment_GetDispatchedOperation;
+	PLibMCEnvStateEnvironment_StartStreamDownloadForSessionPtr m_StateEnvironment_StartStreamDownloadForSession;
+	PLibMCEnvStateEnvironment_GetStreamDownloadProgressPtr m_StateEnvironment_GetStreamDownloadProgress;
+	PLibMCEnvStateEnvironment_CancelStreamDownloadsPtr m_StateEnvironment_CancelStreamDownloads;
+	PLibMCEnvStateEnvironment_DeleteStorageStreamPtr m_StateEnvironment_DeleteStorageStream;
+	PLibMCEnvStateEnvironment_EnforceStreamRetentionPtr m_StateEnvironment_EnforceStreamRetention;
+	PLibMCEnvStateEnvironment_OpenZIPStreamPtr m_StateEnvironment_OpenZIPStream;
+	PLibMCEnvStateEnvironment_CreateWorkingDirectoryPtr m_StateEnvironment_CreateWorkingDirectory;
+	PLibMCEnvStateEnvironment_DeleteBuildExecutionPtr m_StateEnvironment_DeleteBuildExecution;
 	PLibMCEnvUIItem_GetNamePtr m_UIItem_GetName;
 	PLibMCEnvUIItem_GetPathPtr m_UIItem_GetPath;
 	PLibMCEnvUIItem_GetUUIDPtr m_UIItem_GetUUID;
@@ -12066,11 +18882,13 @@ typedef struct {
 	PLibMCEnvUIEnvironment_LoadResourceStringPtr m_UIEnvironment_LoadResourceString;
 	PLibMCEnvUIEnvironment_ShowHintColoredPtr m_UIEnvironment_ShowHintColored;
 	PLibMCEnvUIEnvironment_HideHintPtr m_UIEnvironment_HideHint;
+	PLibMCEnvUIEnvironment_ShowNotificationPtr m_UIEnvironment_ShowNotification;
 	PLibMCEnvUIEnvironment_StartStreamDownloadPtr m_UIEnvironment_StartStreamDownload;
 	PLibMCEnvUIEnvironment_ShowMessageDlgPtr m_UIEnvironment_ShowMessageDlg;
 	PLibMCEnvUIEnvironment_RetrieveEventSenderPtr m_UIEnvironment_RetrieveEventSender;
 	PLibMCEnvUIEnvironment_RetrieveEventSenderPagePtr m_UIEnvironment_RetrieveEventSenderPage;
 	PLibMCEnvUIEnvironment_RetrieveEventSenderUUIDPtr m_UIEnvironment_RetrieveEventSenderUUID;
+	PLibMCEnvUIEnvironment_SenderHasTagPtr m_UIEnvironment_SenderHasTag;
 	PLibMCEnvUIEnvironment_PrepareSignalPtr m_UIEnvironment_PrepareSignal;
 	PLibMCEnvUIEnvironment_GetMachineStatePtr m_UIEnvironment_GetMachineState;
 	PLibMCEnvUIEnvironment_LogMessagePtr m_UIEnvironment_LogMessage;
@@ -12081,8 +18899,18 @@ typedef struct {
 	PLibMCEnvUIEnvironment_GetMachineParameterAsDoublePtr m_UIEnvironment_GetMachineParameterAsDouble;
 	PLibMCEnvUIEnvironment_GetMachineParameterAsIntegerPtr m_UIEnvironment_GetMachineParameterAsInteger;
 	PLibMCEnvUIEnvironment_GetMachineParameterAsBoolPtr m_UIEnvironment_GetMachineParameterAsBool;
+	PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterCountPtr m_UIEnvironment_GetMachineParameterGroupParameterCount;
+	PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterNamePtr m_UIEnvironment_GetMachineParameterGroupParameterName;
+	PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterDescriptionPtr m_UIEnvironment_GetMachineParameterGroupParameterDescription;
+	PLibMCEnvUIEnvironment_GetMachineParameterGroupParameterTypePtr m_UIEnvironment_GetMachineParameterGroupParameterType;
 	PLibMCEnvUIEnvironment_GetUIPropertyPtr m_UIEnvironment_GetUIProperty;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDPtr m_UIEnvironment_GetUIPropertyAsUUID;
+	PLibMCEnvUIEnvironment_GetUIPropertyAsScalarFunctionPtr m_UIEnvironment_GetUIPropertyAsScalarFunction;
+	PLibMCEnvUIEnvironment_CreateScalarFunctionPtr m_UIEnvironment_CreateScalarFunction;
+	PLibMCEnvUIEnvironment_GetUIPropertyAsEnumPtr m_UIEnvironment_GetUIPropertyAsEnum;
+	PLibMCEnvUIEnvironment_GetUIPropertyAsUUIDListPtr m_UIEnvironment_GetUIPropertyAsUUIDList;
+	PLibMCEnvUIEnvironment_CreateUUIDListPtr m_UIEnvironment_CreateUUIDList;
+	PLibMCEnvUIEnvironment_GetEnumerationPtr m_UIEnvironment_GetEnumeration;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsDoublePtr m_UIEnvironment_GetUIPropertyAsDouble;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsIntegerPtr m_UIEnvironment_GetUIPropertyAsInteger;
 	PLibMCEnvUIEnvironment_GetUIPropertyAsBoolPtr m_UIEnvironment_GetUIPropertyAsBool;
@@ -12091,8 +18919,22 @@ typedef struct {
 	PLibMCEnvUIEnvironment_SetUIPropertyAsDoublePtr m_UIEnvironment_SetUIPropertyAsDouble;
 	PLibMCEnvUIEnvironment_SetUIPropertyAsIntegerPtr m_UIEnvironment_SetUIPropertyAsInteger;
 	PLibMCEnvUIEnvironment_SetUIPropertyAsBoolPtr m_UIEnvironment_SetUIPropertyAsBool;
+	PLibMCEnvUIEnvironment_GetSessionUUIDPtr m_UIEnvironment_GetSessionUUID;
+	PLibMCEnvUIEnvironment_HasSessionVariablePtr m_UIEnvironment_HasSessionVariable;
+	PLibMCEnvUIEnvironment_GetSessionVariablePtr m_UIEnvironment_GetSessionVariable;
+	PLibMCEnvUIEnvironment_GetSessionVariableAsUUIDPtr m_UIEnvironment_GetSessionVariableAsUUID;
+	PLibMCEnvUIEnvironment_GetSessionVariableAsDoublePtr m_UIEnvironment_GetSessionVariableAsDouble;
+	PLibMCEnvUIEnvironment_GetSessionVariableAsIntegerPtr m_UIEnvironment_GetSessionVariableAsInteger;
+	PLibMCEnvUIEnvironment_GetSessionVariableAsBoolPtr m_UIEnvironment_GetSessionVariableAsBool;
+	PLibMCEnvUIEnvironment_SetSessionVariablePtr m_UIEnvironment_SetSessionVariable;
+	PLibMCEnvUIEnvironment_SetSessionVariableAsUUIDPtr m_UIEnvironment_SetSessionVariableAsUUID;
+	PLibMCEnvUIEnvironment_SetSessionVariableAsDoublePtr m_UIEnvironment_SetSessionVariableAsDouble;
+	PLibMCEnvUIEnvironment_SetSessionVariableAsIntegerPtr m_UIEnvironment_SetSessionVariableAsInteger;
+	PLibMCEnvUIEnvironment_SetSessionVariableAsBoolPtr m_UIEnvironment_SetSessionVariableAsBool;
 	PLibMCEnvUIEnvironment_CreateEmptyImagePtr m_UIEnvironment_CreateEmptyImage;
 	PLibMCEnvUIEnvironment_CreateImageLoaderPtr m_UIEnvironment_CreateImageLoader;
+	PLibMCEnvUIEnvironment_CreateVideoStreamPtr m_UIEnvironment_CreateVideoStream;
+	PLibMCEnvUIEnvironment_FindVideoStreamPtr m_UIEnvironment_FindVideoStream;
 	PLibMCEnvUIEnvironment_GetGlobalTimerInMillisecondsPtr m_UIEnvironment_GetGlobalTimerInMilliseconds;
 	PLibMCEnvUIEnvironment_GetGlobalTimerInMicrosecondsPtr m_UIEnvironment_GetGlobalTimerInMicroseconds;
 	PLibMCEnvUIEnvironment_GetTestEnvironmentPtr m_UIEnvironment_GetTestEnvironment;
@@ -12108,6 +18950,7 @@ typedef struct {
 	PLibMCEnvUIEnvironment_HasBuildExecutionPtr m_UIEnvironment_HasBuildExecution;
 	PLibMCEnvUIEnvironment_GetBuildExecutionPtr m_UIEnvironment_GetBuildExecution;
 	PLibMCEnvUIEnvironment_GetRecentBuildJobsPtr m_UIEnvironment_GetRecentBuildJobs;
+	PLibMCEnvUIEnvironment_CreateBuildJobFromStoragePtr m_UIEnvironment_CreateBuildJobFromStorage;
 	PLibMCEnvUIEnvironment_CreateDiscreteField2DPtr m_UIEnvironment_CreateDiscreteField2D;
 	PLibMCEnvUIEnvironment_CreateDiscreteField2DFromImagePtr m_UIEnvironment_CreateDiscreteField2DFromImage;
 	PLibMCEnvUIEnvironment_CheckPermissionPtr m_UIEnvironment_CheckPermission;
@@ -12147,6 +18990,13 @@ typedef struct {
 	PLibMCEnvUIEnvironment_GetExternalEventParametersPtr m_UIEnvironment_GetExternalEventParameters;
 	PLibMCEnvUIEnvironment_GetExternalEventResultsPtr m_UIEnvironment_GetExternalEventResults;
 	PLibMCEnvUIEnvironment_CreateMachineConfigurationHandlerPtr m_UIEnvironment_CreateMachineConfigurationHandler;
+	PLibMCEnvUIEnvironment_CreateLibraryHandlerPtr m_UIEnvironment_CreateLibraryHandler;
+	PLibMCEnvUIEnvironment_CreateFormulaPtr m_UIEnvironment_CreateFormula;
+	PLibMCEnvUIEnvironment_EvaluateFormulaPtr m_UIEnvironment_EvaluateFormula;
+	PLibMCEnvUIEnvironment_EvaluateFormulaAsDoublePtr m_UIEnvironment_EvaluateFormulaAsDouble;
+	PLibMCEnvUIEnvironment_EvaluateFormulaAsIntegerPtr m_UIEnvironment_EvaluateFormulaAsInteger;
+	PLibMCEnvUIEnvironment_EvaluateFormulaAsBoolPtr m_UIEnvironment_EvaluateFormulaAsBool;
+	PLibMCEnvUIEnvironment_GetOperationSequenceHandlerPtr m_UIEnvironment_GetOperationSequenceHandler;
 	PLibMCEnvGetVersionPtr m_GetVersion;
 	PLibMCEnvGetLastErrorPtr m_GetLastError;
 	PLibMCEnvReleaseInstancePtr m_ReleaseInstance;

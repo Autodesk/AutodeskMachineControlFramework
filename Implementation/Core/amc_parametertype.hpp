@@ -45,7 +45,11 @@ namespace AMC {
 		UUID = 2,
 		Integer = 3,
 		Double = 4,
-		Bool = 5
+		Bool = 5,
+		ScalarFunction = 6,
+		Asset = 7,
+		Enum = 8,
+		UUIDList = 9
 	};
 
 }

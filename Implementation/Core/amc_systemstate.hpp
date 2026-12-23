@@ -67,12 +67,16 @@ namespace AMC {
 	class CParameterGroup;
 	class CStateMachineData;
 	class CAccessControl;
-	class CStringResourceHandler;
 	class CLanguageHandler;
 	class CMeshHandler;
 	class CDataSeriesHandler;
 	class CAlertHandler;
 	class CTelemetryHandler;
+	class CStreamRegistry;
+	class COperationSequenceHandler;
+	class CFirstRunHandler;
+	class CStreamDownloadRegistry;
+	class CAPISessionHandler;
 
 	typedef std::shared_ptr<CLogger> PLogger;
 	typedef std::shared_ptr<CStateSignalHandler> PStateSignalHandler;
@@ -84,12 +88,14 @@ namespace AMC {
 	typedef std::shared_ptr<CParameterGroup> PParameterGroup;
 	typedef std::shared_ptr<CStateMachineData> PStateMachineData;
 	typedef std::shared_ptr<CAccessControl> PAccessControl;
-	typedef std::shared_ptr<CStringResourceHandler> PStringResourceHandler;
 	typedef std::shared_ptr<CLanguageHandler> PLanguageHandler;
 	typedef std::shared_ptr<CAlertHandler> PAlertHandler;
 	typedef std::shared_ptr<CMeshHandler> PMeshHandler;
 	typedef std::shared_ptr<CDataSeriesHandler> PDataSeriesHandler;
 	typedef std::shared_ptr<CTelemetryHandler> PTelemetryHandler;
+	typedef std::shared_ptr<CStreamRegistry> PStreamRegistry;
+	typedef std::shared_ptr<COperationSequenceHandler> POperationSequenceHandler;
+	typedef std::shared_ptr<CFirstRunHandler> PFirstRunHandler;
 
 	class CSystemState {
 	private:
@@ -107,7 +113,6 @@ namespace AMC {
 		AMC::PStateJournal m_pStateJournal;
 		AMC::PStateMachineData m_pStateMachineData;
 		AMC::PAccessControl m_pAccessControl;
-		AMC::PStringResourceHandler m_pStringResourceHandler;
 		AMC::PLanguageHandler m_pLanguageHandler;
 		AMC::PMeshHandler m_pMeshHandler;
 		AMC::PAlertHandler m_pAlertHandler;
@@ -115,6 +120,13 @@ namespace AMC {
 		AMC::PParameterHandler m_pSystemParameterHandler;
 		AMC::PParameterGroup m_pSystemMemoryGroup;
 		AMC::PTelemetryHandler m_pTelemetryHandler;
+		AMC::PStreamRegistry m_pStreamRegistry;
+		AMC::POperationSequenceHandler m_pOperationSequenceHandler;
+		AMC::PFirstRunHandler m_pFirstRunHandler;
+		std::shared_ptr<CStreamDownloadRegistry> m_pStreamDownloadRegistry;
+
+		// Owned by the API; set once the API exists. State machines use it to address client sessions.
+		std::weak_ptr<CAPISessionHandler> m_pSessionHandler;
 
 		AMCCommon::PChrono m_pGlobalChrono;
 
@@ -141,7 +153,6 @@ namespace AMC {
 		CUIHandler* uiHandler();
 		CStateMachineData* stateMachineData();
 		CAccessControl * accessControl ();
-		CStringResourceHandler * stringResourceHandler ();
 		CAlertHandler* alertHandler();
 		CTelemetryHandler* telemetryHandler();
 
@@ -159,6 +170,15 @@ namespace AMC {
 		PDataSeriesHandler getDataSeriesHandlerInstance();
 		PAlertHandler getAlertHandlerInstance();
 		PTelemetryHandler getTelemetryHandlerInstance();
+		PStreamRegistry getStreamRegistryInstance();
+		POperationSequenceHandler getOperationSequenceHandlerInstance();
+		COperationSequenceHandler* operationSequenceHandler();
+		PFirstRunHandler getFirstRunHandlerInstance();
+		std::shared_ptr<CStreamDownloadRegistry> getStreamDownloadRegistryInstance();
+
+		void setSessionHandler(std::shared_ptr<CAPISessionHandler> pSessionHandler);
+		// Returns null before the API has been created.
+		std::shared_ptr<CAPISessionHandler> getSessionHandler();
 
 		LibMCData::PDataModel getDataModelInstance ();
 

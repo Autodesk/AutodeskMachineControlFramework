@@ -42,6 +42,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_datetime.hpp"
 #include "libmcenv_imagedata.hpp"
 #include "libmcenv_testenvironment.hpp"
+#include "libmcenv_telemetrychannel.hpp"
 #include "libmcenv_xmldocument.hpp"
 #include "libmcenv_discretefielddata2d.hpp"
 #include "libmcenv_journalhandler_current.hpp"
@@ -53,15 +54,29 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_cryptocontext.hpp"
 #include "libmcenv_tempstreamwriter.hpp"
 #include "libmcenv_zipstreamwriter.hpp"
+#include "libmcenv_zipstreamreader.hpp"
+#include "libmcenv_workingdirectory.hpp"
 #include "libmcenv_streamreader.hpp"
 #include "libmcenv_datatable.hpp"
 #include "libmcenv_machineconfigurationhandler.hpp"
+#include "libmcenv_libraryhandler.hpp"
+#include "libmcenv_machineconfigurationasset.hpp"
+#include "libmcenv_scalarfunction.hpp"
+#include "libmcenv_enumeration.hpp"
+#include "libmcenv_uuidlist.hpp"
 #include "libmcenv_modeldatacomponentinstance.hpp"
 #include "libmcenv_imageloader.hpp"
 #include "libmcenv_jsonobject.hpp"
+#include "libmcenv_videostream.hpp"
+#include "libmcenv_formula.hpp"
+#include "libmcenv_operationsequencehandler.hpp"
+#include "libmcenv_operationsequenceerrors.hpp"
 
+#include "amc_telemetry.hpp"
+#include "amc_operationsequencehandler.hpp"
 #include "amc_logger.hpp"
 #include "amc_driverhandler.hpp"
+#include "amc_processdirectory.hpp"
 #include "amc_parameterhandler.hpp"
 #include "amc_ui_handler.hpp"
 #include "amc_statemachinedata.hpp"
@@ -70,6 +85,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_meshhandler.hpp"
 #include "amc_alerthandler.hpp"
 #include "amc_dataserieshandler.hpp"
+#include "amc_streamregistry.hpp"
+#include "amc_streamdownloadregistry.hpp"
+#include "amc_api_sessionhandler.hpp"
+#include "amc_ui_clientaction.hpp"
 
 #include "common_chrono.hpp"
 #include <thread> 
@@ -192,6 +211,11 @@ bool CStateEnvironment::SignalQueueIsEmpty(const std::string& sSignalTypeName)
 {
 	auto pSignalInstance = m_pSystemState->stateSignalHandler()->getInstance(m_sInstanceName);
 	return pSignalInstance->queueIsEmpty(sSignalTypeName);
+}
+
+bool CStateEnvironment::QueueHasSignal(const std::string& sSignalTypeName)
+{
+	return !SignalQueueIsEmpty(sSignalTypeName);
 }
 
 
@@ -494,6 +518,161 @@ bool CStateEnvironment::GetBoolParameter(const std::string& sParameterGroup, con
 	return pGroup->getBoolParameterValueByName(sParameterName);
 }
 
+bool CStateEnvironment::HasParameterGroup(const std::string& sParameterGroup)
+{
+	return m_pParameterHandler->hasGroup(sParameterGroup);
+}
+
+bool CStateEnvironment::HasParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		return false;
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	return pGroup->hasParameter(sParameterName);
+}
+
+LibMCEnv_uint32 CStateEnvironment::GetParameterGroupParameterCount(const std::string& sParameterGroup)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	return pGroup->getParameterCount();
+}
+
+std::string CStateEnvironment::GetParameterGroupParameterName(const std::string& sParameterGroup, const LibMCEnv_uint32 nIndex)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	if (nIndex >= pGroup->getParameterCount())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "parameter index out of range: " + sParameterGroup + "/" + std::to_string(nIndex));
+
+	std::string sName, sDescription, sDefaultValue;
+	pGroup->getParameterInfo(nIndex, sName, sDescription, sDefaultValue);
+	return sName;
+}
+
+std::string CStateEnvironment::GetParameterGroupParameterDescription(const std::string& sParameterGroup, const LibMCEnv_uint32 nIndex)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	if (nIndex >= pGroup->getParameterCount())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "parameter index out of range: " + sParameterGroup + "/" + std::to_string(nIndex));
+
+	std::string sName, sDescription, sDefaultValue;
+	pGroup->getParameterInfo(nIndex, sName, sDescription, sDefaultValue);
+	return sDescription;
+}
+
+// Maps an internal parameter data type to the plugin-facing enum.
+static LibMCEnv::eParameterDataType parameterDataTypeToEnum(AMC::eParameterDataType eType)
+{
+	switch (eType) {
+		case AMC::eParameterDataType::String: return LibMCEnv::eParameterDataType::String;
+		case AMC::eParameterDataType::UUID: return LibMCEnv::eParameterDataType::UUID;
+		case AMC::eParameterDataType::Integer: return LibMCEnv::eParameterDataType::Integer;
+		case AMC::eParameterDataType::Double: return LibMCEnv::eParameterDataType::Double;
+		case AMC::eParameterDataType::Bool: return LibMCEnv::eParameterDataType::Bool;
+		case AMC::eParameterDataType::ScalarFunction: return LibMCEnv::eParameterDataType::ScalarFunction;
+		case AMC::eParameterDataType::Asset: return LibMCEnv::eParameterDataType::Asset;
+		case AMC::eParameterDataType::Enum: return LibMCEnv::eParameterDataType::Enum;
+		case AMC::eParameterDataType::UUIDList: return LibMCEnv::eParameterDataType::UUIDList;
+		default: return LibMCEnv::eParameterDataType::Unknown;
+	}
+}
+
+LibMCEnv::eParameterDataType CStateEnvironment::GetParameterGroupParameterType(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	return parameterDataTypeToEnum(pGroup->getParameterDataTypeByName(sParameterName));
+}
+
+static AMC::PUIFrontendDefinition getFrontendDefinitionOfSystemState(AMC::CSystemState* pSystemState)
+{
+	auto pUIHandler = pSystemState->uiHandler();
+	if (pUIHandler == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
+
+	auto pFrontendDefinition = pUIHandler->getFrontendDefinition();
+	if (pFrontendDefinition.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
+
+	return pFrontendDefinition;
+}
+
+bool CStateEnvironment::HasSessionVariable(const std::string& sVariableName)
+{
+	return getFrontendDefinitionOfSystemState(m_pSystemState.get())->hasSessionVariable(sVariableName);
+}
+
+void CStateEnvironment::SetSessionVariableForAllSessions(const std::string& sVariableName, const std::string& sValue)
+{
+	getFrontendDefinitionOfSystemState(m_pSystemState.get())->broadcastSessionVariable(sVariableName, sValue);
+}
+
+void CStateEnvironment::SetSessionVariableForAllSessionsAsUUID(const std::string& sVariableName, const std::string& sValue)
+{
+	std::string sNormalizedValue;
+	if (!sValue.empty())
+		sNormalizedValue = AMCCommon::CUtils::normalizeUUIDString(sValue);
+	else
+		sNormalizedValue = AMCCommon::CUtils::createEmptyUUID();
+
+	getFrontendDefinitionOfSystemState(m_pSystemState.get())->broadcastSessionVariable(sVariableName, sNormalizedValue);
+}
+
+void CStateEnvironment::SetSessionVariableForAllSessionsAsDouble(const std::string& sVariableName, const LibMCEnv_double dValue)
+{
+	getFrontendDefinitionOfSystemState(m_pSystemState.get())->broadcastSessionVariableAsDouble(sVariableName, dValue);
+}
+
+void CStateEnvironment::SetSessionVariableForAllSessionsAsInteger(const std::string& sVariableName, const LibMCEnv_int64 nValue)
+{
+	getFrontendDefinitionOfSystemState(m_pSystemState.get())->broadcastSessionVariableAsInteger(sVariableName, nValue);
+}
+
+void CStateEnvironment::SetSessionVariableForAllSessionsAsBool(const std::string& sVariableName, const bool bValue)
+{
+	getFrontendDefinitionOfSystemState(m_pSystemState.get())->broadcastSessionVariableAsBool(sVariableName, bValue);
+}
+
+IFormula* CStateEnvironment::CreateFormula(const std::string& sFormula)
+{
+	return new CFormula(sFormula, m_pSystemState->getStateMachineData(), nullptr);
+}
+
+std::string CStateEnvironment::EvaluateFormula(const std::string& sFormula)
+{
+	CFormula formula(sFormula, m_pSystemState->getStateMachineData(), nullptr);
+	return formula.Evaluate();
+}
+
+LibMCEnv_double CStateEnvironment::EvaluateFormulaAsDouble(const std::string& sFormula)
+{
+	CFormula formula(sFormula, m_pSystemState->getStateMachineData(), nullptr);
+	return formula.EvaluateAsDouble();
+}
+
+LibMCEnv_int64 CStateEnvironment::EvaluateFormulaAsInteger(const std::string& sFormula)
+{
+	CFormula formula(sFormula, m_pSystemState->getStateMachineData(), nullptr);
+	return formula.EvaluateAsInteger();
+}
+
+bool CStateEnvironment::EvaluateFormulaAsBool(const std::string& sFormula)
+{
+	CFormula formula(sFormula, m_pSystemState->getStateMachineData(), nullptr);
+	return formula.EvaluateAsBool();
+}
+
 bool CStateEnvironment::HasResourceData(const std::string& sIdentifier)
 {
 	auto pUIHandler = m_pSystemState->uiHandler();
@@ -568,6 +747,30 @@ IImageLoader* CStateEnvironment::CreateImageLoader()
 
 	return new CImageLoader(pResourcePackage);
 
+}
+
+IVideoStream* CStateEnvironment::CreateVideoStream(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, const LibMCEnv_uint32 nPauseToleranceInMicroseconds, const LibMCEnv_uint32 nFrameCacheDurationInMicroseconds)
+{
+	auto pRegistry = m_pSystemState->getStreamRegistryInstance();
+	if (pRegistry.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
+
+	auto pInstance = pRegistry->createVideoStream(nPixelSizeX, nPixelSizeY, nDesiredFrameDurationInMicroseconds, nPauseToleranceInMicroseconds, nFrameCacheDurationInMicroseconds);
+
+	return new CVideoStream(pInstance);
+}
+
+IVideoStream* CStateEnvironment::FindVideoStream(const std::string& sStreamUUID)
+{
+	auto pRegistry = m_pSystemState->getStreamRegistryInstance();
+	if (pRegistry.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
+
+	auto pInstance = pRegistry->findVideoStream(sStreamUUID);
+	if (pInstance.get() == nullptr)
+		return nullptr;
+
+	return new CVideoStream(pInstance);
 }
 
 LibMCEnv_uint64 CStateEnvironment::GetGlobalTimerInMilliseconds()
@@ -700,7 +903,189 @@ IJSONObject* CStateEnvironment::ParseJSONData(const LibMCEnv_uint64 nJSONDataBuf
 
 IMachineConfigurationHandler* CStateEnvironment::CreateMachineConfigurationHandler()
 {
-	return new CMachineConfigurationHandler(m_pSystemState->getDataModelInstance ());
+	return new CMachineConfigurationHandler(m_pSystemState->getDataModelInstance (), m_pSystemState->getStateMachineData (), m_pSystemState->uiHandler()->getCoreResourcePackage());
+}
+
+ILibraryHandler* CStateEnvironment::CreateLibraryHandler()
+{
+	sLibraryEnvironment environment;
+	environment.m_pDataModel = m_pSystemState->getDataModelInstance();
+	environment.m_pStateMachineData = m_pSystemState->getStateMachineData();
+	environment.m_pResourcePackage = m_pSystemState->uiHandler()->getCoreResourcePackage();
+	environment.m_pOperationSequenceHandler = m_pSystemState->getOperationSequenceHandlerInstance();
+	return new CLibraryHandler(environment);
+}
+
+IScalarFunction* CStateEnvironment::GetScalarFunctionParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	if (!pGroup->hasParameter(sParameterName))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERNOTFOUND, "parameter not found: " + sParameterGroup + "/" + sParameterName);
+
+	if (pGroup->getParameterDataTypeByName(sParameterName) != AMC::eParameterDataType::ScalarFunction)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION, "parameter is not a scalar function: " + sParameterGroup + "/" + sParameterName);
+
+	auto pScalarFunctionDefinition = pGroup->getScalarFunctionDefinitionByName(sParameterName);
+	std::string sScalarFunctionJSON = pGroup->getParameterValueByName(sParameterName);
+
+	AMC::PScalarFunction pScalarFunction;
+	CScalarFunction::translateScalarFunctionErrors([&]() {
+		pScalarFunction = AMC::CScalarFunction::makeFromJSON(sScalarFunctionJSON, pScalarFunctionDefinition);
+	});
+	return new CScalarFunction(pScalarFunction);
+}
+
+IMachineConfigurationAsset* CStateEnvironment::GetAssetParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	if (!pGroup->hasParameter(sParameterName))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERNOTFOUND, "parameter not found: " + sParameterGroup + "/" + sParameterName);
+
+	if (pGroup->getParameterDataTypeByName(sParameterName) != AMC::eParameterDataType::Asset)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANASSET, "parameter is not an asset: " + sParameterGroup + "/" + sParameterName);
+
+	std::string sAssetUUID = pGroup->getParameterValueByName(sParameterName);
+	if (!AMCCommon::CUtils::stringIsNonEmptyUUIDString(sAssetUUID))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET, sParameterGroup + "/" + sParameterName);
+
+	std::string sSchema, sPath;
+	if (!pGroup->getParameterConfigurationMapping(sParameterName, sSchema, sPath))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND, "asset parameter is not mapped to a machine configuration: " + sParameterGroup + "/" + sParameterName);
+
+	auto pDataModel = m_pSystemState->getDataModelInstance();
+	auto pDataType = pDataModel->FindConfigurationTypeBySchema(sSchema);
+	if (pDataType.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND, "machine configuration type not found: " + sSchema);
+
+	auto pAsset = pDataType->FindAssetByUUID(sAssetUUID);
+	if (pAsset.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND, sParameterGroup + "/" + sParameterName + ": " + sAssetUUID);
+
+	auto pAssetDefinition = pGroup->getAssetDefinitionByName(sParameterName);
+	if ((pAssetDefinition.get() != nullptr) && (pAsset->GetAssetClass() != pAssetDefinition->getAssetClass()))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH, sParameterGroup + "/" + sParameterName + ": asset class " + pAsset->GetAssetClass() + " does not match declared class " + pAssetDefinition->getAssetClass());
+
+	return new CMachineConfigurationAsset(pAsset, pDataModel);
+}
+
+IScalarFunction* CStateEnvironment::CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer)
+{
+	return new CScalarFunction(CScalarFunction::makeFromArrays(nXValuesBufferSize, pXValuesBuffer, nYValuesBufferSize, pYValuesBuffer));
+}
+
+AMC::PParameterGroup CStateEnvironment::findParameterGroupOfType(const std::string& sParameterGroup, const std::string& sParameterName, AMC::eParameterDataType eDataType)
+{
+	if (!m_pParameterHandler->hasGroup(sParameterGroup))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND);
+
+	auto pGroup = m_pParameterHandler->findGroup(sParameterGroup, true);
+	if (!pGroup->hasParameter(sParameterName))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERNOTFOUND, "parameter not found: " + sParameterGroup + "/" + sParameterName);
+
+	if (pGroup->getParameterDataTypeByName(sParameterName) != eDataType) {
+		if (eDataType == AMC::eParameterDataType::Enum)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, "parameter is not an enum: " + sParameterGroup + "/" + sParameterName);
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, "parameter is not a UUID list: " + sParameterGroup + "/" + sParameterName);
+	}
+
+	return pGroup;
+}
+
+std::string CStateEnvironment::GetEnumParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::Enum);
+	return pGroup->getParameterValueByName(sParameterName);
+}
+
+void CStateEnvironment::SetEnumParameter(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sValue)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::Enum);
+	auto pEnumDefinition = pGroup->getEnumDefinitionByName(sParameterName);
+	if (pEnumDefinition.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, sParameterGroup + "/" + sParameterName);
+
+	CEnumeration::translateEnumErrors([&]() {
+		pEnumDefinition->checkSelectableValue(sValue);
+	});
+
+	if (pEnumDefinition->getOptionStatus(sValue) == AMC::eEnumOptionStatus::Deprecated) {
+		std::string sParameterPath = m_sInstanceName + "." + sParameterGroup + "." + sParameterName;
+		if (pEnumDefinition->registerDeprecationWarning(sParameterPath))
+			LogWarning(sParameterPath + " is set to the deprecated option " + pEnumDefinition->getName() + "." + sValue);
+	}
+
+	pGroup->setParameterValueByName(sParameterName, sValue);
+}
+
+bool CStateEnvironment::EnumParameterIs(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sValue)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::Enum);
+	auto pEnumDefinition = pGroup->getEnumDefinitionByName(sParameterName);
+	if (pEnumDefinition.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTANENUM, sParameterGroup + "/" + sParameterName);
+
+	CEnumeration::translateEnumErrors([&]() {
+		pEnumDefinition->checkSelectableValue(sValue);
+	});
+
+	return pGroup->getParameterValueByName(sParameterName) == sValue;
+}
+
+IEnumeration* CStateEnvironment::GetEnumeration(const std::string& sEnumerationName)
+{
+	AMC::PEnumDefinition pEnumDefinition;
+	CEnumeration::translateEnumErrors([&]() {
+		pEnumDefinition = m_pSystemState->getStateMachineData()->findEnumDefinition(sEnumerationName, true);
+	});
+	return new CEnumeration(pEnumDefinition);
+}
+
+IUUIDList* CStateEnvironment::GetUUIDListParameter(const std::string& sParameterGroup, const std::string& sParameterName)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::UUIDList);
+	auto pDefinition = pGroup->getUUIDListDefinitionByName(sParameterName);
+	std::string sValue = pGroup->getParameterValueByName(sParameterName);
+
+	AMC::PUUIDList pUUIDList;
+	CUUIDList::translateUUIDListErrors([&]() {
+		pUUIDList = AMC::CUUIDList::makeFromJSON(sValue, pDefinition.get());
+	});
+	return new CUUIDList(pUUIDList);
+}
+
+void CStateEnvironment::SetUUIDListParameter(const std::string& sParameterGroup, const std::string& sParameterName, IUUIDList* pUUIDListInstance)
+{
+	auto pUUIDListObject = dynamic_cast<CUUIDList*>(pUUIDListInstance);
+	if (pUUIDListObject == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::UUIDList);
+	auto pDefinition = pGroup->getUUIDListDefinitionByName(sParameterName);
+
+	auto pUUIDList = pUUIDListObject->makeUUIDList(pDefinition.get());
+	pGroup->setParameterValueByName(sParameterName, pUUIDList->toJSON());
+}
+
+bool CStateEnvironment::UUIDListParameterContains(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sUUID)
+{
+	auto pGroup = findParameterGroupOfType(sParameterGroup, sParameterName, AMC::eParameterDataType::UUIDList);
+	if (!AMCCommon::CUtils::stringIsUUIDString(sUUID))
+		return false;
+
+	// Canonical values hold lower-case hyphenated UUIDs in quotes, so a text search is exact.
+	std::string sNeedle = "\"" + AMCCommon::CUtils::normalizeUUIDString(sUUID) + "\"";
+	return pGroup->getParameterValueByName(sParameterName).find(sNeedle) != std::string::npos;
+}
+
+IUUIDList* CStateEnvironment::CreateUUIDList()
+{
+	return new CUUIDList();
 }
 
 
@@ -755,9 +1140,9 @@ bool CStateEnvironment::CheckUserPermission(const std::string& sUserLogin, const
 	std::string sUserRole = pLoginHandler->GetUserRole (sUserLogin);
 	AMC::PAccessRole pRole;
 	if (sUserRole.empty())
-		pRole = pAccessControl->findRole(sUserRole, true);
-	else
 		pRole = pAccessControl->getDefaultRole();
+	else
+		pRole = pAccessControl->findRole(sUserRole, true);
 
 	return pRole->hasPermission(sPermissionIdentifier);
 }
@@ -1051,6 +1436,202 @@ IStreamReader* CStateEnvironment::LoadStream(const std::string& sUUID, const boo
 }
 
 
+#define STATEENV_DOWNLOADFILENAME_MAXLENGTH 256
+
+bool CStateEnvironment::StartStreamDownloadForSession(const std::string& sSessionUUID, const std::string& sStreamUUID, const std::string& sFileName)
+{
+	std::string sNormalizedSessionUUID = AMCCommon::CUtils::normalizeUUIDString(sSessionUUID);
+	std::string sNormalizedStreamUUID = AMCCommon::CUtils::normalizeUUIDString(sStreamUUID);
+
+	if (sFileName.empty())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_EMPTYDOWNLOADSTREAMFILENAME);
+	if (sFileName.size() > STATEENV_DOWNLOADFILENAME_MAXLENGTH)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDDOWNLOADSTREAMFILENAME);
+	if (!AMCCommon::CUtils::stringIsValidFileName(sFileName))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDDOWNLOADSTREAMFILENAME, "invalid download stream filename: " + sFileName);
+
+	auto pSessionHandler = m_pSystemState->getSessionHandler();
+	if (pSessionHandler.get() == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SESSIONHANDLERNOTAVAILABLE);
+
+	// The ticket belongs to the user of the session, exactly as a download started from a UI event.
+	std::string sUserUUID;
+	if (!pSessionHandler->getAuthorizedUserForSession(sNormalizedSessionUUID, sUserUUID))
+		return false;
+
+	auto pStorage = m_pSystemState->getDataModelInstance()->CreateStorage();
+	if (!pStorage->StreamIsReady(sNormalizedStreamUUID))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_DOWNLOADSTREAMDOESNOTEXIST, "Download stream does not exist: " + sNormalizedStreamUUID);
+
+	auto pStream = pStorage->RetrieveStream(sNormalizedStreamUUID);
+	uint64_t nSize = pStream->GetSize();
+
+	auto pChrono = m_pSystemState->getGlobalChronoInstance();
+	std::string sTicketUUID = AMCCommon::CUtils::createUUID();
+	pStorage->CreateDownloadTicket(sTicketUUID, sNormalizedStreamUUID, sFileName, sNormalizedSessionUUID, sUserUUID, pChrono->getUTCTimeStampInMicrosecondsSince1970());
+
+	m_pSystemState->getStreamDownloadRegistryInstance()->prepareDownload(sNormalizedStreamUUID, nSize);
+
+	auto pAction = std::make_shared<AMC::CUIClientAction_StreamDownload>(sTicketUUID, sFileName);
+	return pSessionHandler->enqueueClientActionForSession(sNormalizedSessionUUID, pAction, sNormalizedStreamUUID);
+}
+
+void CStateEnvironment::GetStreamDownloadProgress(const std::string& sStreamUUID, LibMCEnv_uint32& nActiveConnections, LibMCEnv_uint64& nDeliveredBytes, LibMCEnv_uint64& nTotalBytes, bool& bCompleted, LibMCEnv_uint64& nMillisecondsSinceActivity)
+{
+	std::string sNormalizedStreamUUID = AMCCommon::CUtils::normalizeUUIDString(sStreamUUID);
+
+	auto progress = m_pSystemState->getStreamDownloadRegistryInstance()->getProgress(sNormalizedStreamUUID);
+	nActiveConnections = progress.m_nActiveConnections;
+	nDeliveredBytes = progress.m_nDeliveredBytes;
+	nTotalBytes = progress.m_nTotalBytes;
+	bCompleted = progress.m_bCompleted;
+	nMillisecondsSinceActivity = progress.m_nMillisecondsSinceActivity;
+}
+
+bool CStateEnvironment::CancelStreamDownloads(const std::string& sStreamUUID)
+{
+	std::string sNormalizedStreamUUID = AMCCommon::CUtils::normalizeUUIDString(sStreamUUID);
+
+	// The registry flag stops every running connection with its next chunk; revoked tickets make a resume
+	// fail with 410; dropped actions keep a download from starting after the cancel.
+	if (!m_pSystemState->getStreamDownloadRegistryInstance()->cancel(sNormalizedStreamUUID))
+		return false;
+
+	auto pStorage = m_pSystemState->getDataModelInstance()->CreateStorage();
+	pStorage->RevokeDownloadTicketsOfStream(sNormalizedStreamUUID);
+
+	auto pSessionHandler = m_pSystemState->getSessionHandler();
+	if (pSessionHandler.get() != nullptr)
+		pSessionHandler->removeClientActionsOfStream(sNormalizedStreamUUID);
+
+	return true;
+}
+
+void CStateEnvironment::DeleteStorageStream(const std::string& sUUID)
+{
+	std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sUUID);
+
+	if (m_pSystemState->getStreamDownloadRegistryInstance()->hasActiveConnections(sNormalizedUUID))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_STREAMHASACTIVEDOWNLOADS, "storage stream is being downloaded: " + sNormalizedUUID);
+
+	auto pSessionHandler = m_pSystemState->getSessionHandler();
+	if ((pSessionHandler.get() != nullptr) && pSessionHandler->hasUnclaimedClientActionsOfStream(sNormalizedUUID))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_STREAMHASACTIVEDOWNLOADS, "storage stream has a pending download: " + sNormalizedUUID);
+
+	auto pStorage = m_pSystemState->getDataModelInstance()->CreateStorage();
+	pStorage->DeleteStream(sNormalizedUUID);
+}
+
+LibMCEnv_uint32 CStateEnvironment::EnforceStreamRetention(const std::string& sName, const LibMCEnv_uint32 nKeepCount)
+{
+	if (sName.empty())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+	auto pStorage = m_pSystemState->getDataModelInstance()->CreateStorage();
+	auto pRegistry = m_pSystemState->getStreamDownloadRegistryInstance();
+	auto pSessionHandler = m_pSystemState->getSessionHandler();
+
+	std::vector<std::string> streamUUIDs;
+	AMCCommon::CUtils::splitString(pStorage->ListStreamUUIDsByName(sName), ",", streamUUIDs);
+
+	uint32_t nDeleted = 0;
+	uint32_t nKept = 0;
+	for (auto& sStreamUUID : streamUUIDs) {
+		if (sStreamUUID.empty())
+			continue;
+
+		if (nKept < nKeepCount) {
+			nKept++;
+			continue;
+		}
+
+		// A stream that is being downloaded or waits for a browser to fetch it is kept for this round.
+		if (pRegistry->hasActiveConnections(sStreamUUID))
+			continue;
+		if ((pSessionHandler.get() != nullptr) && pSessionHandler->hasUnclaimedClientActionsOfStream(sStreamUUID))
+			continue;
+
+		pStorage->DeleteStream(sStreamUUID);
+		nDeleted++;
+	}
+
+	return nDeleted;
+}
+
+IZIPStreamReader* CStateEnvironment::OpenZIPStream(const std::string& sUUID)
+{
+	std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sUUID);
+
+	auto pStorage = m_pSystemState->getDataModelInstance()->CreateStorage();
+	if (!pStorage->StreamIsReady(sNormalizedUUID))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_STORAGESTREAMNOTFOUND, "Storage Stream not found: " + sNormalizedUUID);
+
+	auto pStorageStream = pStorage->RetrieveStream(sNormalizedUUID);
+	return new CZIPStreamReader(pStorageStream);
+}
+
+IWorkingDirectory* CStateEnvironment::CreateWorkingDirectory()
+{
+	std::string sTempBasePath = m_pSystemState->driverHandler()->getTempBasePath();
+	if (sTempBasePath.empty())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "temp base path of the server is not set");
+
+	auto pChrono = m_pSystemState->getGlobalChronoInstance();
+	auto pLogger = m_pSystemState->getLoggerInstance();
+
+	// A state machine has no driver package; resource data can not be stored in this directory.
+	auto pProcessDirectoryStructure = std::make_shared<AMC::CProcessDirectoryStructure>(sTempBasePath, pChrono, pLogger);
+	return new CWorkingDirectory(pProcessDirectoryStructure, pProcessDirectoryStructure->getRootDirectory(), nullptr, nullptr, pChrono, pLogger);
+}
+
+void CStateEnvironment::DeleteBuildExecution(const std::string& sExecutionUUID, const bool bAbortRecordingCaptures)
+{
+	std::string sNormalizedExecutionUUID = AMCCommon::CUtils::normalizeUUIDString(sExecutionUUID);
+
+	auto pDataModel = m_pSystemState->getDataModelInstance();
+	auto pBuildJobHandler = pDataModel->CreateBuildJobHandler();
+
+	// An execution that does not exist (any more) has nothing to delete.
+	LibMCData::PBuildJobExecution pExecution;
+	try {
+		pExecution = pBuildJobHandler->RetrieveJobExecution(sNormalizedExecutionUUID);
+	}
+	catch (const LibMCData::ELibMCDataException& E) {
+		if (E.getErrorCode() == LIBMCDATA_ERROR_BUILDJOBEXECUTIONNOTFOUND)
+			return;
+		throw;
+	}
+
+	// A stream that a browser is downloading, or is about to download, keeps the execution for now.
+	auto pRegistry = m_pSystemState->getStreamDownloadRegistryInstance();
+	auto pSessionHandler = m_pSystemState->getSessionHandler();
+
+	std::vector<std::string> streamUUIDs;
+	AMCCommon::CUtils::splitString(pExecution->ListStorageStreamUUIDs(), ",", streamUUIDs);
+	for (auto& sStreamUUID : streamUUIDs) {
+		if (sStreamUUID.empty())
+			continue;
+
+		if (pRegistry->hasActiveConnections(sStreamUUID))
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_EXECUTIONHASACTIVEDOWNLOADS, "build execution " + sNormalizedExecutionUUID + ": storage stream is being downloaded: " + sStreamUUID);
+		if ((pSessionHandler.get() != nullptr) && pSessionHandler->hasUnclaimedClientActionsOfStream(sStreamUUID))
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_EXECUTIONHASACTIVEDOWNLOADS, "build execution " + sNormalizedExecutionUUID + ": storage stream has a pending download: " + sStreamUUID);
+	}
+
+	try {
+		pExecution->DeleteExecution(bAbortRecordingCaptures, m_pSystemState->getGlobalChronoInstance()->getUTCTimeStampInMicrosecondsSince1970());
+	}
+	catch (const LibMCData::ELibMCDataException& E) {
+		// The data model names the streams that are left; the caller gets the errors of this API.
+		if (E.getErrorCode() == LIBMCDATA_ERROR_BUILDJOBEXECUTIONHASRECORDINGCAPTURE)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_EXECUTIONHASRECORDINGCAPTURE, E.what());
+		if (E.getErrorCode() == LIBMCDATA_ERROR_COULDNOTDELETEBUILDJOBEXECUTION)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTDELETEEXECUTION, E.what());
+		throw;
+	}
+}
+
+
 IDateTime* CStateEnvironment::GetCurrentDateTime()
 {
 	auto pChrono = m_pSystemState->getGlobalChronoInstance();
@@ -1068,3 +1649,83 @@ IDateTime* CStateEnvironment::GetStartDateTime()
 	auto pGlobalChrono = m_pSystemState->getGlobalChronoInstance();
 	return new CDateTime(pGlobalChrono->getStartTimeStampInMicrosecondsSince1970 ());
 }
+
+
+ITelemetryChannel* CStateEnvironment::RegisterTelemetryChannel(const std::string& sChannelIdentifier, const std::string& sChannelDescription, const LibMCEnv::eTelemetryChannelType eChannelType)
+{
+	if (!AMCCommon::CUtils::stringIsValidAlphanumericPathString (sChannelIdentifier))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "invalid state machine telemetry channel identifier: " + sChannelIdentifier + " (state machine " + m_sInstanceName + ")");
+	
+	std::string sIdentifier = m_sInstanceName + "." + sChannelIdentifier;
+
+	auto pTelemetryHandler = m_pSystemState->getTelemetryHandlerInstance();
+	pTelemetryHandler->registerChannel(sIdentifier, sChannelDescription, CTelemetryChannel::mapEnvChannelTypeToDataChannelType (eChannelType));
+
+	return new CTelemetryChannel(pTelemetryHandler, m_sInstanceName, sChannelIdentifier);
+}
+
+ITelemetryChannel* CStateEnvironment::FindTelemetryChannel(const std::string& sChannelIdentifier, const bool bFailIfNotExisting)
+{
+	if (!AMCCommon::CUtils::stringIsValidAlphanumericPathString(sChannelIdentifier))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "invalid state machine telemetry channel identifier: " + sChannelIdentifier + " (state machine " + m_sInstanceName + ")");
+
+	std::string sIdentifier = m_sInstanceName + "." + sChannelIdentifier;
+
+	auto pTelemetryHandler = m_pSystemState->getTelemetryHandlerInstance();
+	pTelemetryHandler->findChannelByIdentifier(sIdentifier, true);
+
+	return new CTelemetryChannel(pTelemetryHandler, m_sInstanceName, sChannelIdentifier);
+
+}
+
+static AMC::POperationSequenceRegistry findOperationSequenceRegistry(AMC::CSystemState* pSystemState, const std::string& sInstanceName)
+{
+	auto pHandler = pSystemState->operationSequenceHandler();
+	if (pHandler == nullptr)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INTERNALERROR);
+
+	return callOperationSequenceCore([&]() { return pHandler->findRegistry(sInstanceName, true); });
+}
+
+IOperationSequenceHandler* CStateEnvironment::GetOperationSequenceHandler()
+{
+	auto pRegistry = findOperationSequenceRegistry(m_pSystemState.get(), m_sInstanceName);
+
+	AMC::PResourcePackage pResourcePackage;
+	auto pUIHandler = m_pSystemState->uiHandler();
+	if (pUIHandler != nullptr)
+		pResourcePackage = pUIHandler->getCoreResourcePackage();
+
+	return new COperationSequenceHandler(pRegistry, true, pResourcePackage, AMC::eOperationSequenceOrigin::Code);
+}
+
+IOperationSequenceExecution* CStateEnvironment::StartOperationSequence(const std::string& sExecutionName, const std::string& sSequenceName, const std::string& sBindingGroup, const std::string& sReturnState)
+{
+	auto pRegistry = findOperationSequenceRegistry(m_pSystemState.get(), m_sInstanceName);
+	auto pExecution = callOperationSequenceCore([&]() { return pRegistry->startExecution(sExecutionName, sSequenceName, sBindingGroup, sReturnState); });
+	return new COperationSequenceExecution(pExecution, pRegistry);
+}
+
+IOperationSequenceExecution* CStateEnvironment::FindOperationSequenceExecution(const std::string& sExecutionName, const bool bFailIfNotExisting)
+{
+	auto pRegistry = findOperationSequenceRegistry(m_pSystemState.get(), m_sInstanceName);
+	auto pExecution = callOperationSequenceCore([&]() { return pRegistry->findExecution(sExecutionName, bFailIfNotExisting); });
+	if (pExecution.get() == nullptr)
+		return nullptr;
+
+	return new COperationSequenceExecution(pExecution, pRegistry);
+}
+
+bool CStateEnvironment::HasDispatchedOperation()
+{
+	auto pRegistry = findOperationSequenceRegistry(m_pSystemState.get(), m_sInstanceName);
+	return pRegistry->hasDispatchedOperation();
+}
+
+IDispatchedOperation* CStateEnvironment::GetDispatchedOperation()
+{
+	auto pRegistry = findOperationSequenceRegistry(m_pSystemState.get(), m_sInstanceName);
+	auto pOperation = callOperationSequenceCore([&]() { return pRegistry->getDispatchedOperation(); });
+	return new CDispatchedOperation(pOperation);
+}
+

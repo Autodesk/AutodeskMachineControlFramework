@@ -45,7 +45,7 @@ Abstract: This is the class declaration of CRTCRecording
 #endif
 
 // Include custom headers here.
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 #include "libmcdriver_scanlab_rtcrecordinginstance.hpp"
 #include <map>
 
@@ -90,6 +90,12 @@ public:
 	void DisableRecording() override;
 
 	void ExecuteListWithRecording() override;
+
+	void StartListWithRecording() override;
+
+	bool ReadRecordedData() override;
+
+	void DiscardRecords() override;
 
 	void AddRecordsToDataTable(const std::string & sChannelName, LibMCEnv::PDataTable pDataTable, const std::string & sColumnIdentifier, const std::string & sColumnDescription) override;
 

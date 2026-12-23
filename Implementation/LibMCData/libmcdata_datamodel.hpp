@@ -76,6 +76,10 @@ protected:
 	LibMCData::LogCallback m_pLogCallback;
 	LibMCData_pvoid m_pLogUserData;
 
+	// Telemetry recording flag. Defaults to true, so that a caller that never calls
+	// SetTelemetryEnabled gets stock behaviour. Latched in InitialiseDatabase.
+	bool m_bTelemetryEnabled;
+
 public:
 
 	CDataModel();
@@ -83,6 +87,10 @@ public:
 	virtual ~CDataModel();
 
 	void InitialiseDatabase(const std::string & sDataDirectory, const LibMCData::eDataBaseType dataBaseType, const std::string & sConnectionString) override;
+
+	void SetTelemetryEnabled(const bool bTelemetryEnabled) override;
+
+	bool GetTelemetryEnabled() override;
 
 	LibMCData_uint32 GetDataModelVersion() override;
 
@@ -103,11 +111,19 @@ public:
 
 	ITelemetrySession* CreateTelemetrySession() override;
 
+	ITelemetryReader* CreateTelemetryReader(const std::string& sJournalUUID) override;
+
 	IBuildJobHandler* CreateBuildJobHandler() override;
 
 	ILoginHandler* CreateLoginHandler() override;
 
 	IPersistencyHandler* CreatePersistencyHandler() override;
+
+	IUserPreferenceHandler* CreateUserPreferenceHandler() override;
+
+	ISessionMetricsHandler* CreateSessionMetricsHandler() override;
+
+	IOperationSequenceStore* CreateOperationSequenceStore() override;
 
 	void SetBaseTempDirectory(const std::string& sTempDirectory) override;
 
@@ -129,6 +145,14 @@ public:
 	IMachineConfigurationType* FindConfigurationTypeByUUID(const std::string& sUUID) override;
 
 	IMachineConfigurationType* CreateConfigurationType(const std::string& sSchemaType, const std::string& sName) override;
+
+	ILibraryKindIterator* ListLibraryKinds() override;
+
+	ILibraryKind* FindLibraryKindBySchema(const std::string& sSchemaType) override;
+
+	ILibraryKind* FindLibraryKindByUUID(const std::string& sUUID) override;
+
+	ILibraryKind* CreateLibraryKind(const std::string& sSchemaType, const std::string& sName) override;
 
 
 };

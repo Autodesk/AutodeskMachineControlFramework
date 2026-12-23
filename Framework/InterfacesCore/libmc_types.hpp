@@ -718,6 +718,106 @@ typedef void * LibMC_pvoid;
 #define LIBMC_ERROR_TELEMETRYCHUNKIDMISMATCH 702 /** Telemetry Chunk ID mismatch. */
 #define LIBMC_ERROR_TELEMETRYCHUNKISREADONLY 703 /** Telemetry Chunk is readonly. */
 #define LIBMC_ERROR_TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY 704 /** Telemetry Chunks can only be archived if readonly. */
+#define LIBMC_ERROR_INVALIDTELEMETRYCHANNELTYPE 705 /** Invalid telemetry channel type. */
+#define LIBMC_ERROR_MISSINGTELEMETRYCHANNELIDENTIFIER 706 /** Missing telemetry channel identifier. */
+#define LIBMC_ERROR_MISSINGTELEMETRYCHANNELDESCRIPTION 707 /** Missing telemetry channel description. */
+#define LIBMC_ERROR_XMLNODEHASNULLNAMESPACE 708 /** XML node has a null namespace. Ensure the XML document declares a namespace on the root element. */
+#define LIBMC_ERROR_RESOURCEENTRYSIZISMISMATCH 709 /** Resource entry size mismatch between index and ZIP content. */
+#define LIBMC_ERROR_RESOURCEENTRYCHECKSUMMISMATCH 710 /** Resource entry SHA256 checksum mismatch. */
+#define LIBMC_ERROR_INVALIDRESOURCEENTRYSHA256 711 /** Invalid resource entry SHA256 value. */
+#define LIBMC_ERROR_SESSIONVARIABLENOTFOUND 712 /** Session variable not found. */
+#define LIBMC_ERROR_DUPLICATESESSIONVARIABLE 713 /** Duplicate session variable. */
+#define LIBMC_ERROR_INVALIDSESSIONVARIABLENAME 714 /** Invalid session variable name. */
+#define LIBMC_ERROR_MISSINGSESSIONVARIABLENAME 715 /** Missing session variable name. */
+#define LIBMC_ERROR_MISSINGSESSIONVARIABLETYPE 716 /** Missing session variable type. */
+#define LIBMC_ERROR_INVALIDSESSIONREFERENCE 717 /** Invalid session reference in UI expression. */
+#define LIBMC_ERROR_INVALIDTELEMETRYSETTING 718 /** Invalid telemetry setting. */
+#define LIBMC_ERROR_INVALIDTOOLPATHPROFILEINDEX 719 /** Invalid toolpath profile index. */
+#define LIBMC_ERROR_INVALIDTOOLPATHMODIFIERINDEX 720 /** Invalid toolpath modifier index. */
+#define LIBMC_ERROR_INVALIDOPERATIONTYPENAME 721 /** Invalid operation type name. MUST be a non-empty alphanumeric identifier. */
+#define LIBMC_ERROR_OPERATIONTYPENOTFOUND 722 /** Operation type not found. */
+#define LIBMC_ERROR_OPERATIONTYPEDEFINITIONMISMATCH 723 /** Operation type or parameter already registered with a different definition. */
+#define LIBMC_ERROR_OPERATIONTARGETSTATENOTFOUND 724 /** Target state of the operation type does not exist in the state machine. */
+#define LIBMC_ERROR_INVALIDOPERATIONPARAMETERNAME 725 /** Invalid operation parameter name. MUST be an alphanumeric identifier and MUST NOT be a reserved attribute name. */
+#define LIBMC_ERROR_OPERATIONPARAMETERNOTFOUND 726 /** Operation parameter not found. */
+#define LIBMC_ERROR_INVALIDOPERATIONPARAMETERDEFAULT 727 /** Default value of the operation parameter is outside of its range or not a valid enum option. */
+#define LIBMC_ERROR_OPERATIONITEMLISTNOTFOUND 728 /** Operation item list not found. */
+#define LIBMC_ERROR_OPERATIONITEMLISTFULL 729 /** Operation item list has reached its maximum item count. */
+#define LIBMC_ERROR_INVALIDOPERATIONSEQUENCENAME 730 /** Invalid operation sequence name. MUST be a non-empty alphanumeric identifier. */
+#define LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND 731 /** Operation sequence not found. */
+#define LIBMC_ERROR_INVALIDOPERATIONSEQUENCEXML 732 /** Operation sequence XML is malformed or has an unknown root element or namespace. */
+#define LIBMC_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED 733 /** Operation sequence validation failed. */
+#define LIBMC_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT 734 /** A newer revision of the operation sequence has been published in the meantime. */
+#define LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED 735 /** Published operation sequences are immutable. Create a working copy to make changes. */
+#define LIBMC_ERROR_OPERATIONNOTFOUND 736 /** Operation not found in the sequence. */
+#define LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED 737 /** An operation parameter value could not be evaluated. */
+#define LIBMC_ERROR_OPERATIONSEQUENCEEXECUTIONNOTFOUND 738 /** Operation sequence execution not found. */
+#define LIBMC_ERROR_OPERATIONSEQUENCEEXECUTIONNOTRUNNING 739 /** Operation sequence execution is not running. */
+#define LIBMC_ERROR_NOOPERATIONDISPATCHED 740 /** No operation has been dispatched in this state machine. */
+#define LIBMC_ERROR_OPERATIONVALUETYPEMISMATCH 741 /** Operation parameter cannot be returned in the requested type. */
+#define LIBMC_ERROR_OPERATIONDISPATCHERTRANSITIONMISSING 742 /** A dispatcher state is missing an outstate to an operation target state, or a target state is missing an outstate back to the dispatcher. */
+#define LIBMC_ERROR_OPERATIONSEQUENCESTORAGEFAILED 743 /** The operation sequence revision could not be stored in the database. */
+#define LIBMC_ERROR_OPERATIONSEQUENCEREGISTRYNOTFOUND 744 /** No operation sequence registry exists for the state machine instance. */
+#define LIBMC_ERROR_OPERATIONTYPEREGISTRATIONNOTALLOWED 745 /** Operation types can only be registered from the state environment of the owning state machine. */
+#define LIBMC_ERROR_INVALIDOPERATIONITEMINDEX 746 /** Invalid operation item index. */
+#define LIBMC_ERROR_INVALIDOPERATIONINDEX 747 /** Invalid operation index. */
+#define LIBMC_ERROR_INVALIDOPERATIONSEQUENCEISSUEINDEX 748 /** Invalid operation sequence issue index. */
+#define LIBMC_ERROR_INVALIDOPERATIONENUMOPTIONINDEX 749 /** Invalid operation enum option index. */
+#define LIBMC_ERROR_OPERATIONPARAMETERHASNORANGE 750 /** Operation parameter has no range. */
+#define LIBMC_ERROR_INVALIDOPERATIONEXPRESSIONMODE 751 /** Invalid operation expression mode for this parameter type. */
+#define LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE 752 /** The operationsequenceeditor element requires a statemachine attribute. */
+#define LIBMC_ERROR_OPERATIONSEQUENCEEDITNOTPERMITTED 753 /** The user is not permitted to edit operation sequences. */
+#define LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON 754 /** Invalid operation sequence JSON. */
+#define LIBMC_ERROR_OPERATIONICONRESOURCENOTFOUND 755 /** Operation icon resource not found. */
+#define LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED 756 /** The user is not permitted to perform this user management operation. */
+#define LIBMC_ERROR_ROLENOTASSIGNABLE 757 /** The role can not be assigned by the current user. */
+#define LIBMC_ERROR_CANNOTMODIFYOWNUSER 758 /** This operation is not allowed on the own user account. */
+#define LIBMC_ERROR_LASTUSERMANAGER 759 /** The operation would leave too few users with user management rights. */
+#define LIBMC_ERROR_INVALIDPASSWORDPROOF 760 /** The current password is not correct. */
+#define LIBMC_ERROR_PASSWORDCHALLENGENOTFOUND 761 /** The password challenge does not exist or has expired. */
+#define LIBMC_ERROR_INVALIDUSERMANAGEMENTCAPABILITY 762 /** Invalid user management capability. */
+#define LIBMC_ERROR_DUPLICATEUSERMANAGEMENTCAPABILITY 763 /** Duplicate user management capability. */
+#define LIBMC_ERROR_USERALREADYEXISTS 764 /** A user with this login already exists. */
+#define LIBMC_ERROR_INVALIDUSERDESCRIPTION 765 /** Invalid user description. */
+#define LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED 766 /** The first-run setup has already been completed. */
+#define LIBMC_ERROR_INVALIDSETUPCODE 767 /** Invalid setup code. */
+#define LIBMC_ERROR_FIRSTRUNADMINROLEINVALID 768 /** The first-run administrator role is invalid. */
+#define LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE 769 /** Invalid first-run setup code mode. */
+#define LIBMC_ERROR_FIRSTRUNNOTAVAILABLE 770 /** The first-run setup is not available. */
+#define LIBMC_ERROR_INVALIDSERVERSETUPCODE 771 /** Invalid setup code in the server configuration. It needs 8 to 64 letters or digits. */
+#define LIBMC_ERROR_INVALIDSCALARFUNCTION 772 /** Invalid scalar function value. */
+#define LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION 773 /** Invalid scalar function parameter declaration. */
+#define LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE 774 /** Scalar function is not invertible. */
+#define LIBMC_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN 775 /** Scalar function evaluation value is outside of the scalar function domain. */
+#define LIBMC_ERROR_PARAMETERISNOTASCALARFUNCTION 776 /** Parameter is not a scalar function parameter. */
+#define LIBMC_ERROR_PARAMETERISNOTANASSET 777 /** Parameter is not an asset parameter. */
+#define LIBMC_ERROR_INVALIDASSETDEFINITION 778 /** Invalid asset parameter declaration. */
+#define LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND 779 /** Machine configuration asset not found. */
+#define LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH 780 /** Machine configuration asset does not match its declaration. */
+#define LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD 781 /** Invalid machine configuration asset upload. */
+#define LIBMC_ERROR_INVALIDENUMERATIONDEFINITION 782 /** Invalid enumeration declaration. */
+#define LIBMC_ERROR_ENUMERATIONNOTFOUND 783 /** Enumeration not found. */
+#define LIBMC_ERROR_INVALIDENUMVALUE 784 /** Value is not an option of the enumeration. */
+#define LIBMC_ERROR_ENUMOPTIONRETIRED 785 /** Enumeration option is retired and cannot be selected. */
+#define LIBMC_ERROR_PARAMETERISNOTANENUM 786 /** Parameter is not an enum parameter. */
+#define LIBMC_ERROR_ENUMOPTIONREMOVED 787 /** A known enumeration option was removed from the configuration. Retire it with replacedby instead. */
+#define LIBMC_ERROR_INVALIDUUIDLIST 788 /** Invalid UUID list value. */
+#define LIBMC_ERROR_INVALIDUUIDLISTDEFINITION 789 /** Invalid UUID list parameter declaration. */
+#define LIBMC_ERROR_PARAMETERISNOTAUUIDLIST 790 /** Parameter is not a UUID list parameter. */
+#define LIBMC_ERROR_NOSTREAMRESULT 791 /** API response is not a stream. */
+#define LIBMC_ERROR_DOWNLOADCANCELLED 792 /** Download was cancelled. */
+#define LIBMC_ERROR_INVALIDSTREAMCHUNK 793 /** Invalid stream chunk range. */
+#define LIBMC_ERROR_DOWNLOADTICKETEXPIRED 794 /** Download ticket has expired or has been revoked. */
+#define LIBMC_ERROR_TOOMANYDOWNLOADS 795 /** Too many concurrent downloads. */
+#define LIBMC_ERROR_CLIENTACTIONNOTFOUND 796 /** Client action not found. */
+#define LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED 797 /** Client action has already been claimed. */
+#define LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS 798 /** Storage stream has active downloads. */
+#define LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE 799 /** Session handler is not available. */
+#define LIBMC_ERROR_LIBRARYEDITNOTPERMITTED 800 /** The user is not permitted to change library entries. */
+#define LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED 802 /** The user is not permitted to select library entries. */
+#define LIBMC_ERROR_LIBRARYKINDNOTREGISTERED 803 /** Library kind is not registered. */
+#define LIBMC_ERROR_INVALIDLIBRARYREQUEST 804 /** Invalid library request. */
+#define LIBMC_ERROR_MISSINGLIBRARYKIND 805 /** Library widget has no kind. */
 
 /*************************************************************************************************************************
  Error strings for LibMC
@@ -1348,6 +1448,106 @@ inline const char * LIBMC_GETERRORSTRING (LibMCResult nErrorCode) {
     case LIBMC_ERROR_TELEMETRYCHUNKIDMISMATCH: return "Telemetry Chunk ID mismatch.";
     case LIBMC_ERROR_TELEMETRYCHUNKISREADONLY: return "Telemetry Chunk is readonly.";
     case LIBMC_ERROR_TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY: return "Telemetry Chunks can only be archived if readonly.";
+    case LIBMC_ERROR_INVALIDTELEMETRYCHANNELTYPE: return "Invalid telemetry channel type.";
+    case LIBMC_ERROR_MISSINGTELEMETRYCHANNELIDENTIFIER: return "Missing telemetry channel identifier.";
+    case LIBMC_ERROR_MISSINGTELEMETRYCHANNELDESCRIPTION: return "Missing telemetry channel description.";
+    case LIBMC_ERROR_XMLNODEHASNULLNAMESPACE: return "XML node has a null namespace. Ensure the XML document declares a namespace on the root element.";
+    case LIBMC_ERROR_RESOURCEENTRYSIZISMISMATCH: return "Resource entry size mismatch between index and ZIP content.";
+    case LIBMC_ERROR_RESOURCEENTRYCHECKSUMMISMATCH: return "Resource entry SHA256 checksum mismatch.";
+    case LIBMC_ERROR_INVALIDRESOURCEENTRYSHA256: return "Invalid resource entry SHA256 value.";
+    case LIBMC_ERROR_SESSIONVARIABLENOTFOUND: return "Session variable not found.";
+    case LIBMC_ERROR_DUPLICATESESSIONVARIABLE: return "Duplicate session variable.";
+    case LIBMC_ERROR_INVALIDSESSIONVARIABLENAME: return "Invalid session variable name.";
+    case LIBMC_ERROR_MISSINGSESSIONVARIABLENAME: return "Missing session variable name.";
+    case LIBMC_ERROR_MISSINGSESSIONVARIABLETYPE: return "Missing session variable type.";
+    case LIBMC_ERROR_INVALIDSESSIONREFERENCE: return "Invalid session reference in UI expression.";
+    case LIBMC_ERROR_INVALIDTELEMETRYSETTING: return "Invalid telemetry setting.";
+    case LIBMC_ERROR_INVALIDTOOLPATHPROFILEINDEX: return "Invalid toolpath profile index.";
+    case LIBMC_ERROR_INVALIDTOOLPATHMODIFIERINDEX: return "Invalid toolpath modifier index.";
+    case LIBMC_ERROR_INVALIDOPERATIONTYPENAME: return "Invalid operation type name. MUST be a non-empty alphanumeric identifier.";
+    case LIBMC_ERROR_OPERATIONTYPENOTFOUND: return "Operation type not found.";
+    case LIBMC_ERROR_OPERATIONTYPEDEFINITIONMISMATCH: return "Operation type or parameter already registered with a different definition.";
+    case LIBMC_ERROR_OPERATIONTARGETSTATENOTFOUND: return "Target state of the operation type does not exist in the state machine.";
+    case LIBMC_ERROR_INVALIDOPERATIONPARAMETERNAME: return "Invalid operation parameter name. MUST be an alphanumeric identifier and MUST NOT be a reserved attribute name.";
+    case LIBMC_ERROR_OPERATIONPARAMETERNOTFOUND: return "Operation parameter not found.";
+    case LIBMC_ERROR_INVALIDOPERATIONPARAMETERDEFAULT: return "Default value of the operation parameter is outside of its range or not a valid enum option.";
+    case LIBMC_ERROR_OPERATIONITEMLISTNOTFOUND: return "Operation item list not found.";
+    case LIBMC_ERROR_OPERATIONITEMLISTFULL: return "Operation item list has reached its maximum item count.";
+    case LIBMC_ERROR_INVALIDOPERATIONSEQUENCENAME: return "Invalid operation sequence name. MUST be a non-empty alphanumeric identifier.";
+    case LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND: return "Operation sequence not found.";
+    case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEXML: return "Operation sequence XML is malformed or has an unknown root element or namespace.";
+    case LIBMC_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED: return "Operation sequence validation failed.";
+    case LIBMC_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT: return "A newer revision of the operation sequence has been published in the meantime.";
+    case LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED: return "Published operation sequences are immutable. Create a working copy to make changes.";
+    case LIBMC_ERROR_OPERATIONNOTFOUND: return "Operation not found in the sequence.";
+    case LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED: return "An operation parameter value could not be evaluated.";
+    case LIBMC_ERROR_OPERATIONSEQUENCEEXECUTIONNOTFOUND: return "Operation sequence execution not found.";
+    case LIBMC_ERROR_OPERATIONSEQUENCEEXECUTIONNOTRUNNING: return "Operation sequence execution is not running.";
+    case LIBMC_ERROR_NOOPERATIONDISPATCHED: return "No operation has been dispatched in this state machine.";
+    case LIBMC_ERROR_OPERATIONVALUETYPEMISMATCH: return "Operation parameter cannot be returned in the requested type.";
+    case LIBMC_ERROR_OPERATIONDISPATCHERTRANSITIONMISSING: return "A dispatcher state is missing an outstate to an operation target state, or a target state is missing an outstate back to the dispatcher.";
+    case LIBMC_ERROR_OPERATIONSEQUENCESTORAGEFAILED: return "The operation sequence revision could not be stored in the database.";
+    case LIBMC_ERROR_OPERATIONSEQUENCEREGISTRYNOTFOUND: return "No operation sequence registry exists for the state machine instance.";
+    case LIBMC_ERROR_OPERATIONTYPEREGISTRATIONNOTALLOWED: return "Operation types can only be registered from the state environment of the owning state machine.";
+    case LIBMC_ERROR_INVALIDOPERATIONITEMINDEX: return "Invalid operation item index.";
+    case LIBMC_ERROR_INVALIDOPERATIONINDEX: return "Invalid operation index.";
+    case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEISSUEINDEX: return "Invalid operation sequence issue index.";
+    case LIBMC_ERROR_INVALIDOPERATIONENUMOPTIONINDEX: return "Invalid operation enum option index.";
+    case LIBMC_ERROR_OPERATIONPARAMETERHASNORANGE: return "Operation parameter has no range.";
+    case LIBMC_ERROR_INVALIDOPERATIONEXPRESSIONMODE: return "Invalid operation expression mode for this parameter type.";
+    case LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE: return "The operationsequenceeditor element requires a statemachine attribute.";
+    case LIBMC_ERROR_OPERATIONSEQUENCEEDITNOTPERMITTED: return "The user is not permitted to edit operation sequences.";
+    case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON: return "Invalid operation sequence JSON.";
+    case LIBMC_ERROR_OPERATIONICONRESOURCENOTFOUND: return "Operation icon resource not found.";
+    case LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED: return "The user is not permitted to perform this user management operation.";
+    case LIBMC_ERROR_ROLENOTASSIGNABLE: return "The role can not be assigned by the current user.";
+    case LIBMC_ERROR_CANNOTMODIFYOWNUSER: return "This operation is not allowed on the own user account.";
+    case LIBMC_ERROR_LASTUSERMANAGER: return "The operation would leave too few users with user management rights.";
+    case LIBMC_ERROR_INVALIDPASSWORDPROOF: return "The current password is not correct.";
+    case LIBMC_ERROR_PASSWORDCHALLENGENOTFOUND: return "The password challenge does not exist or has expired.";
+    case LIBMC_ERROR_INVALIDUSERMANAGEMENTCAPABILITY: return "Invalid user management capability.";
+    case LIBMC_ERROR_DUPLICATEUSERMANAGEMENTCAPABILITY: return "Duplicate user management capability.";
+    case LIBMC_ERROR_USERALREADYEXISTS: return "A user with this login already exists.";
+    case LIBMC_ERROR_INVALIDUSERDESCRIPTION: return "Invalid user description.";
+    case LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED: return "The first-run setup has already been completed.";
+    case LIBMC_ERROR_INVALIDSETUPCODE: return "Invalid setup code.";
+    case LIBMC_ERROR_FIRSTRUNADMINROLEINVALID: return "The first-run administrator role is invalid.";
+    case LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE: return "Invalid first-run setup code mode.";
+    case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "The first-run setup is not available.";
+    case LIBMC_ERROR_INVALIDSERVERSETUPCODE: return "Invalid setup code in the server configuration. It needs 8 to 64 letters or digits.";
+    case LIBMC_ERROR_INVALIDSCALARFUNCTION: return "Invalid scalar function value.";
+    case LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION: return "Invalid scalar function parameter declaration.";
+    case LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE: return "Scalar function is not invertible.";
+    case LIBMC_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN: return "Scalar function evaluation value is outside of the scalar function domain.";
+    case LIBMC_ERROR_PARAMETERISNOTASCALARFUNCTION: return "Parameter is not a scalar function parameter.";
+    case LIBMC_ERROR_PARAMETERISNOTANASSET: return "Parameter is not an asset parameter.";
+    case LIBMC_ERROR_INVALIDASSETDEFINITION: return "Invalid asset parameter declaration.";
+    case LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "Machine configuration asset not found.";
+    case LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "Machine configuration asset does not match its declaration.";
+    case LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD: return "Invalid machine configuration asset upload.";
+    case LIBMC_ERROR_INVALIDENUMERATIONDEFINITION: return "Invalid enumeration declaration.";
+    case LIBMC_ERROR_ENUMERATIONNOTFOUND: return "Enumeration not found.";
+    case LIBMC_ERROR_INVALIDENUMVALUE: return "Value is not an option of the enumeration.";
+    case LIBMC_ERROR_ENUMOPTIONRETIRED: return "Enumeration option is retired and cannot be selected.";
+    case LIBMC_ERROR_PARAMETERISNOTANENUM: return "Parameter is not an enum parameter.";
+    case LIBMC_ERROR_ENUMOPTIONREMOVED: return "A known enumeration option was removed from the configuration. Retire it with replacedby instead.";
+    case LIBMC_ERROR_INVALIDUUIDLIST: return "Invalid UUID list value.";
+    case LIBMC_ERROR_INVALIDUUIDLISTDEFINITION: return "Invalid UUID list parameter declaration.";
+    case LIBMC_ERROR_PARAMETERISNOTAUUIDLIST: return "Parameter is not a UUID list parameter.";
+    case LIBMC_ERROR_NOSTREAMRESULT: return "API response is not a stream.";
+    case LIBMC_ERROR_DOWNLOADCANCELLED: return "Download was cancelled.";
+    case LIBMC_ERROR_INVALIDSTREAMCHUNK: return "Invalid stream chunk range.";
+    case LIBMC_ERROR_DOWNLOADTICKETEXPIRED: return "Download ticket has expired or has been revoked.";
+    case LIBMC_ERROR_TOOMANYDOWNLOADS: return "Too many concurrent downloads.";
+    case LIBMC_ERROR_CLIENTACTIONNOTFOUND: return "Client action not found.";
+    case LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED: return "Client action has already been claimed.";
+    case LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS: return "Storage stream has active downloads.";
+    case LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE: return "Session handler is not available.";
+    case LIBMC_ERROR_LIBRARYEDITNOTPERMITTED: return "The user is not permitted to change library entries.";
+    case LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED: return "The user is not permitted to select library entries.";
+    case LIBMC_ERROR_LIBRARYKINDNOTREGISTERED: return "Library kind is not registered.";
+    case LIBMC_ERROR_INVALIDLIBRARYREQUEST: return "Invalid library request.";
+    case LIBMC_ERROR_MISSINGLIBRARYKIND: return "Library widget has no kind.";
     default: return "unknown error";
   }
 }
@@ -1386,6 +1586,7 @@ namespace LibMC {
   };
   
   enum class eStreamConnectionType : LibMC_int32 {
+    Unknown = 0,
     JSONEventStream = 1,
     JPEGImageStream = 2
   };

@@ -71,12 +71,15 @@ private:
     std::vector<uint8_t> m_FirmwareData;
 
     std::vector<uint8_t> m_FPGAData;
+    std::vector<uint8_t> m_FPGADataCEBA2;
+    std::vector<uint8_t> m_FPGADataCEBA4;
     std::vector<uint8_t> m_AuxiliaryData;
     std::string m_sIPAddress;
     std::string m_sConfigurationTemplateXML;
     std::string m_sSimulationSubDirectory;
 
     bool m_bSendToHardware;
+    bool m_bSimulationFileOutputEnabled;
 
 public:
 
@@ -101,6 +104,10 @@ public:
     void SetSendToHardware(const bool bSendToHardware) override;
 
     bool GetSendToHardware() override;
+
+    void SetSimulationFileOutputEnabled(const bool bEnabled) override;
+
+    bool GetSimulationFileOutputEnabled() override;
 
 	std::string GetIPAddress() override;
 

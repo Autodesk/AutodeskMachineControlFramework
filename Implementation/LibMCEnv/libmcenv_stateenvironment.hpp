@@ -68,6 +68,8 @@ private:
 
 	std::string m_sPreviousStateName;
 
+	AMC::PParameterGroup findParameterGroupOfType(const std::string& sParameterGroup, const std::string& sParameterName, AMC::eParameterDataType eDataType);
+
 protected:
 
 
@@ -89,11 +91,17 @@ public:
 
 	bool SignalQueueIsEmpty(const std::string& sSignalTypeName) override;
 
+	bool QueueHasSignal(const std::string& sSignalTypeName) override;
+
 	ISignalHandler* GetUnhandledSignalByUUID(const std::string& sUUID, const bool bMustExist) override;
 
 	void ClearUnhandledSignalsOfType(const std::string& sSignalTypeName) override;
 
 	void ClearAllUnhandledSignals() override;
+
+	ITelemetryChannel* RegisterTelemetryChannel(const std::string& sChannelIdentifier, const std::string& sChannelDescription, const LibMCEnv::eTelemetryChannelType eChannelType) override;
+
+	ITelemetryChannel* FindTelemetryChannel(const std::string& sChannelIdentifier, const bool bFailIfNotExisting) override;	
 
 	bool HasBuildJob(const std::string& sBuildUUID) override;
 
@@ -149,6 +157,40 @@ public:
 
 	bool GetBoolParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
 
+	bool HasParameterGroup(const std::string& sParameterGroup) override;
+
+	bool HasParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
+
+	LibMCEnv_uint32 GetParameterGroupParameterCount(const std::string& sParameterGroup) override;
+
+	std::string GetParameterGroupParameterName(const std::string& sParameterGroup, const LibMCEnv_uint32 nIndex) override;
+
+	std::string GetParameterGroupParameterDescription(const std::string& sParameterGroup, const LibMCEnv_uint32 nIndex) override;
+
+	LibMCEnv::eParameterDataType GetParameterGroupParameterType(const std::string& sParameterGroup, const std::string& sParameterName) override;
+
+	bool HasSessionVariable(const std::string& sVariableName) override;
+
+	void SetSessionVariableForAllSessions(const std::string& sVariableName, const std::string& sValue) override;
+
+	void SetSessionVariableForAllSessionsAsUUID(const std::string& sVariableName, const std::string& sValue) override;
+
+	void SetSessionVariableForAllSessionsAsDouble(const std::string& sVariableName, const LibMCEnv_double dValue) override;
+
+	void SetSessionVariableForAllSessionsAsInteger(const std::string& sVariableName, const LibMCEnv_int64 nValue) override;
+
+	void SetSessionVariableForAllSessionsAsBool(const std::string& sVariableName, const bool bValue) override;
+
+	IFormula* CreateFormula(const std::string& sFormula) override;
+
+	std::string EvaluateFormula(const std::string& sFormula) override;
+
+	LibMCEnv_double EvaluateFormulaAsDouble(const std::string& sFormula) override;
+
+	LibMCEnv_int64 EvaluateFormulaAsInteger(const std::string& sFormula) override;
+
+	bool EvaluateFormulaAsBool(const std::string& sFormula) override;
+
 	bool HasResourceData(const std::string& sIdentifier) override;
 
 	void LoadResourceData(const std::string& sResourceName, LibMCEnv_uint64 nResourceDataBufferSize, LibMCEnv_uint64* pResourceDataNeededCount, LibMCEnv_uint8* pResourceDataBuffer) override;
@@ -158,6 +200,10 @@ public:
 	IImageData* CreateEmptyImage(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY, const LibMCEnv::eImagePixelFormat ePixelFormat) override;
 
 	IImageLoader* CreateImageLoader() override;
+
+	IVideoStream* CreateVideoStream(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, const LibMCEnv_uint32 nPauseToleranceInMicroseconds, const LibMCEnv_uint32 nFrameCacheDurationInMicroseconds) override;
+
+	IVideoStream* FindVideoStream(const std::string& sStreamUUID) override;
 
 	LibMCEnv_uint64 GetGlobalTimerInMilliseconds() override;
 
@@ -192,6 +238,30 @@ public:
 	IDataTable* CreateDataTable() override;
 
 	IMachineConfigurationHandler* CreateMachineConfigurationHandler() override;
+
+	ILibraryHandler* CreateLibraryHandler() override;
+
+	IScalarFunction* GetScalarFunctionParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
+
+	IMachineConfigurationAsset* GetAssetParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
+
+	IScalarFunction* CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double* pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double* pYValuesBuffer) override;
+
+	std::string GetEnumParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
+
+	void SetEnumParameter(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sValue) override;
+
+	bool EnumParameterIs(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sValue) override;
+
+	IEnumeration* GetEnumeration(const std::string& sEnumerationName) override;
+
+	IUUIDList* GetUUIDListParameter(const std::string& sParameterGroup, const std::string& sParameterName) override;
+
+	void SetUUIDListParameter(const std::string& sParameterGroup, const std::string& sParameterName, IUUIDList* pUUIDListInstance) override;
+
+	bool UUIDListParameterContains(const std::string& sParameterGroup, const std::string& sParameterName, const std::string& sUUID) override;
+
+	IUUIDList* CreateUUIDList() override;
 
 	IDiscreteFieldData2D* CreateDiscreteField2D(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY, const LibMCEnv_double dOriginX, const LibMCEnv_double dOriginY, const LibMCEnv_double dDefaultValue) override;	
 
@@ -233,11 +303,37 @@ public:
 
 	IStreamReader* LoadStream(const std::string& sUUID, const bool bMustExist) override;
 
+	bool StartStreamDownloadForSession(const std::string& sSessionUUID, const std::string& sStreamUUID, const std::string& sFileName) override;
+
+	void GetStreamDownloadProgress(const std::string& sStreamUUID, LibMCEnv_uint32& nActiveConnections, LibMCEnv_uint64& nDeliveredBytes, LibMCEnv_uint64& nTotalBytes, bool& bCompleted, LibMCEnv_uint64& nMillisecondsSinceActivity) override;
+
+	bool CancelStreamDownloads(const std::string& sStreamUUID) override;
+
+	void DeleteStorageStream(const std::string& sUUID) override;
+
+	LibMCEnv_uint32 EnforceStreamRetention(const std::string& sName, const LibMCEnv_uint32 nKeepCount) override;
+
+	IZIPStreamReader* OpenZIPStream(const std::string& sUUID) override;
+
+	IWorkingDirectory* CreateWorkingDirectory() override;
+
+	void DeleteBuildExecution(const std::string& sExecutionUUID, const bool bAbortRecordingCaptures) override;
+
 	IDateTime* GetCurrentDateTime() override;
 
 	IDateTime* GetCustomDateTime(const LibMCEnv_uint32 nYear, const LibMCEnv_uint32 nMonth, const LibMCEnv_uint32 nDay, const LibMCEnv_uint32 nHour, const LibMCEnv_uint32 nMinute, const LibMCEnv_uint32 nSecond, const LibMCEnv_uint32 nMicrosecond)  override;
 
 	IDateTime* GetStartDateTime() override;
+
+	IOperationSequenceHandler* GetOperationSequenceHandler() override;
+
+	IOperationSequenceExecution* StartOperationSequence(const std::string& sExecutionName, const std::string& sSequenceName, const std::string& sBindingGroup, const std::string& sReturnState) override;
+
+	IOperationSequenceExecution* FindOperationSequenceExecution(const std::string& sExecutionName, const bool bFailIfNotExisting) override;
+
+	bool HasDispatchedOperation() override;
+
+	IDispatchedOperation* GetDispatchedOperation() override;
 
 };
 

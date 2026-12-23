@@ -241,6 +241,56 @@ LibMCResult libmc_streamconnection_getstreamtype(LibMC_StreamConnection pStreamC
 	}
 }
 
+LibMCResult libmc_streamconnection_setresumeeventid(LibMC_StreamConnection pStreamConnection, LibMC_uint64 nEventID)
+{
+	IBase* pIBaseClass = (IBase *)pStreamConnection;
+
+	try {
+		IStreamConnection* pIStreamConnection = dynamic_cast<IStreamConnection*>(pIBaseClass);
+		if (!pIStreamConnection)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		pIStreamConnection->SetResumeEventID(nEventID);
+
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCResult libmc_streamconnection_isactive(LibMC_StreamConnection pStreamConnection, bool * pIsActive)
+{
+	IBase* pIBaseClass = (IBase *)pStreamConnection;
+
+	try {
+		if (pIsActive == nullptr)
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		IStreamConnection* pIStreamConnection = dynamic_cast<IStreamConnection*>(pIBaseClass);
+		if (!pIStreamConnection)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		*pIsActive = pIStreamConnection->IsActive();
+
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for APIRequestHandler
@@ -566,6 +616,171 @@ LibMCResult libmc_apirequesthandler_getcontentdispositionname(LibMC_APIRequestHa
 	}
 }
 
+LibMCResult libmc_apirequesthandler_setclientaddress(LibMC_APIRequestHandler pAPIRequestHandler, const char * pClientAddress)
+{
+	IBase* pIBaseClass = (IBase *)pAPIRequestHandler;
+
+	try {
+		if (pClientAddress == nullptr)
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		std::string sClientAddress(pClientAddress);
+		IAPIRequestHandler* pIAPIRequestHandler = dynamic_cast<IAPIRequestHandler*>(pIBaseClass);
+		if (!pIAPIRequestHandler)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		pIAPIRequestHandler->SetClientAddress(sClientAddress);
+
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCResult libmc_apirequesthandler_hasstreamresult(LibMC_APIRequestHandler pAPIRequestHandler, bool * pHasStream)
+{
+	IBase* pIBaseClass = (IBase *)pAPIRequestHandler;
+
+	try {
+		if (pHasStream == nullptr)
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		IAPIRequestHandler* pIAPIRequestHandler = dynamic_cast<IAPIRequestHandler*>(pIBaseClass);
+		if (!pIAPIRequestHandler)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		*pHasStream = pIAPIRequestHandler->HasStreamResult();
+
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCResult libmc_apirequesthandler_getresultstreaminfo(LibMC_APIRequestHandler pAPIRequestHandler, LibMC_uint64 * pSize, const LibMC_uint32 nETagBufferSize, LibMC_uint32* pETagNeededChars, char * pETagBuffer, const LibMC_uint32 nLastModifiedBufferSize, LibMC_uint32* pLastModifiedNeededChars, char * pLastModifiedBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pAPIRequestHandler;
+
+	try {
+		if (!pSize)
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		if ( (!pETagBuffer) && !(pETagNeededChars) )
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		if ( (!pLastModifiedBuffer) && !(pLastModifiedNeededChars) )
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		std::string sETag("");
+		std::string sLastModified("");
+		IAPIRequestHandler* pIAPIRequestHandler = dynamic_cast<IAPIRequestHandler*>(pIBaseClass);
+		if (!pIAPIRequestHandler)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pETagBuffer == nullptr) || (pLastModifiedBuffer == nullptr);
+		if (isCacheCall) {
+			pIAPIRequestHandler->GetResultStreamInfo(*pSize, sETag, sLastModified);
+
+			pIAPIRequestHandler->_setCache (new ParameterCache_3<LibMC_uint64, std::string, std::string> (*pSize, sETag, sLastModified));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_3<LibMC_uint64, std::string, std::string>*> (pIAPIRequestHandler->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+			cache->retrieveData (*pSize, sETag, sLastModified);
+			pIAPIRequestHandler->_setCache (nullptr);
+		}
+		
+		if (pETagNeededChars)
+			*pETagNeededChars = (LibMC_uint32) (sETag.size()+1);
+		if (pETagBuffer) {
+			if (sETag.size() >= nETagBufferSize)
+				throw ELibMCInterfaceException (LIBMC_ERROR_BUFFERTOOSMALL);
+			for (size_t iETag = 0; iETag < sETag.size(); iETag++)
+				pETagBuffer[iETag] = sETag[iETag];
+			pETagBuffer[sETag.size()] = 0;
+		}
+		if (pLastModifiedNeededChars)
+			*pLastModifiedNeededChars = (LibMC_uint32) (sLastModified.size()+1);
+		if (pLastModifiedBuffer) {
+			if (sLastModified.size() >= nLastModifiedBufferSize)
+				throw ELibMCInterfaceException (LIBMC_ERROR_BUFFERTOOSMALL);
+			for (size_t iLastModified = 0; iLastModified < sLastModified.size(); iLastModified++)
+				pLastModifiedBuffer[iLastModified] = sLastModified[iLastModified];
+			pLastModifiedBuffer[sLastModified.size()] = 0;
+		}
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCResult libmc_apirequesthandler_readresultstreamchunk(LibMC_APIRequestHandler pAPIRequestHandler, LibMC_uint64 nOffset, LibMC_uint64 nLength, const LibMC_uint64 nDataBufferSize, LibMC_uint64* pDataNeededCount, LibMC_uint8 * pDataBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pAPIRequestHandler;
+
+	try {
+		if ((!pDataBuffer) && !(pDataNeededCount))
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		IAPIRequestHandler* pIAPIRequestHandler = dynamic_cast<IAPIRequestHandler*>(pIBaseClass);
+		if (!pIAPIRequestHandler)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		pIAPIRequestHandler->ReadResultStreamChunk(nOffset, nLength, nDataBufferSize, pDataNeededCount, pDataBuffer);
+
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCResult libmc_apirequesthandler_finishstreamresult(LibMC_APIRequestHandler pAPIRequestHandler, bool bSuccess)
+{
+	IBase* pIBaseClass = (IBase *)pAPIRequestHandler;
+
+	try {
+		IAPIRequestHandler* pIAPIRequestHandler = dynamic_cast<IAPIRequestHandler*>(pIBaseClass);
+		if (!pIAPIRequestHandler)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		pIAPIRequestHandler->FinishStreamResult(bSuccess);
+
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for MCContext
@@ -616,6 +831,33 @@ LibMCResult libmc_mccontext_settempbasepath(LibMC_MCContext pMCContext, const ch
 			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
 		
 		pIMCContext->SetTempBasePath(sTempBasePath);
+
+		return LIBMC_SUCCESS;
+	}
+	catch (ELibMCInterfaceException & Exception) {
+		return handleLibMCException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCResult libmc_mccontext_setfirstrunsetupcode(LibMC_MCContext pMCContext, const char * pSetupCode)
+{
+	IBase* pIBaseClass = (IBase *)pMCContext;
+
+	try {
+		if (pSetupCode == nullptr)
+			throw ELibMCInterfaceException (LIBMC_ERROR_INVALIDPARAM);
+		std::string sSetupCode(pSetupCode);
+		IMCContext* pIMCContext = dynamic_cast<IMCContext*>(pIBaseClass);
+		if (!pIMCContext)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDCAST);
+		
+		pIMCContext->SetFirstRunSetupCode(sSetupCode);
 
 		return LIBMC_SUCCESS;
 	}
@@ -1021,6 +1263,10 @@ LibMCResult LibMC::Impl::LibMC_GetProcAddress (const char * pProcName, void ** p
 		*ppProcAddress = (void*) &libmc_streamconnection_getidledelay;
 	if (sProcName == "libmc_streamconnection_getstreamtype") 
 		*ppProcAddress = (void*) &libmc_streamconnection_getstreamtype;
+	if (sProcName == "libmc_streamconnection_setresumeeventid") 
+		*ppProcAddress = (void*) &libmc_streamconnection_setresumeeventid;
+	if (sProcName == "libmc_streamconnection_isactive") 
+		*ppProcAddress = (void*) &libmc_streamconnection_isactive;
 	if (sProcName == "libmc_apirequesthandler_expectsrawbody") 
 		*ppProcAddress = (void*) &libmc_apirequesthandler_expectsrawbody;
 	if (sProcName == "libmc_apirequesthandler_expectsformdata") 
@@ -1039,10 +1285,22 @@ LibMCResult LibMC::Impl::LibMC_GetProcAddress (const char * pProcName, void ** p
 		*ppProcAddress = (void*) &libmc_apirequesthandler_getresultdata;
 	if (sProcName == "libmc_apirequesthandler_getcontentdispositionname") 
 		*ppProcAddress = (void*) &libmc_apirequesthandler_getcontentdispositionname;
+	if (sProcName == "libmc_apirequesthandler_setclientaddress") 
+		*ppProcAddress = (void*) &libmc_apirequesthandler_setclientaddress;
+	if (sProcName == "libmc_apirequesthandler_hasstreamresult") 
+		*ppProcAddress = (void*) &libmc_apirequesthandler_hasstreamresult;
+	if (sProcName == "libmc_apirequesthandler_getresultstreaminfo") 
+		*ppProcAddress = (void*) &libmc_apirequesthandler_getresultstreaminfo;
+	if (sProcName == "libmc_apirequesthandler_readresultstreamchunk") 
+		*ppProcAddress = (void*) &libmc_apirequesthandler_readresultstreamchunk;
+	if (sProcName == "libmc_apirequesthandler_finishstreamresult") 
+		*ppProcAddress = (void*) &libmc_apirequesthandler_finishstreamresult;
 	if (sProcName == "libmc_mccontext_registerlibrarypath") 
 		*ppProcAddress = (void*) &libmc_mccontext_registerlibrarypath;
 	if (sProcName == "libmc_mccontext_settempbasepath") 
 		*ppProcAddress = (void*) &libmc_mccontext_settempbasepath;
+	if (sProcName == "libmc_mccontext_setfirstrunsetupcode") 
+		*ppProcAddress = (void*) &libmc_mccontext_setfirstrunsetupcode;
 	if (sProcName == "libmc_mccontext_parseconfiguration") 
 		*ppProcAddress = (void*) &libmc_mccontext_parseconfiguration;
 	if (sProcName == "libmc_mccontext_setparameteroverride") 

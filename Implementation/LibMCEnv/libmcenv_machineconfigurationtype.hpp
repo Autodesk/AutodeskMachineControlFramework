@@ -46,6 +46,15 @@ Abstract: This is the class declaration of CMachineConfigurationType
 
 // Include custom headers here.
 #include "libmcdata_dynamic.hpp"
+#include "amc_statemachinedata.hpp"
+#include "amc_resourcepackage.hpp"
+#include "amc_configurationregistry.hpp"
+#include "amc_parametertype.hpp"
+#include "amc_enumdefinition.hpp"
+
+#include <functional>
+#include <map>
+#include <vector>
 
 namespace LibMCEnv {
 namespace Impl {
@@ -59,10 +68,66 @@ class CMachineConfigurationType : public virtual IMachineConfigurationType, publ
 private:
 
 	LibMCData::PMachineConfigurationType m_pMachineConfigurationType;
+	AMC::PStateMachineData m_pStateMachineData;
+
+	// Needed for asset imports and asset content. May be null.
+	LibMCData::PDataModel m_pDataModel;
+	AMC::PResourcePackage m_pResourcePackage;
+
+	LibMCData::PMachineConfigurationAsset importAssetFromData(const std::string& sAssetClass, const std::string& sFileName, const std::string& sMimeType, const uint8_t* pData, uint64_t nDataSize, const std::string& sUserUUID, const std::string& sOrigin);
+	LibMCData::PMachineConfigurationAsset importAssetFromResourceInternal(const std::string& sAssetClass, const std::string& sResourceName);
+
+	// Imports the defaultresource of every mapped asset parameter. Returns path -> asset UUID (nil UUID without default).
+	std::map<std::string, std::string> resolveDefaultAssetValues();
+
+	void recordAssetReferencesOfVersion(LibMCData::PMachineConfigurationVersion pVersion);
+
+	AMC::PConfigurationRegistry getRegistry();
+
+	// 0 if this software has not registered a schema version for the type yet.
+	uint32_t getRuntimeSchemaVersionInternal();
+
+	// The current version of the runtime schema, or the stored active version if no runtime schema is known.
+	LibMCData::PMachineConfigurationVersion getEffectiveActiveVersion();
+
+	// Keeps the stored active version pointer in sync for software that reads it directly.
+	void storeActiveVersion(LibMCData::PMachineConfigurationVersion pVersion);
+
+	// Returns the newest version this software can read. If it has an older schema, it is migrated and stored as a new version.
+	// postProcess may rewrite a migrated document before it is stored.
+	LibMCData::PMachineConfigurationVersion openCurrentVersion(uint32_t nRuntimeSchemaVersion, std::function<std::string(const std::string&)> postProcess);
+
+	static std::string transferIntoDocument(const std::string& sSourceXML, const std::string& sChangeBaseXML, const std::string& sTargetXML, const std::vector<AMC::sConfigurationMigrationStep>& steps, uint32_t* pTransferredCount);
 
 public:
 
-	CMachineConfigurationType(LibMCData::PMachineConfigurationType pMachineConfigurationType);
+	struct sDocumentParameter {
+		std::string m_sPath;
+		std::string m_sStateMachine;
+		std::string m_sGroup;
+		std::string m_sParameter;
+		std::string m_sDescription;
+		AMC::eParameterDataType m_DataType;
+		std::string m_sDefaultValue;
+		// In the string form of state machine parameters. The declared default if the document has no leaf.
+		std::string m_sValue;
+		bool m_bPresent;
+		AMC::PEnumDefinition m_pEnumDefinition;
+	};
+
+	// Lists the parameters mapped to sSchemaType, sorted by path.
+	static std::vector<sDocumentParameter> describeDocumentParameters(AMC::PStateMachineData pStateMachineData, const std::string& sSchemaType, const std::string& sXMLString);
+
+	// Values are given in the string form of state machine parameters. Asset parameters can not be set.
+	static std::string setDocumentParameterValues(AMC::PStateMachineData pStateMachineData, const std::string& sSchemaType, const std::string& sXMLString, const std::map<std::string, std::string>& values);
+
+	// Builds a document from the declared defaults of the parameters mapped to sSchemaType. No mapping is required.
+	static std::string buildDocumentFromParameterDefaults(AMC::PStateMachineData pStateMachineData, const std::string& sSchemaType, const std::string& sTypeName, const std::string& sXSDString, uint32_t nSchemaVersion);
+
+	// Writes the values of a document to the parameters mapped to sSchemaType. Missing leaves fall back to the declared default.
+	static uint32_t applyDocumentToParameters(AMC::PStateMachineData pStateMachineData, const std::string& sSchemaType, const std::string& sXMLString, const std::string& sSourceDescription);
+
+	CMachineConfigurationType(LibMCData::PMachineConfigurationType pMachineConfigurationType, AMC::PStateMachineData pStateMachineData, LibMCData::PDataModel pDataModel = nullptr, AMC::PResourcePackage pResourcePackage = nullptr);
 
 	virtual ~CMachineConfigurationType();
 
@@ -105,6 +170,43 @@ public:
 	IXMLDocument* GetLatestConfigurationXML() override;
 	
 	void SetActiveConfigurationVersion(const std::string& sVersionUUID) override;
+
+	IMachineConfiguration* GetActiveConfiguration() override;
+
+	IMachineConfiguration* EnsureActiveConfiguration() override;
+
+	IMachineConfigurationXSD* EnsureXSDVersion(const std::string& sXSDString, const LibMCEnv_uint32 nXSDVersion, const std::string& sDefaultXML) override;
+
+	IMachineConfigurationXSD* EnsureXSDVersionFromParameterDefaults(const std::string& sXSDString, const LibMCEnv_uint32 nXSDVersion) override;
+
+	LibMCEnv_uint32 SynchronizeParameters() override;
+
+	IMachineConfigurationVersion* ResetToParameterDefaults(const std::string& sUserUUID, const std::string& sName) override;
+
+	std::string GetSynchronizedVersionUUID() override;
+
+	LibMCEnv_uint32 GetRuntimeSchemaVersion() override;
+
+	void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string& sFromPath, const std::string& sToPath) override;
+
+	void AddLinearConversionMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string& sPath, const LibMCEnv_double dFactor, const LibMCEnv_double dOffset) override;
+
+	IMachineConfigurationVersion* RestoreVersion(const std::string& sVersionUUID, const std::string& sUserUUID) override;
+
+	IMachineConfigurationAsset* ImportAssetFromBuffer(const std::string& sAssetClass, const std::string& sFileName, const std::string& sMimeType, const LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint8* pBufferBuffer, const std::string& sUserUUID) override;
+
+	IMachineConfigurationAsset* ImportAssetFromStream(const std::string& sAssetClass, const std::string& sStreamUUID, const std::string& sUserUUID) override;
+
+	IMachineConfigurationAsset* ImportAssetFromResource(const std::string& sAssetClass, const std::string& sResourceName) override;
+
+	IMachineConfigurationAsset* FindAssetByUUID(const std::string& sAssetUUID) override;
+
+	IMachineConfigurationAssetIterator* ListAssets(const std::string& sAssetClass) override;
+
+	IMachineConfigurationVersionIterator* ListVersionsReferencingAsset(const std::string& sAssetUUID) override;
+
+	// Used by the upload handler: imports a finished storage stream with an explicit origin.
+	LibMCData::PMachineConfigurationAsset importAssetFromStreamInternal(const std::string& sAssetClass, const std::string& sStreamUUID, const std::string& sUserUUID, const std::string& sOrigin);
 };
 
 } // namespace Impl

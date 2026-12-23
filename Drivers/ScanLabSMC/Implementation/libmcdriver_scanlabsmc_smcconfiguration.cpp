@@ -35,8 +35,6 @@ Abstract: This is a stub class definition of CSMCConfiguration
 #include "libmcdriver_scanlabsmc_interfaceexception.hpp"
 
 // Include custom headers here.
-#include <iostream>
-
 using namespace LibMCDriver_ScanLabSMC::Impl;
 
 #define SMCCONFIGURATION_MINSERIALNUMBER 1
@@ -52,7 +50,8 @@ CSMCConfiguration::CSMCConfiguration(LibMCEnv::PDriverEnvironment pDriverEnviron
      m_WarnLevel (LibMCDriver_ScanLabSMC::eWarnLevel::Error),
     m_nSerialNumber (0),
     m_BlendMode (LibMCDriver_ScanLabSMC::eBlendMode::Deactivated),
-    m_bSendToHardware (false)
+    m_bSendToHardware (false),
+    m_bSimulationFileOutputEnabled (true)
 
 {
     if (pDriverEnvironment.get() == nullptr)
@@ -110,6 +109,16 @@ void CSMCConfiguration::SetSendToHardware(const bool bSendToHardware)
 bool CSMCConfiguration::GetSendToHardware()
 {
     return m_bSendToHardware;
+}
+
+void CSMCConfiguration::SetSimulationFileOutputEnabled(const bool bEnabled)
+{
+    m_bSimulationFileOutputEnabled = bEnabled;
+}
+
+bool CSMCConfiguration::GetSimulationFileOutputEnabled()
+{
+    return m_bSimulationFileOutputEnabled;
 }
 
 
@@ -215,6 +224,8 @@ void CSMCConfiguration::SetFirmware(const LibMCDriver_ScanLabSMC_uint64 nFirmwar
 {
     m_FirmwareData.resize (0);
     m_FPGAData.resize (0);
+    m_FPGADataCEBA2.resize (0);
+    m_FPGADataCEBA4.resize (0);
     m_AuxiliaryData.resize (0);
 
     if (nFirmwareDataBufferSize > 0) {
@@ -254,6 +265,8 @@ void CSMCConfiguration::SetFirmwareResources(const std::string& sFirmwareDataRes
 {
     m_FirmwareData.resize(0);
     m_FPGAData.resize(0);
+    m_FPGADataCEBA2.resize(0);
+    m_FPGADataCEBA4.resize(0);
     m_AuxiliaryData.resize(0);
 
     if (sFirmwareDataResource.empty())
@@ -285,6 +298,24 @@ void CSMCConfiguration::SetFirmwareResources(const std::string& sFirmwareDataRes
     }
     else {
         throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_RTCFPGARESOURCENOTFOUND, "RTC FPGA resource not found: " + sFPGADataResource);
+    }
+
+    // RTC6 Software Package >= 1.23.0 replaces RTC6RBF.rbf by RTC6RBF_CEBA[2|4].rbf; the CEBA
+    // resources are optional and only present when the machine ships a matching RTC6 DLL.
+    std::string sFPGADataResourceCEBA2 = sFPGADataResource + "_ceba2";
+    if (m_pDriverEnvironment->MachineHasResourceData(sFPGADataResourceCEBA2)) {
+        m_pDriverEnvironment->RetrieveMachineResourceData(sFPGADataResourceCEBA2, m_FPGADataCEBA2);
+    }
+    else if (m_pDriverEnvironment->DriverHasResourceData(sFPGADataResourceCEBA2)) {
+        m_pDriverEnvironment->RetrieveDriverResourceData(sFPGADataResourceCEBA2, m_FPGADataCEBA2);
+    }
+
+    std::string sFPGADataResourceCEBA4 = sFPGADataResource + "_ceba4";
+    if (m_pDriverEnvironment->MachineHasResourceData(sFPGADataResourceCEBA4)) {
+        m_pDriverEnvironment->RetrieveMachineResourceData(sFPGADataResourceCEBA4, m_FPGADataCEBA4);
+    }
+    else if (m_pDriverEnvironment->DriverHasResourceData(sFPGADataResourceCEBA4)) {
+        m_pDriverEnvironment->RetrieveDriverResourceData(sFPGADataResourceCEBA4, m_FPGADataCEBA4);
     }
 
     if (sAuxiliaryDataResource.empty())
@@ -323,6 +354,10 @@ std::string CSMCConfiguration::buildConfigurationXML(LibMCEnv::CWorkingDirectory
     }
 
     pWorkingDirectory->StoreCustomData("RTC6RBF.rbf", m_FPGAData);
+    if (!m_FPGADataCEBA2.empty())
+        pWorkingDirectory->StoreCustomData("RTC6RBF_CEBA2.rbf", m_FPGADataCEBA2);
+    if (!m_FPGADataCEBA4.empty())
+        pWorkingDirectory->StoreCustomData("RTC6RBF_CEBA4.rbf", m_FPGADataCEBA4);
     if (sRTCIPAddress.empty()) {
         pWorkingDirectory->StoreCustomData("RTC6OUT.out", m_FirmwareData);
     }
@@ -460,7 +495,9 @@ std::string CSMCConfiguration::buildConfigurationXML(LibMCEnv::CWorkingDirectory
     pSimulationConfigNode->AddChildText("", "SimulationMode", sSimulationMode);
     pSimulationConfigNode->AddChildText("", "SimOutputFileDirectory", sSimulationDirectory);
     pSimulationConfigNode->AddChildText("", "BinaryOutput", "false");
-    pSimulationConfigNode->AddChildText("", "DisableFileOutput", "false");
+    // Writing the simulation output costs several GB of disk and minutes of planning time per large
+    // layer, so plugins that only use LoadRawSimulationData switch it off via the configuration.
+    pSimulationConfigNode->AddChildText("", "DisableFileOutput", m_bSimulationFileOutputEnabled ? "false" : "true");
 
     auto pRTCConfigNode = pConfigurationNode->AddChild("", "RTCConfig");
     pRTCConfigNode->AddChildText("", "BoardIdentificationMethod", "BySerialNumber");
@@ -572,8 +609,6 @@ std::string CSMCConfiguration::buildConfigurationXML(LibMCEnv::CWorkingDirectory
     }
 
     std::string sXMLString = pXMLDocument->SaveToString (true);
-
-    //std::cout << sXMLString << std::endl;
     
     //m_pDriverEnvironment->Sleep(100000);
 

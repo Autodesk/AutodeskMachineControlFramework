@@ -48,28 +48,26 @@ namespace AMC {
 	private:
 
 		std::string m_sIdentifier;
-		CStringResource m_DisplayName;
-		CStringResource m_Description;
+		CLanguageString m_DisplayName;
+		CLanguageString m_Description;
 
 		std::mutex m_Mutex;
 
 		std::map<std::string, PAccessPermission> m_Permissions;
 
+		std::string m_sMigrateTo;
+
 	public:
 
-		CAccessRole(const std::string& sIdentifier, const CStringResource& rDisplayName, const CStringResource& rDescription);
+		CAccessRole(const std::string& sIdentifier, const CLanguageString& rDisplayName, const CLanguageString& rDescription);
 		
 		virtual ~CAccessRole();
 
 		std::string getIdentifier ();
 
-		CStringResource getDisplayName();
+		CLanguageString getDisplayName();
 
-		std::string getDisplayNameString(StringLanguageID languageID);
-
-		CStringResource getDescription ();
-
-		std::string getDescriptionString(StringLanguageID languageID);
+		CLanguageString getDescription ();
 
 		bool hasPermission (const std::string & sPermissionIdentifier);
 
@@ -78,6 +76,13 @@ namespace AMC {
 		void removePermission (const std::string& sPermissionIdentifier);
 
 		std::vector<CAccessPermission*> getPermissions();
+
+		// Deprecated roles carry the identifier of the role that replaces them.
+		void setMigrateTo(const std::string& sRoleIdentifier);
+
+		std::string getMigrateTo();
+
+		bool isDeprecated();
 
 	};
 

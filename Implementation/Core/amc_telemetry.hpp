@@ -127,11 +127,15 @@ namespace AMC {
 
 			std::atomic<uint64_t> m_nNextMarkerID;
 
+			// If false, writeEntry drops every entry, so no chunk is ever allocated and nothing is
+			// archived to disk. Markers themselves are still created - see writeEntry.
+			bool m_bTelemetryEnabled;
+
 			void extendChunksUntil(uint64_t nMaxChunkIndexOneBased);
 
 		public:
 
-			CTelemetryWriter(LibMCData::PTelemetrySession pTelemetrySession, AMCCommon::PChrono pGlobalChrono);
+			CTelemetryWriter(LibMCData::PTelemetrySession pTelemetrySession, AMCCommon::PChrono pGlobalChrono, bool bTelemetryEnabled = true);
 
 			virtual ~CTelemetryWriter();
 
@@ -217,6 +221,10 @@ namespace AMC {
 
 			virtual ~CTelemetryScope();
 
+			uint64_t getMarkerID() const; 
+
+			uint64_t getStartTimeStamp() const;
+
 	};
 
 	class CTelemetryChannel : public std::enable_shared_from_this<CTelemetryChannel> {
@@ -252,7 +260,7 @@ namespace AMC {
 
 		LibMCData::eTelemetryChannelType getChannelType () const;
 
-		void createInstantMarker (uint64_t nContextData);
+		uint64_t createInstantMarker (uint64_t nContextData);
 
 		[[nodiscard]] CTelemetryScope startIntervalScope(uint64_t nContextData);
 
@@ -269,6 +277,11 @@ namespace AMC {
 		void getStatistics(uint64_t& nTotalMarkersCreated, uint64_t& nMaxDurationInMicroseconds);
 
 		PTelemetryWriter getWriter() const;		
+
+		static std::string mapDataChannelTypeToTypeString(LibMCData::eTelemetryChannelType dataChannelType);
+
+		static LibMCData::eTelemetryChannelType mapChannelTypeStringToDataChannelType(const std::string& sTypeString);
+
 
 	};
 	
@@ -300,7 +313,8 @@ namespace AMC {
 
 	};
 
-	
+	typedef std::shared_ptr<CTelemetryHandler> PTelemetryHandler;
+
 }
 
 

@@ -30,6 +30,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 #include "amc_systemstate.hpp"
+#include "amc_streamdownloadregistry.hpp"
 #include "libmc_exceptiontypes.hpp"
 
 #include "amc_logger.hpp"
@@ -44,9 +45,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_ui_systemstate.hpp"
 #include "amc_statemachinedata.hpp"
 #include "amc_accesscontrol.hpp"
-#include "amc_stringresourcehandler.hpp"
 #include "amc_languagehandler.hpp"
 #include "amc_meshhandler.hpp"
+#include "amc_streamregistry.hpp"
+#include "amc_operationsequencehandler.hpp"
+#include "amc_firstrunhandler.hpp"
 
 #include "libmcdata_dynamic.hpp"
 #include "libmc_types.hpp"
@@ -92,24 +95,31 @@ namespace AMC {
 		m_pDataModel->GetInstallationInformation(m_sInstallationUUID, m_sInstallationSecret);
 
 		m_pAccessControl = std::make_shared<CAccessControl> ();
-		m_pStringResourceHandler = std::make_shared<CStringResourceHandler> ();
+		m_pFirstRunHandler = std::make_shared<CFirstRunHandler>(m_pLogger);
 
-		auto pTelemetryWriter = std::make_shared<CTelemetryWriter> (m_pDataModel->CreateTelemetrySession (), m_pGlobalChrono);
+		auto pTelemetryWriter = std::make_shared<CTelemetryWriter> (m_pDataModel->CreateTelemetrySession (), m_pGlobalChrono, m_pDataModel->GetTelemetryEnabled ());
 		m_pTelemetryHandler = std::make_shared<CTelemetryHandler> (pTelemetryWriter);
 
 		m_pMeshHandler = std::make_shared<CMeshHandler>();
 		m_pToolpathHandler = std::make_shared<CToolpathHandler>(m_pDataModel);
-		m_pDriverHandler = std::make_shared<CDriverHandler>(pEnvWrapper, m_pToolpathHandler, m_pMeshHandler, m_pLogger, m_pDataModel, m_pGlobalChrono, m_pStateJournal);
-		m_pSignalHandler = std::make_shared<CStateSignalHandler>(m_pTelemetryHandler);
+		m_pStreamRegistry = std::make_shared<CStreamRegistry>();
+		m_pStreamDownloadRegistry = std::make_shared<CStreamDownloadRegistry>();
 		m_pStateMachineData = std::make_shared<CStateMachineData>();
+		PLogger pWarningLogger = m_pLogger;
+		m_pStateMachineData->setWarningHandler([pWarningLogger](const std::string& sMessage) {
+			pWarningLogger->logMessage(sMessage, "ui", eLogLevel::Warning);
+		});
+		m_pDriverHandler = std::make_shared<CDriverHandler>(pEnvWrapper, m_pToolpathHandler, m_pMeshHandler, m_pLogger, m_pDataModel, m_pGlobalChrono, m_pStateJournal, m_pTelemetryHandler, m_pStreamRegistry, m_pStateMachineData->getFrontendChangeCounter());
+		m_pSignalHandler = std::make_shared<CStateSignalHandler>(m_pTelemetryHandler);
 		m_pLanguageHandler = std::make_shared<CLanguageHandler>();
 		m_pDataSeriesHandler = std::make_shared<CDataSeriesHandler>();
 		m_pAlertHandler = std::make_shared<CAlertHandler>();
+		m_pOperationSequenceHandler = std::make_shared<COperationSequenceHandler>(m_pStateMachineData, m_pLogger, m_pDataModel, m_pGlobalChrono);
 
-		auto pUISystemState = std::make_shared<CUISystemState>(m_pStateMachineData, m_pToolpathHandler, m_pSignalHandler, m_pLogger, m_pStateJournal, getTestEnvironmentPath(), m_pAccessControl, m_pLanguageHandler, m_pMeshHandler, m_pDataSeriesHandler, m_pGlobalChrono, m_pAlertHandler, m_pDataModel);
+		auto pUISystemState = std::make_shared<CUISystemState>(m_pStateMachineData, m_pToolpathHandler, m_pSignalHandler, m_pLogger, m_pStateJournal, getTestEnvironmentPath(), m_pAccessControl, m_pLanguageHandler, m_pMeshHandler, m_pDataSeriesHandler, m_pGlobalChrono, m_pAlertHandler, m_pDataModel, m_pStreamRegistry, m_pOperationSequenceHandler);
 		m_pUIHandler = std::make_shared<CUIHandler>(pEnvWrapper, pUISystemState);
 
-		m_pSystemParameterHandler = std::make_shared<CParameterHandler>("System", m_pGlobalChrono);
+		m_pSystemParameterHandler = std::make_shared<CParameterHandler>("System", m_pGlobalChrono, m_pStateMachineData->getFrontendChangeCounter());
 		auto pSystemInformationGroup = std::make_shared<CParameterGroup>("information", "Information", m_pGlobalChrono);
 		pSystemInformationGroup->addNewStringParameter("githash", "Git Hash", getGitHash ());
 		pSystemInformationGroup->addNewStringParameter("clienthash", "Client Hash", getClientHash());
@@ -119,6 +129,7 @@ namespace AMC {
 		pSystemInformationGroup->addNewStringParameter("installation_uuid", "Installation", getInstallationUUID ());
 		m_pSystemParameterHandler->addGroup(pSystemInformationGroup);
 
+		// Memory usage changes continuously, so it does not wake the frontend; it arrives with the status heartbeat.
 		m_pSystemMemoryGroup = std::make_shared<CParameterGroup>("memory", "Memory usage", m_pGlobalChrono);
 		m_pSystemParameterHandler->addGroup(m_pSystemMemoryGroup);
 
@@ -151,6 +162,7 @@ namespace AMC {
 	{
 		m_pDriverHandler = nullptr;
 		m_pUIHandler = nullptr;
+		m_pOperationSequenceHandler = nullptr;
 		m_pStateMachineData = nullptr;
 		m_pToolpathHandler = nullptr;
 		m_pSignalHandler = nullptr;
@@ -202,11 +214,6 @@ namespace AMC {
 		return m_pAlertHandler.get();
 	}
 
-	AMC::CStringResourceHandler* CSystemState::stringResourceHandler()
-	{
-		return m_pStringResourceHandler.get();
-	}
-
 	CTelemetryHandler* CSystemState::telemetryHandler()
 	{
 		return m_pTelemetryHandler.get();
@@ -215,6 +222,41 @@ namespace AMC {
 	PTelemetryHandler CSystemState::getTelemetryHandlerInstance()
 	{
 		return m_pTelemetryHandler;
+	}
+
+	PStreamRegistry CSystemState::getStreamRegistryInstance()
+	{
+		return m_pStreamRegistry;
+	}
+
+	POperationSequenceHandler CSystemState::getOperationSequenceHandlerInstance()
+	{
+		return m_pOperationSequenceHandler;
+	}
+
+	COperationSequenceHandler* CSystemState::operationSequenceHandler()
+	{
+		return m_pOperationSequenceHandler.get();
+	}
+
+	PFirstRunHandler CSystemState::getFirstRunHandlerInstance()
+	{
+		return m_pFirstRunHandler;
+	}
+
+	std::shared_ptr<CStreamDownloadRegistry> CSystemState::getStreamDownloadRegistryInstance()
+	{
+		return m_pStreamDownloadRegistry;
+	}
+
+	void CSystemState::setSessionHandler(std::shared_ptr<CAPISessionHandler> pSessionHandler)
+	{
+		m_pSessionHandler = pSessionHandler;
+	}
+
+	std::shared_ptr<CAPISessionHandler> CSystemState::getSessionHandler()
+	{
+		return m_pSessionHandler.lock();
 	}
 
 	PLogger CSystemState::getLoggerInstance()

@@ -164,6 +164,9 @@ typedef void * LibMCDriver_ScanLabSMC_pvoid;
 #define LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDMAXPOWERVALUE 1056 /** Invalid max power value. */
 #define LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILEISNOTINITIALIZED 1057 /** Simulation working file is not initialized. */
 #define LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILESIZEMISMATCH 1058 /** Simulation working file size mismatch. */
+#define LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE 1059 /** Laser power is outside of the range between 0 and the maximum laser power. */
+#define LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDLASERPOWERPOLICY 1060 /** Invalid laser power policy. */
+#define LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONFILEOUTPUTDISABLED 1061 /** Simulation file output has been disabled in the SMC configuration, LoadSimulationData is not available. */
 
 /*************************************************************************************************************************
  Error strings for LibMCDriver_ScanLabSMC
@@ -240,6 +243,9 @@ inline const char * LIBMCDRIVER_SCANLABSMC_GETERRORSTRING (LibMCDriver_ScanLabSM
     case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDMAXPOWERVALUE: return "Invalid max power value.";
     case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILEISNOTINITIALIZED: return "Simulation working file is not initialized.";
     case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILESIZEMISMATCH: return "Simulation working file size mismatch.";
+    case LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE: return "Laser power is outside of the range between 0 and the maximum laser power.";
+    case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDLASERPOWERPOLICY: return "Invalid laser power policy.";
+    case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONFILEOUTPUTDISABLED: return "Simulation file output has been disabled in the SMC configuration, LoadSimulationData is not available.";
     default: return "unknown error";
   }
 }
@@ -260,6 +266,14 @@ namespace LibMCDriver_ScanLabSMC {
   /*************************************************************************************************************************
    Declaration of enums
   **************************************************************************************************************************/
+  
+  /**
+  * enum class eLaserPowerPolicy - Handling of laser powers outside of the range between 0 and the maximum laser power of a job.
+  */
+  enum class eLaserPowerPolicy : LibMCDriver_ScanLabSMC_int32 {
+    Strict = 0,
+    Clamp = 1
+  };
   
   enum class eBlendMode : LibMCDriver_ScanLabSMC_int32 {
     Deactivated = 0,
@@ -370,6 +384,7 @@ namespace LibMCDriver_ScanLabSMC {
 } // namespace LibMCDriver_ScanLabSMC;
 
 // define legacy C-names for enums, structs and function types
+typedef LibMCDriver_ScanLabSMC::eLaserPowerPolicy eLibMCDriver_ScanLabSMCLaserPowerPolicy;
 typedef LibMCDriver_ScanLabSMC::eBlendMode eLibMCDriver_ScanLabSMCBlendMode;
 typedef LibMCDriver_ScanLabSMC::eDynamicViolationReaction eLibMCDriver_ScanLabSMCDynamicViolationReaction;
 typedef LibMCDriver_ScanLabSMC::eWarnLevel eLibMCDriver_ScanLabSMCWarnLevel;

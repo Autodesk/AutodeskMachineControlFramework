@@ -55,6 +55,11 @@ CMachineConfigurationXSD::~CMachineConfigurationXSD()
 {
 }
 
+LibMCData::PMachineConfigurationXSD CMachineConfigurationXSD::getDataXSD()
+{
+	return m_pMachineConfigurationXSD;
+}
+
 std::string CMachineConfigurationXSD::GetUUID()
 {
 	return m_pMachineConfigurationXSD->GetUUID();

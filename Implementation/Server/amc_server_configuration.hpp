@@ -67,17 +67,20 @@ namespace AMC {
 		std::string m_sDataDirectory;
 		LibMCData::eDataBaseType m_DataBaseType;
 		std::string m_sConnectionString;
+		bool m_bTelemetryEnabled;
 
 		std::string m_sPackageName;
 		std::string m_sPackageCoreClient;
 		std::string m_sPackageConfig;
 		std::string m_sPackageAPIDocs;
+		std::string m_sClientVariant;
 
 		bool m_bUseSSL;
 		std::string m_sServerCertificatePEM;
 		std::string m_sServerPrivateKeyPEM;
 
 		std::string m_sBaseTempDirectory;
+		std::string m_sFirstRunSetupCode;
 
 		std::map<std::string, PServerLibrary> m_Libraries;
 
@@ -91,11 +94,15 @@ namespace AMC {
 		std::string getDataDirectory ();
 		LibMCData::eDataBaseType getDataBaseType ();
 		std::string getConnectionString ();
+		bool getTelemetryEnabled ();
 		std::string getPackageName ();
 		std::string getPackageCoreClient ();
 		std::string getPackageAPIDocs ();
 		std::string getPackageConfig ();
 		std::string getBaseTempDirectory ();
+
+		// Empty if amc_server.xml has no <firstrun setupcode="..."/>.
+		std::string getFirstRunSetupCode ();
 
 		std::string getLibraryPath(const std::string & sLibraryName);
 		std::string getResourcePath(const std::string& sLibraryName);

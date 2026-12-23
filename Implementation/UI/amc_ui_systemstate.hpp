@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef __AMC_UI_SYSTEMSTATE
 #define __AMC_UI_SYSTEMSTATE
 
+#include <cstdint>
 #include "header_protection.hpp"
 #include "header_pugixml.hpp"
 #include "common_chrono.hpp"
@@ -53,6 +54,8 @@ namespace AMC {
 	class CAccessControl;
 	class CAlertHandler;
 	class CLanguageHandler;
+	class CStreamRegistry;
+	class COperationSequenceHandler;
 
 	amcDeclareDependingClass(CLogger, PLogger);
 	amcDeclareDependingClass(CStateJournal, PStateJournal);
@@ -65,6 +68,8 @@ namespace AMC {
 	amcDeclareDependingClass(CAccessControl, PAccessControl);
 	amcDeclareDependingClass(CAlertHandler, PAlertHandler);
 	amcDeclareDependingClass(CLanguageHandler, PLanguageHandler);
+	amcDeclareDependingClass(CStreamRegistry, PStreamRegistry);
+	amcDeclareDependingClass(COperationSequenceHandler, POperationSequenceHandler);
 	amcDeclareDependingClass(CUISystemState, PUISystemState);
 
 	class CUISystemState {
@@ -79,6 +84,8 @@ namespace AMC {
 		PLanguageHandler m_pLanguageHandler;
 		PDataSeriesHandler m_pDataSeriesHandler;
 		PAlertHandler m_pAlertHandler;
+		PStreamRegistry m_pStreamRegistry;
+		POperationSequenceHandler m_pOperationSequenceHandler;
 				
 		// LibMCData::PDataModel is thread safe, so it can be shared between contexts.
 		LibMCData::PDataModel m_pDataModel;
@@ -90,7 +97,7 @@ namespace AMC {
 		std::string m_sTestOutputPath;
 
 	public:
-		CUISystemState(PStateMachineData pStateMachineData, AMC::PToolpathHandler pToolpathHandler, PStateSignalHandler pSignalHandler, PLogger pLogger, PStateJournal pStateJournal, const std::string& sTestOutputPath, PAccessControl pAccessControl, PLanguageHandler pLanguageHandler, PMeshHandler pMeshHandler, PDataSeriesHandler pDataSeriesHandler, AMCCommon::PChrono pGlobalChronoInstance, PAlertHandler pAlertHandler, LibMCData::PDataModel pDataModel);
+		CUISystemState(PStateMachineData pStateMachineData, AMC::PToolpathHandler pToolpathHandler, PStateSignalHandler pSignalHandler, PLogger pLogger, PStateJournal pStateJournal, const std::string& sTestOutputPath, PAccessControl pAccessControl, PLanguageHandler pLanguageHandler, PMeshHandler pMeshHandler, PDataSeriesHandler pDataSeriesHandler, AMCCommon::PChrono pGlobalChronoInstance, PAlertHandler pAlertHandler, LibMCData::PDataModel pDataModel, PStreamRegistry pStreamRegistry, POperationSequenceHandler pOperationSequenceHandler);
 
 		virtual ~CUISystemState();
 
@@ -108,6 +115,8 @@ namespace AMC {
 		PToolpathHandler getToolpathHandler();
 		PMeshHandler getMeshHandler();
 		PDataSeriesHandler getDataSeriesHandler();
+		PStreamRegistry getStreamRegistry();
+		POperationSequenceHandler getOperationSequenceHandler();
 		AMCCommon::PChrono getGlobalChronoInstance();
 
 		std::string getTestOutputPath();

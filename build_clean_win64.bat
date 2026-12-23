@@ -1,8 +1,6 @@
 echo off
 
 
-set GO111MODULE=off
-
 set STARTTIME=%TIME%
 echo Compilation start time: %STARTTIME%
 
@@ -16,6 +14,7 @@ if not exist "%outputdir%" (mkdir "%outputdir%")
 if not exist "%outputdir%\data" (mkdir "%outputdir%\data")
 if not exist "%outputdir%\temp" (mkdir "%outputdir%\temp")
 if not exist "%builddir%\Artifacts" (mkdir "%builddir%\Artifacts")
+if not exist "%builddir%\Deployment" (mkdir "%builddir%\Deployment")
 if not exist "%builddir%\DevPackage" (mkdir "%builddir%\DevPackage")
 if not exist "%builddir%\DevPackage\Framework" (mkdir "%builddir%\DevPackage\Framework")
 if not exist "%builddir%\DevPackage\Framework\HeadersDev" (mkdir "%builddir%\DevPackage\Framework\HeadersDev")
@@ -53,35 +52,14 @@ git rev-parse --verify HEAD >"%builddir%\longgithash.txt"
 SET /p LONGGITHASH=<"%builddir%\longgithash.txt"
 echo long git hash: %LONGGITHASH%
 
-git log -n 1 --format="%%H" -- "%basepath%\Client" >"%builddir%\clientdirhash.txt"
+git log -n 1 --format="%%H" -- "%basepath%Client\core" "%basepath%Client\svelte" >"%builddir%\clientdirhash.txt"
 SET /p CLIENTDIRHASH=<"%builddir%\clientdirhash.txt"
-SET /p CLIENTDISTHASH=<"%basepath%\Artifacts\clientdist\_githash_client.txt"
-
-REM Trim Strings
-for /f "tokens=* delims= " %%a in ("%CLIENTDIRHASH%") do set CLIENTDIRHASH=%%a
-for /l %%a in (1,1,100) do if "!CLIENTDIRHASH:~-1!"==" " set CLIENTDIRHASH=!CLIENTDIRHASH:~0,-1! 
-for /f "tokens=* delims= " %%a in ("%CLIENTDISTHASH%") do set CLIENTDISTHASH=%%a
-for /l %%a in (1,1,100) do if "!CLIENTDIRHASH:~-1!"==" " set CLIENTDIRHASH=!CLIENTDIRHASH:~0,-1! 
-
-echo client hash: %CLIENTDIRHASH%
-echo client dist hash: %CLIENTDISTHASH%
-
-if "%CLIENTDIRHASH%" neq "%CLIENTDISTHASH%" (
-	echo "Please rebuild client!"
-	goto ERROR
-)
+echo client dir hash: %CLIENTDIRHASH%
 
 cd /d "%basepath%"
 
-echo "Building Resource builder (Win64)..."
-set GOARCH=amd64
-set GOOS=windows
-go build -o "%builddir%/DevPackage/Framework/buildresources.exe" -ldflags="-s -w" "%basepath%/BuildScripts/buildresources.go"
-
-copy /y "%basepath%Artifacts\clientdist\clientpackage.zip" "%builddir%\Output\%GITHASH%_core.client"
-if "%ERRORLEVEL%" neq "0" (
-	goto ERROR
-)
+cmake -DAMCF_SOURCE_DIR="%basepath%." -DOUTPUT_FILE="%builddir%\Output\%GITHASH%_core_svelte.client" -DCACHE_DIR="%basepath%build_clientcache" -P "%basepath%BuildScripts\FetchClientPackage.cmake"
+if errorlevel 1 goto ERROR
 
 copy /y "%basepath%Artifacts\apidocsdist\apidocspackage.zip" "%builddir%\Output\%GITHASH%_core.apidocs"
 if "%ERRORLEVEL%" neq "0" (
@@ -103,13 +81,11 @@ echo "Building Package XML"
 
 "%builddir%\DevPackage\Framework\create_package_xml.exe" --config "%builddir%\Output\%GITHASH%_config.xml" --devpackage %GITHASH% --output "%builddir%\Output\%GITHASH%_package.xml" --serveroutput "%builddir%\Output\amc_server.xml"
 
+echo "Building Deployment ZIP"
+"%builddir%\DevPackage\Framework\create_deployment_zip.exe" --package "%builddir%\Output\%GITHASH%_package.xml" --output "%builddir%\Deployment\AMCF_Deploy_%GITHASH%.zip"
+
 echo "Building Developer Package"
 cd "%builddir%\DevPackage"
-
-copy "%basepath%\Artifacts\clientdist\clientsourcepackage.zip" Framework\ClientSource\%GITHASH%_client_source.zip
-if "%ERRORLEVEL%" neq "0" (
-	goto ERROR
-)
 
 copy ..\githash.txt Framework\Dist\disthash.txt
 copy ..\Output\amc_win32.exe Framework\Dist\
@@ -117,7 +93,9 @@ copy ..\Output\amc_server.exe Framework\Dist\
 copy ..\Output\%GITHASH%_core_libmc.dll Framework\Dist\
 copy ..\Output\%GITHASH%_core_lib3mf.dll Framework\Dist\
 copy ..\Output\%GITHASH%_core_libmcdata.dll Framework\Dist\
-copy ..\Output\%GITHASH%_core.client Framework\Dist\
+if exist ..\Output\%GITHASH%_core_svelte.client (
+	copy ..\Output\%GITHASH%_core_svelte.client Framework\Dist\
+)
 copy ..\Output\%GITHASH%_core.apidocs Framework\Dist\
 copy ..\Output\%GITHASH%_*.data Framework\Dist\
 copy ..\Output\%GITHASH%_driver_*.dll Framework\Dist\
@@ -127,7 +105,7 @@ copy ..\..\Framework\PluginCpp\*.* Framework\PluginCpp
 del Framework\Dist\%GITHASH%_core.data
 
 cd %builddir%
-go run "%basepath%/BuildScripts/createDevPackage.go" .\DevPackage\Framework .\DevPackage\ %LONGGITHASH% win64
+"%builddir%\DevPackage\Framework\create_dev_package.exe" .\DevPackage\Framework .\DevPackage\ %LONGGITHASH% win64
 
 copy "%builddir%\DevPackage\amcf_win64_%LONGGITHASH%.zip" "%builddir%\Artifacts\devpackage_win64.zip" /Y
 

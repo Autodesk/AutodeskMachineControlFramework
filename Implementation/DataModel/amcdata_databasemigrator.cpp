@@ -51,7 +51,7 @@ namespace AMCData {
 
 	uint32_t CDatabaseMigrator::getCurrentSchemaVersion()
 	{
-		return 18;
+		return 29;
 	}
 
 	void CDatabaseMigrator::migrateDatabaseSchemas(PSQLHandler pSQLHandler, std::string& sInstallationUUID, std::string& sInstallationSecret)
@@ -121,6 +121,9 @@ namespace AMCData {
 			pStatement4->setString(3, sInstallationSecret);
 			pStatement4->execute();
 		}
+
+		for (auto pMigrator : m_MigrationClasses)
+			pMigrator->ensureIndices(pTransaction);
 
 		pTransaction->commit();			
 		pTransaction = nullptr;

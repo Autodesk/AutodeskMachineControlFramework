@@ -62,6 +62,8 @@ class IAlert;
 class IAlertIterator;
 class IAlertSession;
 class ITelemetrySession;
+class ITelemetryChunkData;
+class ITelemetryReader;
 class IJournalChunkIntegerData;
 class IJournalSession;
 class IJournalReader;
@@ -73,6 +75,7 @@ class IBuildJobData;
 class IBuildJobDataIterator;
 class IBuildJobExecutionData;
 class IBuildJobExecutionDataIterator;
+class IDataCapture;
 class IBuildJobExecution;
 class IBuildJobExecutionIterator;
 class IBuildJob;
@@ -81,12 +84,30 @@ class IBuildJobHandler;
 class IUserList;
 class ILoginHandler;
 class IPersistencyHandler;
+class IUserPreferenceHandler;
+class ISessionMetricsHandler;
+class IOperationSequenceRevision;
+class IOperationSequenceRevisionIterator;
+class IOperationSequenceStore;
 class IMachineConfigurationVersion;
 class IMachineConfigurationVersionIterator;
 class IMachineConfigurationXSD;
 class IMachineConfigurationXSDIterator;
 class IMachineConfigurationType;
+class IMachineConfigurationAsset;
+class IMachineConfigurationAssetIterator;
 class IMachineConfigurationTypeIterator;
+class ILibraryXSD;
+class ILibraryXSDIterator;
+class ILibraryGroup;
+class ILibraryGroupIterator;
+class ILibraryEntryVersion;
+class ILibraryEntryVersionIterator;
+class ILibraryEntry;
+class ILibraryEntryIterator;
+class ILibraryAsset;
+class ILibraryKind;
+class ILibraryKindIterator;
 class IInstallationInformation;
 class IDataModel;
 
@@ -193,6 +214,31 @@ template <class T1, class T2, class T3, class T4, class T5> class ParameterCache
 			param3 = m_param3;
 			param4 = m_param4;
 			param5 = m_param5;
+		}
+};
+
+template <class T1, class T2, class T3, class T4, class T5, class T6> class ParameterCache_6 : public ParameterCache {
+	private:
+		T1 m_param1;
+		T2 m_param2;
+		T3 m_param3;
+		T4 m_param4;
+		T5 m_param5;
+		T6 m_param6;
+	public:
+		ParameterCache_6 (const T1 & param1, const T2 & param2, const T3 & param3, const T4 & param4, const T5 & param5, const T6 & param6)
+			: m_param1 (param1), m_param2 (param2), m_param3 (param3), m_param4 (param4), m_param5 (param5), m_param6 (param6)
+		{
+		}
+
+		void retrieveData (T1 & param1, T2 & param2, T3 & param3, T4 & param4, T5 & param5, T6 & param6)
+		{
+			param1 = m_param1;
+			param2 = m_param2;
+			param3 = m_param3;
+			param4 = m_param4;
+			param5 = m_param5;
+			param6 = m_param6;
 		}
 };
 
@@ -604,6 +650,19 @@ public:
 	*/
 	virtual IAlertIterator * RetrieveAlertsByType(const std::string & sIdentifier, const bool bOnlyActive) = 0;
 
+	/**
+	* IAlertSession::GetAlertHeadID - Returns the current maximum incremental ID across all alerts. Used by the frontend to detect when the alert list has changed.
+	* @return Maximum incremental ID, or 0 if no alerts exist.
+	*/
+	virtual LibMCData_uint64 GetAlertHeadID() = 0;
+
+	/**
+	* IAlertSession::RetrieveAlertsChangedSince - Retrieves all alerts whose incremental ID is larger than the given one, ordered by timestamp. Used by the frontend to fetch only the changed rows of the alert list.
+	* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetAlertHeadID.
+	* @return AlertIterator Instance. List may be empty.
+	*/
+	virtual IAlertIterator * RetrieveAlertsChangedSince(const LibMCData_uint64 nIncrementalID) = 0;
+
 };
 
 typedef IBaseSharedPtr<IAlertSession> PIAlertSession;
@@ -633,16 +692,181 @@ public:
 
 	/**
 	* ITelemetrySession::WriteTelemetryChunk - Writes a telemetry chunk to the current telemetry file.
+	* @param[in] nChunkID - ID of chunk in session (1-based).
 	* @param[in] nStartTimeStamp - Start time stamp of chunk.
 	* @param[in] nEndTimeStamp - End time stamp of chunk.
 	* @param[in] nTelemetryEntriesBufferSize - Number of elements in buffer
 	* @param[in] pTelemetryEntriesBuffer - Telemetry entries to write.
 	*/
-	virtual void WriteTelemetryChunk(const LibMCData_uint64 nStartTimeStamp, const LibMCData_uint64 nEndTimeStamp, const LibMCData_uint64 nTelemetryEntriesBufferSize, const LibMCData::sTelemetryChunkEntry * pTelemetryEntriesBuffer) = 0;
+	virtual void WriteTelemetryChunk(const LibMCData_uint64 nChunkID, const LibMCData_uint64 nStartTimeStamp, const LibMCData_uint64 nEndTimeStamp, const LibMCData_uint64 nTelemetryEntriesBufferSize, const LibMCData::sTelemetryChunkEntry * pTelemetryEntriesBuffer) = 0;
 
 };
 
 typedef IBaseSharedPtr<ITelemetrySession> PITelemetrySession;
+
+
+/*************************************************************************************************************************
+ Class interface for TelemetryChunkData 
+**************************************************************************************************************************/
+
+class ITelemetryChunkData : public virtual IBase {
+public:
+	/**
+	* ITelemetryChunkData::GetChunkIndex - Returns index of chunk.
+	* @return Index of the chunk
+	*/
+	virtual LibMCData_uint64 GetChunkIndex() = 0;
+
+	/**
+	* ITelemetryChunkData::GetStartTimeStamp - Returns start time stamp of chunk.
+	* @return Start Timestamp of the chunk (in microseconds)
+	*/
+	virtual LibMCData_uint64 GetStartTimeStamp() = 0;
+
+	/**
+	* ITelemetryChunkData::GetEndTimeStamp - Returns end time stamp of chunk.
+	* @return End Timestamp of the chunk (in microseconds)
+	*/
+	virtual LibMCData_uint64 GetEndTimeStamp() = 0;
+
+	/**
+	* ITelemetryChunkData::GetEntryCount - Returns the number of entries in this chunk.
+	* @return Number of entries.
+	*/
+	virtual LibMCData_uint64 GetEntryCount() = 0;
+
+	/**
+	* ITelemetryChunkData::GetEntries - Returns the raw telemetry entries.
+	* @param[in] nTelemetryEntriesBufferSize - Number of elements in buffer
+	* @param[out] pTelemetryEntriesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pTelemetryEntriesBuffer - TelemetryChunkEntry buffer of Telemetry entries array.
+	*/
+	virtual void GetEntries(LibMCData_uint64 nTelemetryEntriesBufferSize, LibMCData_uint64* pTelemetryEntriesNeededCount, LibMCData::sTelemetryChunkEntry * pTelemetryEntriesBuffer) = 0;
+
+};
+
+typedef IBaseSharedPtr<ITelemetryChunkData> PITelemetryChunkData;
+
+
+/*************************************************************************************************************************
+ Class interface for TelemetryReader 
+**************************************************************************************************************************/
+
+class ITelemetryReader : public virtual IBase {
+public:
+	/**
+	* ITelemetryReader::GetSessionUUID - Retrieves the session UUID.
+	* @return Session UUID
+	*/
+	virtual std::string GetSessionUUID() = 0;
+
+	/**
+	* ITelemetryReader::GetStartTime - Returns the start timestamp of the telemetry session.
+	* @return Timestamp in ISO8601 UTC format
+	*/
+	virtual std::string GetStartTime() = 0;
+
+	/**
+	* ITelemetryReader::GetLifeTimeInMicroseconds - Get telemetry session life time in microseconds.
+	* @return Telemetry life time in microseconds.
+	*/
+	virtual LibMCData_uint64 GetLifeTimeInMicroseconds() = 0;
+
+	/**
+	* ITelemetryReader::GetChannelCount - Returns number of telemetry channels.
+	* @return Number of channels in session.
+	*/
+	virtual LibMCData_uint32 GetChannelCount() = 0;
+
+	/**
+	* ITelemetryReader::GetChannelInformation - Returns the information for a channel.
+	* @param[in] nChannelIndex - Index of the channel (0-based).
+	* @param[out] sChannelUUID - UUID of the channel.
+	* @param[out] eChannelType - Type of the channel.
+	* @param[out] sIdentifier - Identifier of the channel.
+	* @param[out] sDescription - Description of the channel.
+	*/
+	virtual void GetChannelInformation(const LibMCData_uint32 nChannelIndex, std::string & sChannelUUID, LibMCData::eTelemetryChannelType & eChannelType, std::string & sIdentifier, std::string & sDescription) = 0;
+
+	/**
+	* ITelemetryReader::FindChannelByIdentifier - Finds a channel by its identifier.
+	* @param[in] sIdentifier - Channel identifier to search for.
+	* @param[out] nChannelIndex - Index of the channel if found.
+	* @return True if channel was found.
+	*/
+	virtual bool FindChannelByIdentifier(const std::string & sIdentifier, LibMCData_uint32 & nChannelIndex) = 0;
+
+	/**
+	* ITelemetryReader::GetChunkCount - Returns number of telemetry chunks.
+	* @return Number of chunks in session.
+	*/
+	virtual LibMCData_uint32 GetChunkCount() = 0;
+
+	/**
+	* ITelemetryReader::GetChunkInformation - Returns the information for a chunk.
+	* @param[in] nChunkIndex - Index of the chunk.
+	* @param[out] nStartTimeStamp - Start timestamp of the chunk in microseconds.
+	* @param[out] nEndTimeStamp - End timestamp of the chunk in microseconds.
+	* @param[out] nEntryCount - Number of entries in the chunk.
+	*/
+	virtual void GetChunkInformation(const LibMCData_uint32 nChunkIndex, LibMCData_uint64 & nStartTimeStamp, LibMCData_uint64 & nEndTimeStamp, LibMCData_uint64 & nEntryCount) = 0;
+
+	/**
+	* ITelemetryReader::ReadChunkData - Reads telemetry chunk data from disk.
+	* @param[in] nChunkIndex - Index of the Chunk to read. Fails if chunk index is not found.
+	* @return Telemetry Chunk Data Instance
+	*/
+	virtual ITelemetryChunkData * ReadChunkData(const LibMCData_uint32 nChunkIndex) = 0;
+
+	/**
+	* ITelemetryReader::FindChunksInTimeRange - Finds all chunks that overlap with a time range.
+	* @param[in] nStartTimeStampInMicroseconds - Start of the time range.
+	* @param[in] nEndTimeStampInMicroseconds - End of the time range.
+	* @param[in] nChunkIndicesBufferSize - Number of elements in buffer
+	* @param[out] pChunkIndicesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pChunkIndicesBuffer - uint32 buffer of Array of chunk indices.
+	*/
+	virtual void FindChunksInTimeRange(const LibMCData_uint64 nStartTimeStampInMicroseconds, const LibMCData_uint64 nEndTimeStampInMicroseconds, LibMCData_uint64 nChunkIndicesBufferSize, LibMCData_uint64* pChunkIndicesNeededCount, LibMCData_uint32 * pChunkIndicesBuffer) = 0;
+
+	/**
+	* ITelemetryReader::QueryIntervals - Queries completed intervals (start+end marker pairs) within a time range.
+	* @param[in] nStartTimeStampInMicroseconds - Start of the time range.
+	* @param[in] nEndTimeStampInMicroseconds - End of the time range.
+	* @param[in] nChannelIndex - Channel index to filter by. Use 0xFFFFFFFF for all channels.
+	* @param[in] nIntervalsBufferSize - Number of elements in buffer
+	* @param[out] pIntervalsNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pIntervalsBuffer - TelemetryIntervalData buffer of Array of interval data.
+	*/
+	virtual void QueryIntervals(const LibMCData_uint64 nStartTimeStampInMicroseconds, const LibMCData_uint64 nEndTimeStampInMicroseconds, const LibMCData_uint32 nChannelIndex, LibMCData_uint64 nIntervalsBufferSize, LibMCData_uint64* pIntervalsNeededCount, LibMCData::sTelemetryIntervalData * pIntervalsBuffer) = 0;
+
+	/**
+	* ITelemetryReader::QueryInstantMarkers - Queries instant markers within a time range.
+	* @param[in] nStartTimeStampInMicroseconds - Start of the time range.
+	* @param[in] nEndTimeStampInMicroseconds - End of the time range.
+	* @param[in] nChannelIndex - Channel index to filter by. Use 0xFFFFFFFF for all channels.
+	* @param[in] nEntriesBufferSize - Number of elements in buffer
+	* @param[out] pEntriesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pEntriesBuffer - TelemetryChunkEntry buffer of Array of instant marker entries.
+	*/
+	virtual void QueryInstantMarkers(const LibMCData_uint64 nStartTimeStampInMicroseconds, const LibMCData_uint64 nEndTimeStampInMicroseconds, const LibMCData_uint32 nChannelIndex, LibMCData_uint64 nEntriesBufferSize, LibMCData_uint64* pEntriesNeededCount, LibMCData::sTelemetryChunkEntry * pEntriesBuffer) = 0;
+
+	/**
+	* ITelemetryReader::GetChannelStatistics - Gets aggregated statistics for a channel within a time range.
+	* @param[in] nChannelIndex - Channel index.
+	* @param[in] nStartTimeStampInMicroseconds - Start of the time range.
+	* @param[in] nEndTimeStampInMicroseconds - End of the time range.
+	* @param[out] nIntervalCount - Number of completed intervals.
+	* @param[out] nInstantMarkerCount - Number of instant markers.
+	* @param[out] nTotalDurationInMicroseconds - Sum of all interval durations.
+	* @param[out] nMinDurationInMicroseconds - Minimum interval duration.
+	* @param[out] nMaxDurationInMicroseconds - Maximum interval duration.
+	* @param[out] nAvgDurationInMicroseconds - Average interval duration.
+	*/
+	virtual void GetChannelStatistics(const LibMCData_uint32 nChannelIndex, const LibMCData_uint64 nStartTimeStampInMicroseconds, const LibMCData_uint64 nEndTimeStampInMicroseconds, LibMCData_uint64 & nIntervalCount, LibMCData_uint64 & nInstantMarkerCount, LibMCData_uint64 & nTotalDurationInMicroseconds, LibMCData_uint64 & nMinDurationInMicroseconds, LibMCData_uint64 & nMaxDurationInMicroseconds, LibMCData_uint64 & nAvgDurationInMicroseconds) = 0;
+
+};
+
+typedef IBaseSharedPtr<ITelemetryReader> PITelemetryReader;
 
 
 /*************************************************************************************************************************
@@ -976,6 +1200,11 @@ public:
 	*/
 	virtual bool IsFinished() = 0;
 
+	/**
+	* IStorageZIPWriter::Discard - Discards an unfinished ZIP stream. The file on disk and the stream entry are deleted. Fails if the stream has been finished already. A ZIP writer that is released without Finish is discarded automatically.
+	*/
+	virtual void Discard() = 0;
+
 };
 
 typedef IBaseSharedPtr<IStorageZIPWriter> PIStorageZIPWriter;
@@ -1133,11 +1362,93 @@ public:
 	virtual void RequestDownloadTicket(const std::string & sTicketUUID, const std::string & sIPAddress, const LibMCData_uint64 nAbsoluteTimeStamp, std::string & sStreamUUID, std::string & sClientFileName, std::string & sSessionUUID, std::string & sUserUUID) = 0;
 
 	/**
+	* IStorage::GetDownloadTicketDetails - Returns the details of a download ticket without creating an access log entry. Fails if the ticket does not exist.
+	* @param[in] sTicketUUID - UUID of download ticket.
+	* @param[out] sStreamUUID - UUID of storage stream.
+	* @param[out] sClientFileName - ClientFileName of the ticket.
+	* @param[out] sSessionUUID - UUID of user session.
+	* @param[out] sUserUUID - UUID of user that created the ticket.
+	* @param[out] nCreationTimeStamp - Creation time of the ticket in microseconds since 1970.
+	* @param[out] bRevoked - True if the ticket has been revoked.
+	*/
+	virtual void GetDownloadTicketDetails(const std::string & sTicketUUID, std::string & sStreamUUID, std::string & sClientFileName, std::string & sSessionUUID, std::string & sUserUUID, LibMCData_uint64 & nCreationTimeStamp, bool & bRevoked) = 0;
+
+	/**
+	* IStorage::RevokeDownloadTicketsOfStream - Revokes all download tickets of a stream. Revoked tickets can not be used for downloads anymore.
+	* @param[in] sStreamUUID - UUID of storage stream.
+	* @return Number of tickets that were revoked by this call.
+	*/
+	virtual LibMCData_uint32 RevokeDownloadTicketsOfStream(const std::string & sStreamUUID) = 0;
+
+	/**
+	* IStorage::LogDownloadStart - Creates an entry in the download access log of a ticket and returns the UUID of the entry.
+	* @param[in] sTicketUUID - UUID of download ticket.
+	* @param[in] sIPAddress - IP Address where the request came from.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	* @return UUID of the access log entry.
+	*/
+	virtual std::string LogDownloadStart(const std::string & sTicketUUID, const std::string & sIPAddress, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
+	/**
+	* IStorage::LogDownloadFinish - Records the result of a download in its access log entry. Fails if the entry does not exist.
+	* @param[in] sDownloadUUID - UUID of the access log entry.
+	* @param[in] nSentBytes - Number of bytes that were sent to the client.
+	* @param[in] bSuccess - True if all requested bytes were sent.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	*/
+	virtual void LogDownloadFinish(const std::string & sDownloadUUID, const LibMCData_uint64 nSentBytes, const bool bSuccess, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
+	/**
+	* IStorage::DeleteStream - Deletes a finished stream from disk and database, including its download tickets and journal links. Fails if the stream does not exist or is still being written.
+	* @param[in] sUUID - UUID of storage stream.
+	*/
+	virtual void DeleteStream(const std::string & sUUID) = 0;
+
+	/**
+	* IStorage::DiscardUnfinishedZIPStreams - Deletes all ZIP streams that were never finished and have no active writer, for example after a crash. Returns the number of deleted streams.
+	* @return Number of deleted streams.
+	*/
+	virtual LibMCData_uint32 DiscardUnfinishedZIPStreams() = 0;
+
+	/**
+	* IStorage::ListStreamUUIDsByName - Returns the UUIDs of all finished streams with the given name, newest first, separated by commas.
+	* @param[in] sName - Name of the streams.
+	* @return Comma separated list of stream UUIDs. Empty if there is none.
+	*/
+	virtual std::string ListStreamUUIDsByName(const std::string & sName) = 0;
+
+	/**
 	* IStorage::AttachStreamToJournal - Attaches a stream to a journal as temporary stream.
 	* @param[in] sStreamUUID - UUID of stream. Call fails if stream does not exist.
 	* @param[in] sJournalUUID - UUID of journal. Call fails if journal does not exist.
 	*/
 	virtual void AttachStreamToJournal(const std::string & sStreamUUID, const std::string & sJournalUUID) = 0;
+
+	/**
+	* IStorage::DiscardPartialStream - Discards a stream that was started with BeginPartialStream and has not been finished: the data on disk and the stream entry are deleted, and chunks that arrive later are rejected. Fails with STORAGESTREAMNOTFOUND if the stream does not exist, with PARTIALSTREAMOFOTHERUSER if another user started it, and with PARTIALSTREAMALREADYFINISHED if the stream has been finished or is being finished right now; the stream is not touched then.
+	* @param[in] sUUID - UUID of storage stream. MUST have been created with BeginPartialStream.
+	* @param[in] sUserUUID - Currently authenticated user. MUST be the user that started the stream.
+	*/
+	virtual void DiscardPartialStream(const std::string & sUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* IStorage::DiscardRandomWriteStream - Discards an unfinished random write stream. The data on disk and the stream entry are deleted.
+	* @param[in] sUUID - UUID of storage stream. MUST have been created with BeginRandomWriteStream first and MUST NOT be finished.
+	*/
+	virtual void DiscardRandomWriteStream(const std::string & sUUID) = 0;
+
+	/**
+	* IStorage::GetDataCaptureStorageSize - Returns the size of all data capture segments that are stored on disk.
+	* @return Size in bytes.
+	*/
+	virtual LibMCData_uint64 GetDataCaptureStorageSize() = 0;
+
+	/**
+	* IStorage::EnforceDataCaptureStorageLimit - Deletes the oldest stored data capture segments until the total stored size is within the limit.
+	* @param[in] nLimitInBytes - Maximum total size of all stored data capture segments in bytes.
+	* @return Number of segments that have been deleted.
+	*/
+	virtual LibMCData_uint32 EnforceDataCaptureStorageLimit(const LibMCData_uint64 nLimitInBytes) = 0;
 
 };
 
@@ -1296,6 +1607,138 @@ typedef IBaseSharedPtr<IBuildJobExecutionDataIterator> PIBuildJobExecutionDataIt
 
 
 /*************************************************************************************************************************
+ Class interface for DataCapture 
+**************************************************************************************************************************/
+
+class IDataCapture : public virtual IBase {
+public:
+	/**
+	* IDataCapture::GetUUID - returns the uuid of the data capture.
+	* @return UUID String
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IDataCapture::GetExecutionUUID - returns the uuid of the build job execution the capture belongs to.
+	* @return UUID String
+	*/
+	virtual std::string GetExecutionUUID() = 0;
+
+	/**
+	* IDataCapture::GetIdentifier - returns the identifier of the data capture. It is unique within the build job execution.
+	* @return Identifier String
+	*/
+	virtual std::string GetIdentifier() = 0;
+
+	/**
+	* IDataCapture::GetName - returns the human readable name of the data capture.
+	* @return Name String
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IDataCapture::GetStatus - returns the current status of the data capture.
+	* @return Status Value
+	*/
+	virtual LibMCData::eDataCaptureStatus GetStatus() = 0;
+
+	/**
+	* IDataCapture::GetTimeStamp - returns the time stamp when the data capture was created.
+	* @return Timestamp in ISO8601 UTC format
+	*/
+	virtual std::string GetTimeStamp() = 0;
+
+	/**
+	* IDataCapture::AddColumn - Registers a column of the capture schema. Fails if the capture is not recording or the column index already exists.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] sDescription - Description of the column.
+	* @param[in] nColumnType - Data type of the column as numeric data table column type.
+	*/
+	virtual void AddColumn(const LibMCData_uint32 nColumnIndex, const std::string & sIdentifier, const std::string & sDescription, const LibMCData_uint32 nColumnType) = 0;
+
+	/**
+	* IDataCapture::GetColumnCount - returns the number of columns of the capture schema.
+	* @return Number of columns.
+	*/
+	virtual LibMCData_uint32 GetColumnCount() = 0;
+
+	/**
+	* IDataCapture::GetColumnInformation - returns the schema information of a column. Fails if the index does not exist.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[out] sIdentifier - Identifier of the column.
+	* @param[out] sDescription - Description of the column.
+	* @param[out] nColumnType - Data type of the column as numeric data table column type.
+	*/
+	virtual void GetColumnInformation(const LibMCData_uint32 nColumnIndex, std::string & sIdentifier, std::string & sDescription, LibMCData_uint32 & nColumnType) = 0;
+
+	/**
+	* IDataCapture::AddSegment - Registers a finished segment stream of the capture. Fails if the capture is not recording or the segment index already exists.
+	* @param[in] nSegmentIndex - Index of the segment. 0-based.
+	* @param[in] sStreamUUID - UUID of the storage stream that holds the segment. The stream MUST exist.
+	* @param[in] nFirstRow - Index of the first row of the segment within the capture.
+	* @param[in] nRowCount - Number of rows in the segment.
+	* @param[in] nChunkCount - Number of chunks in the segment.
+	* @param[in] nSizeInBytes - Size of the segment stream in bytes.
+	* @param[in] nStartTimeStamp - Absolute time stamp in microseconds since 1970 when the segment was opened.
+	* @param[in] nEndTimeStamp - Absolute time stamp in microseconds since 1970 when the segment was closed.
+	*/
+	virtual void AddSegment(const LibMCData_uint32 nSegmentIndex, const std::string & sStreamUUID, const LibMCData_uint64 nFirstRow, const LibMCData_uint64 nRowCount, const LibMCData_uint32 nChunkCount, const LibMCData_uint64 nSizeInBytes, const LibMCData_uint64 nStartTimeStamp, const LibMCData_uint64 nEndTimeStamp) = 0;
+
+	/**
+	* IDataCapture::GetSegmentCount - returns the number of registered segments, including purged ones.
+	* @return Number of segments.
+	*/
+	virtual LibMCData_uint32 GetSegmentCount() = 0;
+
+	/**
+	* IDataCapture::GetSegmentInformation - returns the manifest entry of a segment. Fails if the index does not exist.
+	* @param[in] nSegmentIndex - Index of the segment. 0-based.
+	* @param[out] sStreamUUID - UUID of the storage stream that holds the segment.
+	* @param[out] nFirstRow - Index of the first row of the segment within the capture.
+	* @param[out] nRowCount - Number of rows in the segment.
+	* @param[out] nSizeInBytes - Size of the segment stream in bytes.
+	* @param[out] bIsPurged - Returns true if the segment data has been deleted by retention or abort.
+	*/
+	virtual void GetSegmentInformation(const LibMCData_uint32 nSegmentIndex, std::string & sStreamUUID, LibMCData_uint64 & nFirstRow, LibMCData_uint64 & nRowCount, LibMCData_uint64 & nSizeInBytes, bool & bIsPurged) = 0;
+
+	/**
+	* IDataCapture::GetSegmentChunkCount - returns the number of chunks of a segment. Fails if the index does not exist.
+	* @param[in] nSegmentIndex - Index of the segment. 0-based.
+	* @return Number of chunks in the segment.
+	*/
+	virtual LibMCData_uint32 GetSegmentChunkCount(const LibMCData_uint32 nSegmentIndex) = 0;
+
+	/**
+	* IDataCapture::GetRowCount - returns the number of rows in all registered segments, including purged ones.
+	* @return Number of rows.
+	*/
+	virtual LibMCData_uint64 GetRowCount() = 0;
+
+	/**
+	* IDataCapture::GetStoredSizeInBytes - returns the size of all segments of the capture that are still stored on disk.
+	* @return Size in bytes.
+	*/
+	virtual LibMCData_uint64 GetStoredSizeInBytes() = 0;
+
+	/**
+	* IDataCapture::Finish - Marks the capture as finished. Fails if the capture is not recording.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	*/
+	virtual void Finish(const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
+	/**
+	* IDataCapture::Abort - Deletes all stored segments of the capture and marks it as aborted. Fails if the capture has been aborted before.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	*/
+	virtual void Abort(const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
+};
+
+typedef IBaseSharedPtr<IDataCapture> PIDataCapture;
+
+
+/*************************************************************************************************************************
  Class interface for BuildJobExecution 
 **************************************************************************************************************************/
 
@@ -1401,6 +1844,50 @@ public:
 	virtual LibMCData_uint64 ComputeElapsedTimeInMicroseconds(const LibMCData_uint64 nGlobalTimerInMicroseconds, const bool bThrowExceptionInFailure) = 0;
 
 	/**
+	* IBuildJobExecution::GetLoadedStatus - returns the build job execution status as loaded when this instance was created (for example by ListJobExecutions). Does not query the database; use GetStatus for the current value.
+	* @return Status Value
+	*/
+	virtual LibMCData::eBuildJobExecutionStatus GetLoadedStatus() = 0;
+
+	/**
+	* IBuildJobExecution::GetLoadedStatusString - returns the build job execution status as string, as loaded when this instance was created. Does not query the database; use GetStatusString for the current value.
+	* @return Status Value
+	*/
+	virtual std::string GetLoadedStatusString() = 0;
+
+	/**
+	* IBuildJobExecution::GetLoadedDescription - returns the build job execution description as loaded when this instance was created. Does not query the database; use GetDescription for the current value.
+	* @return Description at load time.
+	*/
+	virtual std::string GetLoadedDescription() = 0;
+
+	/**
+	* IBuildJobExecution::GetLoadedEndTimeStampInMicroseconds - Returns the end time stamp of the build execution as loaded when this instance was created. Loaded status MUST BE Finished or Failed. Does not query the database; use GetEndTimeStampInMicroseconds for the current value.
+	* @return TimeStamp when the build ended in Microseconds.
+	*/
+	virtual LibMCData_uint64 GetLoadedEndTimeStampInMicroseconds() = 0;
+
+	/**
+	* IBuildJobExecution::ComputeLoadedElapsedTimeInMicroseconds - Same as ComputeElapsedTimeInMicroseconds, but based on the status and end time stamp loaded when this instance was created. Does not query the database.
+	* @param[in] nGlobalTimerInMicroseconds - The current session global timer.
+	* @param[in] bThrowExceptionInFailure - If true, the method will throw exceptions in any error case. If false, it will just return 0 in any error case.
+	* @return Elapsed time in Microseconds.
+	*/
+	virtual LibMCData_uint64 ComputeLoadedElapsedTimeInMicroseconds(const LibMCData_uint64 nGlobalTimerInMicroseconds, const bool bThrowExceptionInFailure) = 0;
+
+	/**
+	* IBuildJobExecution::JobHasThumbnailStream - returns if the parent build job had a thumbnail attached when this instance was loaded. Does not query the database.
+	* @return Returns true, if the parent build job has an attached thumbnail.
+	*/
+	virtual bool JobHasThumbnailStream() = 0;
+
+	/**
+	* IBuildJobExecution::GetJobThumbnailStreamUUID - returns the UUID of the thumbnail stream of the parent build job, as loaded when this instance was created. Does not query the database.
+	* @return Thumbnail UUID. 00000000-0000-0000-0000-000000000000, if no thumbnail is assigned or the parent build job does not exist.
+	*/
+	virtual std::string GetJobThumbnailStreamUUID() = 0;
+
+	/**
 	* IBuildJobExecution::AddJobExecutionData - Adds additional data to the Job Execution.
 	* @param[in] sIdentifier - Unique identifier for the job data.
 	* @param[in] sName - Name of the job data
@@ -1474,6 +1961,56 @@ public:
 	* @return Return value.
 	*/
 	virtual std::string GetMetaDataString(const std::string & sKey) = 0;
+
+	/**
+	* IBuildJobExecution::CreateDataCapture - Creates the manifest of a new data capture in recording state. Fails if the identifier already exists in this execution.
+	* @param[in] sIdentifier - Identifier of the capture. MUST be unique within the execution, alphanumeric and not empty.
+	* @param[in] sName - Human readable name of the capture. MUST NOT be empty.
+	* @param[in] sUserUUID - UUID of the user that started the capture. Use 00000000-0000-0000-0000-000000000000 if no user shall be recorded.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	* @return Data capture manifest instance.
+	*/
+	virtual IDataCapture * CreateDataCapture(const std::string & sIdentifier, const std::string & sName, const std::string & sUserUUID, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
+	/**
+	* IBuildJobExecution::HasDataCapture - Returns if a data capture with a specific identifier exists in this execution.
+	* @param[in] sIdentifier - Identifier of the capture.
+	* @return Returns true, if the data capture exists.
+	*/
+	virtual bool HasDataCapture(const std::string & sIdentifier) = 0;
+
+	/**
+	* IBuildJobExecution::RetrieveDataCapture - Retrieves the manifest of a data capture by its identifier. Fails if the identifier does not exist.
+	* @param[in] sIdentifier - Identifier of the capture.
+	* @return Data capture manifest instance.
+	*/
+	virtual IDataCapture * RetrieveDataCapture(const std::string & sIdentifier) = 0;
+
+	/**
+	* IBuildJobExecution::GetDataCaptureCount - Returns the number of data captures of this execution.
+	* @return Number of data captures.
+	*/
+	virtual LibMCData_uint32 GetDataCaptureCount() = 0;
+
+	/**
+	* IBuildJobExecution::RetrieveDataCaptureByIndex - Retrieves the manifest of a data capture of this execution by its index. Captures are ordered by their creation time.
+	* @param[in] nIndex - Index of the capture. 0-based. Fails if the index is out of bounds.
+	* @return Data capture manifest instance.
+	*/
+	virtual IDataCapture * RetrieveDataCaptureByIndex(const LibMCData_uint32 nIndex) = 0;
+
+	/**
+	* IBuildJobExecution::ListStorageStreamUUIDs - Returns the UUIDs of all storage streams that belong to this execution: the streams of its data attachments and the stored segments of its data captures, separated by commas.
+	* @return Stream UUIDs separated by commas. Empty if the execution has no streams.
+	*/
+	virtual std::string ListStorageStreamUUIDs() = 0;
+
+	/**
+	* IBuildJobExecution::DeleteExecution - Deletes the execution with all its data: data attachments, metadata, data captures and their storage streams with the files on disk. The streams are deleted first, one by one; if one of them can not be deleted, the call fails with the list of them and the execution stays in place. It may be called again then and deletes what is left. When no stream is left, the rows of the execution data are removed and the execution is marked as inactive with a new incremental ID, so that lists can report it as removed. Does nothing for an execution that has been deleted already.
+	* @param[in] bAbortRecordingCaptures - False fails with BUILDJOBEXECUTIONHASRECORDINGCAPTURE if a data capture of the execution has the status recording, and changes nothing. True aborts those captures. The status in the database does not tell if a writer is alive: after a hard stop of the process it stays recording forever. The caller guarantees that no writer of a capture of this execution is alive.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970, used as the end of the aborted captures.
+	*/
+	virtual void DeleteExecution(const bool bAbortRecordingCaptures, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
 
 };
 
@@ -1737,6 +2274,12 @@ public:
 	*/
 	virtual IBuildJobExecutionIterator * RetrieveBuildJobExecutionsByStatus(const LibMCData::eBuildJobExecutionStatus eStatusFilter, const std::string & sJournalUUIDFilter) = 0;
 
+	/**
+	* IBuildJob::GetIncrementalID - Returns the monotonically increasing incremental ID of the build job. Used for frontend change detection.
+	* @return Incremental ID of the build job. Increases with every status change.
+	*/
+	virtual LibMCData_uint64 GetIncrementalID() = 0;
+
 };
 
 typedef IBaseSharedPtr<IBuildJob> PIBuildJob;
@@ -1833,6 +2376,46 @@ public:
 	* @return Returns the list of execution instances that are queried. List may be empty.
 	*/
 	virtual IBuildJobExecutionIterator * ListJobExecutions(const std::string & sMinTimestamp, const std::string & sMaxTimestamp, const std::string & sJournalUUIDFilter) = 0;
+
+	/**
+	* IBuildJobHandler::GetBuildListHeadID - Returns the current maximum incremental ID across all build jobs. Used by the frontend to detect when the build list has changed.
+	* @return Maximum incremental ID, or 0 if no jobs exist.
+	*/
+	virtual LibMCData_uint64 GetBuildListHeadID() = 0;
+
+	/**
+	* IBuildJobHandler::GetExecutionListHeadID - Returns the current maximum incremental ID across all build job executions. Used by the frontend to detect when the execution list has changed.
+	* @return Maximum incremental ID, or 0 if no executions exist.
+	*/
+	virtual LibMCData_uint64 GetExecutionListHeadID() = 0;
+
+	/**
+	* IBuildJobHandler::ListJobsChangedSince - Retrieves all build jobs of any status whose incremental ID is larger than the given one, ordered by timestamp descending. Used by the frontend to fetch only the changed rows of the build list.
+	* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetBuildListHeadID.
+	* @return Build Job Iterator Instance. List may be empty.
+	*/
+	virtual IBuildJobIterator * ListJobsChangedSince(const LibMCData_uint64 nIncrementalID) = 0;
+
+	/**
+	* IBuildJobHandler::ListJobExecutionsChangedSince - Retrieves all active build executions whose incremental ID is larger than the given one, ordered by start timestamp descending. Used by the frontend to fetch only the changed rows of the execution list.
+	* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetExecutionListHeadID.
+	* @return Returns the list of execution instances that changed. List may be empty.
+	*/
+	virtual IBuildJobExecutionIterator * ListJobExecutionsChangedSince(const LibMCData_uint64 nIncrementalID) = 0;
+
+	/**
+	* IBuildJobHandler::ListRemovedJobExecutionsSince - Returns the UUIDs of the build executions that were deleted and whose incremental ID is larger than the given one. Used by the frontend to remove their rows from the execution list.
+	* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetExecutionListHeadID.
+	* @return Execution UUIDs separated by commas. Empty if no execution was deleted.
+	*/
+	virtual std::string ListRemovedJobExecutionsSince(const LibMCData_uint64 nIncrementalID) = 0;
+
+	/**
+	* IBuildJobHandler::RetrieveDataCapture - Retrieves the manifest of a data capture by its uuid. Fails if the capture does not exist.
+	* @param[in] sDataCaptureUUID - UUID of the data capture.
+	* @return Data capture manifest instance.
+	*/
+	virtual IDataCapture * RetrieveDataCapture(const std::string & sDataCaptureUUID) = 0;
 
 };
 
@@ -2046,6 +2629,41 @@ public:
 	*/
 	virtual IUserList * GetActiveUsers() = 0;
 
+	/**
+	* ILoginHandler::DeactivateUserByUUID - Deactivates a user. The user can not log in anymore and is not listed as active user. Fails if user does not exist.
+	* @param[in] sUUID - UUID of the user.
+	*/
+	virtual void DeactivateUserByUUID(const std::string & sUUID) = 0;
+
+	/**
+	* ILoginHandler::CreateLoginSession - Creates a new login session record in the database.
+	* @param[in] sSessionUUID - UUID of the session.
+	* @param[in] nCreateTimeInMicroseconds - Creation timestamp in microseconds since epoch.
+	*/
+	virtual void CreateLoginSession(const std::string & sSessionUUID, const LibMCData_uint64 nCreateTimeInMicroseconds) = 0;
+
+	/**
+	* ILoginHandler::UpdateLoginSessionAuthentication - Updates a login session after successful authentication.
+	* @param[in] sSessionUUID - UUID of the session.
+	* @param[in] sUserUUID - UUID of the authenticated user.
+	* @param[in] sUsername - Login name of the authenticated user.
+	* @param[in] sUserRole - Role of the authenticated user.
+	*/
+	virtual void UpdateLoginSessionAuthentication(const std::string & sSessionUUID, const std::string & sUserUUID, const std::string & sUsername, const std::string & sUserRole) = 0;
+
+	/**
+	* ILoginHandler::UpdateLoginSessionActivity - Updates the last activity timestamp of a login session.
+	* @param[in] sSessionUUID - UUID of the session.
+	* @param[in] nTimestampInMicroseconds - New activity timestamp in microseconds since epoch.
+	*/
+	virtual void UpdateLoginSessionActivity(const std::string & sSessionUUID, const LibMCData_uint64 nTimestampInMicroseconds) = 0;
+
+	/**
+	* ILoginHandler::DeactivateLoginSession - Marks a login session as inactive.
+	* @param[in] sSessionUUID - UUID of the session.
+	*/
+	virtual void DeactivateLoginSession(const std::string & sSessionUUID) = 0;
+
 };
 
 typedef IBaseSharedPtr<ILoginHandler> PILoginHandler;
@@ -2169,9 +2787,248 @@ public:
 	*/
 	virtual bool RetrievePersistentBoolParameter(const std::string & sUUID) = 0;
 
+	/**
+	* IPersistencyHandler::GetKnownEnumerationOptions - Returns all option values that have ever been recorded for an enumeration.
+	* @param[in] sEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+	* @return Comma-separated, sorted list of option values. Empty if the enumeration has never been recorded.
+	*/
+	virtual std::string GetKnownEnumerationOptions(const std::string & sEnumerationName) = 0;
+
+	/**
+	* IPersistencyHandler::RecordEnumerationOption - Records that the configuration declares an enumeration option. Options are never removed from the registry.
+	* @param[in] sEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+	* @param[in] sOptionValue - Value of the option. Lower-case letters, digits and underscores.
+	* @param[in] sOptionStatus - Status of the option: active, deprecated or retired.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	*/
+	virtual void RecordEnumerationOption(const std::string & sEnumerationName, const std::string & sOptionValue, const std::string & sOptionStatus, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
 };
 
 typedef IBaseSharedPtr<IPersistencyHandler> PIPersistencyHandler;
+
+
+/*************************************************************************************************************************
+ Class interface for UserPreferenceHandler 
+**************************************************************************************************************************/
+
+class IUserPreferenceHandler : public virtual IBase {
+public:
+	/**
+	* IUserPreferenceHandler::HasUserPreference - Checks if a preference has been stored for the given user, domain and key.
+	* @param[in] sUserUUID - UUID of the user the preference belongs to.
+	* @param[in] sDomain - Domain the preference belongs to, e.g. 'parameterlist'. MUST NOT be empty.
+	* @param[in] sKey - Key identifying the preference within the domain. MUST NOT be empty.
+	* @return returns if the preference exists.
+	*/
+	virtual bool HasUserPreference(const std::string & sUserUUID, const std::string & sDomain, const std::string & sKey) = 0;
+
+	/**
+	* IUserPreferenceHandler::RetrieveUserPreference - Retrieves a stored preference value. Fails if the preference does not exist.
+	* @param[in] sUserUUID - UUID of the user the preference belongs to.
+	* @param[in] sDomain - Domain the preference belongs to.
+	* @param[in] sKey - Key identifying the preference within the domain.
+	* @return Stored value of the preference.
+	*/
+	virtual std::string RetrieveUserPreference(const std::string & sUserUUID, const std::string & sDomain, const std::string & sKey) = 0;
+
+	/**
+	* IUserPreferenceHandler::StoreUserPreference - Stores a preference value. Creates a new preference or overwrites the existing one.
+	* @param[in] sUserUUID - UUID of the user the preference belongs to.
+	* @param[in] sDomain - Domain the preference belongs to. MUST NOT be empty.
+	* @param[in] sKey - Key identifying the preference within the domain. MUST NOT be empty.
+	* @param[in] sValue - Value to store.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	*/
+	virtual void StoreUserPreference(const std::string & sUserUUID, const std::string & sDomain, const std::string & sKey, const std::string & sValue, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
+	/**
+	* IUserPreferenceHandler::DeleteUserPreference - Removes a preference from the database. Does nothing if the preference does not exist.
+	* @param[in] sUserUUID - UUID of the user the preference belongs to.
+	* @param[in] sDomain - Domain the preference belongs to.
+	* @param[in] sKey - Key identifying the preference within the domain.
+	* @return returns if the preference existed.
+	*/
+	virtual bool DeleteUserPreference(const std::string & sUserUUID, const std::string & sDomain, const std::string & sKey) = 0;
+
+};
+
+typedef IBaseSharedPtr<IUserPreferenceHandler> PIUserPreferenceHandler;
+
+
+/*************************************************************************************************************************
+ Class interface for SessionMetricsHandler 
+**************************************************************************************************************************/
+
+class ISessionMetricsHandler : public virtual IBase {
+public:
+	/**
+	* ISessionMetricsHandler::AddFrontendMetrics - Adds an aggregated frontend metrics record for a measurement window. The moments (count, sum, min, max, sumsq) are stored raw so mean/stddev can be derived and records re-aggregated.
+	* @param[in] sSessionUUID - UUID of the login session the metrics belong to.
+	* @param[in] sLabel - Label identifying the measured request family, e.g. 'frontend'.
+	* @param[in] nIntervalStart - Start of the measurement window in Microseconds since 1970.
+	* @param[in] nIntervalEnd - End of the measurement window in Microseconds since 1970.
+	* @param[in] nRequestCount - Number of requests captured in the window.
+	* @param[in] dSumDurationMS - Sum of roundtrip durations in milliseconds.
+	* @param[in] dMinDurationMS - Minimum roundtrip duration in milliseconds.
+	* @param[in] dMaxDurationMS - Maximum roundtrip duration in milliseconds.
+	* @param[in] dSumSqDurationMS - Sum of squared roundtrip durations in milliseconds (for stddev).
+	* @param[in] nPayloadSumBytes - Sum of response payload sizes in bytes.
+	* @param[in] nPayloadMaxBytes - Maximum response payload size in bytes.
+	* @param[in] dServerBuildSumMS - Sum of the server-reported build times in milliseconds.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	*/
+	virtual void AddFrontendMetrics(const std::string & sSessionUUID, const std::string & sLabel, const LibMCData_uint64 nIntervalStart, const LibMCData_uint64 nIntervalEnd, const LibMCData_uint32 nRequestCount, const LibMCData_double dSumDurationMS, const LibMCData_double dMinDurationMS, const LibMCData_double dMaxDurationMS, const LibMCData_double dSumSqDurationMS, const LibMCData_uint64 nPayloadSumBytes, const LibMCData_uint64 nPayloadMaxBytes, const LibMCData_double dServerBuildSumMS, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
+};
+
+typedef IBaseSharedPtr<ISessionMetricsHandler> PISessionMetricsHandler;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationSequenceRevision 
+**************************************************************************************************************************/
+
+class IOperationSequenceRevision : public virtual IBase {
+public:
+	/**
+	* IOperationSequenceRevision::GetUUID - Returns the UUID of the revision.
+	* @return Revision UUID.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IOperationSequenceRevision::GetStateMachine - Returns the state machine instance the sequence belongs to.
+	* @return State machine instance name.
+	*/
+	virtual std::string GetStateMachine() = 0;
+
+	/**
+	* IOperationSequenceRevision::GetSequenceName - Returns the sequence name.
+	* @return Sequence name.
+	*/
+	virtual std::string GetSequenceName() = 0;
+
+	/**
+	* IOperationSequenceRevision::GetRevision - Returns the revision number.
+	* @return Revision number, 1-based.
+	*/
+	virtual LibMCData_uint32 GetRevision() = 0;
+
+	/**
+	* IOperationSequenceRevision::GetOrigin - Returns the origin of the revision.
+	* @return Origin as integer value of LibMCEnv::eOperationSequenceOrigin.
+	*/
+	virtual LibMCData_uint32 GetOrigin() = 0;
+
+	/**
+	* IOperationSequenceRevision::GetContent - Returns the XML content of the revision.
+	* @return XML content in the operationsequence/2026/11 format.
+	*/
+	virtual std::string GetContent() = 0;
+
+	/**
+	* IOperationSequenceRevision::GetSHA256 - Returns the SHA256 checksum of the content.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* IOperationSequenceRevision::GetUserUUID - Returns the user that published the revision.
+	* @return User UUID. Empty UUID if published by the system.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* IOperationSequenceRevision::GetTimestamp - Returns the publish timestamp.
+	* @return ISO 8601 UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationSequenceRevision> PIOperationSequenceRevision;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationSequenceRevisionIterator 
+**************************************************************************************************************************/
+
+class IOperationSequenceRevisionIterator : public virtual IIterator {
+public:
+	/**
+	* IOperationSequenceRevisionIterator::GetCurrent - Returns the current OperationSequenceRevision instance.
+	* @return Current revision.
+	*/
+	virtual IOperationSequenceRevision * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationSequenceRevisionIterator> PIOperationSequenceRevisionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationSequenceStore 
+**************************************************************************************************************************/
+
+class IOperationSequenceStore : public virtual IBase {
+public:
+	/**
+	* IOperationSequenceStore::StoreRevision - Stores a new revision. Fails if the revision number already exists for the sequence.
+	* @param[in] sUUID - Revision UUID.
+	* @param[in] sStateMachine - State machine instance name. MUST NOT be empty.
+	* @param[in] sSequenceName - Sequence name. MUST NOT be empty.
+	* @param[in] nRevision - Revision number. MUST be larger than 0.
+	* @param[in] nOrigin - Origin as integer value of LibMCEnv::eOperationSequenceOrigin.
+	* @param[in] sContent - XML content.
+	* @param[in] sUserUUID - User UUID. Empty for the system.
+	* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+	* @return Stored revision.
+	*/
+	virtual IOperationSequenceRevision * StoreRevision(const std::string & sUUID, const std::string & sStateMachine, const std::string & sSequenceName, const LibMCData_uint32 nRevision, const LibMCData_uint32 nOrigin, const std::string & sContent, const std::string & sUserUUID, const LibMCData_uint64 nAbsoluteTimeStamp) = 0;
+
+	/**
+	* IOperationSequenceStore::GetLatestRevisionNumber - Returns the latest revision number of a sequence.
+	* @param[in] sStateMachine - State machine instance name.
+	* @param[in] sSequenceName - Sequence name.
+	* @return Latest revision, or 0 if nothing is stored.
+	*/
+	virtual LibMCData_uint32 GetLatestRevisionNumber(const std::string & sStateMachine, const std::string & sSequenceName) = 0;
+
+	/**
+	* IOperationSequenceStore::ListLatestRevisions - Lists the latest revision of every sequence of a state machine, sorted by name.
+	* @param[in] sStateMachine - State machine instance name.
+	* @return Latest revisions.
+	*/
+	virtual IOperationSequenceRevisionIterator * ListLatestRevisions(const std::string & sStateMachine) = 0;
+
+	/**
+	* IOperationSequenceStore::ListRevisions - Lists all revisions of a sequence, newest first.
+	* @param[in] sStateMachine - State machine instance name.
+	* @param[in] sSequenceName - Sequence name.
+	* @return Revisions.
+	*/
+	virtual IOperationSequenceRevisionIterator * ListRevisions(const std::string & sStateMachine, const std::string & sSequenceName) = 0;
+
+	/**
+	* IOperationSequenceStore::FindRevision - Returns a specific revision of a sequence.
+	* @param[in] sStateMachine - State machine instance name.
+	* @param[in] sSequenceName - Sequence name.
+	* @param[in] nRevision - Revision number.
+	* @return Revision, or null if not found.
+	*/
+	virtual IOperationSequenceRevision * FindRevision(const std::string & sStateMachine, const std::string & sSequenceName, const LibMCData_uint32 nRevision) = 0;
+
+	/**
+	* IOperationSequenceStore::FindRevisionByUUID - Returns a revision by its UUID.
+	* @param[in] sUUID - Revision UUID.
+	* @return Revision, or null if not found.
+	*/
+	virtual IOperationSequenceRevision * FindRevisionByUUID(const std::string & sUUID) = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationSequenceStore> PIOperationSequenceStore;
 
 
 /*************************************************************************************************************************
@@ -2205,6 +3062,12 @@ public:
 	virtual std::string GetParentUUID() = 0;
 
 	/**
+	* IMachineConfigurationVersion::GetName - Returns the name of the configuration version.
+	* @return Name of the configuration version. Default configurations are named 'Default configuration'. Versions created before names were introduced return an empty string.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
 	* IMachineConfigurationVersion::GetConfigurationXMLString - Returns the configuration XML content as string.
 	* @return XML String.
 	*/
@@ -2226,18 +3089,50 @@ public:
 	* IMachineConfigurationVersion::CreateNewVersion - Creates a new configuration version from this one with the same XSD.
 	* @param[in] sXMLString - New XML Configuration String. MUST conform to current XSD.
 	* @param[in] sUserUUID - User UUID for logging the user who initiated the change.
+	* @param[in] sName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters. Leading and trailing whitespace is removed.
 	* @return Returns the newly created MachineConfigurationVersion instance.
 	*/
-	virtual IMachineConfigurationVersion * CreateNewVersion(const std::string & sXMLString, const std::string & sUserUUID) = 0;
+	virtual IMachineConfigurationVersion * CreateNewVersion(const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName) = 0;
 
 	/**
 	* IMachineConfigurationVersion::MigrateToNewXSD - Creates a new configuration version from this one but with a different XSD.
 	* @param[in] pNewXSD - New XSD to use. MUST be of the same type as the current. MUST have an increased version number.
 	* @param[in] sXMLString - New XML Configuration String. MUST conform to new XSD.
 	* @param[in] sUserUUID - User UUID for logging the user who initiated the change.
+	* @param[in] sName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
 	* @return Returns the newly created MachineConfigurationVersion instance.
 	*/
-	virtual IMachineConfigurationVersion * MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID) = 0;
+	virtual IMachineConfigurationVersion * MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName) = 0;
+
+	/**
+	* IMachineConfigurationVersion::AddAssetReference - Records that this configuration version references an asset at a configuration path. Adding the same path twice fails.
+	* @param[in] sPath - Slash-separated configuration path of the asset leaf. MUST NOT be empty.
+	* @param[in] sAssetUUID - UUID of the referenced asset. MUST belong to the type of this version.
+	*/
+	virtual void AddAssetReference(const std::string & sPath, const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetRestoredFromUUID - Returns the version whose content was restored into this version.
+	* @return UUID of the restored version, or an empty string if this version is not a restore.
+	*/
+	virtual std::string GetRestoredFromUUID() = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetSchemaVersion - Returns the version of the XSD this version was written with.
+	* @return Schema version.
+	*/
+	virtual LibMCData_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* IMachineConfigurationVersion::CreateChildVersion - Creates a child version of this version. The XSD can be any XSD of the type, so that a version of an older schema can be continued with a newer one. The numeric version is unique within the type.
+	* @param[in] sXSDUUID - UUID of the XSD of the new version. MUST belong to the same type.
+	* @param[in] sXMLString - XML Configuration String. MUST conform to the XSD.
+	* @param[in] sUserUUID - User UUID for logging the user who initiated the change.
+	* @param[in] sName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
+	* @param[in] sRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+	* @return Returns the newly created MachineConfigurationVersion instance.
+	*/
+	virtual IMachineConfigurationVersion * CreateChildVersion(const std::string & sXSDUUID, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName, const std::string & sRestoredFromUUID) = 0;
 
 };
 
@@ -2390,7 +3285,7 @@ public:
 	virtual IMachineConfigurationXSD * FindXSDByUUID(const std::string & sXSDUUID) = 0;
 
 	/**
-	* IMachineConfigurationType::CreateDefaultConfiguration - Creates the default configuration for a given XSD version. Fails if a configuration for this XSD already exists.
+	* IMachineConfigurationType::CreateDefaultConfiguration - Creates the default configuration for a given XSD version, named 'Default configuration'. Fails if a configuration for this XSD already exists.
 	* @param[in] sXSDUUID - UUID of the XSD to base the default configuration on.
 	* @param[in] sDefaultXML - Configuration XML string conforming to the given XSD.
 	* @param[in] sTimeStampUTC - Creation timestamp in UTC.
@@ -2436,9 +3331,174 @@ public:
 	*/
 	virtual void SetActiveConfigurationVersion(const std::string & sVersionUUID) = 0;
 
+	/**
+	* IMachineConfigurationType::CreateAsset - Creates a new asset of this type from an existing, finished storage stream. Fails if an asset with the same SHA256 already exists for this type.
+	* @param[in] sStreamUUID - UUID of the storage stream holding the content. MUST exist.
+	* @param[in] sSHA256 - SHA256 of the content. MUST match the storage stream.
+	* @param[in] sAssetClass - Logical asset class, e.g. scanlab.correction. MUST NOT be empty.
+	* @param[in] sFileName - Original file name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type of the content. MUST NOT be empty.
+	* @param[in] nSize - Size of the content in bytes.
+	* @param[in] sDescription - Optional description.
+	* @param[in] sOrigin - Origin of the asset, e.g. upload or resource:name.
+	* @param[in] sUserUUID - UUID of the user who created the asset.
+	* @return Newly created asset.
+	*/
+	virtual IMachineConfigurationAsset * CreateAsset(const std::string & sStreamUUID, const std::string & sSHA256, const std::string & sAssetClass, const std::string & sFileName, const std::string & sMimeType, const LibMCData_uint64 nSize, const std::string & sDescription, const std::string & sOrigin, const std::string & sUserUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::FindAssetByUUID - Finds an asset of this type by its UUID.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset instance, or null if it does not exist for this type.
+	*/
+	virtual IMachineConfigurationAsset * FindAssetByUUID(const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::FindAssetBySHA256 - Finds an asset of this type by the SHA256 of its content.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @return Asset instance, or null if no asset of this type has this content.
+	*/
+	virtual IMachineConfigurationAsset * FindAssetBySHA256(const std::string & sSHA256) = 0;
+
+	/**
+	* IMachineConfigurationType::ListAssets - Lists the assets of this type, newest first.
+	* @param[in] sAssetClass - Asset class to filter by. An empty string lists all assets of the type.
+	* @return List of assets.
+	*/
+	virtual IMachineConfigurationAssetIterator * ListAssets(const std::string & sAssetClass) = 0;
+
+	/**
+	* IMachineConfigurationType::ListVersionsReferencingAsset - Lists all configuration versions of this type that reference an asset.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Versions referencing the asset, in ascending version order.
+	*/
+	virtual IMachineConfigurationVersionIterator * ListVersionsReferencingAsset(const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::RegisterXSDVersion - Registers an XSD version that does not exist yet. Unlike RegisterNewXSD, the version does not need to be larger than the latest one, so that older software can register its schema in a database created by newer software.
+	* @param[in] sXSDString - XSD String of the version. MUST be a valid schema of this type.
+	* @param[in] nXSDVersion - Version to add. MUST be larger than 0 and MUST NOT exist.
+	* @return Returns the new XSD of the configuration type.
+	*/
+	virtual IMachineConfigurationXSD * RegisterXSDVersion(const std::string & sXSDString, const LibMCData_uint32 nXSDVersion) = 0;
+
+	/**
+	* IMachineConfigurationType::HasXSDVersion - Returns if an XSD version exists for this type.
+	* @param[in] nXSDVersion - XSD version.
+	* @return True if the XSD version exists.
+	*/
+	virtual bool HasXSDVersion(const LibMCData_uint32 nXSDVersion) = 0;
+
+	/**
+	* IMachineConfigurationType::GetLatestEditedVersionUUID - Returns the newest version that is not a generated default version and whose schema version is at most ReaderSchemaVersion.
+	* @param[in] nReaderSchemaVersion - Newest schema version the reader knows.
+	* @return Version UUID, or an empty string if there is none.
+	*/
+	virtual std::string GetLatestEditedVersionUUID(const LibMCData_uint32 nReaderSchemaVersion) = 0;
+
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationType> PIMachineConfigurationType;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfigurationAsset 
+**************************************************************************************************************************/
+
+class IMachineConfigurationAsset : public virtual IBase {
+public:
+	/**
+	* IMachineConfigurationAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetTypeUUID - Returns the UUID of the configuration type that owns the asset.
+	* @return UUID of the configuration type.
+	*/
+	virtual std::string GetTypeUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	virtual std::string GetStreamUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetAssetClass - Returns the logical asset class.
+	* @return Asset class.
+	*/
+	virtual std::string GetAssetClass() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	virtual std::string GetFileName() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	virtual std::string GetMimeType() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	virtual LibMCData_uint64 GetSize() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetOrigin - Returns the origin, e.g. upload or resource:name.
+	* @return Origin.
+	*/
+	virtual std::string GetOrigin() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetUserUUID - Returns the UUID of the user who created the asset.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp of creation.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfigurationAsset> PIMachineConfigurationAsset;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfigurationAssetIterator 
+**************************************************************************************************************************/
+
+class IMachineConfigurationAssetIterator : public virtual IIterator {
+public:
+	/**
+	* IMachineConfigurationAssetIterator::GetCurrent - Returns the current MachineConfigurationAsset instance.
+	* @return Currently selected asset instance.
+	*/
+	virtual IMachineConfigurationAsset * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfigurationAssetIterator> PIMachineConfigurationAssetIterator;
 
 
 /*************************************************************************************************************************
@@ -2456,6 +3516,589 @@ public:
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationTypeIterator> PIMachineConfigurationTypeIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryXSD 
+**************************************************************************************************************************/
+
+class ILibraryXSD : public virtual IBase {
+public:
+	/**
+	* ILibraryXSD::GetUUID - Returns the UUID of the XSD.
+	* @return UUID of the XSD.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryXSD::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	virtual std::string GetKindUUID() = 0;
+
+	/**
+	* ILibraryXSD::GetSchemaVersion - Returns the schema version.
+	* @return Schema version.
+	*/
+	virtual LibMCData_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* ILibraryXSD::GetXSDString - Returns the XSD content.
+	* @return XSD String.
+	*/
+	virtual std::string GetXSDString() = 0;
+
+	/**
+	* ILibraryXSD::GetTimestamp - Returns the registration timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryXSD> PILibraryXSD;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryXSDIterator 
+**************************************************************************************************************************/
+
+class ILibraryXSDIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryXSDIterator::GetCurrent - Returns the current LibraryXSD instance.
+	* @return Current XSD.
+	*/
+	virtual ILibraryXSD * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryXSDIterator> PILibraryXSDIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryGroup 
+**************************************************************************************************************************/
+
+class ILibraryGroup : public virtual IBase {
+public:
+	/**
+	* ILibraryGroup::GetUUID - Returns the UUID of the group.
+	* @return UUID of the group.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryGroup::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	virtual std::string GetKindUUID() = 0;
+
+	/**
+	* ILibraryGroup::GetName - Returns the name of the group.
+	* @return Name of the group.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryGroup::GetSortOrder - Returns the sort order of the group.
+	* @return Sort order. Groups are listed ascending.
+	*/
+	virtual LibMCData_int64 GetSortOrder() = 0;
+
+	/**
+	* ILibraryGroup::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryGroup> PILibraryGroup;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryGroupIterator 
+**************************************************************************************************************************/
+
+class ILibraryGroupIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryGroupIterator::GetCurrent - Returns the current LibraryGroup instance.
+	* @return Current group.
+	*/
+	virtual ILibraryGroup * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryGroupIterator> PILibraryGroupIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryVersion 
+**************************************************************************************************************************/
+
+class ILibraryEntryVersion : public virtual IBase {
+public:
+	/**
+	* ILibraryEntryVersion::GetUUID - Returns the UUID of the version.
+	* @return UUID of the version.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetEntryUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetEntryUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetXSDUUID - Returns the UUID of the XSD of the version.
+	* @return UUID of the XSD.
+	*/
+	virtual std::string GetXSDUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSchemaVersion - Returns the schema version the version was written with.
+	* @return Schema version.
+	*/
+	virtual LibMCData_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetVersionNumber - Returns the version number, unique within the entry.
+	* @return Version number, 1-based.
+	*/
+	virtual LibMCData_uint32 GetVersionNumber() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetParentUUID - Returns the parent version.
+	* @return UUID of the parent version, or an empty string for the first version.
+	*/
+	virtual std::string GetParentUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetRestoredFromUUID - Returns the version whose content was restored into this version.
+	* @return UUID of the restored version, or an empty string.
+	*/
+	virtual std::string GetRestoredFromUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetName - Returns the name of the version.
+	* @return Name of the version.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSettingsXML - Returns the settings document.
+	* @return Settings XML string.
+	*/
+	virtual std::string GetSettingsXML() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSequencesXML - Returns the sequences document.
+	* @return Sequences XML string.
+	*/
+	virtual std::string GetSequencesXML() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSHA256 - Returns the SHA256 of settings and sequences.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetUserUUID - Returns the user that created the version.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryVersion> PILibraryEntryVersion;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryVersionIterator 
+**************************************************************************************************************************/
+
+class ILibraryEntryVersionIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryEntryVersionIterator::GetCurrent - Returns the current LibraryEntryVersion instance.
+	* @return Current version.
+	*/
+	virtual ILibraryEntryVersion * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryVersionIterator> PILibraryEntryVersionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntry 
+**************************************************************************************************************************/
+
+class ILibraryEntry : public virtual IBase {
+public:
+	/**
+	* ILibraryEntry::GetUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	virtual std::string GetKindUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetGroupUUID - Returns the group of the entry.
+	* @return UUID of the group, or an empty string if the entry is not in a group.
+	*/
+	virtual std::string GetGroupUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetName - Returns the name of the entry.
+	* @return Name of the entry.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryEntry::GetDescription - Returns the description of the entry.
+	* @return Description of the entry.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* ILibraryEntry::IsArchived - Returns if the entry is archived.
+	* @return True if archived.
+	*/
+	virtual bool IsArchived() = 0;
+
+	/**
+	* ILibraryEntry::GetUserUUID - Returns the user that created the entry.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* ILibraryEntry::Update - Updates the descriptive data of the entry.
+	* @param[in] sName - New name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sDescription - New description. MUST NOT be longer than 1024 characters.
+	* @param[in] sGroupUUID - New group, or an empty string. The group MUST belong to the kind of the entry.
+	* @param[in] bArchived - Archived flag.
+	*/
+	virtual void Update(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const bool bArchived) = 0;
+
+	/**
+	* ILibraryEntry::CreateVersion - Creates a new version of the entry. The version number is the largest version number of the entry plus one.
+	* @param[in] sXSDUUID - UUID of the XSD of the version. MUST belong to the kind of the entry.
+	* @param[in] sParentUUID - UUID of the parent version, or an empty string for the first version.
+	* @param[in] sRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+	* @param[in] sName - Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sSettingsXML - Settings document.
+	* @param[in] sSequencesXML - Sequences document.
+	* @param[in] sUserUUID - User UUID.
+	* @param[in] nReaderSchemaVersion - If larger than 0, the newest version whose schema version is not larger than ReaderSchemaVersion MUST be the parent, otherwise the call fails with LIBRARYVERSIONCONFLICT. Checked in the same transaction as the insert.
+	* @return New version.
+	*/
+	virtual ILibraryEntryVersion * CreateVersion(const std::string & sXSDUUID, const std::string & sParentUUID, const std::string & sRestoredFromUUID, const std::string & sName, const std::string & sSettingsXML, const std::string & sSequencesXML, const std::string & sUserUUID, const LibMCData_uint32 nReaderSchemaVersion) = 0;
+
+	/**
+	* ILibraryEntry::ListVersions - Lists all versions of the entry, ascending by version number.
+	* @return Versions.
+	*/
+	virtual ILibraryEntryVersionIterator * ListVersions() = 0;
+
+	/**
+	* ILibraryEntry::FindVersion - Finds a version of the entry.
+	* @param[in] sVersionUUID - UUID of the version.
+	* @return Version, or null if it does not belong to the entry.
+	*/
+	virtual ILibraryEntryVersion * FindVersion(const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryEntry::GetCurrentVersionUUID - Returns the newest version that a reader of a schema version can use.
+	* @param[in] nReaderSchemaVersion - Schema version of the reader. Versions of newer schema versions are skipped.
+	* @return UUID of the version, or an empty string if there is none.
+	*/
+	virtual std::string GetCurrentVersionUUID(const LibMCData_uint32 nReaderSchemaVersion) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntry> PILibraryEntry;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryIterator 
+**************************************************************************************************************************/
+
+class ILibraryEntryIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryEntryIterator::GetCurrent - Returns the current LibraryEntry instance.
+	* @return Current entry.
+	*/
+	virtual ILibraryEntry * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryIterator> PILibraryEntryIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryAsset 
+**************************************************************************************************************************/
+
+class ILibraryAsset : public virtual IBase {
+public:
+	/**
+	* ILibraryAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryAsset::GetKindUUID - Returns the UUID of the library kind.
+	* @return UUID of the library kind.
+	*/
+	virtual std::string GetKindUUID() = 0;
+
+	/**
+	* ILibraryAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	virtual std::string GetStreamUUID() = 0;
+
+	/**
+	* ILibraryAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* ILibraryAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	virtual std::string GetFileName() = 0;
+
+	/**
+	* ILibraryAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	virtual std::string GetMimeType() = 0;
+
+	/**
+	* ILibraryAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	virtual LibMCData_uint64 GetSize() = 0;
+
+	/**
+	* ILibraryAsset::GetUserUUID - Returns the user that created the asset.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* ILibraryAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryAsset> PILibraryAsset;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryKind 
+**************************************************************************************************************************/
+
+class ILibraryKind : public virtual IBase {
+public:
+	/**
+	* ILibraryKind::GetUUID - Returns the UUID of the kind.
+	* @return UUID of the kind.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryKind::GetSchemaType - Returns the schema type of the kind.
+	* @return Schema type.
+	*/
+	virtual std::string GetSchemaType() = 0;
+
+	/**
+	* ILibraryKind::GetName - Returns the name of the kind.
+	* @return Name of the kind.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryKind::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* ILibraryKind::GetSelectedEntryUUID - Returns the entry that is selected for the machine. Read from the database on every call.
+	* @return UUID of the selected entry, or an empty string.
+	*/
+	virtual std::string GetSelectedEntryUUID() = 0;
+
+	/**
+	* ILibraryKind::SetSelectedEntryUUID - Sets the entry that is selected for the machine.
+	* @param[in] sEntryUUID - UUID of the entry, or an empty string. The entry MUST belong to the kind.
+	*/
+	virtual void SetSelectedEntryUUID(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::RegisterXSD - Registers a schema version of the kind.
+	* @param[in] sXSDString - XSD String.
+	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0 and MUST NOT exist.
+	* @return New XSD.
+	*/
+	virtual ILibraryXSD * RegisterXSD(const std::string & sXSDString, const LibMCData_uint32 nSchemaVersion) = 0;
+
+	/**
+	* ILibraryKind::FindXSDBySchemaVersion - Finds an XSD by its schema version.
+	* @param[in] nSchemaVersion - Schema version.
+	* @return XSD, or null if it does not exist.
+	*/
+	virtual ILibraryXSD * FindXSDBySchemaVersion(const LibMCData_uint32 nSchemaVersion) = 0;
+
+	/**
+	* ILibraryKind::FindXSDByUUID - Finds an XSD by its UUID.
+	* @param[in] sXSDUUID - UUID of the XSD.
+	* @return XSD, or null if it does not belong to the kind.
+	*/
+	virtual ILibraryXSD * FindXSDByUUID(const std::string & sXSDUUID) = 0;
+
+	/**
+	* ILibraryKind::ListXSDs - Lists all XSDs of the kind, ascending by schema version.
+	* @return XSDs.
+	*/
+	virtual ILibraryXSDIterator * ListXSDs() = 0;
+
+	/**
+	* ILibraryKind::CreateGroup - Creates a group.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] nSortOrder - Sort order.
+	* @return New group.
+	*/
+	virtual ILibraryGroup * CreateGroup(const std::string & sName, const LibMCData_int64 nSortOrder) = 0;
+
+	/**
+	* ILibraryKind::UpdateGroup - Renames and reorders a group.
+	* @param[in] sGroupUUID - UUID of the group. MUST belong to the kind.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] nSortOrder - Sort order.
+	*/
+	virtual void UpdateGroup(const std::string & sGroupUUID, const std::string & sName, const LibMCData_int64 nSortOrder) = 0;
+
+	/**
+	* ILibraryKind::DeleteGroup - Deletes a group. Fails if entries are still in the group.
+	* @param[in] sGroupUUID - UUID of the group. MUST belong to the kind.
+	*/
+	virtual void DeleteGroup(const std::string & sGroupUUID) = 0;
+
+	/**
+	* ILibraryKind::FindGroup - Finds a group.
+	* @param[in] sGroupUUID - UUID of the group.
+	* @return Group, or null if it does not belong to the kind.
+	*/
+	virtual ILibraryGroup * FindGroup(const std::string & sGroupUUID) = 0;
+
+	/**
+	* ILibraryKind::ListGroups - Lists all groups of the kind, ascending by sort order and name.
+	* @return Groups.
+	*/
+	virtual ILibraryGroupIterator * ListGroups() = 0;
+
+	/**
+	* ILibraryKind::CreateEntry - Creates an entry without versions.
+	* @param[in] sEntryUUID - UUID of the new entry, for example when importing. An empty string creates a new UUID. MUST NOT exist.
+	* @param[in] sName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+	* @param[in] sDescription - Description. MUST NOT be longer than 1024 characters.
+	* @param[in] sGroupUUID - UUID of the group, or an empty string. The group MUST belong to the kind.
+	* @param[in] sUserUUID - User UUID.
+	* @return New entry.
+	*/
+	virtual ILibraryEntry * CreateEntry(const std::string & sEntryUUID, const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::FindEntry - Finds an entry.
+	* @param[in] sEntryUUID - UUID of the entry.
+	* @return Entry, or null if it does not belong to the kind.
+	*/
+	virtual ILibraryEntry * FindEntry(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::ListEntries - Lists all entries of the kind, sorted by name.
+	* @return Entries.
+	*/
+	virtual ILibraryEntryIterator * ListEntries() = 0;
+
+	/**
+	* ILibraryKind::CreateAsset - Creates an asset from a finished storage stream. Fails if an asset with the same content exists for the kind.
+	* @param[in] sStreamUUID - UUID of the storage stream.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @param[in] sFileName - File name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type. MUST NOT be empty.
+	* @param[in] nSize - Size in bytes.
+	* @param[in] sUserUUID - User UUID.
+	* @return New asset.
+	*/
+	virtual ILibraryAsset * CreateAsset(const std::string & sStreamUUID, const std::string & sSHA256, const std::string & sFileName, const std::string & sMimeType, const LibMCData_uint64 nSize, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::FindAssetByUUID - Finds an asset of the kind.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset, or null if it does not belong to the kind.
+	*/
+	virtual ILibraryAsset * FindAssetByUUID(const std::string & sAssetUUID) = 0;
+
+	/**
+	* ILibraryKind::FindAssetBySHA256 - Finds an asset of the kind by its content.
+	* @param[in] sSHA256 - SHA256 of the content.
+	* @return Asset, or null if no asset of the kind has this content.
+	*/
+	virtual ILibraryAsset * FindAssetBySHA256(const std::string & sSHA256) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryKind> PILibraryKind;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryKindIterator 
+**************************************************************************************************************************/
+
+class ILibraryKindIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryKindIterator::GetCurrent - Returns the current LibraryKind instance.
+	* @return Current kind.
+	*/
+	virtual ILibraryKind * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryKindIterator> PILibraryKindIterator;
 
 
 /*************************************************************************************************************************
@@ -2500,6 +4143,18 @@ public:
 	* @param[in] sConnectionString - Connection string.
 	*/
 	virtual void InitialiseDatabase(const std::string & sDataDirectory, const LibMCData::eDataBaseType eDataBaseType, const std::string & sConnectionString) = 0;
+
+	/**
+	* IDataModel::SetTelemetryEnabled - enables or disables telemetry recording. Must be called before InitialiseDatabase.
+	* @param[in] bTelemetryEnabled - Flag if telemetry recording shall be enabled.
+	*/
+	virtual void SetTelemetryEnabled(const bool bTelemetryEnabled) = 0;
+
+	/**
+	* IDataModel::GetTelemetryEnabled - returns if telemetry recording is enabled.
+	* @return Flag if telemetry recording is enabled.
+	*/
+	virtual bool GetTelemetryEnabled() = 0;
 
 	/**
 	* IDataModel::GetDataModelVersion - returns the linear data model version.
@@ -2570,10 +4225,35 @@ public:
 	virtual ITelemetrySession * CreateTelemetrySession() = 0;
 
 	/**
+	* IDataModel::CreateTelemetryReader - Creates an access instance to telemetry from a past journal session. Fails if telemetry cannot be accessed.
+	* @param[in] sJournalUUID - UUID of journal to load. UUID MUST NOT reference the current journaling session.
+	* @return TelemetryReader class instance.
+	*/
+	virtual ITelemetryReader * CreateTelemetryReader(const std::string & sJournalUUID) = 0;
+
+	/**
 	* IDataModel::CreatePersistencyHandler - creates a persistency handler instance.
 	* @return PersistencyHandler instance.
 	*/
 	virtual IPersistencyHandler * CreatePersistencyHandler() = 0;
+
+	/**
+	* IDataModel::CreateUserPreferenceHandler - creates a user preference handler instance.
+	* @return UserPreferenceHandler instance.
+	*/
+	virtual IUserPreferenceHandler * CreateUserPreferenceHandler() = 0;
+
+	/**
+	* IDataModel::CreateSessionMetricsHandler - creates a session metrics handler instance.
+	* @return SessionMetricsHandler instance.
+	*/
+	virtual ISessionMetricsHandler * CreateSessionMetricsHandler() = 0;
+
+	/**
+	* IDataModel::CreateOperationSequenceStore - creates an operation sequence store instance.
+	* @return OperationSequenceStore instance.
+	*/
+	virtual IOperationSequenceStore * CreateOperationSequenceStore() = 0;
 
 	/**
 	* IDataModel::SetBaseTempDirectory - Sets a custom base temp directory. An empty string defaults to the system temp directory.
@@ -2632,6 +4312,34 @@ public:
 	* @return Returns the Configuration Type instance.
 	*/
 	virtual IMachineConfigurationType * CreateConfigurationType(const std::string & sSchemaType, const std::string & sName) = 0;
+
+	/**
+	* IDataModel::ListLibraryKinds - Lists all library kinds.
+	* @return Library kinds.
+	*/
+	virtual ILibraryKindIterator * ListLibraryKinds() = 0;
+
+	/**
+	* IDataModel::FindLibraryKindBySchema - Retrieves a library kind by schema type.
+	* @param[in] sSchemaType - Schema type.
+	* @return Library kind, or null if it does not exist.
+	*/
+	virtual ILibraryKind * FindLibraryKindBySchema(const std::string & sSchemaType) = 0;
+
+	/**
+	* IDataModel::FindLibraryKindByUUID - Retrieves a library kind by UUID.
+	* @param[in] sKindUUID - UUID of the library kind.
+	* @return Library kind, or null if it does not exist.
+	*/
+	virtual ILibraryKind * FindLibraryKindByUUID(const std::string & sKindUUID) = 0;
+
+	/**
+	* IDataModel::CreateLibraryKind - Creates a library kind. Fails if the schema type exists.
+	* @param[in] sSchemaType - Schema type. MUST NOT be empty.
+	* @param[in] sName - Name. MUST NOT be empty.
+	* @return New library kind.
+	*/
+	virtual ILibraryKind * CreateLibraryKind(const std::string & sSchemaType, const std::string & sName) = 0;
 
 	/**
 	* IDataModel::TriggerLogCallback - Triggers the log callback. Fails if no log callback has been set.

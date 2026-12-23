@@ -53,6 +53,12 @@ namespace AMC {
 	class CToolpathEntity;
 	typedef std::shared_ptr<CToolpathEntity> PToolpathEntity;
 
+	enum class eToolpathLayerContent : uint8_t {
+		Unknown = 0,
+		Empty = 1,
+		NonEmpty = 2
+	};
+
 	class CToolpathEntity {
 	private:		
 		uint32_t m_ReferenceCount;
@@ -78,10 +84,24 @@ namespace AMC {
 
 		std::string m_sDebugName;
 
+		// Per-layer emptiness cache. Guarded by m_Mutex.
+		std::vector<eToolpathLayerContent> m_LayerContentCache;
+
+		// MUST be called with m_Mutex locked.
+		void cacheLayerContent_Unsafe(uint32_t nLayerIndex, bool bHasSegments);
+
+		bool layerHasSegments(uint32_t nLayerIndex);
+
 		void copyMetaDataNode (AMC::PXMLDocumentNodeInstance pTargetNodeInstance, Lib3MF::PCustomXMLNode pSourceNodeInstance);
 
 		Lib3MF::PAttachment findBinaryMetaData(const std::string& sPath, bool bMustExist);
 		Lib3MF::PAttachment findUniqueBinaryMetaDataBySchema(const std::string& sRelationShipSchema, bool bMustExist);
+
+		// MUST be called with m_Mutex locked.
+		Lib3MF::PToolpathProfile getProfile_Unsafe(uint32_t nProfileIndex);
+
+		// Extends the range by the nominal value and the modifier bounds of the value in one profile.
+		static void includeProfileValueRange(Lib3MF::CToolpathProfile* pProfile, const std::string& sNameSpace, const std::string& sValueName, bool& bFound, double& dMinValue, double& dMaxValue);
 		
 
 	public:
@@ -94,7 +114,10 @@ namespace AMC {
 
 		uint32_t getLayerCount();	
 
-		PToolpathLayerData readLayer(uint32_t nLayerIndex);
+		PToolpathLayerData readLayer(uint32_t nLayerIndex, const std::set<std::string>& excludedPartUUIDs = std::set<std::string>());
+
+		// Returns false if all layers in the range are empty. nMaxLayerIndex is clamped to the layer count.
+		bool findNonEmptyLayer(uint32_t nMinLayerIndex, uint32_t nMaxLayerIndex, bool bFromMinToMax, uint32_t& nFoundLayerIndex);
 
 		double getUnits();
 
@@ -103,6 +126,22 @@ namespace AMC {
 		uint32_t getPartCount();
 		PToolpathPart getPart(uint32_t nIndex);
 		PToolpathPart findPartByUUID(const std::string & sUUID);
+
+		uint32_t getProfileCount();
+		void getProfileInfo(uint32_t nProfileIndex, std::string& sUUID, std::string& sName);
+		uint32_t getProfileModifierCount(uint32_t nProfileIndex);
+		void getProfileModifierInfo(uint32_t nProfileIndex, uint32_t nModifierIndex, std::string& sNameSpace, std::string& sValueName, LibMCEnv::eToolpathProfileModificationType& modificationType, LibMCEnv::eToolpathProfileModificationFactor& modificationFactor, double& dMinValue, double& dMaxValue);
+
+		// Range of a profile value over all profiles of the build, including the bounds of its modifiers.
+		// Returns false if no profile defines the value.
+		bool getProfileValueRange(const std::string& sNameSpace, const std::string& sValueName, double& dMinValue, double& dMaxValue);
+
+		bool profileHasValue(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName);
+		double getProfileDoubleValueDef(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName, double dDefaultValue);
+
+		// Range of a profile value in one profile, including the bounds of its modifiers.
+		// Returns false if the profile neither defines nor modifies the value.
+		bool getProfileValueRange(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName, double& dMinValue, double& dMaxValue);
 
 		uint32_t getLayerZInUnits(uint32_t nLayerIndex);
 		uint32_t getLayerMinZInUnits(uint32_t nLayerIndex);

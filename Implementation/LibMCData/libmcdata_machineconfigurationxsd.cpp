@@ -206,27 +206,28 @@ CMachineConfigurationXSD* CMachineConfigurationXSD::findXSDByUUID(AMCData::PSQLH
 }
 
 
-CMachineConfigurationXSD* CMachineConfigurationXSD::findXSDByNumericVersion(AMCData::PSQLHandler pSQLHandler, LibMCData_uint32 nXSDNumericVersion)
+CMachineConfigurationXSD* CMachineConfigurationXSD::findXSDByNumericVersion(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, LibMCData_uint32 nXSDNumericVersion)
 {
     if (pSQLHandler.get() == nullptr)
         throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
 
     auto pStatement = pSQLHandler->prepareStatement(
         "SELECT uuid, typeuuid, schemaversionnumber, configurationxsdstring, timestamp "
-        "FROM machineconfiguration_xsds WHERE schemaversionnumber = ?"
+        "FROM machineconfiguration_xsds WHERE typeuuid = ? AND schemaversionnumber = ?"
     );
-    pStatement->setInt(1, nXSDNumericVersion);
+    pStatement->setString(1, AMCCommon::CUtils::normalizeUUIDString(sTypeUUID));
+    pStatement->setInt(2, nXSDNumericVersion);
 
     if (!pStatement->nextRow())
         return nullptr; // XSD not found
 
     std::string sUUID = pStatement->getColumnString(1);
-    std::string sTypeUUID = pStatement->getColumnString(2);
+    std::string sDBTypeUUID = pStatement->getColumnString(2);
     LibMCData_uint32 nVersion = static_cast<LibMCData_uint32>(pStatement->getColumnInt(3));
     std::string sXSDString = pStatement->getColumnString(4);
     std::string sTimestamp = pStatement->getColumnString(5);
 
-    return new CMachineConfigurationXSD(pSQLHandler, sUUID, sTypeUUID, nVersion, sXSDString, sTimestamp);
+    return new CMachineConfigurationXSD(pSQLHandler, sUUID, sDBTypeUUID, nVersion, sXSDString, sTimestamp);
 }
 
 IMachineConfigurationXSDIterator* CMachineConfigurationXSD::listConfigurationXSDVersions(AMCData::PSQLHandler pSQLHandler, const std::string& sXSDUUID)
@@ -304,4 +305,50 @@ std::string CMachineConfigurationXSD::GetXSDString()
 std::string CMachineConfigurationXSD::GetTimestamp()
 {
     return m_sTimestamp;
+}
+
+CMachineConfigurationXSD* CMachineConfigurationXSD::registerXSDVersionForType(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, const std::string& sXSDString, const LibMCData_uint32 nXSDVersion)
+{
+    if (pSQLHandler.get() == nullptr)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
+    if (sXSDString.empty())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Empty machine configuration XSD String");
+    if (nXSDVersion == 0)
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM, "Machine configuration XSD version must be larger than 0");
+
+    std::string sNormalizedTypeUUID = AMCCommon::CUtils::normalizeUUIDString(sTypeUUID);
+
+    auto pTransaction = pSQLHandler->beginTransaction();
+
+    auto pCheckType = pTransaction->prepareStatement("SELECT uuid FROM machineconfiguration_types WHERE uuid = ?");
+    pCheckType->setString(1, sNormalizedTypeUUID);
+    if (!pCheckType->nextRow())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONTYPEUUID, sNormalizedTypeUUID);
+    pCheckType = nullptr;
+
+    auto pCheckVersion = pTransaction->prepareStatement("SELECT uuid FROM machineconfiguration_xsds WHERE typeuuid = ? AND schemaversionnumber = ?");
+    pCheckVersion->setString(1, sNormalizedTypeUUID);
+    pCheckVersion->setInt(2, nXSDVersion);
+    if (pCheckVersion->nextRow())
+        throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_MACHINECONFIGURATIONXSDALREADYEXISTS, std::to_string(nXSDVersion));
+    pCheckVersion = nullptr;
+
+    std::string sUUID = AMCCommon::CUtils::createUUID();
+    std::string sTimestamp = AMCCommon::CChrono().getUTCTimeInISO8601();
+
+    auto pInsert = pTransaction->prepareStatement(
+        "INSERT INTO machineconfiguration_xsds (uuid, typeuuid, schemaversionnumber, configurationxsdstring, timestamp, minreaderversion) "
+        "VALUES (?, ?, ?, ?, ?, ?)");
+    pInsert->setString(1, sUUID);
+    pInsert->setString(2, sNormalizedTypeUUID);
+    pInsert->setInt(3, nXSDVersion);
+    pInsert->setString(4, sXSDString);
+    pInsert->setString(5, sTimestamp);
+    pInsert->setInt(6, nXSDVersion);
+    pInsert->execute();
+    pInsert = nullptr;
+
+    pTransaction->commit();
+
+    return new CMachineConfigurationXSD(pSQLHandler, sUUID, sNormalizedTypeUUID, nXSDVersion, sXSDString, sTimestamp);
 }

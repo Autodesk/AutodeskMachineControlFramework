@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef __AMC_DRIVERHANDLER
 #define __AMC_DRIVERHANDLER
 
+#include <cstdint>
 #include <map>
 #include <list>
 #include <string>
@@ -72,6 +73,15 @@ namespace AMC {
 	class CMeshHandler;
 	typedef std::shared_ptr<CMeshHandler> PMeshHandler;
 
+	class CTelemetryHandler;
+	typedef std::shared_ptr<CTelemetryHandler> PTelemetryHandler;
+
+	class CStreamRegistry;
+	typedef std::shared_ptr<CStreamRegistry> PStreamRegistry;
+
+	class CFrontendChangeCounter;
+	typedef std::shared_ptr<CFrontendChangeCounter> PFrontendChangeCounter;
+
 	class CDriverHandler {
 	private:
 
@@ -83,6 +93,11 @@ namespace AMC {
 		LibMCData::PDataModel m_pDataModel;
 		AMCCommon::PChrono m_pGlobalChrono;
 		PStateJournal m_pStateJournal;
+		AMC::PTelemetryHandler m_pTelemetryHandler;
+		AMC::PStreamRegistry m_pStreamRegistry;
+
+		// Driver parameters reach the frontend through derived parameters of the state machines.
+		PFrontendChangeCounter m_pFrontendChangeCounter;
 
 		// List and Map of registered drivers
 		std::list<PDriver> m_DriverList;
@@ -98,7 +113,7 @@ namespace AMC {
 
 	public:
 
-		CDriverHandler(LibMCEnv::PWrapper pEnvironmentWrapper, PToolpathHandler pToolpathHandler, PMeshHandler pMeshHandler, PLogger pLogger, LibMCData::PDataModel pDataModel, AMCCommon::PChrono pGlobalChrono, PStateJournal pStateJournal);
+		CDriverHandler(LibMCEnv::PWrapper pEnvironmentWrapper, PToolpathHandler pToolpathHandler, PMeshHandler pMeshHandler, PLogger pLogger, LibMCData::PDataModel pDataModel, AMCCommon::PChrono pGlobalChrono, PStateJournal pStateJournal, AMC::PTelemetryHandler pTelemetryHandler, AMC::PStreamRegistry pStreamRegistry, PFrontendChangeCounter pFrontendChangeCounter);
 
 		virtual ~CDriverHandler();
 
@@ -114,6 +129,8 @@ namespace AMC {
 		void releaseDriverLocks (const std::string& sInstanceName);
 
 		void setTempBasePath (const std::string& sTempBasePath);
+
+		std::string getTempBasePath ();
 				
 	};
 	

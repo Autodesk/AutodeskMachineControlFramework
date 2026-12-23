@@ -105,7 +105,7 @@ namespace AMC {
 		}
 
 		if (entry.m_EntryType == LibMCData::eTelemetryChunkEntryType::IntervalStartMarker) {
-			m_pWriter->registerOpenInterval (entry.m_MarkerID, m_nTelemetryChunkID, nEntryIndex);
+			m_pWriter->registerOpenInterval (entry.m_MarkerID, (uint32_t)m_nTelemetryChunkID, nEntryIndex);
 		}
 		else if (entry.m_EntryType == LibMCData::eTelemetryChunkEntryType::IntervalEndMarker) {
 			m_pWriter->eraseOpenInterval(entry.m_MarkerID);
@@ -139,6 +139,7 @@ namespace AMC {
 		std::vector<LibMCData::sTelemetryChunkEntry> chunkEntries;
 		uint64_t nChunkStartTimestamp;
 		uint64_t nChunkEndTimestamp;
+		uint64_t nChunkID;
 
 		{
 			std::lock_guard<std::mutex> lock(m_ChunkMutex);
@@ -152,11 +153,12 @@ namespace AMC {
 
 			nChunkStartTimestamp = m_nChunkStartTimestamp;
 			nChunkEndTimestamp = m_nChunkEndTimestamp;
+			nChunkID = m_nTelemetryChunkID;
 			m_bChunkHasBeenArchived = true;
 		}
 
 		try {
-			pTelemetrySession->WriteTelemetryChunk(nChunkStartTimestamp, nChunkEndTimestamp, chunkEntries);
+			pTelemetrySession->WriteTelemetryChunk(nChunkID, nChunkStartTimestamp, nChunkEndTimestamp, chunkEntries);
 		}
 		catch (...) {
 			// Restore entries on failure
@@ -174,16 +176,18 @@ namespace AMC {
 
 
 
-	CTelemetryWriter::CTelemetryWriter(LibMCData::PTelemetrySession pTelemetrySession, AMCCommon::PChrono pGlobalChrono)
+	CTelemetryWriter::CTelemetryWriter(LibMCData::PTelemetrySession pTelemetrySession, AMCCommon::PChrono pGlobalChrono, bool bTelemetryEnabled)
 		: m_pTelemetrySession(pTelemetrySession), m_nNextMarkerID(1), m_pGlobalChrono (pGlobalChrono),
-		m_nChunkIntervalInMicroseconds (TELEMETRY_DEFAULT_CHUNKINTERVAL_MICROSECONDS)
+		m_nChunkIntervalInMicroseconds (TELEMETRY_DEFAULT_CHUNKINTERVAL_MICROSECONDS),
+		m_bTelemetryEnabled (bTelemetryEnabled)
 	{
 		if (pGlobalChrono.get () == nullptr)
 			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 		if (pTelemetrySession.get() == nullptr)
 			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
-		extendChunksUntil(1);
+		if (m_bTelemetryEnabled)
+			extendChunksUntil(1);
 	}
 
 	CTelemetryWriter::~CTelemetryWriter()
@@ -245,6 +249,22 @@ namespace AMC {
 
 	void CTelemetryWriter::writeEntry(const LibMCData::sTelemetryChunkEntry& entry)
 	{
+		// Telemetry is dropped HERE, at the writer, and deliberately not earlier.
+		//
+		// Do NOT "optimise" this by short-circuiting marker creation (for example with a no-op
+		// CTelemetryMarker). CStateSignalSlot::updateTimingStatistics feeds the live
+		// reactiontime_ / finishtime_ / acknowledgetime_ parameters of every signal from
+		// CTelemetryChannel::getMaxDurationInMicroseconds, which is updated by unregisterMarker
+		// in CTelemetryMarker::finishMarker - independently of this writer. Killing markers
+		// would silently zero those three parameters on every device.
+		//
+		// Dropping at this level is also symmetric: registerOpenInterval and eraseOpenInterval are
+		// both called from CTelemetryDataChunk::writeEntry, so neither runs and no open-interval
+		// state is orphaned. With no chunk ever allocated, archiveOldChunksToDB no-ops and
+		// CJournal::writeTelemetryChunk is never reached.
+		if (!m_bTelemetryEnabled)
+			return;
+
 		auto pChunk = getOrCreateChunkByTimestamp(entry.m_TimeStamp);
 		pChunk->writeEntry(entry);
 
@@ -503,9 +523,10 @@ namespace AMC {
 		nMaxDurationInMicroseconds = m_nMaxDurationInMicroseconds;
 	}
 
-	void CTelemetryChannel::createInstantMarker(uint64_t nContextData)
+	uint64_t CTelemetryChannel::createInstantMarker(uint64_t nContextData)
 	{
-		createMarkerEx(true, nContextData);
+		auto pMarker = createMarkerEx(true, nContextData);
+		return pMarker->getMarkerID();
 	}
 
 
@@ -545,6 +566,48 @@ namespace AMC {
 	}
 
 
+	std::string CTelemetryChannel::mapDataChannelTypeToTypeString(LibMCData::eTelemetryChannelType dataChannelType)
+	{
+		switch (dataChannelType) {
+		case LibMCData::eTelemetryChannelType::CustomMarker:
+			return "custommarker";
+		case LibMCData::eTelemetryChannelType::RemoteQuery:
+			return "remotequery";
+		case LibMCData::eTelemetryChannelType::StateExecution:
+			return "stateexecution";
+		case LibMCData::eTelemetryChannelType::StateRepeatDelay:
+			return "staterepeatdelay";
+		case LibMCData::eTelemetryChannelType::SignalQueue:
+			return "signalqueue";
+		case LibMCData::eTelemetryChannelType::SignalProcessing:
+			return "signalprocessing";
+		case LibMCData::eTelemetryChannelType::SignalAcknowledgement:
+			return "signalacknowledgement";
+		default:
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDTELEMETRYCHANNELTYPE, "invalid telemetry channel type");
+		}
+	}
+
+	LibMCData::eTelemetryChannelType CTelemetryChannel::mapChannelTypeStringToDataChannelType(const std::string& sTypeString)
+	{
+		if (sTypeString == "custommarker")
+			return LibMCData::eTelemetryChannelType::CustomMarker;
+		if (sTypeString == "remotequery")
+			return LibMCData::eTelemetryChannelType::RemoteQuery;
+		if (sTypeString == "stateexecution")
+			return LibMCData::eTelemetryChannelType::StateExecution;
+		if (sTypeString == "staterepeatdelay")
+			return LibMCData::eTelemetryChannelType::StateRepeatDelay;
+		if (sTypeString == "signalqueue")
+			return LibMCData::eTelemetryChannelType::SignalQueue;
+		if (sTypeString == "signalprocessing")
+			return LibMCData::eTelemetryChannelType::SignalProcessing;
+		if (sTypeString == "signalacknowledgement")
+			return LibMCData::eTelemetryChannelType::SignalAcknowledgement;
+
+		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDTELEMETRYCHANNELTYPE, "invalid telemetry channel type string: " + sTypeString);
+	}
+
 	
 
 	CTelemetryScope::CTelemetryScope(PTelemetryMarker pMarker)
@@ -564,6 +627,16 @@ namespace AMC {
 				// ignore in destructor
 			}
 		}
+	}
+
+	uint64_t CTelemetryScope::getMarkerID() const
+	{
+		return m_pMarker->getMarkerID();
+	}
+
+	uint64_t CTelemetryScope::getStartTimeStamp() const
+	{
+		return m_pMarker->getStartTimestamp();
 	}
 
 

@@ -158,6 +158,19 @@ namespace AMC {
 
 		virtual void writeToJSON(CJSONWriter& writer, CJSONWriterObject& object) override;
 	};
+
+	class CUIClientAction_ShowNotification : public CUIClientAction {
+	private:
+		std::string m_sSeverity;
+		std::string m_sTitle;
+		std::string m_sMessage;
+	public:
+		// sSeverity is one of info, success, warning or error.
+		CUIClientAction_ShowNotification(const std::string& sSeverity, const std::string& sTitle, const std::string& sMessage);
+		virtual ~CUIClientAction_ShowNotification();
+
+		virtual void writeToJSON(CJSONWriter& writer, CJSONWriterObject& object) override;
+	};
 	
 }
 

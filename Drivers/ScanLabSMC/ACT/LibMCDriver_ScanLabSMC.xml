@@ -110,8 +110,16 @@
 		<error name="INVALIDMAXPOWERVALUE" code="1056" description="Invalid max power value." />
 		<error name="SIMULATIONWORKINGFILEISNOTINITIALIZED" code="1057" description="Simulation working file is not initialized." />
 		<error name="SIMULATIONWORKINGFILESIZEMISMATCH" code="1058" description="Simulation working file size mismatch." />
+		<error name="LASERPOWEROUTOFRANGE" code="1059" description="Laser power is outside of the range between 0 and the maximum laser power." />
+		<error name="INVALIDLASERPOWERPOLICY" code="1060" description="Invalid laser power policy." />
+		<error name="SIMULATIONFILEOUTPUTDISABLED" code="1061" description="Simulation file output has been disabled in the SMC configuration, LoadSimulationData is not available." />
 		
 	</errors>
+
+	<enum name="LaserPowerPolicy" description="Handling of laser powers outside of the range between 0 and the maximum laser power of a job.">
+	   <option name="Strict" value="0" />
+	   <option name="Clamp" value="1" />
+	</enum>
 
 	<struct name="Point2D">
 		<member name="X" type="single" />
@@ -331,13 +339,13 @@ Custom implementation
 		<method name="StopExecution" description="Stops the execution of the current list immediately.">
 		</method>	
 
-		<method name="LoadSimulationData" description="Reads the SMC Simulation data into a data table.">
+		<method name="LoadSimulationData" description="Reads the SMC Simulation data into a data table. Can be called once per job: after a successful read the simulation output files (or the RTC log record file in hardware mode) are deleted. Fails with SIMULATIONFILEOUTPUTDISABLED if the configuration disabled the simulation file output.">
 			<param name="SimulationDataTable" type="class" class="LibMCEnv:DataTable" pass="in" description="Data table object to read the simulation into." />
-		</method>	
+		</method>
 
-		<method name="LoadRawSimulationData" description="Returns raw simulation data.">
+		<method name="LoadRawSimulationData" description="Returns raw simulation data. Can be called once per job (one size query followed by one data read): after a successful read the temporary module file is deleted.">
 			<param name="Data" type="basicarray" class="uint8" pass="out" description="Raw binary simulation data." />
-		</method>	
+		</method>
 		
 		<method name="GetJobCharacteristic" description="Returns a characteristic value of a job.">
 			<param name="ValueType" type="enum" class="JobCharacteristic" pass="in" description="Type of job" />
@@ -389,6 +397,14 @@ Custom implementation
 
 		<method name="GetSendToHardware" description="Returns if the computation shall be sent to the hardware.">
 			<param name="SendToHardware" type="bool" pass="return" description="Flag, if the computation shall be sent to the hardware." />
+		</method>
+
+		<method name="SetSimulationFileOutputEnabled" description="Sets if SMC shall write its simulation output files (SimOutputFileDirectory) during job execution. Default is true. Set to false if LoadSimulationData is never called: this saves several GB of disk space and minutes of planning time per large layer.">
+			<param name="Enabled" type="bool" pass="in" description="Flag, if the simulation output files shall be written." />
+		</method>
+
+		<method name="GetSimulationFileOutputEnabled" description="Returns if SMC shall write its simulation output files during job execution.">
+			<param name="Enabled" type="bool" pass="return" description="Flag, if the simulation output files shall be written." />
 		</method>
 
 	
@@ -506,6 +522,22 @@ Custom implementation
 			<param name="MaxY" type="double" pass="out" description="Sets maximum laser Y coordinate in mm." />
 			<param name="HasLaserField" type="bool" pass="return" description="Returns true if a laser field has been set." />
 		</method>		
+
+		<method name="SetLaserPowerPolicy" description="Sets how laser powers outside of the range between 0 and the maximum laser power are handled by jobs that are started afterwards. Strict fails the job, Clamp limits the power to the range. Default is Clamp.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="in" description="Laser power policy." />
+		</method>
+
+		<method name="GetLaserPowerPolicy" description="Returns how laser powers outside of the range between 0 and the maximum laser power are handled.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="return" description="Laser power policy." />
+		</method>
+
+		<method name="CheckBuildLaserPowerRange" description="Checks if the laser powers of a build fit between 0 and the maximum laser power of a job. Only reads the toolpath profiles and their modifiers, not the layers. Loads the toolpath of the build into memory if necessary.">
+			<param name="Build" type="class" class="LibMCEnv:Build" pass="in" description="Build to check." />
+			<param name="MaxPowerInWatts" type="double" pass="in" description="Maximum laser power in Watts, as passed to BeginJob or DrawLayer." />
+			<param name="MinRequestedPowerInWatts" type="double" pass="out" description="Minimal laser power that the build requests. 0 if no profile has a laser power." />
+			<param name="MaxRequestedPowerInWatts" type="double" pass="out" description="Maximal laser power that the build requests. 0 if no profile has a laser power." />
+			<param name="IsInRange" type="bool" pass="return" description="Returns true if all requested laser powers are in range." />
+		</method>
 		
 		<method name="BeginJob" description="Starts a new job definition. Fails if another job is not finalized yet.">
 			<param name="StartPositionX" type="double" pass="in" description="Start position in X." />

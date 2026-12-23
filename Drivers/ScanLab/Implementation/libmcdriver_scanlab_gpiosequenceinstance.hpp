@@ -36,7 +36,7 @@ Abstract: This is the class declaration of CGPIOSequence
 #define __LIBMCDRIVER_SCANLAB_GPIOSEQUENCEINSTANCE
 
 #include "libmcdriver_scanlab_interfaces.hpp"
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 
 #include <map>
 
