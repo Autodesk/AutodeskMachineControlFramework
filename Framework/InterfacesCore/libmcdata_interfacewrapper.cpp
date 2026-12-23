@@ -1336,6 +1336,760 @@ LibMCDataResult libmcdata_alertsession_retrievealertsbytype(LibMCData_AlertSessi
 	}
 }
 
+LibMCDataResult libmcdata_alertsession_getalertheadid(LibMCData_AlertSession pAlertSession, LibMCData_uint64 * pHeadID)
+{
+	IBase* pIBaseClass = (IBase *)pAlertSession;
+
+	try {
+		if (pHeadID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IAlertSession* pIAlertSession = dynamic_cast<IAlertSession*>(pIBaseClass);
+		if (!pIAlertSession)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pHeadID = pIAlertSession->GetAlertHeadID();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_alertsession_retrievealertschangedsince(LibMCData_AlertSession pAlertSession, LibMCData_uint64 nIncrementalID, LibMCData_AlertIterator * pIteratorInstance)
+{
+	IBase* pIBaseClass = (IBase *)pAlertSession;
+
+	try {
+		if (pIteratorInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseIteratorInstance(nullptr);
+		IAlertSession* pIAlertSession = dynamic_cast<IAlertSession*>(pIBaseClass);
+		if (!pIAlertSession)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIteratorInstance = pIAlertSession->RetrieveAlertsChangedSince(nIncrementalID);
+
+		*pIteratorInstance = (IBase*)(pBaseIteratorInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for TelemetrySession
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_telemetrysession_getsessionuuid(LibMCData_TelemetrySession pTelemetrySession, const LibMCData_uint32 nSessionUUIDBufferSize, LibMCData_uint32* pSessionUUIDNeededChars, char * pSessionUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetrySession;
+
+	try {
+		if ( (!pSessionUUIDBuffer) && !(pSessionUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSessionUUID("");
+		ITelemetrySession* pITelemetrySession = dynamic_cast<ITelemetrySession*>(pIBaseClass);
+		if (!pITelemetrySession)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSessionUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sSessionUUID = pITelemetrySession->GetSessionUUID();
+
+			pITelemetrySession->_setCache (new ParameterCache_1<std::string> (sSessionUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pITelemetrySession->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSessionUUID);
+			pITelemetrySession->_setCache (nullptr);
+		}
+		
+		if (pSessionUUIDNeededChars)
+			*pSessionUUIDNeededChars = (LibMCData_uint32) (sSessionUUID.size()+1);
+		if (pSessionUUIDBuffer) {
+			if (sSessionUUID.size() >= nSessionUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSessionUUID = 0; iSessionUUID < sSessionUUID.size(); iSessionUUID++)
+				pSessionUUIDBuffer[iSessionUUID] = sSessionUUID[iSessionUUID];
+			pSessionUUIDBuffer[sSessionUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetrysession_createchannelindb(LibMCData_TelemetrySession pTelemetrySession, const char * pUUID, eLibMCDataTelemetryChannelType eChannelType, LibMCData_uint32 nChannelIndex, const char * pChannelIdentifier, const char * pChannelDescription)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetrySession;
+
+	try {
+		if (pUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pChannelIdentifier == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pChannelDescription == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID(pUUID);
+		std::string sChannelIdentifier(pChannelIdentifier);
+		std::string sChannelDescription(pChannelDescription);
+		ITelemetrySession* pITelemetrySession = dynamic_cast<ITelemetrySession*>(pIBaseClass);
+		if (!pITelemetrySession)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pITelemetrySession->CreateChannelInDB(sUUID, eChannelType, nChannelIndex, sChannelIdentifier, sChannelDescription);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetrysession_writetelemetrychunk(LibMCData_TelemetrySession pTelemetrySession, LibMCData_uint64 nChunkID, LibMCData_uint64 nStartTimeStamp, LibMCData_uint64 nEndTimeStamp, LibMCData_uint64 nTelemetryEntriesBufferSize, const sLibMCDataTelemetryChunkEntry * pTelemetryEntriesBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetrySession;
+
+	try {
+		if ( (!pTelemetryEntriesBuffer) && (nTelemetryEntriesBufferSize>0))
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetrySession* pITelemetrySession = dynamic_cast<ITelemetrySession*>(pIBaseClass);
+		if (!pITelemetrySession)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pITelemetrySession->WriteTelemetryChunk(nChunkID, nStartTimeStamp, nEndTimeStamp, nTelemetryEntriesBufferSize, pTelemetryEntriesBuffer);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for TelemetryChunkData
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_telemetrychunkdata_getchunkindex(LibMCData_TelemetryChunkData pTelemetryChunkData, LibMCData_uint64 * pChunkIndex)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryChunkData;
+
+	try {
+		if (pChunkIndex == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryChunkData* pITelemetryChunkData = dynamic_cast<ITelemetryChunkData*>(pIBaseClass);
+		if (!pITelemetryChunkData)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pChunkIndex = pITelemetryChunkData->GetChunkIndex();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetrychunkdata_getstarttimestamp(LibMCData_TelemetryChunkData pTelemetryChunkData, LibMCData_uint64 * pStartTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryChunkData;
+
+	try {
+		if (pStartTimeStamp == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryChunkData* pITelemetryChunkData = dynamic_cast<ITelemetryChunkData*>(pIBaseClass);
+		if (!pITelemetryChunkData)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pStartTimeStamp = pITelemetryChunkData->GetStartTimeStamp();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetrychunkdata_getendtimestamp(LibMCData_TelemetryChunkData pTelemetryChunkData, LibMCData_uint64 * pEndTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryChunkData;
+
+	try {
+		if (pEndTimeStamp == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryChunkData* pITelemetryChunkData = dynamic_cast<ITelemetryChunkData*>(pIBaseClass);
+		if (!pITelemetryChunkData)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pEndTimeStamp = pITelemetryChunkData->GetEndTimeStamp();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetrychunkdata_getentrycount(LibMCData_TelemetryChunkData pTelemetryChunkData, LibMCData_uint64 * pEntryCount)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryChunkData;
+
+	try {
+		if (pEntryCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryChunkData* pITelemetryChunkData = dynamic_cast<ITelemetryChunkData*>(pIBaseClass);
+		if (!pITelemetryChunkData)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pEntryCount = pITelemetryChunkData->GetEntryCount();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetrychunkdata_getentries(LibMCData_TelemetryChunkData pTelemetryChunkData, const LibMCData_uint64 nTelemetryEntriesBufferSize, LibMCData_uint64* pTelemetryEntriesNeededCount, sLibMCDataTelemetryChunkEntry * pTelemetryEntriesBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryChunkData;
+
+	try {
+		if ((!pTelemetryEntriesBuffer) && !(pTelemetryEntriesNeededCount))
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryChunkData* pITelemetryChunkData = dynamic_cast<ITelemetryChunkData*>(pIBaseClass);
+		if (!pITelemetryChunkData)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pITelemetryChunkData->GetEntries(nTelemetryEntriesBufferSize, pTelemetryEntriesNeededCount, pTelemetryEntriesBuffer);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for TelemetryReader
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_telemetryreader_getsessionuuid(LibMCData_TelemetryReader pTelemetryReader, const LibMCData_uint32 nSessionUUIDBufferSize, LibMCData_uint32* pSessionUUIDNeededChars, char * pSessionUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if ( (!pSessionUUIDBuffer) && !(pSessionUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSessionUUID("");
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSessionUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sSessionUUID = pITelemetryReader->GetSessionUUID();
+
+			pITelemetryReader->_setCache (new ParameterCache_1<std::string> (sSessionUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pITelemetryReader->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSessionUUID);
+			pITelemetryReader->_setCache (nullptr);
+		}
+		
+		if (pSessionUUIDNeededChars)
+			*pSessionUUIDNeededChars = (LibMCData_uint32) (sSessionUUID.size()+1);
+		if (pSessionUUIDBuffer) {
+			if (sSessionUUID.size() >= nSessionUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSessionUUID = 0; iSessionUUID < sSessionUUID.size(); iSessionUUID++)
+				pSessionUUIDBuffer[iSessionUUID] = sSessionUUID[iSessionUUID];
+			pSessionUUIDBuffer[sSessionUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_getstarttime(LibMCData_TelemetryReader pTelemetryReader, const LibMCData_uint32 nTimestampBufferSize, LibMCData_uint32* pTimestampNeededChars, char * pTimestampBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if ( (!pTimestampBuffer) && !(pTimestampNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimestamp("");
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimestampBuffer == nullptr);
+		if (isCacheCall) {
+			sTimestamp = pITelemetryReader->GetStartTime();
+
+			pITelemetryReader->_setCache (new ParameterCache_1<std::string> (sTimestamp));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pITelemetryReader->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimestamp);
+			pITelemetryReader->_setCache (nullptr);
+		}
+		
+		if (pTimestampNeededChars)
+			*pTimestampNeededChars = (LibMCData_uint32) (sTimestamp.size()+1);
+		if (pTimestampBuffer) {
+			if (sTimestamp.size() >= nTimestampBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimestamp = 0; iTimestamp < sTimestamp.size(); iTimestamp++)
+				pTimestampBuffer[iTimestamp] = sTimestamp[iTimestamp];
+			pTimestampBuffer[sTimestamp.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_getlifetimeinmicroseconds(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint64 * pLifeTime)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if (pLifeTime == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pLifeTime = pITelemetryReader->GetLifeTimeInMicroseconds();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_getchannelcount(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 * pCount)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if (pCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pCount = pITelemetryReader->GetChannelCount();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_getchannelinformation(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 nChannelIndex, const LibMCData_uint32 nChannelUUIDBufferSize, LibMCData_uint32* pChannelUUIDNeededChars, char * pChannelUUIDBuffer, eLibMCDataTelemetryChannelType * pChannelType, const LibMCData_uint32 nIdentifierBufferSize, LibMCData_uint32* pIdentifierNeededChars, char * pIdentifierBuffer, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if ( (!pChannelUUIDBuffer) && !(pChannelUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pChannelType)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pIdentifierBuffer) && !(pIdentifierNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pDescriptionBuffer) && !(pDescriptionNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sChannelUUID("");
+		std::string sIdentifier("");
+		std::string sDescription("");
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pChannelUUIDBuffer == nullptr) || (pIdentifierBuffer == nullptr) || (pDescriptionBuffer == nullptr);
+		if (isCacheCall) {
+			pITelemetryReader->GetChannelInformation(nChannelIndex, sChannelUUID, *pChannelType, sIdentifier, sDescription);
+
+			pITelemetryReader->_setCache (new ParameterCache_4<std::string, LibMCData::eTelemetryChannelType, std::string, std::string> (sChannelUUID, *pChannelType, sIdentifier, sDescription));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_4<std::string, LibMCData::eTelemetryChannelType, std::string, std::string>*> (pITelemetryReader->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sChannelUUID, *pChannelType, sIdentifier, sDescription);
+			pITelemetryReader->_setCache (nullptr);
+		}
+		
+		if (pChannelUUIDNeededChars)
+			*pChannelUUIDNeededChars = (LibMCData_uint32) (sChannelUUID.size()+1);
+		if (pChannelUUIDBuffer) {
+			if (sChannelUUID.size() >= nChannelUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iChannelUUID = 0; iChannelUUID < sChannelUUID.size(); iChannelUUID++)
+				pChannelUUIDBuffer[iChannelUUID] = sChannelUUID[iChannelUUID];
+			pChannelUUIDBuffer[sChannelUUID.size()] = 0;
+		}
+		if (pIdentifierNeededChars)
+			*pIdentifierNeededChars = (LibMCData_uint32) (sIdentifier.size()+1);
+		if (pIdentifierBuffer) {
+			if (sIdentifier.size() >= nIdentifierBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iIdentifier = 0; iIdentifier < sIdentifier.size(); iIdentifier++)
+				pIdentifierBuffer[iIdentifier] = sIdentifier[iIdentifier];
+			pIdentifierBuffer[sIdentifier.size()] = 0;
+		}
+		if (pDescriptionNeededChars)
+			*pDescriptionNeededChars = (LibMCData_uint32) (sDescription.size()+1);
+		if (pDescriptionBuffer) {
+			if (sDescription.size() >= nDescriptionBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iDescription = 0; iDescription < sDescription.size(); iDescription++)
+				pDescriptionBuffer[iDescription] = sDescription[iDescription];
+			pDescriptionBuffer[sDescription.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_findchannelbyidentifier(LibMCData_TelemetryReader pTelemetryReader, const char * pIdentifier, LibMCData_uint32 * pChannelIndex, bool * pFound)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if (pIdentifier == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pChannelIndex)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pFound == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sIdentifier(pIdentifier);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pFound = pITelemetryReader->FindChannelByIdentifier(sIdentifier, *pChannelIndex);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_getchunkcount(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 * pCount)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if (pCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pCount = pITelemetryReader->GetChunkCount();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_getchunkinformation(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 nChunkIndex, LibMCData_uint64 * pStartTimeStamp, LibMCData_uint64 * pEndTimeStamp, LibMCData_uint64 * pEntryCount)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if (!pStartTimeStamp)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pEndTimeStamp)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pEntryCount)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pITelemetryReader->GetChunkInformation(nChunkIndex, *pStartTimeStamp, *pEndTimeStamp, *pEntryCount);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_readchunkdata(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 nChunkIndex, LibMCData_TelemetryChunkData * pChunkData)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if (pChunkData == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseChunkData(nullptr);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseChunkData = pITelemetryReader->ReadChunkData(nChunkIndex);
+
+		*pChunkData = (IBase*)(pBaseChunkData);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_findchunksintimerange(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint64 nStartTimeStampInMicroseconds, LibMCData_uint64 nEndTimeStampInMicroseconds, const LibMCData_uint64 nChunkIndicesBufferSize, LibMCData_uint64* pChunkIndicesNeededCount, LibMCData_uint32 * pChunkIndicesBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if ((!pChunkIndicesBuffer) && !(pChunkIndicesNeededCount))
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pITelemetryReader->FindChunksInTimeRange(nStartTimeStampInMicroseconds, nEndTimeStampInMicroseconds, nChunkIndicesBufferSize, pChunkIndicesNeededCount, pChunkIndicesBuffer);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_queryintervals(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint64 nStartTimeStampInMicroseconds, LibMCData_uint64 nEndTimeStampInMicroseconds, LibMCData_uint32 nChannelIndex, const LibMCData_uint64 nIntervalsBufferSize, LibMCData_uint64* pIntervalsNeededCount, sLibMCDataTelemetryIntervalData * pIntervalsBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if ((!pIntervalsBuffer) && !(pIntervalsNeededCount))
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pITelemetryReader->QueryIntervals(nStartTimeStampInMicroseconds, nEndTimeStampInMicroseconds, nChannelIndex, nIntervalsBufferSize, pIntervalsNeededCount, pIntervalsBuffer);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_queryinstantmarkers(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint64 nStartTimeStampInMicroseconds, LibMCData_uint64 nEndTimeStampInMicroseconds, LibMCData_uint32 nChannelIndex, const LibMCData_uint64 nEntriesBufferSize, LibMCData_uint64* pEntriesNeededCount, sLibMCDataTelemetryChunkEntry * pEntriesBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if ((!pEntriesBuffer) && !(pEntriesNeededCount))
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pITelemetryReader->QueryInstantMarkers(nStartTimeStampInMicroseconds, nEndTimeStampInMicroseconds, nChannelIndex, nEntriesBufferSize, pEntriesNeededCount, pEntriesBuffer);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_telemetryreader_getchannelstatistics(LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 nChannelIndex, LibMCData_uint64 nStartTimeStampInMicroseconds, LibMCData_uint64 nEndTimeStampInMicroseconds, LibMCData_uint64 * pIntervalCount, LibMCData_uint64 * pInstantMarkerCount, LibMCData_uint64 * pTotalDurationInMicroseconds, LibMCData_uint64 * pMinDurationInMicroseconds, LibMCData_uint64 * pMaxDurationInMicroseconds, LibMCData_uint64 * pAvgDurationInMicroseconds)
+{
+	IBase* pIBaseClass = (IBase *)pTelemetryReader;
+
+	try {
+		if (!pIntervalCount)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pInstantMarkerCount)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pTotalDurationInMicroseconds)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pMinDurationInMicroseconds)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pMaxDurationInMicroseconds)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pAvgDurationInMicroseconds)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ITelemetryReader* pITelemetryReader = dynamic_cast<ITelemetryReader*>(pIBaseClass);
+		if (!pITelemetryReader)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pITelemetryReader->GetChannelStatistics(nChannelIndex, nStartTimeStampInMicroseconds, nEndTimeStampInMicroseconds, *pIntervalCount, *pInstantMarkerCount, *pTotalDurationInMicroseconds, *pMinDurationInMicroseconds, *pMaxDurationInMicroseconds, *pAvgDurationInMicroseconds);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for JournalChunkIntegerData
@@ -2698,6 +3452,30 @@ LibMCDataResult libmcdata_storagezipwriter_isfinished(LibMCData_StorageZIPWriter
 	}
 }
 
+LibMCDataResult libmcdata_storagezipwriter_discard(LibMCData_StorageZIPWriter pStorageZIPWriter)
+{
+	IBase* pIBaseClass = (IBase *)pStorageZIPWriter;
+
+	try {
+		IStorageZIPWriter* pIStorageZIPWriter = dynamic_cast<IStorageZIPWriter*>(pIBaseClass);
+		if (!pIStorageZIPWriter)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIStorageZIPWriter->Discard();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for Storage
@@ -3296,6 +4074,311 @@ LibMCDataResult libmcdata_storage_requestdownloadticket(LibMCData_Storage pStora
 	}
 }
 
+LibMCDataResult libmcdata_storage_getdownloadticketdetails(LibMCData_Storage pStorage, const char * pTicketUUID, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer, const LibMCData_uint32 nClientFileNameBufferSize, LibMCData_uint32* pClientFileNameNeededChars, char * pClientFileNameBuffer, const LibMCData_uint32 nSessionUUIDBufferSize, LibMCData_uint32* pSessionUUIDNeededChars, char * pSessionUUIDBuffer, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer, LibMCData_uint64 * pCreationTimeStamp, bool * pRevoked)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pTicketUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pStreamUUIDBuffer) && !(pStreamUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pClientFileNameBuffer) && !(pClientFileNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pSessionUUIDBuffer) && !(pSessionUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pUserUUIDBuffer) && !(pUserUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pCreationTimeStamp)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pRevoked)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTicketUUID(pTicketUUID);
+		std::string sStreamUUID("");
+		std::string sClientFileName("");
+		std::string sSessionUUID("");
+		std::string sUserUUID("");
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pStreamUUIDBuffer == nullptr) || (pClientFileNameBuffer == nullptr) || (pSessionUUIDBuffer == nullptr) || (pUserUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			pIStorage->GetDownloadTicketDetails(sTicketUUID, sStreamUUID, sClientFileName, sSessionUUID, sUserUUID, *pCreationTimeStamp, *pRevoked);
+
+			pIStorage->_setCache (new ParameterCache_6<std::string, std::string, std::string, std::string, LibMCData_uint64, bool> (sStreamUUID, sClientFileName, sSessionUUID, sUserUUID, *pCreationTimeStamp, *pRevoked));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_6<std::string, std::string, std::string, std::string, LibMCData_uint64, bool>*> (pIStorage->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sStreamUUID, sClientFileName, sSessionUUID, sUserUUID, *pCreationTimeStamp, *pRevoked);
+			pIStorage->_setCache (nullptr);
+		}
+		
+		if (pStreamUUIDNeededChars)
+			*pStreamUUIDNeededChars = (LibMCData_uint32) (sStreamUUID.size()+1);
+		if (pStreamUUIDBuffer) {
+			if (sStreamUUID.size() >= nStreamUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iStreamUUID = 0; iStreamUUID < sStreamUUID.size(); iStreamUUID++)
+				pStreamUUIDBuffer[iStreamUUID] = sStreamUUID[iStreamUUID];
+			pStreamUUIDBuffer[sStreamUUID.size()] = 0;
+		}
+		if (pClientFileNameNeededChars)
+			*pClientFileNameNeededChars = (LibMCData_uint32) (sClientFileName.size()+1);
+		if (pClientFileNameBuffer) {
+			if (sClientFileName.size() >= nClientFileNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iClientFileName = 0; iClientFileName < sClientFileName.size(); iClientFileName++)
+				pClientFileNameBuffer[iClientFileName] = sClientFileName[iClientFileName];
+			pClientFileNameBuffer[sClientFileName.size()] = 0;
+		}
+		if (pSessionUUIDNeededChars)
+			*pSessionUUIDNeededChars = (LibMCData_uint32) (sSessionUUID.size()+1);
+		if (pSessionUUIDBuffer) {
+			if (sSessionUUID.size() >= nSessionUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSessionUUID = 0; iSessionUUID < sSessionUUID.size(); iSessionUUID++)
+				pSessionUUIDBuffer[iSessionUUID] = sSessionUUID[iSessionUUID];
+			pSessionUUIDBuffer[sSessionUUID.size()] = 0;
+		}
+		if (pUserUUIDNeededChars)
+			*pUserUUIDNeededChars = (LibMCData_uint32) (sUserUUID.size()+1);
+		if (pUserUUIDBuffer) {
+			if (sUserUUID.size() >= nUserUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUserUUID = 0; iUserUUID < sUserUUID.size(); iUserUUID++)
+				pUserUUIDBuffer[iUserUUID] = sUserUUID[iUserUUID];
+			pUserUUIDBuffer[sUserUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_revokedownloadticketsofstream(LibMCData_Storage pStorage, const char * pStreamUUID, LibMCData_uint32 * pRevokedCount)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pStreamUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pRevokedCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID(pStreamUUID);
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pRevokedCount = pIStorage->RevokeDownloadTicketsOfStream(sStreamUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_logdownloadstart(LibMCData_Storage pStorage, const char * pTicketUUID, const char * pIPAddress, LibMCData_uint64 nAbsoluteTimeStamp, const LibMCData_uint32 nDownloadUUIDBufferSize, LibMCData_uint32* pDownloadUUIDNeededChars, char * pDownloadUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pTicketUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pIPAddress == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pDownloadUUIDBuffer) && !(pDownloadUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTicketUUID(pTicketUUID);
+		std::string sIPAddress(pIPAddress);
+		std::string sDownloadUUID("");
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pDownloadUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sDownloadUUID = pIStorage->LogDownloadStart(sTicketUUID, sIPAddress, nAbsoluteTimeStamp);
+
+			pIStorage->_setCache (new ParameterCache_1<std::string> (sDownloadUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIStorage->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sDownloadUUID);
+			pIStorage->_setCache (nullptr);
+		}
+		
+		if (pDownloadUUIDNeededChars)
+			*pDownloadUUIDNeededChars = (LibMCData_uint32) (sDownloadUUID.size()+1);
+		if (pDownloadUUIDBuffer) {
+			if (sDownloadUUID.size() >= nDownloadUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iDownloadUUID = 0; iDownloadUUID < sDownloadUUID.size(); iDownloadUUID++)
+				pDownloadUUIDBuffer[iDownloadUUID] = sDownloadUUID[iDownloadUUID];
+			pDownloadUUIDBuffer[sDownloadUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_logdownloadfinish(LibMCData_Storage pStorage, const char * pDownloadUUID, LibMCData_uint64 nSentBytes, bool bSuccess, LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pDownloadUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sDownloadUUID(pDownloadUUID);
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIStorage->LogDownloadFinish(sDownloadUUID, nSentBytes, bSuccess, nAbsoluteTimeStamp);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_deletestream(LibMCData_Storage pStorage, const char * pUUID)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID(pUUID);
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIStorage->DeleteStream(sUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_discardunfinishedzipstreams(LibMCData_Storage pStorage, LibMCData_uint32 * pDeletedCount)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pDeletedCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pDeletedCount = pIStorage->DiscardUnfinishedZIPStreams();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_liststreamuuidsbyname(LibMCData_Storage pStorage, const char * pName, const LibMCData_uint32 nUUIDListBufferSize, LibMCData_uint32* pUUIDListNeededChars, char * pUUIDListBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pUUIDListBuffer) && !(pUUIDListNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName(pName);
+		std::string sUUIDList("");
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUUIDListBuffer == nullptr);
+		if (isCacheCall) {
+			sUUIDList = pIStorage->ListStreamUUIDsByName(sName);
+
+			pIStorage->_setCache (new ParameterCache_1<std::string> (sUUIDList));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIStorage->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUUIDList);
+			pIStorage->_setCache (nullptr);
+		}
+		
+		if (pUUIDListNeededChars)
+			*pUUIDListNeededChars = (LibMCData_uint32) (sUUIDList.size()+1);
+		if (pUUIDListBuffer) {
+			if (sUUIDList.size() >= nUUIDListBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUUIDList = 0; iUUIDList < sUUIDList.size(); iUUIDList++)
+				pUUIDListBuffer[iUUIDList] = sUUIDList[iUUIDList];
+			pUUIDListBuffer[sUUIDList.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDataResult libmcdata_storage_attachstreamtojournal(LibMCData_Storage pStorage, const char * pStreamUUID, const char * pJournalUUID)
 {
 	IBase* pIBaseClass = (IBase *)pStorage;
@@ -3312,6 +4395,115 @@ LibMCDataResult libmcdata_storage_attachstreamtojournal(LibMCData_Storage pStora
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
 		pIStorage->AttachStreamToJournal(sStreamUUID, sJournalUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_discardpartialstream(LibMCData_Storage pStorage, const char * pUUID, const char * pUserUUID)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID(pUUID);
+		std::string sUserUUID(pUserUUID);
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIStorage->DiscardPartialStream(sUUID, sUserUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_discardrandomwritestream(LibMCData_Storage pStorage, const char * pUUID)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID(pUUID);
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIStorage->DiscardRandomWriteStream(sUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_getdatacapturestoragesize(LibMCData_Storage pStorage, LibMCData_uint64 * pSizeInBytes)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pSizeInBytes == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSizeInBytes = pIStorage->GetDataCaptureStorageSize();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_storage_enforcedatacapturestoragelimit(LibMCData_Storage pStorage, LibMCData_uint64 nLimitInBytes, LibMCData_uint32 * pPurgedSegmentCount)
+{
+	IBase* pIBaseClass = (IBase *)pStorage;
+
+	try {
+		if (pPurgedSegmentCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IStorage* pIStorage = dynamic_cast<IStorage*>(pIBaseClass);
+		if (!pIStorage)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pPurgedSegmentCount = pIStorage->EnforceDataCaptureStorageLimit(nLimitInBytes);
 
 		return LIBMCDATA_SUCCESS;
 	}
@@ -4012,6 +5204,629 @@ LibMCDataResult libmcdata_buildjobexecutiondataiterator_getcurrentjobexecutionda
 
 
 /*************************************************************************************************************************
+ Class implementation for DataCapture
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_datacapture_getuuid(LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nUUIDBufferSize, LibMCData_uint32* pUUIDNeededChars, char * pUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if ( (!pUUIDBuffer) && !(pUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID("");
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUUID = pIDataCapture->GetUUID();
+
+			pIDataCapture->_setCache (new ParameterCache_1<std::string> (sUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIDataCapture->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUUID);
+			pIDataCapture->_setCache (nullptr);
+		}
+		
+		if (pUUIDNeededChars)
+			*pUUIDNeededChars = (LibMCData_uint32) (sUUID.size()+1);
+		if (pUUIDBuffer) {
+			if (sUUID.size() >= nUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUUID = 0; iUUID < sUUID.size(); iUUID++)
+				pUUIDBuffer[iUUID] = sUUID[iUUID];
+			pUUIDBuffer[sUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getexecutionuuid(LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nExecutionUUIDBufferSize, LibMCData_uint32* pExecutionUUIDNeededChars, char * pExecutionUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if ( (!pExecutionUUIDBuffer) && !(pExecutionUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sExecutionUUID("");
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pExecutionUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sExecutionUUID = pIDataCapture->GetExecutionUUID();
+
+			pIDataCapture->_setCache (new ParameterCache_1<std::string> (sExecutionUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIDataCapture->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sExecutionUUID);
+			pIDataCapture->_setCache (nullptr);
+		}
+		
+		if (pExecutionUUIDNeededChars)
+			*pExecutionUUIDNeededChars = (LibMCData_uint32) (sExecutionUUID.size()+1);
+		if (pExecutionUUIDBuffer) {
+			if (sExecutionUUID.size() >= nExecutionUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iExecutionUUID = 0; iExecutionUUID < sExecutionUUID.size(); iExecutionUUID++)
+				pExecutionUUIDBuffer[iExecutionUUID] = sExecutionUUID[iExecutionUUID];
+			pExecutionUUIDBuffer[sExecutionUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getidentifier(LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nIdentifierBufferSize, LibMCData_uint32* pIdentifierNeededChars, char * pIdentifierBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if ( (!pIdentifierBuffer) && !(pIdentifierNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sIdentifier("");
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pIdentifierBuffer == nullptr);
+		if (isCacheCall) {
+			sIdentifier = pIDataCapture->GetIdentifier();
+
+			pIDataCapture->_setCache (new ParameterCache_1<std::string> (sIdentifier));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIDataCapture->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sIdentifier);
+			pIDataCapture->_setCache (nullptr);
+		}
+		
+		if (pIdentifierNeededChars)
+			*pIdentifierNeededChars = (LibMCData_uint32) (sIdentifier.size()+1);
+		if (pIdentifierBuffer) {
+			if (sIdentifier.size() >= nIdentifierBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iIdentifier = 0; iIdentifier < sIdentifier.size(); iIdentifier++)
+				pIdentifierBuffer[iIdentifier] = sIdentifier[iIdentifier];
+			pIdentifierBuffer[sIdentifier.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getname(LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if ( (!pNameBuffer) && !(pNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName("");
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pNameBuffer == nullptr);
+		if (isCacheCall) {
+			sName = pIDataCapture->GetName();
+
+			pIDataCapture->_setCache (new ParameterCache_1<std::string> (sName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIDataCapture->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sName);
+			pIDataCapture->_setCache (nullptr);
+		}
+		
+		if (pNameNeededChars)
+			*pNameNeededChars = (LibMCData_uint32) (sName.size()+1);
+		if (pNameBuffer) {
+			if (sName.size() >= nNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iName = 0; iName < sName.size(); iName++)
+				pNameBuffer[iName] = sName[iName];
+			pNameBuffer[sName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getstatus(LibMCData_DataCapture pDataCapture, eLibMCDataDataCaptureStatus * pStatus)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if (pStatus == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pStatus = pIDataCapture->GetStatus();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_gettimestamp(LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nTimeStampBufferSize, LibMCData_uint32* pTimeStampNeededChars, char * pTimeStampBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if ( (!pTimeStampBuffer) && !(pTimeStampNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStamp("");
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStamp = pIDataCapture->GetTimeStamp();
+
+			pIDataCapture->_setCache (new ParameterCache_1<std::string> (sTimeStamp));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIDataCapture->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStamp);
+			pIDataCapture->_setCache (nullptr);
+		}
+		
+		if (pTimeStampNeededChars)
+			*pTimeStampNeededChars = (LibMCData_uint32) (sTimeStamp.size()+1);
+		if (pTimeStampBuffer) {
+			if (sTimeStamp.size() >= nTimeStampBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStamp = 0; iTimeStamp < sTimeStamp.size(); iTimeStamp++)
+				pTimeStampBuffer[iTimeStamp] = sTimeStamp[iTimeStamp];
+			pTimeStampBuffer[sTimeStamp.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_addcolumn(LibMCData_DataCapture pDataCapture, LibMCData_uint32 nColumnIndex, const char * pIdentifier, const char * pDescription, LibMCData_uint32 nColumnType)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if (pIdentifier == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDescription == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sIdentifier(pIdentifier);
+		std::string sDescription(pDescription);
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIDataCapture->AddColumn(nColumnIndex, sIdentifier, sDescription, nColumnType);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getcolumncount(LibMCData_DataCapture pDataCapture, LibMCData_uint32 * pColumnCount)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if (pColumnCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pColumnCount = pIDataCapture->GetColumnCount();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getcolumninformation(LibMCData_DataCapture pDataCapture, LibMCData_uint32 nColumnIndex, const LibMCData_uint32 nIdentifierBufferSize, LibMCData_uint32* pIdentifierNeededChars, char * pIdentifierBuffer, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer, LibMCData_uint32 * pColumnType)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if ( (!pIdentifierBuffer) && !(pIdentifierNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pDescriptionBuffer) && !(pDescriptionNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pColumnType)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sIdentifier("");
+		std::string sDescription("");
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pIdentifierBuffer == nullptr) || (pDescriptionBuffer == nullptr);
+		if (isCacheCall) {
+			pIDataCapture->GetColumnInformation(nColumnIndex, sIdentifier, sDescription, *pColumnType);
+
+			pIDataCapture->_setCache (new ParameterCache_3<std::string, std::string, LibMCData_uint32> (sIdentifier, sDescription, *pColumnType));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_3<std::string, std::string, LibMCData_uint32>*> (pIDataCapture->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sIdentifier, sDescription, *pColumnType);
+			pIDataCapture->_setCache (nullptr);
+		}
+		
+		if (pIdentifierNeededChars)
+			*pIdentifierNeededChars = (LibMCData_uint32) (sIdentifier.size()+1);
+		if (pIdentifierBuffer) {
+			if (sIdentifier.size() >= nIdentifierBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iIdentifier = 0; iIdentifier < sIdentifier.size(); iIdentifier++)
+				pIdentifierBuffer[iIdentifier] = sIdentifier[iIdentifier];
+			pIdentifierBuffer[sIdentifier.size()] = 0;
+		}
+		if (pDescriptionNeededChars)
+			*pDescriptionNeededChars = (LibMCData_uint32) (sDescription.size()+1);
+		if (pDescriptionBuffer) {
+			if (sDescription.size() >= nDescriptionBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iDescription = 0; iDescription < sDescription.size(); iDescription++)
+				pDescriptionBuffer[iDescription] = sDescription[iDescription];
+			pDescriptionBuffer[sDescription.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_addsegment(LibMCData_DataCapture pDataCapture, LibMCData_uint32 nSegmentIndex, const char * pStreamUUID, LibMCData_uint64 nFirstRow, LibMCData_uint64 nRowCount, LibMCData_uint32 nChunkCount, LibMCData_uint64 nSizeInBytes, LibMCData_uint64 nStartTimeStamp, LibMCData_uint64 nEndTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if (pStreamUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID(pStreamUUID);
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIDataCapture->AddSegment(nSegmentIndex, sStreamUUID, nFirstRow, nRowCount, nChunkCount, nSizeInBytes, nStartTimeStamp, nEndTimeStamp);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getsegmentcount(LibMCData_DataCapture pDataCapture, LibMCData_uint32 * pSegmentCount)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if (pSegmentCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSegmentCount = pIDataCapture->GetSegmentCount();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getsegmentinformation(LibMCData_DataCapture pDataCapture, LibMCData_uint32 nSegmentIndex, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer, LibMCData_uint64 * pFirstRow, LibMCData_uint64 * pRowCount, LibMCData_uint64 * pSizeInBytes, bool * pIsPurged)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if ( (!pStreamUUIDBuffer) && !(pStreamUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pFirstRow)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pRowCount)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pSizeInBytes)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (!pIsPurged)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID("");
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pStreamUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			pIDataCapture->GetSegmentInformation(nSegmentIndex, sStreamUUID, *pFirstRow, *pRowCount, *pSizeInBytes, *pIsPurged);
+
+			pIDataCapture->_setCache (new ParameterCache_5<std::string, LibMCData_uint64, LibMCData_uint64, LibMCData_uint64, bool> (sStreamUUID, *pFirstRow, *pRowCount, *pSizeInBytes, *pIsPurged));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_5<std::string, LibMCData_uint64, LibMCData_uint64, LibMCData_uint64, bool>*> (pIDataCapture->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sStreamUUID, *pFirstRow, *pRowCount, *pSizeInBytes, *pIsPurged);
+			pIDataCapture->_setCache (nullptr);
+		}
+		
+		if (pStreamUUIDNeededChars)
+			*pStreamUUIDNeededChars = (LibMCData_uint32) (sStreamUUID.size()+1);
+		if (pStreamUUIDBuffer) {
+			if (sStreamUUID.size() >= nStreamUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iStreamUUID = 0; iStreamUUID < sStreamUUID.size(); iStreamUUID++)
+				pStreamUUIDBuffer[iStreamUUID] = sStreamUUID[iStreamUUID];
+			pStreamUUIDBuffer[sStreamUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getsegmentchunkcount(LibMCData_DataCapture pDataCapture, LibMCData_uint32 nSegmentIndex, LibMCData_uint32 * pChunkCount)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if (pChunkCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pChunkCount = pIDataCapture->GetSegmentChunkCount(nSegmentIndex);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getrowcount(LibMCData_DataCapture pDataCapture, LibMCData_uint64 * pRowCount)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if (pRowCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pRowCount = pIDataCapture->GetRowCount();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_getstoredsizeinbytes(LibMCData_DataCapture pDataCapture, LibMCData_uint64 * pSizeInBytes)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		if (pSizeInBytes == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSizeInBytes = pIDataCapture->GetStoredSizeInBytes();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_finish(LibMCData_DataCapture pDataCapture, LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIDataCapture->Finish(nAbsoluteTimeStamp);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datacapture_abort(LibMCData_DataCapture pDataCapture, LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pDataCapture;
+
+	try {
+		IDataCapture* pIDataCapture = dynamic_cast<IDataCapture*>(pIBaseClass);
+		if (!pIDataCapture)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIDataCapture->Abort(nAbsoluteTimeStamp);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
  Class implementation for BuildJobExecution
 **************************************************************************************************************************/
 LibMCDataResult libmcdata_buildjobexecution_getexecutionuuid(LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nUUIDBufferSize, LibMCData_uint32* pUUIDNeededChars, char * pUUIDBuffer)
@@ -4605,6 +6420,254 @@ LibMCDataResult libmcdata_buildjobexecution_computeelapsedtimeinmicroseconds(Lib
 	}
 }
 
+LibMCDataResult libmcdata_buildjobexecution_getloadedstatus(LibMCData_BuildJobExecution pBuildJobExecution, eLibMCDataBuildJobExecutionStatus * pExecutionStatus)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pExecutionStatus == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pExecutionStatus = pIBuildJobExecution->GetLoadedStatus();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_getloadedstatusstring(LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nExecutionStatusBufferSize, LibMCData_uint32* pExecutionStatusNeededChars, char * pExecutionStatusBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if ( (!pExecutionStatusBuffer) && !(pExecutionStatusNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sExecutionStatus("");
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pExecutionStatusBuffer == nullptr);
+		if (isCacheCall) {
+			sExecutionStatus = pIBuildJobExecution->GetLoadedStatusString();
+
+			pIBuildJobExecution->_setCache (new ParameterCache_1<std::string> (sExecutionStatus));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIBuildJobExecution->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sExecutionStatus);
+			pIBuildJobExecution->_setCache (nullptr);
+		}
+		
+		if (pExecutionStatusNeededChars)
+			*pExecutionStatusNeededChars = (LibMCData_uint32) (sExecutionStatus.size()+1);
+		if (pExecutionStatusBuffer) {
+			if (sExecutionStatus.size() >= nExecutionStatusBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iExecutionStatus = 0; iExecutionStatus < sExecutionStatus.size(); iExecutionStatus++)
+				pExecutionStatusBuffer[iExecutionStatus] = sExecutionStatus[iExecutionStatus];
+			pExecutionStatusBuffer[sExecutionStatus.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_getloadeddescription(LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if ( (!pDescriptionBuffer) && !(pDescriptionNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sDescription("");
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pDescriptionBuffer == nullptr);
+		if (isCacheCall) {
+			sDescription = pIBuildJobExecution->GetLoadedDescription();
+
+			pIBuildJobExecution->_setCache (new ParameterCache_1<std::string> (sDescription));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIBuildJobExecution->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sDescription);
+			pIBuildJobExecution->_setCache (nullptr);
+		}
+		
+		if (pDescriptionNeededChars)
+			*pDescriptionNeededChars = (LibMCData_uint32) (sDescription.size()+1);
+		if (pDescriptionBuffer) {
+			if (sDescription.size() >= nDescriptionBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iDescription = 0; iDescription < sDescription.size(); iDescription++)
+				pDescriptionBuffer[iDescription] = sDescription[iDescription];
+			pDescriptionBuffer[sDescription.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_getloadedendtimestampinmicroseconds(LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint64 * pTimeStampInMicroseconds)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pTimeStampInMicroseconds == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pTimeStampInMicroseconds = pIBuildJobExecution->GetLoadedEndTimeStampInMicroseconds();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_computeloadedelapsedtimeinmicroseconds(LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint64 nGlobalTimerInMicroseconds, bool bThrowExceptionInFailure, LibMCData_uint64 * pElapsedTimeInMicroseconds)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pElapsedTimeInMicroseconds == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pElapsedTimeInMicroseconds = pIBuildJobExecution->ComputeLoadedElapsedTimeInMicroseconds(nGlobalTimerInMicroseconds, bThrowExceptionInFailure);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_jobhasthumbnailstream(LibMCData_BuildJobExecution pBuildJobExecution, bool * pHasThumbnail)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pHasThumbnail == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pHasThumbnail = pIBuildJobExecution->JobHasThumbnailStream();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_getjobthumbnailstreamuuid(LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nUUIDBufferSize, LibMCData_uint32* pUUIDNeededChars, char * pUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if ( (!pUUIDBuffer) && !(pUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID("");
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUUID = pIBuildJobExecution->GetJobThumbnailStreamUUID();
+
+			pIBuildJobExecution->_setCache (new ParameterCache_1<std::string> (sUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIBuildJobExecution->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUUID);
+			pIBuildJobExecution->_setCache (nullptr);
+		}
+		
+		if (pUUIDNeededChars)
+			*pUUIDNeededChars = (LibMCData_uint32) (sUUID.size()+1);
+		if (pUUIDBuffer) {
+			if (sUUID.size() >= nUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUUID = 0; iUUID < sUUID.size(); iUUID++)
+				pUUIDBuffer[iUUID] = sUUID[iUUID];
+			pUUIDBuffer[sUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDataResult libmcdata_buildjobexecution_addjobexecutiondata(LibMCData_BuildJobExecution pBuildJobExecution, const char * pIdentifier, const char * pName, LibMCData_StorageStream pStream, eLibMCDataCustomDataType eDataType, const char * pUserUUID, LibMCData_uint64 nAbsoluteTimeStamp, const LibMCData_uint32 nDataUUIDBufferSize, LibMCData_uint32* pDataUUIDNeededChars, char * pDataUUIDBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
@@ -4940,6 +7003,229 @@ LibMCDataResult libmcdata_buildjobexecution_getmetadatastring(LibMCData_BuildJob
 				pValueBuffer[iValue] = sValue[iValue];
 			pValueBuffer[sValue.size()] = 0;
 		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_createdatacapture(LibMCData_BuildJobExecution pBuildJobExecution, const char * pIdentifier, const char * pName, const char * pUserUUID, LibMCData_uint64 nAbsoluteTimeStamp, LibMCData_DataCapture * pDataCaptureInstance)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pIdentifier == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDataCaptureInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sIdentifier(pIdentifier);
+		std::string sName(pName);
+		std::string sUserUUID(pUserUUID);
+		IBase* pBaseDataCaptureInstance(nullptr);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseDataCaptureInstance = pIBuildJobExecution->CreateDataCapture(sIdentifier, sName, sUserUUID, nAbsoluteTimeStamp);
+
+		*pDataCaptureInstance = (IBase*)(pBaseDataCaptureInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_hasdatacapture(LibMCData_BuildJobExecution pBuildJobExecution, const char * pIdentifier, bool * pHasDataCapture)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pIdentifier == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pHasDataCapture == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sIdentifier(pIdentifier);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pHasDataCapture = pIBuildJobExecution->HasDataCapture(sIdentifier);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_retrievedatacapture(LibMCData_BuildJobExecution pBuildJobExecution, const char * pIdentifier, LibMCData_DataCapture * pDataCaptureInstance)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pIdentifier == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDataCaptureInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sIdentifier(pIdentifier);
+		IBase* pBaseDataCaptureInstance(nullptr);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseDataCaptureInstance = pIBuildJobExecution->RetrieveDataCapture(sIdentifier);
+
+		*pDataCaptureInstance = (IBase*)(pBaseDataCaptureInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_getdatacapturecount(LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint32 * pDataCaptureCount)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pDataCaptureCount == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pDataCaptureCount = pIBuildJobExecution->GetDataCaptureCount();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_retrievedatacapturebyindex(LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint32 nIndex, LibMCData_DataCapture * pDataCaptureInstance)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if (pDataCaptureInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseDataCaptureInstance(nullptr);
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseDataCaptureInstance = pIBuildJobExecution->RetrieveDataCaptureByIndex(nIndex);
+
+		*pDataCaptureInstance = (IBase*)(pBaseDataCaptureInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_liststoragestreamuuids(LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nStreamUUIDsBufferSize, LibMCData_uint32* pStreamUUIDsNeededChars, char * pStreamUUIDsBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		if ( (!pStreamUUIDsBuffer) && !(pStreamUUIDsNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUIDs("");
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pStreamUUIDsBuffer == nullptr);
+		if (isCacheCall) {
+			sStreamUUIDs = pIBuildJobExecution->ListStorageStreamUUIDs();
+
+			pIBuildJobExecution->_setCache (new ParameterCache_1<std::string> (sStreamUUIDs));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIBuildJobExecution->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sStreamUUIDs);
+			pIBuildJobExecution->_setCache (nullptr);
+		}
+		
+		if (pStreamUUIDsNeededChars)
+			*pStreamUUIDsNeededChars = (LibMCData_uint32) (sStreamUUIDs.size()+1);
+		if (pStreamUUIDsBuffer) {
+			if (sStreamUUIDs.size() >= nStreamUUIDsBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iStreamUUIDs = 0; iStreamUUIDs < sStreamUUIDs.size(); iStreamUUIDs++)
+				pStreamUUIDsBuffer[iStreamUUIDs] = sStreamUUIDs[iStreamUUIDs];
+			pStreamUUIDsBuffer[sStreamUUIDs.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobexecution_deleteexecution(LibMCData_BuildJobExecution pBuildJobExecution, bool bAbortRecordingCaptures, LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobExecution;
+
+	try {
+		IBuildJobExecution* pIBuildJobExecution = dynamic_cast<IBuildJobExecution*>(pIBaseClass);
+		if (!pIBuildJobExecution)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIBuildJobExecution->DeleteExecution(bAbortRecordingCaptures, nAbsoluteTimeStamp);
+
 		return LIBMCDATA_SUCCESS;
 	}
 	catch (ELibMCDataInterfaceException & Exception) {
@@ -6206,6 +8492,32 @@ LibMCDataResult libmcdata_buildjob_retrievebuildjobexecutionsbystatus(LibMCData_
 	}
 }
 
+LibMCDataResult libmcdata_buildjob_getincrementalid(LibMCData_BuildJob pBuildJob, LibMCData_uint64 * pIncrementalID)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJob;
+
+	try {
+		if (pIncrementalID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBuildJob* pIBuildJob = dynamic_cast<IBuildJob*>(pIBaseClass);
+		if (!pIBuildJob)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pIncrementalID = pIBuildJob->GetIncrementalID();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for BuildJobIterator
@@ -6533,6 +8845,193 @@ LibMCDataResult libmcdata_buildjobhandler_listjobexecutions(LibMCData_BuildJobHa
 		pBaseIteratorInstance = pIBuildJobHandler->ListJobExecutions(sMinTimestamp, sMaxTimestamp, sJournalUUIDFilter);
 
 		*pIteratorInstance = (IBase*)(pBaseIteratorInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobhandler_getbuildlistheadid(LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 * pHeadID)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobHandler;
+
+	try {
+		if (pHeadID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBuildJobHandler* pIBuildJobHandler = dynamic_cast<IBuildJobHandler*>(pIBaseClass);
+		if (!pIBuildJobHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pHeadID = pIBuildJobHandler->GetBuildListHeadID();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobhandler_getexecutionlistheadid(LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 * pHeadID)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobHandler;
+
+	try {
+		if (pHeadID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBuildJobHandler* pIBuildJobHandler = dynamic_cast<IBuildJobHandler*>(pIBaseClass);
+		if (!pIBuildJobHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pHeadID = pIBuildJobHandler->GetExecutionListHeadID();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobhandler_listjobschangedsince(LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 nIncrementalID, LibMCData_BuildJobIterator * pIteratorInstance)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobHandler;
+
+	try {
+		if (pIteratorInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseIteratorInstance(nullptr);
+		IBuildJobHandler* pIBuildJobHandler = dynamic_cast<IBuildJobHandler*>(pIBaseClass);
+		if (!pIBuildJobHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIteratorInstance = pIBuildJobHandler->ListJobsChangedSince(nIncrementalID);
+
+		*pIteratorInstance = (IBase*)(pBaseIteratorInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobhandler_listjobexecutionschangedsince(LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 nIncrementalID, LibMCData_BuildJobExecutionIterator * pIteratorInstance)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobHandler;
+
+	try {
+		if (pIteratorInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseIteratorInstance(nullptr);
+		IBuildJobHandler* pIBuildJobHandler = dynamic_cast<IBuildJobHandler*>(pIBaseClass);
+		if (!pIBuildJobHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIteratorInstance = pIBuildJobHandler->ListJobExecutionsChangedSince(nIncrementalID);
+
+		*pIteratorInstance = (IBase*)(pBaseIteratorInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobhandler_listremovedjobexecutionssince(LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 nIncrementalID, const LibMCData_uint32 nExecutionUUIDsBufferSize, LibMCData_uint32* pExecutionUUIDsNeededChars, char * pExecutionUUIDsBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobHandler;
+
+	try {
+		if ( (!pExecutionUUIDsBuffer) && !(pExecutionUUIDsNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sExecutionUUIDs("");
+		IBuildJobHandler* pIBuildJobHandler = dynamic_cast<IBuildJobHandler*>(pIBaseClass);
+		if (!pIBuildJobHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pExecutionUUIDsBuffer == nullptr);
+		if (isCacheCall) {
+			sExecutionUUIDs = pIBuildJobHandler->ListRemovedJobExecutionsSince(nIncrementalID);
+
+			pIBuildJobHandler->_setCache (new ParameterCache_1<std::string> (sExecutionUUIDs));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIBuildJobHandler->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sExecutionUUIDs);
+			pIBuildJobHandler->_setCache (nullptr);
+		}
+		
+		if (pExecutionUUIDsNeededChars)
+			*pExecutionUUIDsNeededChars = (LibMCData_uint32) (sExecutionUUIDs.size()+1);
+		if (pExecutionUUIDsBuffer) {
+			if (sExecutionUUIDs.size() >= nExecutionUUIDsBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iExecutionUUIDs = 0; iExecutionUUIDs < sExecutionUUIDs.size(); iExecutionUUIDs++)
+				pExecutionUUIDsBuffer[iExecutionUUIDs] = sExecutionUUIDs[iExecutionUUIDs];
+			pExecutionUUIDsBuffer[sExecutionUUIDs.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_buildjobhandler_retrievedatacapture(LibMCData_BuildJobHandler pBuildJobHandler, const char * pDataCaptureUUID, LibMCData_DataCapture * pDataCaptureInstance)
+{
+	IBase* pIBaseClass = (IBase *)pBuildJobHandler;
+
+	try {
+		if (pDataCaptureUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDataCaptureInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sDataCaptureUUID(pDataCaptureUUID);
+		IBase* pBaseDataCaptureInstance(nullptr);
+		IBuildJobHandler* pIBuildJobHandler = dynamic_cast<IBuildJobHandler*>(pIBaseClass);
+		if (!pIBuildJobHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseDataCaptureInstance = pIBuildJobHandler->RetrieveDataCapture(sDataCaptureUUID);
+
+		*pDataCaptureInstance = (IBase*)(pBaseDataCaptureInstance);
 		return LIBMCDATA_SUCCESS;
 	}
 	catch (ELibMCDataInterfaceException & Exception) {
@@ -7716,6 +10215,150 @@ LibMCDataResult libmcdata_loginhandler_getactiveusers(LibMCData_LoginHandler pLo
 	}
 }
 
+LibMCDataResult libmcdata_loginhandler_deactivateuserbyuuid(LibMCData_LoginHandler pLoginHandler, const char * pUUID)
+{
+	IBase* pIBaseClass = (IBase *)pLoginHandler;
+
+	try {
+		if (pUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID(pUUID);
+		ILoginHandler* pILoginHandler = dynamic_cast<ILoginHandler*>(pIBaseClass);
+		if (!pILoginHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILoginHandler->DeactivateUserByUUID(sUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_loginhandler_createloginsession(LibMCData_LoginHandler pLoginHandler, const char * pSessionUUID, LibMCData_uint64 nCreateTimeInMicroseconds)
+{
+	IBase* pIBaseClass = (IBase *)pLoginHandler;
+
+	try {
+		if (pSessionUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSessionUUID(pSessionUUID);
+		ILoginHandler* pILoginHandler = dynamic_cast<ILoginHandler*>(pIBaseClass);
+		if (!pILoginHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILoginHandler->CreateLoginSession(sSessionUUID, nCreateTimeInMicroseconds);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_loginhandler_updateloginsessionauthentication(LibMCData_LoginHandler pLoginHandler, const char * pSessionUUID, const char * pUserUUID, const char * pUsername, const char * pUserRole)
+{
+	IBase* pIBaseClass = (IBase *)pLoginHandler;
+
+	try {
+		if (pSessionUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUsername == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserRole == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSessionUUID(pSessionUUID);
+		std::string sUserUUID(pUserUUID);
+		std::string sUsername(pUsername);
+		std::string sUserRole(pUserRole);
+		ILoginHandler* pILoginHandler = dynamic_cast<ILoginHandler*>(pIBaseClass);
+		if (!pILoginHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILoginHandler->UpdateLoginSessionAuthentication(sSessionUUID, sUserUUID, sUsername, sUserRole);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_loginhandler_updateloginsessionactivity(LibMCData_LoginHandler pLoginHandler, const char * pSessionUUID, LibMCData_uint64 nTimestampInMicroseconds)
+{
+	IBase* pIBaseClass = (IBase *)pLoginHandler;
+
+	try {
+		if (pSessionUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSessionUUID(pSessionUUID);
+		ILoginHandler* pILoginHandler = dynamic_cast<ILoginHandler*>(pIBaseClass);
+		if (!pILoginHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILoginHandler->UpdateLoginSessionActivity(sSessionUUID, nTimestampInMicroseconds);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_loginhandler_deactivateloginsession(LibMCData_LoginHandler pLoginHandler, const char * pSessionUUID)
+{
+	IBase* pIBaseClass = (IBase *)pLoginHandler;
+
+	try {
+		if (pSessionUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSessionUUID(pSessionUUID);
+		ILoginHandler* pILoginHandler = dynamic_cast<ILoginHandler*>(pIBaseClass);
+		if (!pILoginHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILoginHandler->DeactivateLoginSession(sSessionUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for PersistencyHandler
@@ -8209,6 +10852,924 @@ LibMCDataResult libmcdata_persistencyhandler_retrievepersistentboolparameter(Lib
 	}
 }
 
+LibMCDataResult libmcdata_persistencyhandler_getknownenumerationoptions(LibMCData_PersistencyHandler pPersistencyHandler, const char * pEnumerationName, const LibMCData_uint32 nOptionValuesBufferSize, LibMCData_uint32* pOptionValuesNeededChars, char * pOptionValuesBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pPersistencyHandler;
+
+	try {
+		if (pEnumerationName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pOptionValuesBuffer) && !(pOptionValuesNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEnumerationName(pEnumerationName);
+		std::string sOptionValues("");
+		IPersistencyHandler* pIPersistencyHandler = dynamic_cast<IPersistencyHandler*>(pIBaseClass);
+		if (!pIPersistencyHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pOptionValuesBuffer == nullptr);
+		if (isCacheCall) {
+			sOptionValues = pIPersistencyHandler->GetKnownEnumerationOptions(sEnumerationName);
+
+			pIPersistencyHandler->_setCache (new ParameterCache_1<std::string> (sOptionValues));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIPersistencyHandler->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sOptionValues);
+			pIPersistencyHandler->_setCache (nullptr);
+		}
+		
+		if (pOptionValuesNeededChars)
+			*pOptionValuesNeededChars = (LibMCData_uint32) (sOptionValues.size()+1);
+		if (pOptionValuesBuffer) {
+			if (sOptionValues.size() >= nOptionValuesBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iOptionValues = 0; iOptionValues < sOptionValues.size(); iOptionValues++)
+				pOptionValuesBuffer[iOptionValues] = sOptionValues[iOptionValues];
+			pOptionValuesBuffer[sOptionValues.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_persistencyhandler_recordenumerationoption(LibMCData_PersistencyHandler pPersistencyHandler, const char * pEnumerationName, const char * pOptionValue, const char * pOptionStatus, LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pPersistencyHandler;
+
+	try {
+		if (pEnumerationName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pOptionValue == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pOptionStatus == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEnumerationName(pEnumerationName);
+		std::string sOptionValue(pOptionValue);
+		std::string sOptionStatus(pOptionStatus);
+		IPersistencyHandler* pIPersistencyHandler = dynamic_cast<IPersistencyHandler*>(pIBaseClass);
+		if (!pIPersistencyHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIPersistencyHandler->RecordEnumerationOption(sEnumerationName, sOptionValue, sOptionStatus, nAbsoluteTimeStamp);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for UserPreferenceHandler
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_userpreferencehandler_hasuserpreference(LibMCData_UserPreferenceHandler pUserPreferenceHandler, const char * pUserUUID, const char * pDomain, const char * pKey, bool * pPreferenceExists)
+{
+	IBase* pIBaseClass = (IBase *)pUserPreferenceHandler;
+
+	try {
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDomain == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pKey == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pPreferenceExists == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID(pUserUUID);
+		std::string sDomain(pDomain);
+		std::string sKey(pKey);
+		IUserPreferenceHandler* pIUserPreferenceHandler = dynamic_cast<IUserPreferenceHandler*>(pIBaseClass);
+		if (!pIUserPreferenceHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pPreferenceExists = pIUserPreferenceHandler->HasUserPreference(sUserUUID, sDomain, sKey);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_userpreferencehandler_retrieveuserpreference(LibMCData_UserPreferenceHandler pUserPreferenceHandler, const char * pUserUUID, const char * pDomain, const char * pKey, const LibMCData_uint32 nValueBufferSize, LibMCData_uint32* pValueNeededChars, char * pValueBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pUserPreferenceHandler;
+
+	try {
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDomain == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pKey == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if ( (!pValueBuffer) && !(pValueNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID(pUserUUID);
+		std::string sDomain(pDomain);
+		std::string sKey(pKey);
+		std::string sValue("");
+		IUserPreferenceHandler* pIUserPreferenceHandler = dynamic_cast<IUserPreferenceHandler*>(pIBaseClass);
+		if (!pIUserPreferenceHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pValueBuffer == nullptr);
+		if (isCacheCall) {
+			sValue = pIUserPreferenceHandler->RetrieveUserPreference(sUserUUID, sDomain, sKey);
+
+			pIUserPreferenceHandler->_setCache (new ParameterCache_1<std::string> (sValue));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIUserPreferenceHandler->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sValue);
+			pIUserPreferenceHandler->_setCache (nullptr);
+		}
+		
+		if (pValueNeededChars)
+			*pValueNeededChars = (LibMCData_uint32) (sValue.size()+1);
+		if (pValueBuffer) {
+			if (sValue.size() >= nValueBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iValue = 0; iValue < sValue.size(); iValue++)
+				pValueBuffer[iValue] = sValue[iValue];
+			pValueBuffer[sValue.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_userpreferencehandler_storeuserpreference(LibMCData_UserPreferenceHandler pUserPreferenceHandler, const char * pUserUUID, const char * pDomain, const char * pKey, const char * pValue, LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pUserPreferenceHandler;
+
+	try {
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDomain == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pKey == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pValue == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID(pUserUUID);
+		std::string sDomain(pDomain);
+		std::string sKey(pKey);
+		std::string sValue(pValue);
+		IUserPreferenceHandler* pIUserPreferenceHandler = dynamic_cast<IUserPreferenceHandler*>(pIBaseClass);
+		if (!pIUserPreferenceHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIUserPreferenceHandler->StoreUserPreference(sUserUUID, sDomain, sKey, sValue, nAbsoluteTimeStamp);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_userpreferencehandler_deleteuserpreference(LibMCData_UserPreferenceHandler pUserPreferenceHandler, const char * pUserUUID, const char * pDomain, const char * pKey, bool * pPreferenceExisted)
+{
+	IBase* pIBaseClass = (IBase *)pUserPreferenceHandler;
+
+	try {
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDomain == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pKey == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pPreferenceExisted == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID(pUserUUID);
+		std::string sDomain(pDomain);
+		std::string sKey(pKey);
+		IUserPreferenceHandler* pIUserPreferenceHandler = dynamic_cast<IUserPreferenceHandler*>(pIBaseClass);
+		if (!pIUserPreferenceHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pPreferenceExisted = pIUserPreferenceHandler->DeleteUserPreference(sUserUUID, sDomain, sKey);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for SessionMetricsHandler
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_sessionmetricshandler_addfrontendmetrics(LibMCData_SessionMetricsHandler pSessionMetricsHandler, const char * pSessionUUID, const char * pLabel, LibMCData_uint64 nIntervalStart, LibMCData_uint64 nIntervalEnd, LibMCData_uint32 nRequestCount, LibMCData_double dSumDurationMS, LibMCData_double dMinDurationMS, LibMCData_double dMaxDurationMS, LibMCData_double dSumSqDurationMS, LibMCData_uint64 nPayloadSumBytes, LibMCData_uint64 nPayloadMaxBytes, LibMCData_double dServerBuildSumMS, LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	IBase* pIBaseClass = (IBase *)pSessionMetricsHandler;
+
+	try {
+		if (pSessionUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pLabel == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSessionUUID(pSessionUUID);
+		std::string sLabel(pLabel);
+		ISessionMetricsHandler* pISessionMetricsHandler = dynamic_cast<ISessionMetricsHandler*>(pIBaseClass);
+		if (!pISessionMetricsHandler)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pISessionMetricsHandler->AddFrontendMetrics(sSessionUUID, sLabel, nIntervalStart, nIntervalEnd, nRequestCount, dSumDurationMS, dMinDurationMS, dMaxDurationMS, dSumSqDurationMS, nPayloadSumBytes, nPayloadMaxBytes, dServerBuildSumMS, nAbsoluteTimeStamp);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for OperationSequenceRevision
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_operationsequencerevision_getuuid(LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nUUIDBufferSize, LibMCData_uint32* pUUIDNeededChars, char * pUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if ( (!pUUIDBuffer) && !(pUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID("");
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUUID = pIOperationSequenceRevision->GetUUID();
+
+			pIOperationSequenceRevision->_setCache (new ParameterCache_1<std::string> (sUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIOperationSequenceRevision->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUUID);
+			pIOperationSequenceRevision->_setCache (nullptr);
+		}
+		
+		if (pUUIDNeededChars)
+			*pUUIDNeededChars = (LibMCData_uint32) (sUUID.size()+1);
+		if (pUUIDBuffer) {
+			if (sUUID.size() >= nUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUUID = 0; iUUID < sUUID.size(); iUUID++)
+				pUUIDBuffer[iUUID] = sUUID[iUUID];
+			pUUIDBuffer[sUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencerevision_getstatemachine(LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nStateMachineBufferSize, LibMCData_uint32* pStateMachineNeededChars, char * pStateMachineBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if ( (!pStateMachineBuffer) && !(pStateMachineNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStateMachine("");
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pStateMachineBuffer == nullptr);
+		if (isCacheCall) {
+			sStateMachine = pIOperationSequenceRevision->GetStateMachine();
+
+			pIOperationSequenceRevision->_setCache (new ParameterCache_1<std::string> (sStateMachine));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIOperationSequenceRevision->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sStateMachine);
+			pIOperationSequenceRevision->_setCache (nullptr);
+		}
+		
+		if (pStateMachineNeededChars)
+			*pStateMachineNeededChars = (LibMCData_uint32) (sStateMachine.size()+1);
+		if (pStateMachineBuffer) {
+			if (sStateMachine.size() >= nStateMachineBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iStateMachine = 0; iStateMachine < sStateMachine.size(); iStateMachine++)
+				pStateMachineBuffer[iStateMachine] = sStateMachine[iStateMachine];
+			pStateMachineBuffer[sStateMachine.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencerevision_getsequencename(LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nSequenceNameBufferSize, LibMCData_uint32* pSequenceNameNeededChars, char * pSequenceNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if ( (!pSequenceNameBuffer) && !(pSequenceNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSequenceName("");
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSequenceNameBuffer == nullptr);
+		if (isCacheCall) {
+			sSequenceName = pIOperationSequenceRevision->GetSequenceName();
+
+			pIOperationSequenceRevision->_setCache (new ParameterCache_1<std::string> (sSequenceName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIOperationSequenceRevision->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSequenceName);
+			pIOperationSequenceRevision->_setCache (nullptr);
+		}
+		
+		if (pSequenceNameNeededChars)
+			*pSequenceNameNeededChars = (LibMCData_uint32) (sSequenceName.size()+1);
+		if (pSequenceNameBuffer) {
+			if (sSequenceName.size() >= nSequenceNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSequenceName = 0; iSequenceName < sSequenceName.size(); iSequenceName++)
+				pSequenceNameBuffer[iSequenceName] = sSequenceName[iSequenceName];
+			pSequenceNameBuffer[sSequenceName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencerevision_getrevision(LibMCData_OperationSequenceRevision pOperationSequenceRevision, LibMCData_uint32 * pRevision)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if (pRevision == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pRevision = pIOperationSequenceRevision->GetRevision();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencerevision_getorigin(LibMCData_OperationSequenceRevision pOperationSequenceRevision, LibMCData_uint32 * pOrigin)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if (pOrigin == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pOrigin = pIOperationSequenceRevision->GetOrigin();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencerevision_getcontent(LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nContentBufferSize, LibMCData_uint32* pContentNeededChars, char * pContentBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if ( (!pContentBuffer) && !(pContentNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sContent("");
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pContentBuffer == nullptr);
+		if (isCacheCall) {
+			sContent = pIOperationSequenceRevision->GetContent();
+
+			pIOperationSequenceRevision->_setCache (new ParameterCache_1<std::string> (sContent));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIOperationSequenceRevision->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sContent);
+			pIOperationSequenceRevision->_setCache (nullptr);
+		}
+		
+		if (pContentNeededChars)
+			*pContentNeededChars = (LibMCData_uint32) (sContent.size()+1);
+		if (pContentBuffer) {
+			if (sContent.size() >= nContentBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iContent = 0; iContent < sContent.size(); iContent++)
+				pContentBuffer[iContent] = sContent[iContent];
+			pContentBuffer[sContent.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencerevision_getsha256(LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if ( (!pSHA256Buffer) && !(pSHA256NeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSHA256("");
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSHA256Buffer == nullptr);
+		if (isCacheCall) {
+			sSHA256 = pIOperationSequenceRevision->GetSHA256();
+
+			pIOperationSequenceRevision->_setCache (new ParameterCache_1<std::string> (sSHA256));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIOperationSequenceRevision->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSHA256);
+			pIOperationSequenceRevision->_setCache (nullptr);
+		}
+		
+		if (pSHA256NeededChars)
+			*pSHA256NeededChars = (LibMCData_uint32) (sSHA256.size()+1);
+		if (pSHA256Buffer) {
+			if (sSHA256.size() >= nSHA256BufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSHA256 = 0; iSHA256 < sSHA256.size(); iSHA256++)
+				pSHA256Buffer[iSHA256] = sSHA256[iSHA256];
+			pSHA256Buffer[sSHA256.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencerevision_getuseruuid(LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if ( (!pUserUUIDBuffer) && !(pUserUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID("");
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUserUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUserUUID = pIOperationSequenceRevision->GetUserUUID();
+
+			pIOperationSequenceRevision->_setCache (new ParameterCache_1<std::string> (sUserUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIOperationSequenceRevision->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUserUUID);
+			pIOperationSequenceRevision->_setCache (nullptr);
+		}
+		
+		if (pUserUUIDNeededChars)
+			*pUserUUIDNeededChars = (LibMCData_uint32) (sUserUUID.size()+1);
+		if (pUserUUIDBuffer) {
+			if (sUserUUID.size() >= nUserUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUserUUID = 0; iUserUUID < sUserUUID.size(); iUserUUID++)
+				pUserUUIDBuffer[iUserUUID] = sUserUUID[iUserUUID];
+			pUserUUIDBuffer[sUserUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencerevision_gettimestamp(LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nTimestampUTCBufferSize, LibMCData_uint32* pTimestampUTCNeededChars, char * pTimestampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevision;
+
+	try {
+		if ( (!pTimestampUTCBuffer) && !(pTimestampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimestampUTC("");
+		IOperationSequenceRevision* pIOperationSequenceRevision = dynamic_cast<IOperationSequenceRevision*>(pIBaseClass);
+		if (!pIOperationSequenceRevision)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimestampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimestampUTC = pIOperationSequenceRevision->GetTimestamp();
+
+			pIOperationSequenceRevision->_setCache (new ParameterCache_1<std::string> (sTimestampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIOperationSequenceRevision->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimestampUTC);
+			pIOperationSequenceRevision->_setCache (nullptr);
+		}
+		
+		if (pTimestampUTCNeededChars)
+			*pTimestampUTCNeededChars = (LibMCData_uint32) (sTimestampUTC.size()+1);
+		if (pTimestampUTCBuffer) {
+			if (sTimestampUTC.size() >= nTimestampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimestampUTC = 0; iTimestampUTC < sTimestampUTC.size(); iTimestampUTC++)
+				pTimestampUTCBuffer[iTimestampUTC] = sTimestampUTC[iTimestampUTC];
+			pTimestampUTCBuffer[sTimestampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for OperationSequenceRevisionIterator
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_operationsequencerevisioniterator_getcurrent(LibMCData_OperationSequenceRevisionIterator pOperationSequenceRevisionIterator, LibMCData_OperationSequenceRevision * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceRevisionIterator;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		IOperationSequenceRevisionIterator* pIOperationSequenceRevisionIterator = dynamic_cast<IOperationSequenceRevisionIterator*>(pIBaseClass);
+		if (!pIOperationSequenceRevisionIterator)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIOperationSequenceRevisionIterator->GetCurrent();
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for OperationSequenceStore
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_operationsequencestore_storerevision(LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pUUID, const char * pStateMachine, const char * pSequenceName, LibMCData_uint32 nRevision, LibMCData_uint32 nOrigin, const char * pContent, const char * pUserUUID, LibMCData_uint64 nAbsoluteTimeStamp, LibMCData_OperationSequenceRevision * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceStore;
+
+	try {
+		if (pUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pStateMachine == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSequenceName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pContent == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID(pUUID);
+		std::string sStateMachine(pStateMachine);
+		std::string sSequenceName(pSequenceName);
+		std::string sContent(pContent);
+		std::string sUserUUID(pUserUUID);
+		IBase* pBaseInstance(nullptr);
+		IOperationSequenceStore* pIOperationSequenceStore = dynamic_cast<IOperationSequenceStore*>(pIBaseClass);
+		if (!pIOperationSequenceStore)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIOperationSequenceStore->StoreRevision(sUUID, sStateMachine, sSequenceName, nRevision, nOrigin, sContent, sUserUUID, nAbsoluteTimeStamp);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencestore_getlatestrevisionnumber(LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pStateMachine, const char * pSequenceName, LibMCData_uint32 * pRevision)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceStore;
+
+	try {
+		if (pStateMachine == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSequenceName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pRevision == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStateMachine(pStateMachine);
+		std::string sSequenceName(pSequenceName);
+		IOperationSequenceStore* pIOperationSequenceStore = dynamic_cast<IOperationSequenceStore*>(pIBaseClass);
+		if (!pIOperationSequenceStore)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pRevision = pIOperationSequenceStore->GetLatestRevisionNumber(sStateMachine, sSequenceName);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencestore_listlatestrevisions(LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pStateMachine, LibMCData_OperationSequenceRevisionIterator * pIterator)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceStore;
+
+	try {
+		if (pStateMachine == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStateMachine(pStateMachine);
+		IBase* pBaseIterator(nullptr);
+		IOperationSequenceStore* pIOperationSequenceStore = dynamic_cast<IOperationSequenceStore*>(pIBaseClass);
+		if (!pIOperationSequenceStore)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIterator = pIOperationSequenceStore->ListLatestRevisions(sStateMachine);
+
+		*pIterator = (IBase*)(pBaseIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencestore_listrevisions(LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pStateMachine, const char * pSequenceName, LibMCData_OperationSequenceRevisionIterator * pIterator)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceStore;
+
+	try {
+		if (pStateMachine == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSequenceName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStateMachine(pStateMachine);
+		std::string sSequenceName(pSequenceName);
+		IBase* pBaseIterator(nullptr);
+		IOperationSequenceStore* pIOperationSequenceStore = dynamic_cast<IOperationSequenceStore*>(pIBaseClass);
+		if (!pIOperationSequenceStore)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIterator = pIOperationSequenceStore->ListRevisions(sStateMachine, sSequenceName);
+
+		*pIterator = (IBase*)(pBaseIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencestore_findrevision(LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pStateMachine, const char * pSequenceName, LibMCData_uint32 nRevision, LibMCData_OperationSequenceRevision * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceStore;
+
+	try {
+		if (pStateMachine == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSequenceName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStateMachine(pStateMachine);
+		std::string sSequenceName(pSequenceName);
+		IBase* pBaseInstance(nullptr);
+		IOperationSequenceStore* pIOperationSequenceStore = dynamic_cast<IOperationSequenceStore*>(pIBaseClass);
+		if (!pIOperationSequenceStore)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIOperationSequenceStore->FindRevision(sStateMachine, sSequenceName, nRevision);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_operationsequencestore_findrevisionbyuuid(LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pUUID, LibMCData_OperationSequenceRevision * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pOperationSequenceStore;
+
+	try {
+		if (pUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUUID(pUUID);
+		IBase* pBaseInstance(nullptr);
+		IOperationSequenceStore* pIOperationSequenceStore = dynamic_cast<IOperationSequenceStore*>(pIBaseClass);
+		if (!pIOperationSequenceStore)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIOperationSequenceStore->FindRevisionByUUID(sUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for MachineConfigurationVersion
@@ -8383,6 +11944,54 @@ LibMCDataResult libmcdata_machineconfigurationversion_getparentuuid(LibMCData_Ma
 	}
 }
 
+LibMCDataResult libmcdata_machineconfigurationversion_getname(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
+
+	try {
+		if ( (!pNameBuffer) && !(pNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName("");
+		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
+		if (!pIMachineConfigurationVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pNameBuffer == nullptr);
+		if (isCacheCall) {
+			sName = pIMachineConfigurationVersion->GetName();
+
+			pIMachineConfigurationVersion->_setCache (new ParameterCache_1<std::string> (sName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sName);
+			pIMachineConfigurationVersion->_setCache (nullptr);
+		}
+		
+		if (pNameNeededChars)
+			*pNameNeededChars = (LibMCData_uint32) (sName.size()+1);
+		if (pNameBuffer) {
+			if (sName.size() >= nNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iName = 0; iName < sName.size(); iName++)
+				pNameBuffer[iName] = sName[iName];
+			pNameBuffer[sName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDataResult libmcdata_machineconfigurationversion_getconfigurationxmlstring(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nXMLStringBufferSize, LibMCData_uint32* pXMLStringNeededChars, char * pXMLStringBuffer)
 {
 	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
@@ -8527,7 +12136,7 @@ LibMCDataResult libmcdata_machineconfigurationversion_gettimestamp(LibMCData_Mac
 	}
 }
 
-LibMCDataResult libmcdata_machineconfigurationversion_createnewversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXMLString, const char * pUserUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance)
+LibMCDataResult libmcdata_machineconfigurationversion_createnewversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXMLString, const char * pUserUUID, const char * pName, LibMCData_MachineConfigurationVersion * pCurrentInstance)
 {
 	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
 
@@ -8536,16 +12145,19 @@ LibMCDataResult libmcdata_machineconfigurationversion_createnewversion(LibMCData
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		if (pUserUUID == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		if (pCurrentInstance == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		std::string sXMLString(pXMLString);
 		std::string sUserUUID(pUserUUID);
+		std::string sName(pName);
 		IBase* pBaseCurrentInstance(nullptr);
 		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
 		if (!pIMachineConfigurationVersion)
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
-		pBaseCurrentInstance = pIMachineConfigurationVersion->CreateNewVersion(sXMLString, sUserUUID);
+		pBaseCurrentInstance = pIMachineConfigurationVersion->CreateNewVersion(sXMLString, sUserUUID, sName);
 
 		*pCurrentInstance = (IBase*)(pBaseCurrentInstance);
 		return LIBMCDATA_SUCCESS;
@@ -8561,7 +12173,7 @@ LibMCDataResult libmcdata_machineconfigurationversion_createnewversion(LibMCData
 	}
 }
 
-LibMCDataResult libmcdata_machineconfigurationversion_migratetonewxsd(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_MachineConfigurationXSD pNewXSD, const char * pXMLString, const char * pUserUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance)
+LibMCDataResult libmcdata_machineconfigurationversion_migratetonewxsd(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_MachineConfigurationXSD pNewXSD, const char * pXMLString, const char * pUserUUID, const char * pName, LibMCData_MachineConfigurationVersion * pCurrentInstance)
 {
 	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
 
@@ -8569,6 +12181,8 @@ LibMCDataResult libmcdata_machineconfigurationversion_migratetonewxsd(LibMCData_
 		if (pXMLString == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pName == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
 		if (pCurrentInstance == nullptr)
 			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
@@ -8579,12 +12193,160 @@ LibMCDataResult libmcdata_machineconfigurationversion_migratetonewxsd(LibMCData_
 		
 		std::string sXMLString(pXMLString);
 		std::string sUserUUID(pUserUUID);
+		std::string sName(pName);
 		IBase* pBaseCurrentInstance(nullptr);
 		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
 		if (!pIMachineConfigurationVersion)
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
-		pBaseCurrentInstance = pIMachineConfigurationVersion->MigrateToNewXSD(pINewXSD, sXMLString, sUserUUID);
+		pBaseCurrentInstance = pIMachineConfigurationVersion->MigrateToNewXSD(pINewXSD, sXMLString, sUserUUID, sName);
+
+		*pCurrentInstance = (IBase*)(pBaseCurrentInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationversion_addassetreference(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pPath, const char * pAssetUUID)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
+
+	try {
+		if (pPath == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sPath(pPath);
+		std::string sAssetUUID(pAssetUUID);
+		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
+		if (!pIMachineConfigurationVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIMachineConfigurationVersion->AddAssetReference(sPath, sAssetUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationversion_getrestoredfromuuid(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nRestoredFromUUIDBufferSize, LibMCData_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
+
+	try {
+		if ( (!pRestoredFromUUIDBuffer) && !(pRestoredFromUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sRestoredFromUUID("");
+		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
+		if (!pIMachineConfigurationVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pRestoredFromUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sRestoredFromUUID = pIMachineConfigurationVersion->GetRestoredFromUUID();
+
+			pIMachineConfigurationVersion->_setCache (new ParameterCache_1<std::string> (sRestoredFromUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sRestoredFromUUID);
+			pIMachineConfigurationVersion->_setCache (nullptr);
+		}
+		
+		if (pRestoredFromUUIDNeededChars)
+			*pRestoredFromUUIDNeededChars = (LibMCData_uint32) (sRestoredFromUUID.size()+1);
+		if (pRestoredFromUUIDBuffer) {
+			if (sRestoredFromUUID.size() >= nRestoredFromUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iRestoredFromUUID = 0; iRestoredFromUUID < sRestoredFromUUID.size(); iRestoredFromUUID++)
+				pRestoredFromUUIDBuffer[iRestoredFromUUID] = sRestoredFromUUID[iRestoredFromUUID];
+			pRestoredFromUUIDBuffer[sRestoredFromUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationversion_getschemaversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_uint32 * pSchemaVersion)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
+
+	try {
+		if (pSchemaVersion == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
+		if (!pIMachineConfigurationVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSchemaVersion = pIMachineConfigurationVersion->GetSchemaVersion();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationversion_createchildversion(LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXSDUUID, const char * pXMLString, const char * pUserUUID, const char * pName, const char * pRestoredFromUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationVersion;
+
+	try {
+		if (pXSDUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pXMLString == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pRestoredFromUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pCurrentInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sXSDUUID(pXSDUUID);
+		std::string sXMLString(pXMLString);
+		std::string sUserUUID(pUserUUID);
+		std::string sName(pName);
+		std::string sRestoredFromUUID(pRestoredFromUUID);
+		IBase* pBaseCurrentInstance(nullptr);
+		IMachineConfigurationVersion* pIMachineConfigurationVersion = dynamic_cast<IMachineConfigurationVersion*>(pIBaseClass);
+		if (!pIMachineConfigurationVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseCurrentInstance = pIMachineConfigurationVersion->CreateChildVersion(sXSDUUID, sXMLString, sUserUUID, sName, sRestoredFromUUID);
 
 		*pCurrentInstance = (IBase*)(pBaseCurrentInstance);
 		return LIBMCDATA_SUCCESS;
@@ -9464,6 +13226,877 @@ LibMCDataResult libmcdata_machineconfigurationtype_setactiveconfigurationversion
 	}
 }
 
+LibMCDataResult libmcdata_machineconfigurationtype_createasset(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pStreamUUID, const char * pSHA256, const char * pAssetClass, const char * pFileName, const char * pMimeType, LibMCData_uint64 nSize, const char * pDescription, const char * pOrigin, const char * pUserUUID, LibMCData_MachineConfigurationAsset * pAssetInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pStreamUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSHA256 == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetClass == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pFileName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pMimeType == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDescription == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pOrigin == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID(pStreamUUID);
+		std::string sSHA256(pSHA256);
+		std::string sAssetClass(pAssetClass);
+		std::string sFileName(pFileName);
+		std::string sMimeType(pMimeType);
+		std::string sDescription(pDescription);
+		std::string sOrigin(pOrigin);
+		std::string sUserUUID(pUserUUID);
+		IBase* pBaseAssetInstance(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseAssetInstance = pIMachineConfigurationType->CreateAsset(sStreamUUID, sSHA256, sAssetClass, sFileName, sMimeType, nSize, sDescription, sOrigin, sUserUUID);
+
+		*pAssetInstance = (IBase*)(pBaseAssetInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_findassetbyuuid(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationAsset * pAssetInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pAssetUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetUUID(pAssetUUID);
+		IBase* pBaseAssetInstance(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseAssetInstance = pIMachineConfigurationType->FindAssetByUUID(sAssetUUID);
+
+		*pAssetInstance = (IBase*)(pBaseAssetInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_findassetbysha256(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pSHA256, LibMCData_MachineConfigurationAsset * pAssetInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pSHA256 == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSHA256(pSHA256);
+		IBase* pBaseAssetInstance(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseAssetInstance = pIMachineConfigurationType->FindAssetBySHA256(sSHA256);
+
+		*pAssetInstance = (IBase*)(pBaseAssetInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_listassets(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, LibMCData_MachineConfigurationAssetIterator * pAssetIterator)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pAssetClass == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pAssetIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetClass(pAssetClass);
+		IBase* pBaseAssetIterator(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseAssetIterator = pIMachineConfigurationType->ListAssets(sAssetClass);
+
+		*pAssetIterator = (IBase*)(pBaseAssetIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_listversionsreferencingasset(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationVersionIterator * pVersionIterator)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pAssetUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pVersionIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetUUID(pAssetUUID);
+		IBase* pBaseVersionIterator(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseVersionIterator = pIMachineConfigurationType->ListVersionsReferencingAsset(sAssetUUID);
+
+		*pVersionIterator = (IBase*)(pBaseVersionIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_registerxsdversion(LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCData_uint32 nXSDVersion, LibMCData_MachineConfigurationXSD * pXSDInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pXSDString == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pXSDInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sXSDString(pXSDString);
+		IBase* pBaseXSDInstance(nullptr);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseXSDInstance = pIMachineConfigurationType->RegisterXSDVersion(sXSDString, nXSDVersion);
+
+		*pXSDInstance = (IBase*)(pBaseXSDInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_hasxsdversion(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nXSDVersion, bool * pExists)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if (pExists == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pExists = pIMachineConfigurationType->HasXSDVersion(nXSDVersion);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationtype_getlatesteditedversionuuid(LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nReaderSchemaVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationType;
+
+	try {
+		if ( (!pVersionUUIDBuffer) && !(pVersionUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sVersionUUID("");
+		IMachineConfigurationType* pIMachineConfigurationType = dynamic_cast<IMachineConfigurationType*>(pIBaseClass);
+		if (!pIMachineConfigurationType)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pVersionUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sVersionUUID = pIMachineConfigurationType->GetLatestEditedVersionUUID(nReaderSchemaVersion);
+
+			pIMachineConfigurationType->_setCache (new ParameterCache_1<std::string> (sVersionUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationType->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sVersionUUID);
+			pIMachineConfigurationType->_setCache (nullptr);
+		}
+		
+		if (pVersionUUIDNeededChars)
+			*pVersionUUIDNeededChars = (LibMCData_uint32) (sVersionUUID.size()+1);
+		if (pVersionUUIDBuffer) {
+			if (sVersionUUID.size() >= nVersionUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iVersionUUID = 0; iVersionUUID < sVersionUUID.size(); iVersionUUID++)
+				pVersionUUIDBuffer[iVersionUUID] = sVersionUUID[iVersionUUID];
+			pVersionUUIDBuffer[sVersionUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for MachineConfigurationAsset
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_machineconfigurationasset_getuuid(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nAssetUUIDBufferSize, LibMCData_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pAssetUUIDBuffer) && !(pAssetUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetUUID("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pAssetUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sAssetUUID = pIMachineConfigurationAsset->GetUUID();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sAssetUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sAssetUUID);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pAssetUUIDNeededChars)
+			*pAssetUUIDNeededChars = (LibMCData_uint32) (sAssetUUID.size()+1);
+		if (pAssetUUIDBuffer) {
+			if (sAssetUUID.size() >= nAssetUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iAssetUUID = 0; iAssetUUID < sAssetUUID.size(); iAssetUUID++)
+				pAssetUUIDBuffer[iAssetUUID] = sAssetUUID[iAssetUUID];
+			pAssetUUIDBuffer[sAssetUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_gettypeuuid(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nTypeUUIDBufferSize, LibMCData_uint32* pTypeUUIDNeededChars, char * pTypeUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pTypeUUIDBuffer) && !(pTypeUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTypeUUID("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTypeUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sTypeUUID = pIMachineConfigurationAsset->GetTypeUUID();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sTypeUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTypeUUID);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pTypeUUIDNeededChars)
+			*pTypeUUIDNeededChars = (LibMCData_uint32) (sTypeUUID.size()+1);
+		if (pTypeUUIDBuffer) {
+			if (sTypeUUID.size() >= nTypeUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTypeUUID = 0; iTypeUUID < sTypeUUID.size(); iTypeUUID++)
+				pTypeUUIDBuffer[iTypeUUID] = sTypeUUID[iTypeUUID];
+			pTypeUUIDBuffer[sTypeUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getstreamuuid(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pStreamUUIDBuffer) && !(pStreamUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pStreamUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sStreamUUID = pIMachineConfigurationAsset->GetStreamUUID();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sStreamUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sStreamUUID);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pStreamUUIDNeededChars)
+			*pStreamUUIDNeededChars = (LibMCData_uint32) (sStreamUUID.size()+1);
+		if (pStreamUUIDBuffer) {
+			if (sStreamUUID.size() >= nStreamUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iStreamUUID = 0; iStreamUUID < sStreamUUID.size(); iStreamUUID++)
+				pStreamUUIDBuffer[iStreamUUID] = sStreamUUID[iStreamUUID];
+			pStreamUUIDBuffer[sStreamUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getsha256(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pSHA256Buffer) && !(pSHA256NeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSHA256("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSHA256Buffer == nullptr);
+		if (isCacheCall) {
+			sSHA256 = pIMachineConfigurationAsset->GetSHA256();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sSHA256));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSHA256);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pSHA256NeededChars)
+			*pSHA256NeededChars = (LibMCData_uint32) (sSHA256.size()+1);
+		if (pSHA256Buffer) {
+			if (sSHA256.size() >= nSHA256BufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSHA256 = 0; iSHA256 < sSHA256.size(); iSHA256++)
+				pSHA256Buffer[iSHA256] = sSHA256[iSHA256];
+			pSHA256Buffer[sSHA256.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getassetclass(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nAssetClassBufferSize, LibMCData_uint32* pAssetClassNeededChars, char * pAssetClassBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pAssetClassBuffer) && !(pAssetClassNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetClass("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pAssetClassBuffer == nullptr);
+		if (isCacheCall) {
+			sAssetClass = pIMachineConfigurationAsset->GetAssetClass();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sAssetClass));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sAssetClass);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pAssetClassNeededChars)
+			*pAssetClassNeededChars = (LibMCData_uint32) (sAssetClass.size()+1);
+		if (pAssetClassBuffer) {
+			if (sAssetClass.size() >= nAssetClassBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iAssetClass = 0; iAssetClass < sAssetClass.size(); iAssetClass++)
+				pAssetClassBuffer[iAssetClass] = sAssetClass[iAssetClass];
+			pAssetClassBuffer[sAssetClass.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getfilename(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nFileNameBufferSize, LibMCData_uint32* pFileNameNeededChars, char * pFileNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pFileNameBuffer) && !(pFileNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sFileName("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pFileNameBuffer == nullptr);
+		if (isCacheCall) {
+			sFileName = pIMachineConfigurationAsset->GetFileName();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sFileName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sFileName);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pFileNameNeededChars)
+			*pFileNameNeededChars = (LibMCData_uint32) (sFileName.size()+1);
+		if (pFileNameBuffer) {
+			if (sFileName.size() >= nFileNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iFileName = 0; iFileName < sFileName.size(); iFileName++)
+				pFileNameBuffer[iFileName] = sFileName[iFileName];
+			pFileNameBuffer[sFileName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getmimetype(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nMimeTypeBufferSize, LibMCData_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pMimeTypeBuffer) && !(pMimeTypeNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sMimeType("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pMimeTypeBuffer == nullptr);
+		if (isCacheCall) {
+			sMimeType = pIMachineConfigurationAsset->GetMimeType();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sMimeType));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sMimeType);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pMimeTypeNeededChars)
+			*pMimeTypeNeededChars = (LibMCData_uint32) (sMimeType.size()+1);
+		if (pMimeTypeBuffer) {
+			if (sMimeType.size() >= nMimeTypeBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iMimeType = 0; iMimeType < sMimeType.size(); iMimeType++)
+				pMimeTypeBuffer[iMimeType] = sMimeType[iMimeType];
+			pMimeTypeBuffer[sMimeType.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getsize(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, LibMCData_uint64 * pSize)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if (pSize == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSize = pIMachineConfigurationAsset->GetSize();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getdescription(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pDescriptionBuffer) && !(pDescriptionNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sDescription("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pDescriptionBuffer == nullptr);
+		if (isCacheCall) {
+			sDescription = pIMachineConfigurationAsset->GetDescription();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sDescription));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sDescription);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pDescriptionNeededChars)
+			*pDescriptionNeededChars = (LibMCData_uint32) (sDescription.size()+1);
+		if (pDescriptionBuffer) {
+			if (sDescription.size() >= nDescriptionBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iDescription = 0; iDescription < sDescription.size(); iDescription++)
+				pDescriptionBuffer[iDescription] = sDescription[iDescription];
+			pDescriptionBuffer[sDescription.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getorigin(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nOriginBufferSize, LibMCData_uint32* pOriginNeededChars, char * pOriginBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pOriginBuffer) && !(pOriginNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sOrigin("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pOriginBuffer == nullptr);
+		if (isCacheCall) {
+			sOrigin = pIMachineConfigurationAsset->GetOrigin();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sOrigin));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sOrigin);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pOriginNeededChars)
+			*pOriginNeededChars = (LibMCData_uint32) (sOrigin.size()+1);
+		if (pOriginBuffer) {
+			if (sOrigin.size() >= nOriginBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iOrigin = 0; iOrigin < sOrigin.size(); iOrigin++)
+				pOriginBuffer[iOrigin] = sOrigin[iOrigin];
+			pOriginBuffer[sOrigin.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_getuseruuid(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pUserUUIDBuffer) && !(pUserUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUserUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUserUUID = pIMachineConfigurationAsset->GetUserUUID();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sUserUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUserUUID);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pUserUUIDNeededChars)
+			*pUserUUIDNeededChars = (LibMCData_uint32) (sUserUUID.size()+1);
+		if (pUserUUIDBuffer) {
+			if (sUserUUID.size() >= nUserUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUserUUID = 0; iUserUUID < sUserUUID.size(); iUserUUID++)
+				pUserUUIDBuffer[iUserUUID] = sUserUUID[iUserUUID];
+			pUserUUIDBuffer[sUserUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_machineconfigurationasset_gettimestamp(LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAsset;
+
+	try {
+		if ( (!pTimeStampUTCBuffer) && !(pTimeStampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStampUTC("");
+		IMachineConfigurationAsset* pIMachineConfigurationAsset = dynamic_cast<IMachineConfigurationAsset*>(pIBaseClass);
+		if (!pIMachineConfigurationAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStampUTC = pIMachineConfigurationAsset->GetTimestamp();
+
+			pIMachineConfigurationAsset->_setCache (new ParameterCache_1<std::string> (sTimeStampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pIMachineConfigurationAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStampUTC);
+			pIMachineConfigurationAsset->_setCache (nullptr);
+		}
+		
+		if (pTimeStampUTCNeededChars)
+			*pTimeStampUTCNeededChars = (LibMCData_uint32) (sTimeStampUTC.size()+1);
+		if (pTimeStampUTCBuffer) {
+			if (sTimeStampUTC.size() >= nTimeStampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStampUTC = 0; iTimeStampUTC < sTimeStampUTC.size(); iTimeStampUTC++)
+				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
+			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for MachineConfigurationAssetIterator
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_machineconfigurationassetiterator_getcurrent(LibMCData_MachineConfigurationAssetIterator pMachineConfigurationAssetIterator, LibMCData_MachineConfigurationAsset * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pMachineConfigurationAssetIterator;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		IMachineConfigurationAssetIterator* pIMachineConfigurationAssetIterator = dynamic_cast<IMachineConfigurationAssetIterator*>(pIBaseClass);
+		if (!pIMachineConfigurationAssetIterator)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIMachineConfigurationAssetIterator->GetCurrent();
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 
 /*************************************************************************************************************************
  Class implementation for MachineConfigurationTypeIterator
@@ -9481,6 +14114,2906 @@ LibMCDataResult libmcdata_machineconfigurationtypeiterator_getcurrent(LibMCData_
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
 		pBaseInstance = pIMachineConfigurationTypeIterator->GetCurrent();
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryXSD
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_libraryxsd_getuuid(LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nXSDUUIDBufferSize, LibMCData_uint32* pXSDUUIDNeededChars, char * pXSDUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryXSD;
+
+	try {
+		if ( (!pXSDUUIDBuffer) && !(pXSDUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sXSDUUID("");
+		ILibraryXSD* pILibraryXSD = dynamic_cast<ILibraryXSD*>(pIBaseClass);
+		if (!pILibraryXSD)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pXSDUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sXSDUUID = pILibraryXSD->GetUUID();
+
+			pILibraryXSD->_setCache (new ParameterCache_1<std::string> (sXSDUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryXSD->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sXSDUUID);
+			pILibraryXSD->_setCache (nullptr);
+		}
+		
+		if (pXSDUUIDNeededChars)
+			*pXSDUUIDNeededChars = (LibMCData_uint32) (sXSDUUID.size()+1);
+		if (pXSDUUIDBuffer) {
+			if (sXSDUUID.size() >= nXSDUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iXSDUUID = 0; iXSDUUID < sXSDUUID.size(); iXSDUUID++)
+				pXSDUUIDBuffer[iXSDUUID] = sXSDUUID[iXSDUUID];
+			pXSDUUIDBuffer[sXSDUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryxsd_getkinduuid(LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryXSD;
+
+	try {
+		if ( (!pKindUUIDBuffer) && !(pKindUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sKindUUID("");
+		ILibraryXSD* pILibraryXSD = dynamic_cast<ILibraryXSD*>(pIBaseClass);
+		if (!pILibraryXSD)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pKindUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sKindUUID = pILibraryXSD->GetKindUUID();
+
+			pILibraryXSD->_setCache (new ParameterCache_1<std::string> (sKindUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryXSD->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sKindUUID);
+			pILibraryXSD->_setCache (nullptr);
+		}
+		
+		if (pKindUUIDNeededChars)
+			*pKindUUIDNeededChars = (LibMCData_uint32) (sKindUUID.size()+1);
+		if (pKindUUIDBuffer) {
+			if (sKindUUID.size() >= nKindUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iKindUUID = 0; iKindUUID < sKindUUID.size(); iKindUUID++)
+				pKindUUIDBuffer[iKindUUID] = sKindUUID[iKindUUID];
+			pKindUUIDBuffer[sKindUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryxsd_getschemaversion(LibMCData_LibraryXSD pLibraryXSD, LibMCData_uint32 * pSchemaVersion)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryXSD;
+
+	try {
+		if (pSchemaVersion == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ILibraryXSD* pILibraryXSD = dynamic_cast<ILibraryXSD*>(pIBaseClass);
+		if (!pILibraryXSD)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSchemaVersion = pILibraryXSD->GetSchemaVersion();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryxsd_getxsdstring(LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nXSDStringBufferSize, LibMCData_uint32* pXSDStringNeededChars, char * pXSDStringBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryXSD;
+
+	try {
+		if ( (!pXSDStringBuffer) && !(pXSDStringNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sXSDString("");
+		ILibraryXSD* pILibraryXSD = dynamic_cast<ILibraryXSD*>(pIBaseClass);
+		if (!pILibraryXSD)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pXSDStringBuffer == nullptr);
+		if (isCacheCall) {
+			sXSDString = pILibraryXSD->GetXSDString();
+
+			pILibraryXSD->_setCache (new ParameterCache_1<std::string> (sXSDString));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryXSD->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sXSDString);
+			pILibraryXSD->_setCache (nullptr);
+		}
+		
+		if (pXSDStringNeededChars)
+			*pXSDStringNeededChars = (LibMCData_uint32) (sXSDString.size()+1);
+		if (pXSDStringBuffer) {
+			if (sXSDString.size() >= nXSDStringBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iXSDString = 0; iXSDString < sXSDString.size(); iXSDString++)
+				pXSDStringBuffer[iXSDString] = sXSDString[iXSDString];
+			pXSDStringBuffer[sXSDString.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryxsd_gettimestamp(LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryXSD;
+
+	try {
+		if ( (!pTimeStampUTCBuffer) && !(pTimeStampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStampUTC("");
+		ILibraryXSD* pILibraryXSD = dynamic_cast<ILibraryXSD*>(pIBaseClass);
+		if (!pILibraryXSD)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStampUTC = pILibraryXSD->GetTimestamp();
+
+			pILibraryXSD->_setCache (new ParameterCache_1<std::string> (sTimeStampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryXSD->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStampUTC);
+			pILibraryXSD->_setCache (nullptr);
+		}
+		
+		if (pTimeStampUTCNeededChars)
+			*pTimeStampUTCNeededChars = (LibMCData_uint32) (sTimeStampUTC.size()+1);
+		if (pTimeStampUTCBuffer) {
+			if (sTimeStampUTC.size() >= nTimeStampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStampUTC = 0; iTimeStampUTC < sTimeStampUTC.size(); iTimeStampUTC++)
+				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
+			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryXSDIterator
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_libraryxsditerator_getcurrent(LibMCData_LibraryXSDIterator pLibraryXSDIterator, LibMCData_LibraryXSD * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryXSDIterator;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		ILibraryXSDIterator* pILibraryXSDIterator = dynamic_cast<ILibraryXSDIterator*>(pIBaseClass);
+		if (!pILibraryXSDIterator)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryXSDIterator->GetCurrent();
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryGroup
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_librarygroup_getuuid(LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nGroupUUIDBufferSize, LibMCData_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryGroup;
+
+	try {
+		if ( (!pGroupUUIDBuffer) && !(pGroupUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sGroupUUID("");
+		ILibraryGroup* pILibraryGroup = dynamic_cast<ILibraryGroup*>(pIBaseClass);
+		if (!pILibraryGroup)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pGroupUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sGroupUUID = pILibraryGroup->GetUUID();
+
+			pILibraryGroup->_setCache (new ParameterCache_1<std::string> (sGroupUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryGroup->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sGroupUUID);
+			pILibraryGroup->_setCache (nullptr);
+		}
+		
+		if (pGroupUUIDNeededChars)
+			*pGroupUUIDNeededChars = (LibMCData_uint32) (sGroupUUID.size()+1);
+		if (pGroupUUIDBuffer) {
+			if (sGroupUUID.size() >= nGroupUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iGroupUUID = 0; iGroupUUID < sGroupUUID.size(); iGroupUUID++)
+				pGroupUUIDBuffer[iGroupUUID] = sGroupUUID[iGroupUUID];
+			pGroupUUIDBuffer[sGroupUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarygroup_getkinduuid(LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryGroup;
+
+	try {
+		if ( (!pKindUUIDBuffer) && !(pKindUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sKindUUID("");
+		ILibraryGroup* pILibraryGroup = dynamic_cast<ILibraryGroup*>(pIBaseClass);
+		if (!pILibraryGroup)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pKindUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sKindUUID = pILibraryGroup->GetKindUUID();
+
+			pILibraryGroup->_setCache (new ParameterCache_1<std::string> (sKindUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryGroup->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sKindUUID);
+			pILibraryGroup->_setCache (nullptr);
+		}
+		
+		if (pKindUUIDNeededChars)
+			*pKindUUIDNeededChars = (LibMCData_uint32) (sKindUUID.size()+1);
+		if (pKindUUIDBuffer) {
+			if (sKindUUID.size() >= nKindUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iKindUUID = 0; iKindUUID < sKindUUID.size(); iKindUUID++)
+				pKindUUIDBuffer[iKindUUID] = sKindUUID[iKindUUID];
+			pKindUUIDBuffer[sKindUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarygroup_getname(LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryGroup;
+
+	try {
+		if ( (!pNameBuffer) && !(pNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName("");
+		ILibraryGroup* pILibraryGroup = dynamic_cast<ILibraryGroup*>(pIBaseClass);
+		if (!pILibraryGroup)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pNameBuffer == nullptr);
+		if (isCacheCall) {
+			sName = pILibraryGroup->GetName();
+
+			pILibraryGroup->_setCache (new ParameterCache_1<std::string> (sName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryGroup->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sName);
+			pILibraryGroup->_setCache (nullptr);
+		}
+		
+		if (pNameNeededChars)
+			*pNameNeededChars = (LibMCData_uint32) (sName.size()+1);
+		if (pNameBuffer) {
+			if (sName.size() >= nNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iName = 0; iName < sName.size(); iName++)
+				pNameBuffer[iName] = sName[iName];
+			pNameBuffer[sName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarygroup_getsortorder(LibMCData_LibraryGroup pLibraryGroup, LibMCData_int64 * pSortOrder)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryGroup;
+
+	try {
+		if (pSortOrder == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ILibraryGroup* pILibraryGroup = dynamic_cast<ILibraryGroup*>(pIBaseClass);
+		if (!pILibraryGroup)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSortOrder = pILibraryGroup->GetSortOrder();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarygroup_gettimestamp(LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryGroup;
+
+	try {
+		if ( (!pTimeStampUTCBuffer) && !(pTimeStampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStampUTC("");
+		ILibraryGroup* pILibraryGroup = dynamic_cast<ILibraryGroup*>(pIBaseClass);
+		if (!pILibraryGroup)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStampUTC = pILibraryGroup->GetTimestamp();
+
+			pILibraryGroup->_setCache (new ParameterCache_1<std::string> (sTimeStampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryGroup->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStampUTC);
+			pILibraryGroup->_setCache (nullptr);
+		}
+		
+		if (pTimeStampUTCNeededChars)
+			*pTimeStampUTCNeededChars = (LibMCData_uint32) (sTimeStampUTC.size()+1);
+		if (pTimeStampUTCBuffer) {
+			if (sTimeStampUTC.size() >= nTimeStampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStampUTC = 0; iTimeStampUTC < sTimeStampUTC.size(); iTimeStampUTC++)
+				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
+			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryGroupIterator
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_librarygroupiterator_getcurrent(LibMCData_LibraryGroupIterator pLibraryGroupIterator, LibMCData_LibraryGroup * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryGroupIterator;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		ILibraryGroupIterator* pILibraryGroupIterator = dynamic_cast<ILibraryGroupIterator*>(pIBaseClass);
+		if (!pILibraryGroupIterator)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryGroupIterator->GetCurrent();
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryEntryVersion
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_libraryentryversion_getuuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pVersionUUIDBuffer) && !(pVersionUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sVersionUUID("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pVersionUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sVersionUUID = pILibraryEntryVersion->GetUUID();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sVersionUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sVersionUUID);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pVersionUUIDNeededChars)
+			*pVersionUUIDNeededChars = (LibMCData_uint32) (sVersionUUID.size()+1);
+		if (pVersionUUIDBuffer) {
+			if (sVersionUUID.size() >= nVersionUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iVersionUUID = 0; iVersionUUID < sVersionUUID.size(); iVersionUUID++)
+				pVersionUUIDBuffer[iVersionUUID] = sVersionUUID[iVersionUUID];
+			pVersionUUIDBuffer[sVersionUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getentryuuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pEntryUUIDBuffer) && !(pEntryUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEntryUUID("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pEntryUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sEntryUUID = pILibraryEntryVersion->GetEntryUUID();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sEntryUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sEntryUUID);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pEntryUUIDNeededChars)
+			*pEntryUUIDNeededChars = (LibMCData_uint32) (sEntryUUID.size()+1);
+		if (pEntryUUIDBuffer) {
+			if (sEntryUUID.size() >= nEntryUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iEntryUUID = 0; iEntryUUID < sEntryUUID.size(); iEntryUUID++)
+				pEntryUUIDBuffer[iEntryUUID] = sEntryUUID[iEntryUUID];
+			pEntryUUIDBuffer[sEntryUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getxsduuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nXSDUUIDBufferSize, LibMCData_uint32* pXSDUUIDNeededChars, char * pXSDUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pXSDUUIDBuffer) && !(pXSDUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sXSDUUID("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pXSDUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sXSDUUID = pILibraryEntryVersion->GetXSDUUID();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sXSDUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sXSDUUID);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pXSDUUIDNeededChars)
+			*pXSDUUIDNeededChars = (LibMCData_uint32) (sXSDUUID.size()+1);
+		if (pXSDUUIDBuffer) {
+			if (sXSDUUID.size() >= nXSDUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iXSDUUID = 0; iXSDUUID < sXSDUUID.size(); iXSDUUID++)
+				pXSDUUIDBuffer[iXSDUUID] = sXSDUUID[iXSDUUID];
+			pXSDUUIDBuffer[sXSDUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getschemaversion(LibMCData_LibraryEntryVersion pLibraryEntryVersion, LibMCData_uint32 * pSchemaVersion)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if (pSchemaVersion == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSchemaVersion = pILibraryEntryVersion->GetSchemaVersion();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getversionnumber(LibMCData_LibraryEntryVersion pLibraryEntryVersion, LibMCData_uint32 * pVersionNumber)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if (pVersionNumber == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pVersionNumber = pILibraryEntryVersion->GetVersionNumber();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getparentuuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nParentUUIDBufferSize, LibMCData_uint32* pParentUUIDNeededChars, char * pParentUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pParentUUIDBuffer) && !(pParentUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sParentUUID("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pParentUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sParentUUID = pILibraryEntryVersion->GetParentUUID();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sParentUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sParentUUID);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pParentUUIDNeededChars)
+			*pParentUUIDNeededChars = (LibMCData_uint32) (sParentUUID.size()+1);
+		if (pParentUUIDBuffer) {
+			if (sParentUUID.size() >= nParentUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iParentUUID = 0; iParentUUID < sParentUUID.size(); iParentUUID++)
+				pParentUUIDBuffer[iParentUUID] = sParentUUID[iParentUUID];
+			pParentUUIDBuffer[sParentUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getrestoredfromuuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nRestoredFromUUIDBufferSize, LibMCData_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pRestoredFromUUIDBuffer) && !(pRestoredFromUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sRestoredFromUUID("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pRestoredFromUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sRestoredFromUUID = pILibraryEntryVersion->GetRestoredFromUUID();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sRestoredFromUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sRestoredFromUUID);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pRestoredFromUUIDNeededChars)
+			*pRestoredFromUUIDNeededChars = (LibMCData_uint32) (sRestoredFromUUID.size()+1);
+		if (pRestoredFromUUIDBuffer) {
+			if (sRestoredFromUUID.size() >= nRestoredFromUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iRestoredFromUUID = 0; iRestoredFromUUID < sRestoredFromUUID.size(); iRestoredFromUUID++)
+				pRestoredFromUUIDBuffer[iRestoredFromUUID] = sRestoredFromUUID[iRestoredFromUUID];
+			pRestoredFromUUIDBuffer[sRestoredFromUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getname(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pNameBuffer) && !(pNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pNameBuffer == nullptr);
+		if (isCacheCall) {
+			sName = pILibraryEntryVersion->GetName();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sName);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pNameNeededChars)
+			*pNameNeededChars = (LibMCData_uint32) (sName.size()+1);
+		if (pNameBuffer) {
+			if (sName.size() >= nNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iName = 0; iName < sName.size(); iName++)
+				pNameBuffer[iName] = sName[iName];
+			pNameBuffer[sName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getsettingsxml(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSettingsXMLBufferSize, LibMCData_uint32* pSettingsXMLNeededChars, char * pSettingsXMLBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pSettingsXMLBuffer) && !(pSettingsXMLNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSettingsXML("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSettingsXMLBuffer == nullptr);
+		if (isCacheCall) {
+			sSettingsXML = pILibraryEntryVersion->GetSettingsXML();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sSettingsXML));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSettingsXML);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pSettingsXMLNeededChars)
+			*pSettingsXMLNeededChars = (LibMCData_uint32) (sSettingsXML.size()+1);
+		if (pSettingsXMLBuffer) {
+			if (sSettingsXML.size() >= nSettingsXMLBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSettingsXML = 0; iSettingsXML < sSettingsXML.size(); iSettingsXML++)
+				pSettingsXMLBuffer[iSettingsXML] = sSettingsXML[iSettingsXML];
+			pSettingsXMLBuffer[sSettingsXML.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getsequencesxml(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSequencesXMLBufferSize, LibMCData_uint32* pSequencesXMLNeededChars, char * pSequencesXMLBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pSequencesXMLBuffer) && !(pSequencesXMLNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSequencesXML("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSequencesXMLBuffer == nullptr);
+		if (isCacheCall) {
+			sSequencesXML = pILibraryEntryVersion->GetSequencesXML();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sSequencesXML));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSequencesXML);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pSequencesXMLNeededChars)
+			*pSequencesXMLNeededChars = (LibMCData_uint32) (sSequencesXML.size()+1);
+		if (pSequencesXMLBuffer) {
+			if (sSequencesXML.size() >= nSequencesXMLBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSequencesXML = 0; iSequencesXML < sSequencesXML.size(); iSequencesXML++)
+				pSequencesXMLBuffer[iSequencesXML] = sSequencesXML[iSequencesXML];
+			pSequencesXMLBuffer[sSequencesXML.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getsha256(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pSHA256Buffer) && !(pSHA256NeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSHA256("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSHA256Buffer == nullptr);
+		if (isCacheCall) {
+			sSHA256 = pILibraryEntryVersion->GetSHA256();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sSHA256));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSHA256);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pSHA256NeededChars)
+			*pSHA256NeededChars = (LibMCData_uint32) (sSHA256.size()+1);
+		if (pSHA256Buffer) {
+			if (sSHA256.size() >= nSHA256BufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSHA256 = 0; iSHA256 < sSHA256.size(); iSHA256++)
+				pSHA256Buffer[iSHA256] = sSHA256[iSHA256];
+			pSHA256Buffer[sSHA256.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_getuseruuid(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pUserUUIDBuffer) && !(pUserUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUserUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUserUUID = pILibraryEntryVersion->GetUserUUID();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sUserUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUserUUID);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pUserUUIDNeededChars)
+			*pUserUUIDNeededChars = (LibMCData_uint32) (sUserUUID.size()+1);
+		if (pUserUUIDBuffer) {
+			if (sUserUUID.size() >= nUserUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUserUUID = 0; iUserUUID < sUserUUID.size(); iUserUUID++)
+				pUserUUIDBuffer[iUserUUID] = sUserUUID[iUserUUID];
+			pUserUUIDBuffer[sUserUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentryversion_gettimestamp(LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersion;
+
+	try {
+		if ( (!pTimeStampUTCBuffer) && !(pTimeStampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStampUTC("");
+		ILibraryEntryVersion* pILibraryEntryVersion = dynamic_cast<ILibraryEntryVersion*>(pIBaseClass);
+		if (!pILibraryEntryVersion)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStampUTC = pILibraryEntryVersion->GetTimestamp();
+
+			pILibraryEntryVersion->_setCache (new ParameterCache_1<std::string> (sTimeStampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntryVersion->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStampUTC);
+			pILibraryEntryVersion->_setCache (nullptr);
+		}
+		
+		if (pTimeStampUTCNeededChars)
+			*pTimeStampUTCNeededChars = (LibMCData_uint32) (sTimeStampUTC.size()+1);
+		if (pTimeStampUTCBuffer) {
+			if (sTimeStampUTC.size() >= nTimeStampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStampUTC = 0; iTimeStampUTC < sTimeStampUTC.size(); iTimeStampUTC++)
+				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
+			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryEntryVersionIterator
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_libraryentryversioniterator_getcurrent(LibMCData_LibraryEntryVersionIterator pLibraryEntryVersionIterator, LibMCData_LibraryEntryVersion * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryVersionIterator;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		ILibraryEntryVersionIterator* pILibraryEntryVersionIterator = dynamic_cast<ILibraryEntryVersionIterator*>(pIBaseClass);
+		if (!pILibraryEntryVersionIterator)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryEntryVersionIterator->GetCurrent();
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryEntry
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_libraryentry_getuuid(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if ( (!pEntryUUIDBuffer) && !(pEntryUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEntryUUID("");
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pEntryUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sEntryUUID = pILibraryEntry->GetUUID();
+
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sEntryUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sEntryUUID);
+			pILibraryEntry->_setCache (nullptr);
+		}
+		
+		if (pEntryUUIDNeededChars)
+			*pEntryUUIDNeededChars = (LibMCData_uint32) (sEntryUUID.size()+1);
+		if (pEntryUUIDBuffer) {
+			if (sEntryUUID.size() >= nEntryUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iEntryUUID = 0; iEntryUUID < sEntryUUID.size(); iEntryUUID++)
+				pEntryUUIDBuffer[iEntryUUID] = sEntryUUID[iEntryUUID];
+			pEntryUUIDBuffer[sEntryUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_getkinduuid(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if ( (!pKindUUIDBuffer) && !(pKindUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sKindUUID("");
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pKindUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sKindUUID = pILibraryEntry->GetKindUUID();
+
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sKindUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sKindUUID);
+			pILibraryEntry->_setCache (nullptr);
+		}
+		
+		if (pKindUUIDNeededChars)
+			*pKindUUIDNeededChars = (LibMCData_uint32) (sKindUUID.size()+1);
+		if (pKindUUIDBuffer) {
+			if (sKindUUID.size() >= nKindUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iKindUUID = 0; iKindUUID < sKindUUID.size(); iKindUUID++)
+				pKindUUIDBuffer[iKindUUID] = sKindUUID[iKindUUID];
+			pKindUUIDBuffer[sKindUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_getgroupuuid(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nGroupUUIDBufferSize, LibMCData_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if ( (!pGroupUUIDBuffer) && !(pGroupUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sGroupUUID("");
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pGroupUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sGroupUUID = pILibraryEntry->GetGroupUUID();
+
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sGroupUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sGroupUUID);
+			pILibraryEntry->_setCache (nullptr);
+		}
+		
+		if (pGroupUUIDNeededChars)
+			*pGroupUUIDNeededChars = (LibMCData_uint32) (sGroupUUID.size()+1);
+		if (pGroupUUIDBuffer) {
+			if (sGroupUUID.size() >= nGroupUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iGroupUUID = 0; iGroupUUID < sGroupUUID.size(); iGroupUUID++)
+				pGroupUUIDBuffer[iGroupUUID] = sGroupUUID[iGroupUUID];
+			pGroupUUIDBuffer[sGroupUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_getname(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if ( (!pNameBuffer) && !(pNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName("");
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pNameBuffer == nullptr);
+		if (isCacheCall) {
+			sName = pILibraryEntry->GetName();
+
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sName);
+			pILibraryEntry->_setCache (nullptr);
+		}
+		
+		if (pNameNeededChars)
+			*pNameNeededChars = (LibMCData_uint32) (sName.size()+1);
+		if (pNameBuffer) {
+			if (sName.size() >= nNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iName = 0; iName < sName.size(); iName++)
+				pNameBuffer[iName] = sName[iName];
+			pNameBuffer[sName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_getdescription(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if ( (!pDescriptionBuffer) && !(pDescriptionNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sDescription("");
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pDescriptionBuffer == nullptr);
+		if (isCacheCall) {
+			sDescription = pILibraryEntry->GetDescription();
+
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sDescription));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sDescription);
+			pILibraryEntry->_setCache (nullptr);
+		}
+		
+		if (pDescriptionNeededChars)
+			*pDescriptionNeededChars = (LibMCData_uint32) (sDescription.size()+1);
+		if (pDescriptionBuffer) {
+			if (sDescription.size() >= nDescriptionBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iDescription = 0; iDescription < sDescription.size(); iDescription++)
+				pDescriptionBuffer[iDescription] = sDescription[iDescription];
+			pDescriptionBuffer[sDescription.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_isarchived(LibMCData_LibraryEntry pLibraryEntry, bool * pArchived)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if (pArchived == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pArchived = pILibraryEntry->IsArchived();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_getuseruuid(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if ( (!pUserUUIDBuffer) && !(pUserUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID("");
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUserUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUserUUID = pILibraryEntry->GetUserUUID();
+
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sUserUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUserUUID);
+			pILibraryEntry->_setCache (nullptr);
+		}
+		
+		if (pUserUUIDNeededChars)
+			*pUserUUIDNeededChars = (LibMCData_uint32) (sUserUUID.size()+1);
+		if (pUserUUIDBuffer) {
+			if (sUserUUID.size() >= nUserUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUserUUID = 0; iUserUUID < sUserUUID.size(); iUserUUID++)
+				pUserUUIDBuffer[iUserUUID] = sUserUUID[iUserUUID];
+			pUserUUIDBuffer[sUserUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_gettimestamp(LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if ( (!pTimeStampUTCBuffer) && !(pTimeStampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStampUTC("");
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStampUTC = pILibraryEntry->GetTimestamp();
+
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sTimeStampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStampUTC);
+			pILibraryEntry->_setCache (nullptr);
+		}
+		
+		if (pTimeStampUTCNeededChars)
+			*pTimeStampUTCNeededChars = (LibMCData_uint32) (sTimeStampUTC.size()+1);
+		if (pTimeStampUTCBuffer) {
+			if (sTimeStampUTC.size() >= nTimeStampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStampUTC = 0; iTimeStampUTC < sTimeStampUTC.size(); iTimeStampUTC++)
+				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
+			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_update(LibMCData_LibraryEntry pLibraryEntry, const char * pName, const char * pDescription, const char * pGroupUUID, bool bArchived)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDescription == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pGroupUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName(pName);
+		std::string sDescription(pDescription);
+		std::string sGroupUUID(pGroupUUID);
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILibraryEntry->Update(sName, sDescription, sGroupUUID, bArchived);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_createversion(LibMCData_LibraryEntry pLibraryEntry, const char * pXSDUUID, const char * pParentUUID, const char * pRestoredFromUUID, const char * pName, const char * pSettingsXML, const char * pSequencesXML, const char * pUserUUID, LibMCData_uint32 nReaderSchemaVersion, LibMCData_LibraryEntryVersion * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if (pXSDUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pParentUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pRestoredFromUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSettingsXML == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSequencesXML == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sXSDUUID(pXSDUUID);
+		std::string sParentUUID(pParentUUID);
+		std::string sRestoredFromUUID(pRestoredFromUUID);
+		std::string sName(pName);
+		std::string sSettingsXML(pSettingsXML);
+		std::string sSequencesXML(pSequencesXML);
+		std::string sUserUUID(pUserUUID);
+		IBase* pBaseInstance(nullptr);
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryEntry->CreateVersion(sXSDUUID, sParentUUID, sRestoredFromUUID, sName, sSettingsXML, sSequencesXML, sUserUUID, nReaderSchemaVersion);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_listversions(LibMCData_LibraryEntry pLibraryEntry, LibMCData_LibraryEntryVersionIterator * pIterator)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if (pIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseIterator(nullptr);
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIterator = pILibraryEntry->ListVersions();
+
+		*pIterator = (IBase*)(pBaseIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_findversion(LibMCData_LibraryEntry pLibraryEntry, const char * pVersionUUID, LibMCData_LibraryEntryVersion * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if (pVersionUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sVersionUUID(pVersionUUID);
+		IBase* pBaseInstance(nullptr);
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryEntry->FindVersion(sVersionUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryentry_getcurrentversionuuid(LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nReaderSchemaVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntry;
+
+	try {
+		if ( (!pVersionUUIDBuffer) && !(pVersionUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sVersionUUID("");
+		ILibraryEntry* pILibraryEntry = dynamic_cast<ILibraryEntry*>(pIBaseClass);
+		if (!pILibraryEntry)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pVersionUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sVersionUUID = pILibraryEntry->GetCurrentVersionUUID(nReaderSchemaVersion);
+
+			pILibraryEntry->_setCache (new ParameterCache_1<std::string> (sVersionUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryEntry->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sVersionUUID);
+			pILibraryEntry->_setCache (nullptr);
+		}
+		
+		if (pVersionUUIDNeededChars)
+			*pVersionUUIDNeededChars = (LibMCData_uint32) (sVersionUUID.size()+1);
+		if (pVersionUUIDBuffer) {
+			if (sVersionUUID.size() >= nVersionUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iVersionUUID = 0; iVersionUUID < sVersionUUID.size(); iVersionUUID++)
+				pVersionUUIDBuffer[iVersionUUID] = sVersionUUID[iVersionUUID];
+			pVersionUUIDBuffer[sVersionUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryEntryIterator
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_libraryentryiterator_getcurrent(LibMCData_LibraryEntryIterator pLibraryEntryIterator, LibMCData_LibraryEntry * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryEntryIterator;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		ILibraryEntryIterator* pILibraryEntryIterator = dynamic_cast<ILibraryEntryIterator*>(pIBaseClass);
+		if (!pILibraryEntryIterator)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryEntryIterator->GetCurrent();
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryAsset
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_libraryasset_getuuid(LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nAssetUUIDBufferSize, LibMCData_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if ( (!pAssetUUIDBuffer) && !(pAssetUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetUUID("");
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pAssetUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sAssetUUID = pILibraryAsset->GetUUID();
+
+			pILibraryAsset->_setCache (new ParameterCache_1<std::string> (sAssetUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sAssetUUID);
+			pILibraryAsset->_setCache (nullptr);
+		}
+		
+		if (pAssetUUIDNeededChars)
+			*pAssetUUIDNeededChars = (LibMCData_uint32) (sAssetUUID.size()+1);
+		if (pAssetUUIDBuffer) {
+			if (sAssetUUID.size() >= nAssetUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iAssetUUID = 0; iAssetUUID < sAssetUUID.size(); iAssetUUID++)
+				pAssetUUIDBuffer[iAssetUUID] = sAssetUUID[iAssetUUID];
+			pAssetUUIDBuffer[sAssetUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryasset_getkinduuid(LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if ( (!pKindUUIDBuffer) && !(pKindUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sKindUUID("");
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pKindUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sKindUUID = pILibraryAsset->GetKindUUID();
+
+			pILibraryAsset->_setCache (new ParameterCache_1<std::string> (sKindUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sKindUUID);
+			pILibraryAsset->_setCache (nullptr);
+		}
+		
+		if (pKindUUIDNeededChars)
+			*pKindUUIDNeededChars = (LibMCData_uint32) (sKindUUID.size()+1);
+		if (pKindUUIDBuffer) {
+			if (sKindUUID.size() >= nKindUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iKindUUID = 0; iKindUUID < sKindUUID.size(); iKindUUID++)
+				pKindUUIDBuffer[iKindUUID] = sKindUUID[iKindUUID];
+			pKindUUIDBuffer[sKindUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryasset_getstreamuuid(LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if ( (!pStreamUUIDBuffer) && !(pStreamUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID("");
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pStreamUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sStreamUUID = pILibraryAsset->GetStreamUUID();
+
+			pILibraryAsset->_setCache (new ParameterCache_1<std::string> (sStreamUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sStreamUUID);
+			pILibraryAsset->_setCache (nullptr);
+		}
+		
+		if (pStreamUUIDNeededChars)
+			*pStreamUUIDNeededChars = (LibMCData_uint32) (sStreamUUID.size()+1);
+		if (pStreamUUIDBuffer) {
+			if (sStreamUUID.size() >= nStreamUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iStreamUUID = 0; iStreamUUID < sStreamUUID.size(); iStreamUUID++)
+				pStreamUUIDBuffer[iStreamUUID] = sStreamUUID[iStreamUUID];
+			pStreamUUIDBuffer[sStreamUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryasset_getsha256(LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if ( (!pSHA256Buffer) && !(pSHA256NeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSHA256("");
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSHA256Buffer == nullptr);
+		if (isCacheCall) {
+			sSHA256 = pILibraryAsset->GetSHA256();
+
+			pILibraryAsset->_setCache (new ParameterCache_1<std::string> (sSHA256));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSHA256);
+			pILibraryAsset->_setCache (nullptr);
+		}
+		
+		if (pSHA256NeededChars)
+			*pSHA256NeededChars = (LibMCData_uint32) (sSHA256.size()+1);
+		if (pSHA256Buffer) {
+			if (sSHA256.size() >= nSHA256BufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSHA256 = 0; iSHA256 < sSHA256.size(); iSHA256++)
+				pSHA256Buffer[iSHA256] = sSHA256[iSHA256];
+			pSHA256Buffer[sSHA256.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryasset_getfilename(LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nFileNameBufferSize, LibMCData_uint32* pFileNameNeededChars, char * pFileNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if ( (!pFileNameBuffer) && !(pFileNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sFileName("");
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pFileNameBuffer == nullptr);
+		if (isCacheCall) {
+			sFileName = pILibraryAsset->GetFileName();
+
+			pILibraryAsset->_setCache (new ParameterCache_1<std::string> (sFileName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sFileName);
+			pILibraryAsset->_setCache (nullptr);
+		}
+		
+		if (pFileNameNeededChars)
+			*pFileNameNeededChars = (LibMCData_uint32) (sFileName.size()+1);
+		if (pFileNameBuffer) {
+			if (sFileName.size() >= nFileNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iFileName = 0; iFileName < sFileName.size(); iFileName++)
+				pFileNameBuffer[iFileName] = sFileName[iFileName];
+			pFileNameBuffer[sFileName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryasset_getmimetype(LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nMimeTypeBufferSize, LibMCData_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if ( (!pMimeTypeBuffer) && !(pMimeTypeNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sMimeType("");
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pMimeTypeBuffer == nullptr);
+		if (isCacheCall) {
+			sMimeType = pILibraryAsset->GetMimeType();
+
+			pILibraryAsset->_setCache (new ParameterCache_1<std::string> (sMimeType));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sMimeType);
+			pILibraryAsset->_setCache (nullptr);
+		}
+		
+		if (pMimeTypeNeededChars)
+			*pMimeTypeNeededChars = (LibMCData_uint32) (sMimeType.size()+1);
+		if (pMimeTypeBuffer) {
+			if (sMimeType.size() >= nMimeTypeBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iMimeType = 0; iMimeType < sMimeType.size(); iMimeType++)
+				pMimeTypeBuffer[iMimeType] = sMimeType[iMimeType];
+			pMimeTypeBuffer[sMimeType.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryasset_getsize(LibMCData_LibraryAsset pLibraryAsset, LibMCData_uint64 * pSize)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if (pSize == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pSize = pILibraryAsset->GetSize();
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryasset_getuseruuid(LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if ( (!pUserUUIDBuffer) && !(pUserUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sUserUUID("");
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pUserUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sUserUUID = pILibraryAsset->GetUserUUID();
+
+			pILibraryAsset->_setCache (new ParameterCache_1<std::string> (sUserUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sUserUUID);
+			pILibraryAsset->_setCache (nullptr);
+		}
+		
+		if (pUserUUIDNeededChars)
+			*pUserUUIDNeededChars = (LibMCData_uint32) (sUserUUID.size()+1);
+		if (pUserUUIDBuffer) {
+			if (sUserUUID.size() >= nUserUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iUserUUID = 0; iUserUUID < sUserUUID.size(); iUserUUID++)
+				pUserUUIDBuffer[iUserUUID] = sUserUUID[iUserUUID];
+			pUserUUIDBuffer[sUserUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_libraryasset_gettimestamp(LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryAsset;
+
+	try {
+		if ( (!pTimeStampUTCBuffer) && !(pTimeStampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStampUTC("");
+		ILibraryAsset* pILibraryAsset = dynamic_cast<ILibraryAsset*>(pIBaseClass);
+		if (!pILibraryAsset)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStampUTC = pILibraryAsset->GetTimestamp();
+
+			pILibraryAsset->_setCache (new ParameterCache_1<std::string> (sTimeStampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryAsset->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStampUTC);
+			pILibraryAsset->_setCache (nullptr);
+		}
+		
+		if (pTimeStampUTCNeededChars)
+			*pTimeStampUTCNeededChars = (LibMCData_uint32) (sTimeStampUTC.size()+1);
+		if (pTimeStampUTCBuffer) {
+			if (sTimeStampUTC.size() >= nTimeStampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStampUTC = 0; iTimeStampUTC < sTimeStampUTC.size(); iTimeStampUTC++)
+				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
+			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryKind
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_librarykind_getuuid(LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if ( (!pKindUUIDBuffer) && !(pKindUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sKindUUID("");
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pKindUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sKindUUID = pILibraryKind->GetUUID();
+
+			pILibraryKind->_setCache (new ParameterCache_1<std::string> (sKindUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryKind->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sKindUUID);
+			pILibraryKind->_setCache (nullptr);
+		}
+		
+		if (pKindUUIDNeededChars)
+			*pKindUUIDNeededChars = (LibMCData_uint32) (sKindUUID.size()+1);
+		if (pKindUUIDBuffer) {
+			if (sKindUUID.size() >= nKindUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iKindUUID = 0; iKindUUID < sKindUUID.size(); iKindUUID++)
+				pKindUUIDBuffer[iKindUUID] = sKindUUID[iKindUUID];
+			pKindUUIDBuffer[sKindUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_getschematype(LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nSchemaTypeBufferSize, LibMCData_uint32* pSchemaTypeNeededChars, char * pSchemaTypeBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if ( (!pSchemaTypeBuffer) && !(pSchemaTypeNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSchemaType("");
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pSchemaTypeBuffer == nullptr);
+		if (isCacheCall) {
+			sSchemaType = pILibraryKind->GetSchemaType();
+
+			pILibraryKind->_setCache (new ParameterCache_1<std::string> (sSchemaType));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryKind->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sSchemaType);
+			pILibraryKind->_setCache (nullptr);
+		}
+		
+		if (pSchemaTypeNeededChars)
+			*pSchemaTypeNeededChars = (LibMCData_uint32) (sSchemaType.size()+1);
+		if (pSchemaTypeBuffer) {
+			if (sSchemaType.size() >= nSchemaTypeBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iSchemaType = 0; iSchemaType < sSchemaType.size(); iSchemaType++)
+				pSchemaTypeBuffer[iSchemaType] = sSchemaType[iSchemaType];
+			pSchemaTypeBuffer[sSchemaType.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_getname(LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if ( (!pNameBuffer) && !(pNameNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName("");
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pNameBuffer == nullptr);
+		if (isCacheCall) {
+			sName = pILibraryKind->GetName();
+
+			pILibraryKind->_setCache (new ParameterCache_1<std::string> (sName));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryKind->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sName);
+			pILibraryKind->_setCache (nullptr);
+		}
+		
+		if (pNameNeededChars)
+			*pNameNeededChars = (LibMCData_uint32) (sName.size()+1);
+		if (pNameBuffer) {
+			if (sName.size() >= nNameBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iName = 0; iName < sName.size(); iName++)
+				pNameBuffer[iName] = sName[iName];
+			pNameBuffer[sName.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_gettimestamp(LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if ( (!pTimeStampUTCBuffer) && !(pTimeStampUTCNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sTimeStampUTC("");
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pTimeStampUTCBuffer == nullptr);
+		if (isCacheCall) {
+			sTimeStampUTC = pILibraryKind->GetTimestamp();
+
+			pILibraryKind->_setCache (new ParameterCache_1<std::string> (sTimeStampUTC));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryKind->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sTimeStampUTC);
+			pILibraryKind->_setCache (nullptr);
+		}
+		
+		if (pTimeStampUTCNeededChars)
+			*pTimeStampUTCNeededChars = (LibMCData_uint32) (sTimeStampUTC.size()+1);
+		if (pTimeStampUTCBuffer) {
+			if (sTimeStampUTC.size() >= nTimeStampUTCBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iTimeStampUTC = 0; iTimeStampUTC < sTimeStampUTC.size(); iTimeStampUTC++)
+				pTimeStampUTCBuffer[iTimeStampUTC] = sTimeStampUTC[iTimeStampUTC];
+			pTimeStampUTCBuffer[sTimeStampUTC.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_getselectedentryuuid(LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if ( (!pEntryUUIDBuffer) && !(pEntryUUIDNeededChars) )
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEntryUUID("");
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		bool isCacheCall = (pEntryUUIDBuffer == nullptr);
+		if (isCacheCall) {
+			sEntryUUID = pILibraryKind->GetSelectedEntryUUID();
+
+			pILibraryKind->_setCache (new ParameterCache_1<std::string> (sEntryUUID));
+		}
+		else {
+			auto cache = dynamic_cast<ParameterCache_1<std::string>*> (pILibraryKind->_getCache ());
+			if (cache == nullptr)
+				throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+			cache->retrieveData (sEntryUUID);
+			pILibraryKind->_setCache (nullptr);
+		}
+		
+		if (pEntryUUIDNeededChars)
+			*pEntryUUIDNeededChars = (LibMCData_uint32) (sEntryUUID.size()+1);
+		if (pEntryUUIDBuffer) {
+			if (sEntryUUID.size() >= nEntryUUIDBufferSize)
+				throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_BUFFERTOOSMALL);
+			for (size_t iEntryUUID = 0; iEntryUUID < sEntryUUID.size(); iEntryUUID++)
+				pEntryUUIDBuffer[iEntryUUID] = sEntryUUID[iEntryUUID];
+			pEntryUUIDBuffer[sEntryUUID.size()] = 0;
+		}
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_setselectedentryuuid(LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pEntryUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEntryUUID(pEntryUUID);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILibraryKind->SetSelectedEntryUUID(sEntryUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_registerxsd(LibMCData_LibraryKind pLibraryKind, const char * pXSDString, LibMCData_uint32 nSchemaVersion, LibMCData_LibraryXSD * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pXSDString == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sXSDString(pXSDString);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->RegisterXSD(sXSDString, nSchemaVersion);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_findxsdbyschemaversion(LibMCData_LibraryKind pLibraryKind, LibMCData_uint32 nSchemaVersion, LibMCData_LibraryXSD * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->FindXSDBySchemaVersion(nSchemaVersion);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_findxsdbyuuid(LibMCData_LibraryKind pLibraryKind, const char * pXSDUUID, LibMCData_LibraryXSD * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pXSDUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sXSDUUID(pXSDUUID);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->FindXSDByUUID(sXSDUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_listxsds(LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryXSDIterator * pIterator)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseIterator(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIterator = pILibraryKind->ListXSDs();
+
+		*pIterator = (IBase*)(pBaseIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_creategroup(LibMCData_LibraryKind pLibraryKind, const char * pName, LibMCData_int64 nSortOrder, LibMCData_LibraryGroup * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sName(pName);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->CreateGroup(sName, nSortOrder);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_updategroup(LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID, const char * pName, LibMCData_int64 nSortOrder)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pGroupUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sGroupUUID(pGroupUUID);
+		std::string sName(pName);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILibraryKind->UpdateGroup(sGroupUUID, sName, nSortOrder);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_deletegroup(LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pGroupUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sGroupUUID(pGroupUUID);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pILibraryKind->DeleteGroup(sGroupUUID);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_findgroup(LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID, LibMCData_LibraryGroup * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pGroupUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sGroupUUID(pGroupUUID);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->FindGroup(sGroupUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_listgroups(LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryGroupIterator * pIterator)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseIterator(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIterator = pILibraryKind->ListGroups();
+
+		*pIterator = (IBase*)(pBaseIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_createentry(LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID, const char * pName, const char * pDescription, const char * pGroupUUID, const char * pUserUUID, LibMCData_LibraryEntry * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pEntryUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pDescription == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pGroupUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEntryUUID(pEntryUUID);
+		std::string sName(pName);
+		std::string sDescription(pDescription);
+		std::string sGroupUUID(pGroupUUID);
+		std::string sUserUUID(pUserUUID);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->CreateEntry(sEntryUUID, sName, sDescription, sGroupUUID, sUserUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_findentry(LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID, LibMCData_LibraryEntry * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pEntryUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sEntryUUID(pEntryUUID);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->FindEntry(sEntryUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_listentries(LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryEntryIterator * pIterator)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseIterator(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIterator = pILibraryKind->ListEntries();
+
+		*pIterator = (IBase*)(pBaseIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_createasset(LibMCData_LibraryKind pLibraryKind, const char * pStreamUUID, const char * pSHA256, const char * pFileName, const char * pMimeType, LibMCData_uint64 nSize, const char * pUserUUID, LibMCData_LibraryAsset * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pStreamUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pSHA256 == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pFileName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pMimeType == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pUserUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sStreamUUID(pStreamUUID);
+		std::string sSHA256(pSHA256);
+		std::string sFileName(pFileName);
+		std::string sMimeType(pMimeType);
+		std::string sUserUUID(pUserUUID);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->CreateAsset(sStreamUUID, sSHA256, sFileName, sMimeType, nSize, sUserUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_findassetbyuuid(LibMCData_LibraryKind pLibraryKind, const char * pAssetUUID, LibMCData_LibraryAsset * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pAssetUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sAssetUUID(pAssetUUID);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->FindAssetByUUID(sAssetUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_librarykind_findassetbysha256(LibMCData_LibraryKind pLibraryKind, const char * pSHA256, LibMCData_LibraryAsset * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKind;
+
+	try {
+		if (pSHA256 == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSHA256(pSHA256);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKind* pILibraryKind = dynamic_cast<ILibraryKind*>(pIBaseClass);
+		if (!pILibraryKind)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKind->FindAssetBySHA256(sSHA256);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+
+/*************************************************************************************************************************
+ Class implementation for LibraryKindIterator
+**************************************************************************************************************************/
+LibMCDataResult libmcdata_librarykinditerator_getcurrent(LibMCData_LibraryKindIterator pLibraryKindIterator, LibMCData_LibraryKind * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pLibraryKindIterator;
+
+	try {
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseInstance(nullptr);
+		ILibraryKindIterator* pILibraryKindIterator = dynamic_cast<ILibraryKindIterator*>(pIBaseClass);
+		if (!pILibraryKindIterator)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pILibraryKindIterator->GetCurrent();
 
 		*pInstance = (IBase*)(pBaseInstance);
 		return LIBMCDATA_SUCCESS;
@@ -9664,6 +17197,56 @@ LibMCDataResult libmcdata_datamodel_initialisedatabase(LibMCData_DataModel pData
 			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
 		
 		pIDataModel->InitialiseDatabase(sDataDirectory, eDataBaseType, sConnectionString);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_settelemetryenabled(LibMCData_DataModel pDataModel, bool bTelemetryEnabled)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pIDataModel->SetTelemetryEnabled(bTelemetryEnabled);
+
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_gettelemetryenabled(LibMCData_DataModel pDataModel, bool * pTelemetryEnabled)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pTelemetryEnabled == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		*pTelemetryEnabled = pIDataModel->GetTelemetryEnabled();
 
 		return LIBMCDATA_SUCCESS;
 	}
@@ -9991,6 +17574,65 @@ LibMCDataResult libmcdata_datamodel_createloginhandler(LibMCData_DataModel pData
 	}
 }
 
+LibMCDataResult libmcdata_datamodel_createtelemetrysession(LibMCData_DataModel pDataModel, LibMCData_TelemetrySession * pTelemetrySessionInstance)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pTelemetrySessionInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseTelemetrySessionInstance(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseTelemetrySessionInstance = pIDataModel->CreateTelemetrySession();
+
+		*pTelemetrySessionInstance = (IBase*)(pBaseTelemetrySessionInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_createtelemetryreader(LibMCData_DataModel pDataModel, const char * pJournalUUID, LibMCData_TelemetryReader * pTelemetryReader)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pJournalUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pTelemetryReader == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sJournalUUID(pJournalUUID);
+		IBase* pBaseTelemetryReader(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseTelemetryReader = pIDataModel->CreateTelemetryReader(sJournalUUID);
+
+		*pTelemetryReader = (IBase*)(pBaseTelemetryReader);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDataResult libmcdata_datamodel_createpersistencyhandler(LibMCData_DataModel pDataModel, LibMCData_PersistencyHandler * pPersistencyHandler)
 {
 	IBase* pIBaseClass = (IBase *)pDataModel;
@@ -10006,6 +17648,90 @@ LibMCDataResult libmcdata_datamodel_createpersistencyhandler(LibMCData_DataModel
 		pBasePersistencyHandler = pIDataModel->CreatePersistencyHandler();
 
 		*pPersistencyHandler = (IBase*)(pBasePersistencyHandler);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_createuserpreferencehandler(LibMCData_DataModel pDataModel, LibMCData_UserPreferenceHandler * pUserPreferenceHandler)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pUserPreferenceHandler == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseUserPreferenceHandler(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseUserPreferenceHandler = pIDataModel->CreateUserPreferenceHandler();
+
+		*pUserPreferenceHandler = (IBase*)(pBaseUserPreferenceHandler);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_createsessionmetricshandler(LibMCData_DataModel pDataModel, LibMCData_SessionMetricsHandler * pSessionMetricsHandler)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pSessionMetricsHandler == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseSessionMetricsHandler(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseSessionMetricsHandler = pIDataModel->CreateSessionMetricsHandler();
+
+		*pSessionMetricsHandler = (IBase*)(pBaseSessionMetricsHandler);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_createoperationsequencestore(LibMCData_DataModel pDataModel, LibMCData_OperationSequenceStore * pOperationSequenceStore)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pOperationSequenceStore == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseOperationSequenceStore(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseOperationSequenceStore = pIDataModel->CreateOperationSequenceStore();
+
+		*pOperationSequenceStore = (IBase*)(pBaseOperationSequenceStore);
 		return LIBMCDATA_SUCCESS;
 	}
 	catch (ELibMCDataInterfaceException & Exception) {
@@ -10292,6 +18018,130 @@ LibMCDataResult libmcdata_datamodel_createconfigurationtype(LibMCData_DataModel 
 	}
 }
 
+LibMCDataResult libmcdata_datamodel_listlibrarykinds(LibMCData_DataModel pDataModel, LibMCData_LibraryKindIterator * pIterator)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pIterator == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		IBase* pBaseIterator(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseIterator = pIDataModel->ListLibraryKinds();
+
+		*pIterator = (IBase*)(pBaseIterator);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_findlibrarykindbyschema(LibMCData_DataModel pDataModel, const char * pSchemaType, LibMCData_LibraryKind * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pSchemaType == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSchemaType(pSchemaType);
+		IBase* pBaseInstance(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIDataModel->FindLibraryKindBySchema(sSchemaType);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_findlibrarykindbyuuid(LibMCData_DataModel pDataModel, const char * pKindUUID, LibMCData_LibraryKind * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pKindUUID == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sKindUUID(pKindUUID);
+		IBase* pBaseInstance(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIDataModel->FindLibraryKindByUUID(sKindUUID);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
+LibMCDataResult libmcdata_datamodel_createlibrarykind(LibMCData_DataModel pDataModel, const char * pSchemaType, const char * pName, LibMCData_LibraryKind * pInstance)
+{
+	IBase* pIBaseClass = (IBase *)pDataModel;
+
+	try {
+		if (pSchemaType == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pName == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		if (pInstance == nullptr)
+			throw ELibMCDataInterfaceException (LIBMCDATA_ERROR_INVALIDPARAM);
+		std::string sSchemaType(pSchemaType);
+		std::string sName(pName);
+		IBase* pBaseInstance(nullptr);
+		IDataModel* pIDataModel = dynamic_cast<IDataModel*>(pIBaseClass);
+		if (!pIDataModel)
+			throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCAST);
+		
+		pBaseInstance = pIDataModel->CreateLibraryKind(sSchemaType, sName);
+
+		*pInstance = (IBase*)(pBaseInstance);
+		return LIBMCDATA_SUCCESS;
+	}
+	catch (ELibMCDataInterfaceException & Exception) {
+		return handleLibMCDataException(pIBaseClass, Exception);
+	}
+	catch (std::exception & StdException) {
+		return handleStdException(pIBaseClass, StdException);
+	}
+	catch (...) {
+		return handleUnhandledException(pIBaseClass);
+	}
+}
+
 LibMCDataResult libmcdata_datamodel_triggerlogcallback(LibMCData_DataModel pDataModel, const char * pLogMessage, const char * pSubSystem, eLibMCDataLogLevel eLogLevel, const char * pTimestamp)
 {
 	IBase* pIBaseClass = (IBase *)pDataModel;
@@ -10406,6 +18256,52 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_alertsession_retrievealerts;
 	if (sProcName == "libmcdata_alertsession_retrievealertsbytype") 
 		*ppProcAddress = (void*) &libmcdata_alertsession_retrievealertsbytype;
+	if (sProcName == "libmcdata_alertsession_getalertheadid") 
+		*ppProcAddress = (void*) &libmcdata_alertsession_getalertheadid;
+	if (sProcName == "libmcdata_alertsession_retrievealertschangedsince") 
+		*ppProcAddress = (void*) &libmcdata_alertsession_retrievealertschangedsince;
+	if (sProcName == "libmcdata_telemetrysession_getsessionuuid") 
+		*ppProcAddress = (void*) &libmcdata_telemetrysession_getsessionuuid;
+	if (sProcName == "libmcdata_telemetrysession_createchannelindb") 
+		*ppProcAddress = (void*) &libmcdata_telemetrysession_createchannelindb;
+	if (sProcName == "libmcdata_telemetrysession_writetelemetrychunk") 
+		*ppProcAddress = (void*) &libmcdata_telemetrysession_writetelemetrychunk;
+	if (sProcName == "libmcdata_telemetrychunkdata_getchunkindex") 
+		*ppProcAddress = (void*) &libmcdata_telemetrychunkdata_getchunkindex;
+	if (sProcName == "libmcdata_telemetrychunkdata_getstarttimestamp") 
+		*ppProcAddress = (void*) &libmcdata_telemetrychunkdata_getstarttimestamp;
+	if (sProcName == "libmcdata_telemetrychunkdata_getendtimestamp") 
+		*ppProcAddress = (void*) &libmcdata_telemetrychunkdata_getendtimestamp;
+	if (sProcName == "libmcdata_telemetrychunkdata_getentrycount") 
+		*ppProcAddress = (void*) &libmcdata_telemetrychunkdata_getentrycount;
+	if (sProcName == "libmcdata_telemetrychunkdata_getentries") 
+		*ppProcAddress = (void*) &libmcdata_telemetrychunkdata_getentries;
+	if (sProcName == "libmcdata_telemetryreader_getsessionuuid") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_getsessionuuid;
+	if (sProcName == "libmcdata_telemetryreader_getstarttime") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_getstarttime;
+	if (sProcName == "libmcdata_telemetryreader_getlifetimeinmicroseconds") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_getlifetimeinmicroseconds;
+	if (sProcName == "libmcdata_telemetryreader_getchannelcount") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_getchannelcount;
+	if (sProcName == "libmcdata_telemetryreader_getchannelinformation") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_getchannelinformation;
+	if (sProcName == "libmcdata_telemetryreader_findchannelbyidentifier") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_findchannelbyidentifier;
+	if (sProcName == "libmcdata_telemetryreader_getchunkcount") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_getchunkcount;
+	if (sProcName == "libmcdata_telemetryreader_getchunkinformation") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_getchunkinformation;
+	if (sProcName == "libmcdata_telemetryreader_readchunkdata") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_readchunkdata;
+	if (sProcName == "libmcdata_telemetryreader_findchunksintimerange") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_findchunksintimerange;
+	if (sProcName == "libmcdata_telemetryreader_queryintervals") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_queryintervals;
+	if (sProcName == "libmcdata_telemetryreader_queryinstantmarkers") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_queryinstantmarkers;
+	if (sProcName == "libmcdata_telemetryreader_getchannelstatistics") 
+		*ppProcAddress = (void*) &libmcdata_telemetryreader_getchannelstatistics;
 	if (sProcName == "libmcdata_journalchunkintegerdata_getchunkindex") 
 		*ppProcAddress = (void*) &libmcdata_journalchunkintegerdata_getchunkindex;
 	if (sProcName == "libmcdata_journalchunkintegerdata_getstarttimestamp") 
@@ -10488,6 +18384,8 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_storagezipwriter_finish;
 	if (sProcName == "libmcdata_storagezipwriter_isfinished") 
 		*ppProcAddress = (void*) &libmcdata_storagezipwriter_isfinished;
+	if (sProcName == "libmcdata_storagezipwriter_discard") 
+		*ppProcAddress = (void*) &libmcdata_storagezipwriter_discard;
 	if (sProcName == "libmcdata_storage_streamisready") 
 		*ppProcAddress = (void*) &libmcdata_storage_streamisready;
 	if (sProcName == "libmcdata_storage_retrievestream") 
@@ -10522,8 +18420,30 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_storage_createdownloadticket;
 	if (sProcName == "libmcdata_storage_requestdownloadticket") 
 		*ppProcAddress = (void*) &libmcdata_storage_requestdownloadticket;
+	if (sProcName == "libmcdata_storage_getdownloadticketdetails") 
+		*ppProcAddress = (void*) &libmcdata_storage_getdownloadticketdetails;
+	if (sProcName == "libmcdata_storage_revokedownloadticketsofstream") 
+		*ppProcAddress = (void*) &libmcdata_storage_revokedownloadticketsofstream;
+	if (sProcName == "libmcdata_storage_logdownloadstart") 
+		*ppProcAddress = (void*) &libmcdata_storage_logdownloadstart;
+	if (sProcName == "libmcdata_storage_logdownloadfinish") 
+		*ppProcAddress = (void*) &libmcdata_storage_logdownloadfinish;
+	if (sProcName == "libmcdata_storage_deletestream") 
+		*ppProcAddress = (void*) &libmcdata_storage_deletestream;
+	if (sProcName == "libmcdata_storage_discardunfinishedzipstreams") 
+		*ppProcAddress = (void*) &libmcdata_storage_discardunfinishedzipstreams;
+	if (sProcName == "libmcdata_storage_liststreamuuidsbyname") 
+		*ppProcAddress = (void*) &libmcdata_storage_liststreamuuidsbyname;
 	if (sProcName == "libmcdata_storage_attachstreamtojournal") 
 		*ppProcAddress = (void*) &libmcdata_storage_attachstreamtojournal;
+	if (sProcName == "libmcdata_storage_discardpartialstream") 
+		*ppProcAddress = (void*) &libmcdata_storage_discardpartialstream;
+	if (sProcName == "libmcdata_storage_discardrandomwritestream") 
+		*ppProcAddress = (void*) &libmcdata_storage_discardrandomwritestream;
+	if (sProcName == "libmcdata_storage_getdatacapturestoragesize") 
+		*ppProcAddress = (void*) &libmcdata_storage_getdatacapturestoragesize;
+	if (sProcName == "libmcdata_storage_enforcedatacapturestoragelimit") 
+		*ppProcAddress = (void*) &libmcdata_storage_enforcedatacapturestoragelimit;
 	if (sProcName == "libmcdata_customdatastream_getdatauuid") 
 		*ppProcAddress = (void*) &libmcdata_customdatastream_getdatauuid;
 	if (sProcName == "libmcdata_customdatastream_getidentifier") 
@@ -10556,6 +18476,40 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_buildjobexecutiondata_getexecutionuuid;
 	if (sProcName == "libmcdata_buildjobexecutiondataiterator_getcurrentjobexecutiondata") 
 		*ppProcAddress = (void*) &libmcdata_buildjobexecutiondataiterator_getcurrentjobexecutiondata;
+	if (sProcName == "libmcdata_datacapture_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getuuid;
+	if (sProcName == "libmcdata_datacapture_getexecutionuuid") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getexecutionuuid;
+	if (sProcName == "libmcdata_datacapture_getidentifier") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getidentifier;
+	if (sProcName == "libmcdata_datacapture_getname") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getname;
+	if (sProcName == "libmcdata_datacapture_getstatus") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getstatus;
+	if (sProcName == "libmcdata_datacapture_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_gettimestamp;
+	if (sProcName == "libmcdata_datacapture_addcolumn") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_addcolumn;
+	if (sProcName == "libmcdata_datacapture_getcolumncount") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getcolumncount;
+	if (sProcName == "libmcdata_datacapture_getcolumninformation") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getcolumninformation;
+	if (sProcName == "libmcdata_datacapture_addsegment") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_addsegment;
+	if (sProcName == "libmcdata_datacapture_getsegmentcount") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getsegmentcount;
+	if (sProcName == "libmcdata_datacapture_getsegmentinformation") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getsegmentinformation;
+	if (sProcName == "libmcdata_datacapture_getsegmentchunkcount") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getsegmentchunkcount;
+	if (sProcName == "libmcdata_datacapture_getrowcount") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getrowcount;
+	if (sProcName == "libmcdata_datacapture_getstoredsizeinbytes") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_getstoredsizeinbytes;
+	if (sProcName == "libmcdata_datacapture_finish") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_finish;
+	if (sProcName == "libmcdata_datacapture_abort") 
+		*ppProcAddress = (void*) &libmcdata_datacapture_abort;
 	if (sProcName == "libmcdata_buildjobexecution_getexecutionuuid") 
 		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getexecutionuuid;
 	if (sProcName == "libmcdata_buildjobexecution_getjobuuid") 
@@ -10588,6 +18542,20 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getendtimestampinmicroseconds;
 	if (sProcName == "libmcdata_buildjobexecution_computeelapsedtimeinmicroseconds") 
 		*ppProcAddress = (void*) &libmcdata_buildjobexecution_computeelapsedtimeinmicroseconds;
+	if (sProcName == "libmcdata_buildjobexecution_getloadedstatus") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getloadedstatus;
+	if (sProcName == "libmcdata_buildjobexecution_getloadedstatusstring") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getloadedstatusstring;
+	if (sProcName == "libmcdata_buildjobexecution_getloadeddescription") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getloadeddescription;
+	if (sProcName == "libmcdata_buildjobexecution_getloadedendtimestampinmicroseconds") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getloadedendtimestampinmicroseconds;
+	if (sProcName == "libmcdata_buildjobexecution_computeloadedelapsedtimeinmicroseconds") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_computeloadedelapsedtimeinmicroseconds;
+	if (sProcName == "libmcdata_buildjobexecution_jobhasthumbnailstream") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_jobhasthumbnailstream;
+	if (sProcName == "libmcdata_buildjobexecution_getjobthumbnailstreamuuid") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getjobthumbnailstreamuuid;
 	if (sProcName == "libmcdata_buildjobexecution_addjobexecutiondata") 
 		*ppProcAddress = (void*) &libmcdata_buildjobexecution_addjobexecutiondata;
 	if (sProcName == "libmcdata_buildjobexecution_listjobexecutiondatabytype") 
@@ -10608,6 +18576,20 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_buildjobexecution_hasmetadatastring;
 	if (sProcName == "libmcdata_buildjobexecution_getmetadatastring") 
 		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getmetadatastring;
+	if (sProcName == "libmcdata_buildjobexecution_createdatacapture") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_createdatacapture;
+	if (sProcName == "libmcdata_buildjobexecution_hasdatacapture") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_hasdatacapture;
+	if (sProcName == "libmcdata_buildjobexecution_retrievedatacapture") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_retrievedatacapture;
+	if (sProcName == "libmcdata_buildjobexecution_getdatacapturecount") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_getdatacapturecount;
+	if (sProcName == "libmcdata_buildjobexecution_retrievedatacapturebyindex") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_retrievedatacapturebyindex;
+	if (sProcName == "libmcdata_buildjobexecution_liststoragestreamuuids") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_liststoragestreamuuids;
+	if (sProcName == "libmcdata_buildjobexecution_deleteexecution") 
+		*ppProcAddress = (void*) &libmcdata_buildjobexecution_deleteexecution;
 	if (sProcName == "libmcdata_buildjobexecutioniterator_getcurrentjobexecution") 
 		*ppProcAddress = (void*) &libmcdata_buildjobexecutioniterator_getcurrentjobexecution;
 	if (sProcName == "libmcdata_buildjob_getuuid") 
@@ -10682,6 +18664,8 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_buildjob_retrievebuildjobexecutions;
 	if (sProcName == "libmcdata_buildjob_retrievebuildjobexecutionsbystatus") 
 		*ppProcAddress = (void*) &libmcdata_buildjob_retrievebuildjobexecutionsbystatus;
+	if (sProcName == "libmcdata_buildjob_getincrementalid") 
+		*ppProcAddress = (void*) &libmcdata_buildjob_getincrementalid;
 	if (sProcName == "libmcdata_buildjobiterator_getcurrentjob") 
 		*ppProcAddress = (void*) &libmcdata_buildjobiterator_getcurrentjob;
 	if (sProcName == "libmcdata_buildjobhandler_createjob") 
@@ -10702,6 +18686,18 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_buildjobhandler_retrievejobexecution;
 	if (sProcName == "libmcdata_buildjobhandler_listjobexecutions") 
 		*ppProcAddress = (void*) &libmcdata_buildjobhandler_listjobexecutions;
+	if (sProcName == "libmcdata_buildjobhandler_getbuildlistheadid") 
+		*ppProcAddress = (void*) &libmcdata_buildjobhandler_getbuildlistheadid;
+	if (sProcName == "libmcdata_buildjobhandler_getexecutionlistheadid") 
+		*ppProcAddress = (void*) &libmcdata_buildjobhandler_getexecutionlistheadid;
+	if (sProcName == "libmcdata_buildjobhandler_listjobschangedsince") 
+		*ppProcAddress = (void*) &libmcdata_buildjobhandler_listjobschangedsince;
+	if (sProcName == "libmcdata_buildjobhandler_listjobexecutionschangedsince") 
+		*ppProcAddress = (void*) &libmcdata_buildjobhandler_listjobexecutionschangedsince;
+	if (sProcName == "libmcdata_buildjobhandler_listremovedjobexecutionssince") 
+		*ppProcAddress = (void*) &libmcdata_buildjobhandler_listremovedjobexecutionssince;
+	if (sProcName == "libmcdata_buildjobhandler_retrievedatacapture") 
+		*ppProcAddress = (void*) &libmcdata_buildjobhandler_retrievedatacapture;
 	if (sProcName == "libmcdata_userlist_count") 
 		*ppProcAddress = (void*) &libmcdata_userlist_count;
 	if (sProcName == "libmcdata_userlist_getuserproperties") 
@@ -10752,6 +18748,16 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_loginhandler_setuserpasswordbyuuid;
 	if (sProcName == "libmcdata_loginhandler_getactiveusers") 
 		*ppProcAddress = (void*) &libmcdata_loginhandler_getactiveusers;
+	if (sProcName == "libmcdata_loginhandler_deactivateuserbyuuid") 
+		*ppProcAddress = (void*) &libmcdata_loginhandler_deactivateuserbyuuid;
+	if (sProcName == "libmcdata_loginhandler_createloginsession") 
+		*ppProcAddress = (void*) &libmcdata_loginhandler_createloginsession;
+	if (sProcName == "libmcdata_loginhandler_updateloginsessionauthentication") 
+		*ppProcAddress = (void*) &libmcdata_loginhandler_updateloginsessionauthentication;
+	if (sProcName == "libmcdata_loginhandler_updateloginsessionactivity") 
+		*ppProcAddress = (void*) &libmcdata_loginhandler_updateloginsessionactivity;
+	if (sProcName == "libmcdata_loginhandler_deactivateloginsession") 
+		*ppProcAddress = (void*) &libmcdata_loginhandler_deactivateloginsession;
 	if (sProcName == "libmcdata_persistencyhandler_haspersistentparameter") 
 		*ppProcAddress = (void*) &libmcdata_persistencyhandler_haspersistentparameter;
 	if (sProcName == "libmcdata_persistencyhandler_getpersistentparameterdetails") 
@@ -10780,6 +18786,52 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_persistencyhandler_retrievepersistentintegerparameter;
 	if (sProcName == "libmcdata_persistencyhandler_retrievepersistentboolparameter") 
 		*ppProcAddress = (void*) &libmcdata_persistencyhandler_retrievepersistentboolparameter;
+	if (sProcName == "libmcdata_persistencyhandler_getknownenumerationoptions") 
+		*ppProcAddress = (void*) &libmcdata_persistencyhandler_getknownenumerationoptions;
+	if (sProcName == "libmcdata_persistencyhandler_recordenumerationoption") 
+		*ppProcAddress = (void*) &libmcdata_persistencyhandler_recordenumerationoption;
+	if (sProcName == "libmcdata_userpreferencehandler_hasuserpreference") 
+		*ppProcAddress = (void*) &libmcdata_userpreferencehandler_hasuserpreference;
+	if (sProcName == "libmcdata_userpreferencehandler_retrieveuserpreference") 
+		*ppProcAddress = (void*) &libmcdata_userpreferencehandler_retrieveuserpreference;
+	if (sProcName == "libmcdata_userpreferencehandler_storeuserpreference") 
+		*ppProcAddress = (void*) &libmcdata_userpreferencehandler_storeuserpreference;
+	if (sProcName == "libmcdata_userpreferencehandler_deleteuserpreference") 
+		*ppProcAddress = (void*) &libmcdata_userpreferencehandler_deleteuserpreference;
+	if (sProcName == "libmcdata_sessionmetricshandler_addfrontendmetrics") 
+		*ppProcAddress = (void*) &libmcdata_sessionmetricshandler_addfrontendmetrics;
+	if (sProcName == "libmcdata_operationsequencerevision_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_getuuid;
+	if (sProcName == "libmcdata_operationsequencerevision_getstatemachine") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_getstatemachine;
+	if (sProcName == "libmcdata_operationsequencerevision_getsequencename") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_getsequencename;
+	if (sProcName == "libmcdata_operationsequencerevision_getrevision") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_getrevision;
+	if (sProcName == "libmcdata_operationsequencerevision_getorigin") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_getorigin;
+	if (sProcName == "libmcdata_operationsequencerevision_getcontent") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_getcontent;
+	if (sProcName == "libmcdata_operationsequencerevision_getsha256") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_getsha256;
+	if (sProcName == "libmcdata_operationsequencerevision_getuseruuid") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_getuseruuid;
+	if (sProcName == "libmcdata_operationsequencerevision_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevision_gettimestamp;
+	if (sProcName == "libmcdata_operationsequencerevisioniterator_getcurrent") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencerevisioniterator_getcurrent;
+	if (sProcName == "libmcdata_operationsequencestore_storerevision") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencestore_storerevision;
+	if (sProcName == "libmcdata_operationsequencestore_getlatestrevisionnumber") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencestore_getlatestrevisionnumber;
+	if (sProcName == "libmcdata_operationsequencestore_listlatestrevisions") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencestore_listlatestrevisions;
+	if (sProcName == "libmcdata_operationsequencestore_listrevisions") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencestore_listrevisions;
+	if (sProcName == "libmcdata_operationsequencestore_findrevision") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencestore_findrevision;
+	if (sProcName == "libmcdata_operationsequencestore_findrevisionbyuuid") 
+		*ppProcAddress = (void*) &libmcdata_operationsequencestore_findrevisionbyuuid;
 	if (sProcName == "libmcdata_machineconfigurationversion_getversionuuid") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getversionuuid;
 	if (sProcName == "libmcdata_machineconfigurationversion_getxsduuid") 
@@ -10788,6 +18840,8 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getnumericversion;
 	if (sProcName == "libmcdata_machineconfigurationversion_getparentuuid") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getparentuuid;
+	if (sProcName == "libmcdata_machineconfigurationversion_getname") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getname;
 	if (sProcName == "libmcdata_machineconfigurationversion_getconfigurationxmlstring") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getconfigurationxmlstring;
 	if (sProcName == "libmcdata_machineconfigurationversion_getuseruuid") 
@@ -10798,6 +18852,14 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_createnewversion;
 	if (sProcName == "libmcdata_machineconfigurationversion_migratetonewxsd") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_migratetonewxsd;
+	if (sProcName == "libmcdata_machineconfigurationversion_addassetreference") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_addassetreference;
+	if (sProcName == "libmcdata_machineconfigurationversion_getrestoredfromuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getrestoredfromuuid;
+	if (sProcName == "libmcdata_machineconfigurationversion_getschemaversion") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_getschemaversion;
+	if (sProcName == "libmcdata_machineconfigurationversion_createchildversion") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationversion_createchildversion;
 	if (sProcName == "libmcdata_machineconfigurationversioniterator_getcurrent") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationversioniterator_getcurrent;
 	if (sProcName == "libmcdata_machineconfigurationxsd_getuuid") 
@@ -10846,8 +18908,192 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_getlatestconfigurationversion;
 	if (sProcName == "libmcdata_machineconfigurationtype_setactiveconfigurationversion") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_setactiveconfigurationversion;
+	if (sProcName == "libmcdata_machineconfigurationtype_createasset") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_createasset;
+	if (sProcName == "libmcdata_machineconfigurationtype_findassetbyuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_findassetbyuuid;
+	if (sProcName == "libmcdata_machineconfigurationtype_findassetbysha256") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_findassetbysha256;
+	if (sProcName == "libmcdata_machineconfigurationtype_listassets") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_listassets;
+	if (sProcName == "libmcdata_machineconfigurationtype_listversionsreferencingasset") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_listversionsreferencingasset;
+	if (sProcName == "libmcdata_machineconfigurationtype_registerxsdversion") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_registerxsdversion;
+	if (sProcName == "libmcdata_machineconfigurationtype_hasxsdversion") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_hasxsdversion;
+	if (sProcName == "libmcdata_machineconfigurationtype_getlatesteditedversionuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationtype_getlatesteditedversionuuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getuuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_gettypeuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_gettypeuuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_getstreamuuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getstreamuuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_getsha256") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getsha256;
+	if (sProcName == "libmcdata_machineconfigurationasset_getassetclass") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getassetclass;
+	if (sProcName == "libmcdata_machineconfigurationasset_getfilename") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getfilename;
+	if (sProcName == "libmcdata_machineconfigurationasset_getmimetype") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getmimetype;
+	if (sProcName == "libmcdata_machineconfigurationasset_getsize") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getsize;
+	if (sProcName == "libmcdata_machineconfigurationasset_getdescription") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getdescription;
+	if (sProcName == "libmcdata_machineconfigurationasset_getorigin") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getorigin;
+	if (sProcName == "libmcdata_machineconfigurationasset_getuseruuid") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_getuseruuid;
+	if (sProcName == "libmcdata_machineconfigurationasset_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationasset_gettimestamp;
+	if (sProcName == "libmcdata_machineconfigurationassetiterator_getcurrent") 
+		*ppProcAddress = (void*) &libmcdata_machineconfigurationassetiterator_getcurrent;
 	if (sProcName == "libmcdata_machineconfigurationtypeiterator_getcurrent") 
 		*ppProcAddress = (void*) &libmcdata_machineconfigurationtypeiterator_getcurrent;
+	if (sProcName == "libmcdata_libraryxsd_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryxsd_getuuid;
+	if (sProcName == "libmcdata_libraryxsd_getkinduuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryxsd_getkinduuid;
+	if (sProcName == "libmcdata_libraryxsd_getschemaversion") 
+		*ppProcAddress = (void*) &libmcdata_libraryxsd_getschemaversion;
+	if (sProcName == "libmcdata_libraryxsd_getxsdstring") 
+		*ppProcAddress = (void*) &libmcdata_libraryxsd_getxsdstring;
+	if (sProcName == "libmcdata_libraryxsd_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_libraryxsd_gettimestamp;
+	if (sProcName == "libmcdata_libraryxsditerator_getcurrent") 
+		*ppProcAddress = (void*) &libmcdata_libraryxsditerator_getcurrent;
+	if (sProcName == "libmcdata_librarygroup_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_librarygroup_getuuid;
+	if (sProcName == "libmcdata_librarygroup_getkinduuid") 
+		*ppProcAddress = (void*) &libmcdata_librarygroup_getkinduuid;
+	if (sProcName == "libmcdata_librarygroup_getname") 
+		*ppProcAddress = (void*) &libmcdata_librarygroup_getname;
+	if (sProcName == "libmcdata_librarygroup_getsortorder") 
+		*ppProcAddress = (void*) &libmcdata_librarygroup_getsortorder;
+	if (sProcName == "libmcdata_librarygroup_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_librarygroup_gettimestamp;
+	if (sProcName == "libmcdata_librarygroupiterator_getcurrent") 
+		*ppProcAddress = (void*) &libmcdata_librarygroupiterator_getcurrent;
+	if (sProcName == "libmcdata_libraryentryversion_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getuuid;
+	if (sProcName == "libmcdata_libraryentryversion_getentryuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getentryuuid;
+	if (sProcName == "libmcdata_libraryentryversion_getxsduuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getxsduuid;
+	if (sProcName == "libmcdata_libraryentryversion_getschemaversion") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getschemaversion;
+	if (sProcName == "libmcdata_libraryentryversion_getversionnumber") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getversionnumber;
+	if (sProcName == "libmcdata_libraryentryversion_getparentuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getparentuuid;
+	if (sProcName == "libmcdata_libraryentryversion_getrestoredfromuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getrestoredfromuuid;
+	if (sProcName == "libmcdata_libraryentryversion_getname") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getname;
+	if (sProcName == "libmcdata_libraryentryversion_getsettingsxml") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getsettingsxml;
+	if (sProcName == "libmcdata_libraryentryversion_getsequencesxml") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getsequencesxml;
+	if (sProcName == "libmcdata_libraryentryversion_getsha256") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getsha256;
+	if (sProcName == "libmcdata_libraryentryversion_getuseruuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_getuseruuid;
+	if (sProcName == "libmcdata_libraryentryversion_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversion_gettimestamp;
+	if (sProcName == "libmcdata_libraryentryversioniterator_getcurrent") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryversioniterator_getcurrent;
+	if (sProcName == "libmcdata_libraryentry_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_getuuid;
+	if (sProcName == "libmcdata_libraryentry_getkinduuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_getkinduuid;
+	if (sProcName == "libmcdata_libraryentry_getgroupuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_getgroupuuid;
+	if (sProcName == "libmcdata_libraryentry_getname") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_getname;
+	if (sProcName == "libmcdata_libraryentry_getdescription") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_getdescription;
+	if (sProcName == "libmcdata_libraryentry_isarchived") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_isarchived;
+	if (sProcName == "libmcdata_libraryentry_getuseruuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_getuseruuid;
+	if (sProcName == "libmcdata_libraryentry_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_gettimestamp;
+	if (sProcName == "libmcdata_libraryentry_update") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_update;
+	if (sProcName == "libmcdata_libraryentry_createversion") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_createversion;
+	if (sProcName == "libmcdata_libraryentry_listversions") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_listversions;
+	if (sProcName == "libmcdata_libraryentry_findversion") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_findversion;
+	if (sProcName == "libmcdata_libraryentry_getcurrentversionuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryentry_getcurrentversionuuid;
+	if (sProcName == "libmcdata_libraryentryiterator_getcurrent") 
+		*ppProcAddress = (void*) &libmcdata_libraryentryiterator_getcurrent;
+	if (sProcName == "libmcdata_libraryasset_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_getuuid;
+	if (sProcName == "libmcdata_libraryasset_getkinduuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_getkinduuid;
+	if (sProcName == "libmcdata_libraryasset_getstreamuuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_getstreamuuid;
+	if (sProcName == "libmcdata_libraryasset_getsha256") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_getsha256;
+	if (sProcName == "libmcdata_libraryasset_getfilename") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_getfilename;
+	if (sProcName == "libmcdata_libraryasset_getmimetype") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_getmimetype;
+	if (sProcName == "libmcdata_libraryasset_getsize") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_getsize;
+	if (sProcName == "libmcdata_libraryasset_getuseruuid") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_getuseruuid;
+	if (sProcName == "libmcdata_libraryasset_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_libraryasset_gettimestamp;
+	if (sProcName == "libmcdata_librarykind_getuuid") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_getuuid;
+	if (sProcName == "libmcdata_librarykind_getschematype") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_getschematype;
+	if (sProcName == "libmcdata_librarykind_getname") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_getname;
+	if (sProcName == "libmcdata_librarykind_gettimestamp") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_gettimestamp;
+	if (sProcName == "libmcdata_librarykind_getselectedentryuuid") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_getselectedentryuuid;
+	if (sProcName == "libmcdata_librarykind_setselectedentryuuid") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_setselectedentryuuid;
+	if (sProcName == "libmcdata_librarykind_registerxsd") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_registerxsd;
+	if (sProcName == "libmcdata_librarykind_findxsdbyschemaversion") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_findxsdbyschemaversion;
+	if (sProcName == "libmcdata_librarykind_findxsdbyuuid") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_findxsdbyuuid;
+	if (sProcName == "libmcdata_librarykind_listxsds") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_listxsds;
+	if (sProcName == "libmcdata_librarykind_creategroup") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_creategroup;
+	if (sProcName == "libmcdata_librarykind_updategroup") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_updategroup;
+	if (sProcName == "libmcdata_librarykind_deletegroup") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_deletegroup;
+	if (sProcName == "libmcdata_librarykind_findgroup") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_findgroup;
+	if (sProcName == "libmcdata_librarykind_listgroups") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_listgroups;
+	if (sProcName == "libmcdata_librarykind_createentry") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_createentry;
+	if (sProcName == "libmcdata_librarykind_findentry") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_findentry;
+	if (sProcName == "libmcdata_librarykind_listentries") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_listentries;
+	if (sProcName == "libmcdata_librarykind_createasset") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_createasset;
+	if (sProcName == "libmcdata_librarykind_findassetbyuuid") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_findassetbyuuid;
+	if (sProcName == "libmcdata_librarykind_findassetbysha256") 
+		*ppProcAddress = (void*) &libmcdata_librarykind_findassetbysha256;
+	if (sProcName == "libmcdata_librarykinditerator_getcurrent") 
+		*ppProcAddress = (void*) &libmcdata_librarykinditerator_getcurrent;
 	if (sProcName == "libmcdata_installationinformation_getinstallationuuid") 
 		*ppProcAddress = (void*) &libmcdata_installationinformation_getinstallationuuid;
 	if (sProcName == "libmcdata_installationinformation_getinstallationsecret") 
@@ -10856,6 +19102,10 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_installationinformation_getbasetempdirectory;
 	if (sProcName == "libmcdata_datamodel_initialisedatabase") 
 		*ppProcAddress = (void*) &libmcdata_datamodel_initialisedatabase;
+	if (sProcName == "libmcdata_datamodel_settelemetryenabled") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_settelemetryenabled;
+	if (sProcName == "libmcdata_datamodel_gettelemetryenabled") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_gettelemetryenabled;
 	if (sProcName == "libmcdata_datamodel_getdatamodelversion") 
 		*ppProcAddress = (void*) &libmcdata_datamodel_getdatamodelversion;
 	if (sProcName == "libmcdata_datamodel_getinstallationinformation") 
@@ -10876,8 +19126,18 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_datamodel_createalertsession;
 	if (sProcName == "libmcdata_datamodel_createloginhandler") 
 		*ppProcAddress = (void*) &libmcdata_datamodel_createloginhandler;
+	if (sProcName == "libmcdata_datamodel_createtelemetrysession") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_createtelemetrysession;
+	if (sProcName == "libmcdata_datamodel_createtelemetryreader") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_createtelemetryreader;
 	if (sProcName == "libmcdata_datamodel_createpersistencyhandler") 
 		*ppProcAddress = (void*) &libmcdata_datamodel_createpersistencyhandler;
+	if (sProcName == "libmcdata_datamodel_createuserpreferencehandler") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_createuserpreferencehandler;
+	if (sProcName == "libmcdata_datamodel_createsessionmetricshandler") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_createsessionmetricshandler;
+	if (sProcName == "libmcdata_datamodel_createoperationsequencestore") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_createoperationsequencestore;
 	if (sProcName == "libmcdata_datamodel_setbasetempdirectory") 
 		*ppProcAddress = (void*) &libmcdata_datamodel_setbasetempdirectory;
 	if (sProcName == "libmcdata_datamodel_getbasetempdirectory") 
@@ -10896,6 +19156,14 @@ LibMCDataResult LibMCData::Impl::LibMCData_GetProcAddress (const char * pProcNam
 		*ppProcAddress = (void*) &libmcdata_datamodel_findconfigurationtypebyuuid;
 	if (sProcName == "libmcdata_datamodel_createconfigurationtype") 
 		*ppProcAddress = (void*) &libmcdata_datamodel_createconfigurationtype;
+	if (sProcName == "libmcdata_datamodel_listlibrarykinds") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_listlibrarykinds;
+	if (sProcName == "libmcdata_datamodel_findlibrarykindbyschema") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_findlibrarykindbyschema;
+	if (sProcName == "libmcdata_datamodel_findlibrarykindbyuuid") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_findlibrarykindbyuuid;
+	if (sProcName == "libmcdata_datamodel_createlibrarykind") 
+		*ppProcAddress = (void*) &libmcdata_datamodel_createlibrarykind;
 	if (sProcName == "libmcdata_datamodel_triggerlogcallback") 
 		*ppProcAddress = (void*) &libmcdata_datamodel_triggerlogcallback;
 	if (sProcName == "libmcdata_getversion") 

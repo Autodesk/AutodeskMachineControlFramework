@@ -244,6 +244,11 @@ public:
 			case LIBMCDRIVER_SCANLABSMC_ERROR_CSVPARSERUNKNOWNFIELDPARSERTYPE: return "CSVPARSERUNKNOWNFIELDPARSERTYPE";
 			case LIBMCDRIVER_SCANLABSMC_ERROR_CSVPARSERINTERPOLATEINDEXOUTOFRANGE: return "CSVPARSERINTERPOLATEINDEXOUTOFRANGE";
 			case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDMAXPOWERVALUE: return "INVALIDMAXPOWERVALUE";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILEISNOTINITIALIZED: return "SIMULATIONWORKINGFILEISNOTINITIALIZED";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILESIZEMISMATCH: return "SIMULATIONWORKINGFILESIZEMISMATCH";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE: return "LASERPOWEROUTOFRANGE";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDLASERPOWERPOLICY: return "INVALIDLASERPOWERPOLICY";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONFILEOUTPUTDISABLED: return "SIMULATIONFILEOUTPUTDISABLED";
 		}
 		return "UNKNOWN";
 	}
@@ -318,6 +323,11 @@ public:
 			case LIBMCDRIVER_SCANLABSMC_ERROR_CSVPARSERUNKNOWNFIELDPARSERTYPE: return "Unknown Field Parser Type.";
 			case LIBMCDRIVER_SCANLABSMC_ERROR_CSVPARSERINTERPOLATEINDEXOUTOFRANGE: return "Index out of range in Interpolate.";
 			case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDMAXPOWERVALUE: return "Invalid max power value.";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILEISNOTINITIALIZED: return "Simulation working file is not initialized.";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILESIZEMISMATCH: return "Simulation working file size mismatch.";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE: return "Laser power is outside of the range between 0 and the maximum laser power.";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDLASERPOWERPOLICY: return "Invalid laser power policy.";
+			case LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONFILEOUTPUTDISABLED: return "Simulation file output has been disabled in the SMC configuration, LoadSimulationData is not available.";
 		}
 		return "unknown error";
 	}
@@ -554,6 +564,7 @@ public:
 	inline void WaitForExecution(const LibMCDriver_ScanLabSMC_uint32 nTimeOutInMilliseconds);
 	inline void StopExecution();
 	inline void LoadSimulationData(classParam<LibMCEnv::CDataTable> pSimulationDataTable);
+	inline void LoadRawSimulationData(std::vector<LibMCDriver_ScanLabSMC_uint8> & DataBuffer);
 	inline LibMCDriver_ScanLabSMC_double GetJobCharacteristic(const eJobCharacteristic eValueType);
 	inline LibMCDriver_ScanLabSMC_double GetJobDuration();
 	inline void ExecuteLaserInitSequence();
@@ -582,6 +593,8 @@ public:
 	inline eBlendMode GetBlendMode();
 	inline void SetSendToHardware(const bool bSendToHardware);
 	inline bool GetSendToHardware();
+	inline void SetSimulationFileOutputEnabled(const bool bEnabled);
+	inline bool GetSimulationFileOutputEnabled();
 	inline void SetSerialNumber(const LibMCDriver_ScanLabSMC_uint32 nValue);
 	inline LibMCDriver_ScanLabSMC_uint32 GetSerialNumber();
 	inline void SetIPAddress(const std::string & sValue);
@@ -623,6 +636,9 @@ public:
 	inline void SetLaserField(const LibMCDriver_ScanLabSMC_double dMinX, const LibMCDriver_ScanLabSMC_double dMinY, const LibMCDriver_ScanLabSMC_double dMaxX, const LibMCDriver_ScanLabSMC_double dMaxY);
 	inline void ResetLaserField();
 	inline bool GetLaserField(LibMCDriver_ScanLabSMC_double & dMinX, LibMCDriver_ScanLabSMC_double & dMinY, LibMCDriver_ScanLabSMC_double & dMaxX, LibMCDriver_ScanLabSMC_double & dMaxY);
+	inline void SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy);
+	inline eLaserPowerPolicy GetLaserPowerPolicy();
+	inline bool CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double & dMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double & dMaxRequestedPowerInWatts);
 	inline PSMCJob BeginJob(const LibMCDriver_ScanLabSMC_double dStartPositionX, const LibMCDriver_ScanLabSMC_double dStartPositionY, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts);
 	inline PSMCJob GetUnfinishedJob();
 	inline void DrawLayer(const std::string & sStreamUUID, const LibMCDriver_ScanLabSMC_uint32 nLayerIndex, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts);
@@ -798,6 +814,7 @@ public:
 		pWrapperTable->m_SMCJob_WaitForExecution = nullptr;
 		pWrapperTable->m_SMCJob_StopExecution = nullptr;
 		pWrapperTable->m_SMCJob_LoadSimulationData = nullptr;
+		pWrapperTable->m_SMCJob_LoadRawSimulationData = nullptr;
 		pWrapperTable->m_SMCJob_GetJobCharacteristic = nullptr;
 		pWrapperTable->m_SMCJob_GetJobDuration = nullptr;
 		pWrapperTable->m_SMCJob_ExecuteLaserInitSequence = nullptr;
@@ -810,6 +827,8 @@ public:
 		pWrapperTable->m_SMCConfiguration_GetBlendMode = nullptr;
 		pWrapperTable->m_SMCConfiguration_SetSendToHardware = nullptr;
 		pWrapperTable->m_SMCConfiguration_GetSendToHardware = nullptr;
+		pWrapperTable->m_SMCConfiguration_SetSimulationFileOutputEnabled = nullptr;
+		pWrapperTable->m_SMCConfiguration_GetSimulationFileOutputEnabled = nullptr;
 		pWrapperTable->m_SMCConfiguration_SetSerialNumber = nullptr;
 		pWrapperTable->m_SMCConfiguration_GetSerialNumber = nullptr;
 		pWrapperTable->m_SMCConfiguration_SetIPAddress = nullptr;
@@ -835,6 +854,9 @@ public:
 		pWrapperTable->m_SMCContext_SetLaserField = nullptr;
 		pWrapperTable->m_SMCContext_ResetLaserField = nullptr;
 		pWrapperTable->m_SMCContext_GetLaserField = nullptr;
+		pWrapperTable->m_SMCContext_SetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_SMCContext_GetLaserPowerPolicy = nullptr;
+		pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange = nullptr;
 		pWrapperTable->m_SMCContext_BeginJob = nullptr;
 		pWrapperTable->m_SMCContext_GetUnfinishedJob = nullptr;
 		pWrapperTable->m_SMCContext_DrawLayer = nullptr;
@@ -1080,6 +1102,15 @@ public:
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_SMCJob_LoadRawSimulationData = (PLibMCDriver_ScanLabSMCSMCJob_LoadRawSimulationDataPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smcjob_loadrawsimulationdata");
+		#else // _WIN32
+		pWrapperTable->m_SMCJob_LoadRawSimulationData = (PLibMCDriver_ScanLabSMCSMCJob_LoadRawSimulationDataPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smcjob_loadrawsimulationdata");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCJob_LoadRawSimulationData == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_SMCJob_GetJobCharacteristic = (PLibMCDriver_ScanLabSMCSMCJob_GetJobCharacteristicPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smcjob_getjobcharacteristic");
 		#else // _WIN32
 		pWrapperTable->m_SMCJob_GetJobCharacteristic = (PLibMCDriver_ScanLabSMCSMCJob_GetJobCharacteristicPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smcjob_getjobcharacteristic");
@@ -1185,6 +1216,24 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_SMCConfiguration_GetSendToHardware == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_SMCConfiguration_SetSimulationFileOutputEnabled = (PLibMCDriver_ScanLabSMCSMCConfiguration_SetSimulationFileOutputEnabledPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smcconfiguration_setsimulationfileoutputenabled");
+		#else // _WIN32
+		pWrapperTable->m_SMCConfiguration_SetSimulationFileOutputEnabled = (PLibMCDriver_ScanLabSMCSMCConfiguration_SetSimulationFileOutputEnabledPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smcconfiguration_setsimulationfileoutputenabled");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCConfiguration_SetSimulationFileOutputEnabled == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_SMCConfiguration_GetSimulationFileOutputEnabled = (PLibMCDriver_ScanLabSMCSMCConfiguration_GetSimulationFileOutputEnabledPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smcconfiguration_getsimulationfileoutputenabled");
+		#else // _WIN32
+		pWrapperTable->m_SMCConfiguration_GetSimulationFileOutputEnabled = (PLibMCDriver_ScanLabSMCSMCConfiguration_GetSimulationFileOutputEnabledPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smcconfiguration_getsimulationfileoutputenabled");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCConfiguration_GetSimulationFileOutputEnabled == nullptr)
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -1410,6 +1459,33 @@ public:
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_SMCContext_GetLaserField == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_SMCContext_SetLaserPowerPolicy = (PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_SMCContext_SetLaserPowerPolicy = (PLibMCDriver_ScanLabSMCSMCContext_SetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCContext_SetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_SMCContext_GetLaserPowerPolicy = (PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy");
+		#else // _WIN32
+		pWrapperTable->m_SMCContext_GetLaserPowerPolicy = (PLibMCDriver_ScanLabSMCSMCContext_GetLaserPowerPolicyPtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCContext_GetLaserPowerPolicy == nullptr)
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange = (PLibMCDriver_ScanLabSMCSMCContext_CheckBuildLaserPowerRangePtr) GetProcAddress(hLibrary, "libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange");
+		#else // _WIN32
+		pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange = (PLibMCDriver_ScanLabSMCSMCContext_CheckBuildLaserPowerRangePtr) dlsym(hLibrary, "libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange == nullptr)
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -1711,6 +1787,10 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_SMCJob_LoadSimulationData == nullptr) )
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smcjob_loadrawsimulationdata", (void**)&(pWrapperTable->m_SMCJob_LoadRawSimulationData));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCJob_LoadRawSimulationData == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smcjob_getjobcharacteristic", (void**)&(pWrapperTable->m_SMCJob_GetJobCharacteristic));
 		if ( (eLookupError != 0) || (pWrapperTable->m_SMCJob_GetJobCharacteristic == nullptr) )
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -1757,6 +1837,14 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smcconfiguration_getsendtohardware", (void**)&(pWrapperTable->m_SMCConfiguration_GetSendToHardware));
 		if ( (eLookupError != 0) || (pWrapperTable->m_SMCConfiguration_GetSendToHardware == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smcconfiguration_setsimulationfileoutputenabled", (void**)&(pWrapperTable->m_SMCConfiguration_SetSimulationFileOutputEnabled));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCConfiguration_SetSimulationFileOutputEnabled == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smcconfiguration_getsimulationfileoutputenabled", (void**)&(pWrapperTable->m_SMCConfiguration_GetSimulationFileOutputEnabled));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCConfiguration_GetSimulationFileOutputEnabled == nullptr) )
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smcconfiguration_setserialnumber", (void**)&(pWrapperTable->m_SMCConfiguration_SetSerialNumber));
@@ -1857,6 +1945,18 @@ public:
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_getlaserfield", (void**)&(pWrapperTable->m_SMCContext_GetLaserField));
 		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_GetLaserField == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_setlaserpowerpolicy", (void**)&(pWrapperTable->m_SMCContext_SetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_SetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_getlaserpowerpolicy", (void**)&(pWrapperTable->m_SMCContext_GetLaserPowerPolicy));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_GetLaserPowerPolicy == nullptr) )
+			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_checkbuildlaserpowerrange", (void**)&(pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange));
+		if ( (eLookupError != 0) || (pWrapperTable->m_SMCContext_CheckBuildLaserPowerRange == nullptr) )
 			return LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmcdriver_scanlabsmc_smccontext_beginjob", (void**)&(pWrapperTable->m_SMCContext_BeginJob));
@@ -2178,13 +2278,26 @@ public:
 	}
 	
 	/**
-	* CSMCJob::LoadSimulationData - Reads the SMC Simulation data into a data table.
+	* CSMCJob::LoadSimulationData - Reads the SMC Simulation data into a data table. Can be called once per job: after a successful read the simulation output files (or the RTC log record file in hardware mode) are deleted. Fails with SIMULATIONFILEOUTPUTDISABLED if the configuration disabled the simulation file output.
 	* @param[in] pSimulationDataTable - Data table object to read the simulation into.
 	*/
 	void CSMCJob::LoadSimulationData(classParam<LibMCEnv::CDataTable> pSimulationDataTable)
 	{
 		LibMCEnvHandle hSimulationDataTable = pSimulationDataTable.GetHandle();
 		CheckError(m_pWrapper->m_WrapperTable.m_SMCJob_LoadSimulationData(m_pHandle, hSimulationDataTable));
+	}
+	
+	/**
+	* CSMCJob::LoadRawSimulationData - Returns raw simulation data. Can be called once per job (one size query followed by one data read): after a successful read the temporary module file is deleted.
+	* @param[out] DataBuffer - Raw binary simulation data.
+	*/
+	void CSMCJob::LoadRawSimulationData(std::vector<LibMCDriver_ScanLabSMC_uint8> & DataBuffer)
+	{
+		LibMCDriver_ScanLabSMC_uint64 elementsNeededData = 0;
+		LibMCDriver_ScanLabSMC_uint64 elementsWrittenData = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCJob_LoadRawSimulationData(m_pHandle, 0, &elementsNeededData, nullptr));
+		DataBuffer.resize((size_t) elementsNeededData);
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCJob_LoadRawSimulationData(m_pHandle, elementsNeededData, &elementsWrittenData, DataBuffer.data()));
 	}
 	
 	/**
@@ -2314,6 +2427,27 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_SMCConfiguration_GetSendToHardware(m_pHandle, &resultSendToHardware));
 		
 		return resultSendToHardware;
+	}
+	
+	/**
+	* CSMCConfiguration::SetSimulationFileOutputEnabled - Sets if SMC shall write its simulation output files (SimOutputFileDirectory) during job execution. Default is true. Set to false if LoadSimulationData is never called: this saves several GB of disk space and minutes of planning time per large layer.
+	* @param[in] bEnabled - Flag, if the simulation output files shall be written.
+	*/
+	void CSMCConfiguration::SetSimulationFileOutputEnabled(const bool bEnabled)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCConfiguration_SetSimulationFileOutputEnabled(m_pHandle, bEnabled));
+	}
+	
+	/**
+	* CSMCConfiguration::GetSimulationFileOutputEnabled - Returns if SMC shall write its simulation output files during job execution.
+	* @return Flag, if the simulation output files shall be written.
+	*/
+	bool CSMCConfiguration::GetSimulationFileOutputEnabled()
+	{
+		bool resultEnabled = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCConfiguration_GetSimulationFileOutputEnabled(m_pHandle, &resultEnabled));
+		
+		return resultEnabled;
 	}
 	
 	/**
@@ -2598,6 +2732,44 @@ public:
 		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_GetLaserField(m_pHandle, &dMinX, &dMinY, &dMaxX, &dMaxY, &resultHasLaserField));
 		
 		return resultHasLaserField;
+	}
+	
+	/**
+	* CSMCContext::SetLaserPowerPolicy - Sets how laser powers outside of the range between 0 and the maximum laser power are handled by jobs that are started afterwards. Strict fails the job, Clamp limits the power to the range. Default is Clamp.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	void CSMCContext::SetLaserPowerPolicy(const eLaserPowerPolicy ePolicy)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_SetLaserPowerPolicy(m_pHandle, ePolicy));
+	}
+	
+	/**
+	* CSMCContext::GetLaserPowerPolicy - Returns how laser powers outside of the range between 0 and the maximum laser power are handled.
+	* @return Laser power policy.
+	*/
+	eLaserPowerPolicy CSMCContext::GetLaserPowerPolicy()
+	{
+		eLaserPowerPolicy resultPolicy = (eLaserPowerPolicy) 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_GetLaserPowerPolicy(m_pHandle, &resultPolicy));
+		
+		return resultPolicy;
+	}
+	
+	/**
+	* CSMCContext::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit between 0 and the maximum laser power of a job. Only reads the toolpath profiles and their modifiers, not the layers. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[in] dMaxPowerInWatts - Maximum laser power in Watts, as passed to BeginJob or DrawLayer.
+	* @param[out] dMinRequestedPowerInWatts - Minimal laser power that the build requests. 0 if no profile has a laser power.
+	* @param[out] dMaxRequestedPowerInWatts - Maximal laser power that the build requests. 0 if no profile has a laser power.
+	* @return Returns true if all requested laser powers are in range.
+	*/
+	bool CSMCContext::CheckBuildLaserPowerRange(classParam<LibMCEnv::CBuild> pBuild, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double & dMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double & dMaxRequestedPowerInWatts)
+	{
+		LibMCEnvHandle hBuild = pBuild.GetHandle();
+		bool resultIsInRange = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_SMCContext_CheckBuildLaserPowerRange(m_pHandle, hBuild, dMaxPowerInWatts, &dMinRequestedPowerInWatts, &dMaxRequestedPowerInWatts, &resultIsInRange));
+		
+		return resultIsInRange;
 	}
 	
 	/**

@@ -430,10 +430,18 @@ public:
 	virtual void StopExecution() = 0;
 
 	/**
-	* ISMCJob::LoadSimulationData - Reads the SMC Simulation data into a data table.
+	* ISMCJob::LoadSimulationData - Reads the SMC Simulation data into a data table. Can be called once per job: after a successful read the simulation output files (or the RTC log record file in hardware mode) are deleted. Fails with SIMULATIONFILEOUTPUTDISABLED if the configuration disabled the simulation file output.
 	* @param[in] pSimulationDataTable - Data table object to read the simulation into.
 	*/
 	virtual void LoadSimulationData(LibMCEnv::PDataTable pSimulationDataTable) = 0;
+
+	/**
+	* ISMCJob::LoadRawSimulationData - Returns raw simulation data. Can be called once per job (one size query followed by one data read): after a successful read the temporary module file is deleted.
+	* @param[in] nDataBufferSize - Number of elements in buffer
+	* @param[out] pDataNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pDataBuffer - uint8 buffer of Raw binary simulation data.
+	*/
+	virtual void LoadRawSimulationData(LibMCDriver_ScanLabSMC_uint64 nDataBufferSize, LibMCDriver_ScanLabSMC_uint64* pDataNeededCount, LibMCDriver_ScanLabSMC_uint8 * pDataBuffer) = 0;
 
 	/**
 	* ISMCJob::GetJobCharacteristic - Returns a characteristic value of a job.
@@ -516,6 +524,18 @@ public:
 	* @return Flag, if the computation shall be sent to the hardware.
 	*/
 	virtual bool GetSendToHardware() = 0;
+
+	/**
+	* ISMCConfiguration::SetSimulationFileOutputEnabled - Sets if SMC shall write its simulation output files (SimOutputFileDirectory) during job execution. Default is true. Set to false if LoadSimulationData is never called: this saves several GB of disk space and minutes of planning time per large layer.
+	* @param[in] bEnabled - Flag, if the simulation output files shall be written.
+	*/
+	virtual void SetSimulationFileOutputEnabled(const bool bEnabled) = 0;
+
+	/**
+	* ISMCConfiguration::GetSimulationFileOutputEnabled - Returns if SMC shall write its simulation output files during job execution.
+	* @return Flag, if the simulation output files shall be written.
+	*/
+	virtual bool GetSimulationFileOutputEnabled() = 0;
 
 	/**
 	* ISMCConfiguration::SetSerialNumber - Sets the RTC Serial number. MUST be larger than 0.
@@ -691,6 +711,28 @@ public:
 	* @return Returns true if a laser field has been set.
 	*/
 	virtual bool GetLaserField(LibMCDriver_ScanLabSMC_double & dMinX, LibMCDriver_ScanLabSMC_double & dMinY, LibMCDriver_ScanLabSMC_double & dMaxX, LibMCDriver_ScanLabSMC_double & dMaxY) = 0;
+
+	/**
+	* ISMCContext::SetLaserPowerPolicy - Sets how laser powers outside of the range between 0 and the maximum laser power are handled by jobs that are started afterwards. Strict fails the job, Clamp limits the power to the range. Default is Clamp.
+	* @param[in] ePolicy - Laser power policy.
+	*/
+	virtual void SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy) = 0;
+
+	/**
+	* ISMCContext::GetLaserPowerPolicy - Returns how laser powers outside of the range between 0 and the maximum laser power are handled.
+	* @return Laser power policy.
+	*/
+	virtual LibMCDriver_ScanLabSMC::eLaserPowerPolicy GetLaserPowerPolicy() = 0;
+
+	/**
+	* ISMCContext::CheckBuildLaserPowerRange - Checks if the laser powers of a build fit between 0 and the maximum laser power of a job. Only reads the toolpath profiles and their modifiers, not the layers. Loads the toolpath of the build into memory if necessary.
+	* @param[in] pBuild - Build to check.
+	* @param[in] dMaxPowerInWatts - Maximum laser power in Watts, as passed to BeginJob or DrawLayer.
+	* @param[out] dMinRequestedPowerInWatts - Minimal laser power that the build requests. 0 if no profile has a laser power.
+	* @param[out] dMaxRequestedPowerInWatts - Maximal laser power that the build requests. 0 if no profile has a laser power.
+	* @return Returns true if all requested laser powers are in range.
+	*/
+	virtual bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double & dMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double & dMaxRequestedPowerInWatts) = 0;
 
 	/**
 	* ISMCContext::BeginJob - Starts a new job definition. Fails if another job is not finalized yet.

@@ -276,6 +276,83 @@ std::string CPersistencyHandler::retrievePersistentParameter(const std::string& 
 	return sStoredValue;
 }
 
+static bool enumerationKeyIsValid(const std::string& sKey)
+{
+	if (sKey.empty() || (sKey.length() > 64))
+		return false;
+
+	for (char cChar : sKey) {
+		if (!(((cChar >= 'a') && (cChar <= 'z')) || ((cChar >= '0') && (cChar <= '9')) || (cChar == '_')))
+			return false;
+	}
+	return true;
+}
+
+std::string CPersistencyHandler::GetKnownEnumerationOptions(const std::string& sEnumerationName)
+{
+	if (!enumerationKeyIsValid(sEnumerationName))
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, "invalid enumeration name: " + sEnumerationName);
+
+	std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+	std::string sQuery = "SELECT optionvalue FROM enumoptions WHERE enumname=? ORDER BY optionvalue";
+	auto pStatement = m_pSQLHandler->prepareStatement(sQuery);
+	pStatement->setString(1, sEnumerationName);
+
+	std::string sOptionValues;
+	while (pStatement->nextRow()) {
+		if (!sOptionValues.empty())
+			sOptionValues += ",";
+		sOptionValues += pStatement->getColumnString(1);
+	}
+
+	return sOptionValues;
+}
+
+void CPersistencyHandler::RecordEnumerationOption(const std::string& sEnumerationName, const std::string& sOptionValue, const std::string& sOptionStatus, const LibMCData_uint64 nAbsoluteTimeStamp)
+{
+	if (!enumerationKeyIsValid(sEnumerationName))
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, "invalid enumeration name: " + sEnumerationName);
+	if (!enumerationKeyIsValid(sOptionValue))
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, "invalid enumeration option: " + sOptionValue);
+	if ((sOptionStatus != "active") && (sOptionStatus != "deprecated") && (sOptionStatus != "retired"))
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDENUMERATIONOPTION, "invalid enumeration option status: " + sOptionStatus);
+
+	std::string sTimestamp = AMCCommon::CChrono::convertToISO8601TimeUTC(nAbsoluteTimeStamp);
+
+	std::lock_guard<std::mutex> lockGuard(m_Mutex);
+	auto pTransaction = m_pSQLHandler->beginTransaction();
+
+	std::string sCheckQuery = "SELECT status FROM enumoptions WHERE enumname=? AND optionvalue=?";
+	auto pCheckStatement = pTransaction->prepareStatement(sCheckQuery);
+	pCheckStatement->setString(1, sEnumerationName);
+	pCheckStatement->setString(2, sOptionValue);
+	bool bOptionExists = pCheckStatement->nextRow();
+	pCheckStatement = nullptr;
+
+	if (bOptionExists) {
+		std::string sUpdateQuery = "UPDATE enumoptions SET status=?, lastseen=? WHERE enumname=? AND optionvalue=?";
+		auto pUpdateStatement = pTransaction->prepareStatement(sUpdateQuery);
+		pUpdateStatement->setString(1, sOptionStatus);
+		pUpdateStatement->setString(2, sTimestamp);
+		pUpdateStatement->setString(3, sEnumerationName);
+		pUpdateStatement->setString(4, sOptionValue);
+		pUpdateStatement->execute();
+	}
+	else {
+		std::string sInsertQuery = "INSERT INTO enumoptions (enumname, optionvalue, status, firstseen, lastseen) VALUES (?, ?, ?, ?, ?)";
+		auto pInsertStatement = pTransaction->prepareStatement(sInsertQuery);
+		pInsertStatement->setString(1, sEnumerationName);
+		pInsertStatement->setString(2, sOptionValue);
+		pInsertStatement->setString(3, sOptionStatus);
+		pInsertStatement->setString(4, sTimestamp);
+		pInsertStatement->setString(5, sTimestamp);
+		pInsertStatement->execute();
+	}
+
+	pTransaction->commit();
+}
+
 
 std::string CPersistencyHandler::convertDataTypeToString(const LibMCData::eParameterDataType eDataType)
 {

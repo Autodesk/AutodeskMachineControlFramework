@@ -52,7 +52,7 @@ Abstract: This is the class declaration of CNLightAFXProfileSelector
 #define NLIGHTAFX_MAXACKNOWLEDGETIMEOUT 1000
 #define NLIGHTAFX_MODEUNSELECTED 0xffffffff
 
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 
 namespace LibMCDriver_ScanLab {
 namespace Impl {

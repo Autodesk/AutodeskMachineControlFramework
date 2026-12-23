@@ -135,6 +135,93 @@ CAPIFieldDetails CAPIHandler_Build::getFormDataFieldDetails(const std::string& s
 	throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDINDEX);
 }
 
+static double evaluateModifiedValue(double dFactor, double dMinValue, double dMaxValue)
+{
+	if (dFactor < 0.0)
+		dFactor = 0.0;
+	if (dFactor > 1.0)
+		dFactor = 1.0;
+
+	return (1.0 - dFactor) * dMinValue + dFactor * dMaxValue;
+}
+
+// Adds the laser power modulation of a segment: the modification mode, the power of every point
+// in watts and, for nonlinear hatches, the sub-interpolation support points of every hatch.
+// Segments without factors are written with the mode only and use the nominal laser power.
+static void writeSegmentPowerModulation(CJSONWriter& writer, CJSONWriterObject& segmentObject, PToolpathLayerData pLayerData, PToolpathLayerProfile pProfile, uint32_t nSegmentIndex, LibMCEnv::eToolpathSegmentType segmentType, uint32_t nPointCount, const std::string& sLaserPowerValueName)
+{
+	auto modificationType = pProfile->getModificationType("", sLaserPowerValueName);
+	switch (modificationType) {
+	case LibMCEnv::eToolpathProfileModificationType::ConstantModification:
+		segmentObject.addString(AMC_API_KEY_POWERMODE, AMC_API_KEY_POWERMODE_CONSTANT);
+		break;
+	case LibMCEnv::eToolpathProfileModificationType::LinearModification:
+		segmentObject.addString(AMC_API_KEY_POWERMODE, AMC_API_KEY_POWERMODE_LINEAR);
+		break;
+	case LibMCEnv::eToolpathProfileModificationType::NonlinearModification:
+		segmentObject.addString(AMC_API_KEY_POWERMODE, AMC_API_KEY_POWERMODE_NONLINEAR);
+		break;
+	default:
+		return;
+	}
+
+	LibMCEnv::eToolpathProfileModificationFactor modificationFactor = LibMCEnv::eToolpathProfileModificationFactor::Unknown;
+	double dMinValue = 0.0;
+	double dMaxValue = 0.0;
+	pProfile->getModificationInformation("", sLaserPowerValueName, modificationFactor, dMinValue, dMaxValue);
+
+	if (!pLayerData->segmentHasOverrideFactors(nSegmentIndex, modificationFactor))
+		return;
+
+	std::vector<double> startFactors;
+	std::vector<double> endFactors;
+	startFactors.resize(nPointCount);
+	endFactors.resize(nPointCount);
+	pLayerData->storePointModificationFactorRamps(nSegmentIndex, modificationFactor, startFactors.data(), endFactors.data());
+
+	CJSONWriterArray powerArray(writer);
+	for (double dFactor : endFactors)
+		powerArray.addDouble("", evaluateModifiedValue(dFactor, dMinValue, dMaxValue));
+	segmentObject.addArray(AMC_API_KEY_POWERS, powerArray);
+
+	bool bIsHatch = (segmentType == LibMCEnv::eToolpathSegmentType::Hatch);
+
+	// Polylines: "powers" is the power at the end of the line that ends in a point, "powerstarts" the power at its start.
+	if (!bIsHatch && (modificationType != LibMCEnv::eToolpathProfileModificationType::ConstantModification)) {
+		CJSONWriterArray powerStartArray(writer);
+		for (double dFactor : startFactors)
+			powerStartArray.addDouble("", evaluateModifiedValue(dFactor, dMinValue, dMaxValue));
+		segmentObject.addArray(AMC_API_KEY_POWERSTARTS, powerStartArray);
+	}
+
+	if ((modificationType == LibMCEnv::eToolpathProfileModificationType::NonlinearModification) &&
+		(pLayerData->getSegmentTotalSubinterpolationCount(nSegmentIndex, modificationFactor) > 0)) {
+
+		CJSONWriterArray subCountArray(writer);
+		CJSONWriterArray subArray(writer);
+
+		// One entry per hatch, or one entry per point for the line that ends in the point.
+		uint32_t nElementCount = bIsHatch ? (nPointCount / 2) : nPointCount;
+		for (uint32_t nElementIndex = 0; nElementIndex < nElementCount; nElementIndex++) {
+			uint32_t nSubInterpolationCount = 0;
+			Lib3MF::sHatchModificationInterpolationData* pSubInterpolationData = nullptr;
+			if (bIsHatch)
+				pLayerData->getHatchSubinterpolationData(nSegmentIndex, nElementIndex, modificationFactor, nSubInterpolationCount, pSubInterpolationData);
+			else
+				pLayerData->getPointSubinterpolationData(nSegmentIndex, nElementIndex, modificationFactor, nSubInterpolationCount, pSubInterpolationData);
+
+			subCountArray.addInteger(nSubInterpolationCount);
+			for (uint32_t nSubIndex = 0; nSubIndex < nSubInterpolationCount; nSubIndex++) {
+				subArray.addDouble("", pSubInterpolationData[nSubIndex].m_Parameter);
+				subArray.addDouble("", evaluateModifiedValue(pSubInterpolationData[nSubIndex].m_Factor, dMinValue, dMaxValue));
+			}
+		}
+
+		segmentObject.addArray(AMC_API_KEY_POWERSUBCOUNTS, subCountArray);
+		segmentObject.addArray(AMC_API_KEY_POWERSUBS, subArray);
+	}
+}
+
 
 void CAPIHandler_Build::handleToolpathRequest(CJSONWriter& writer, const uint8_t* pBodyData, const size_t nBodyDataSize, PAPIAuth pAuth)
 {
@@ -147,6 +234,7 @@ void CAPIHandler_Build::handleToolpathRequest(CJSONWriter& writer, const uint8_t
 	auto sBuildUUID = jsonRequest.getUUID(AMC_API_KEY_BUILDUUID, LIBMC_ERROR_INVALIDBUILDUUID);
 
 	CJSONWriterArray segmentArray(writer);
+	CJSONWriterArray partArray(writer);
 
 	if (sBuildUUID != AMCCommon::CUtils::createEmptyUUID()) {
 
@@ -162,6 +250,28 @@ void CAPIHandler_Build::handleToolpathRequest(CJSONWriter& writer, const uint8_t
 		auto pToolpath = pToolpathHandler->findToolpathEntity(sStreamUUID, false);
 		if (pToolpath == nullptr) {
 			pToolpath = pToolpathHandler->loadToolpathEntity(sStreamUUID);
+		}
+
+		auto disabledParts = pToolpathHandler->getDisabledParts(sStreamUUID);
+
+		uint32_t nPartCount = pToolpath->getPartCount();
+		for (uint32_t nPartIndex = 0; nPartIndex < nPartCount; nPartIndex++) {
+			auto pToolpathPart = pToolpath->getPart(nPartIndex);
+			auto sPartUUID = AMCCommon::CUtils::normalizeUUIDString(pToolpathPart->getUUID());
+
+			CJSONWriterObject partObject(writer);
+			partObject.addString(AMC_API_KEY_UPLOAD_BUILDPARTUUID, sPartUUID);
+			partObject.addString(AMC_API_KEY_UPLOAD_BUILDPARTNAME, pToolpathPart->getName());
+			partObject.addBool(AMC_API_KEY_PARTDISABLED, disabledParts.find(sPartUUID) != disabledParts.end());
+			partArray.addObject(partObject);
+		}
+
+		double dPowerRangeMin = 0.0;
+		double dPowerRangeMax = 0.0;
+		std::string sBuildLaserPowerValueName = AMC::CToolpathLayerData::getValueNameByType(LibMCEnv::eToolpathProfileValueType::LaserPower);
+		if (pToolpath->getProfileValueRange("", sBuildLaserPowerValueName, dPowerRangeMin, dPowerRangeMax)) {
+			writer.addDouble(AMC_API_KEY_POWERRANGEMIN, dPowerRangeMin);
+			writer.addDouble(AMC_API_KEY_POWERRANGEMAX, dPowerRangeMax);
 		}
 
 		auto nLayerCount = pToolpath->getLayerCount();
@@ -187,6 +297,7 @@ void CAPIHandler_Build::handleToolpathRequest(CJSONWriter& writer, const uint8_t
 				double dLaserSpeed = pProfile->getDoubleValueDef("", sLaserSpeedValueName, 0.0);
 				uint32_t nColor = ((pProfile->getProfileIndex () + 1) * 12347328) & 0xFFFFFF;
 				uint32_t nPartID = pLayerData->getSegmentLocalPartID(nSegmentIndex);
+				std::string sPartUUID = pLayerData->getSegmentPartUUID(nSegmentIndex);
 				uint32_t nLaserIndex = pLayerData->getSegmentLaserIndex(nSegmentIndex);
 
 				CJSONWriterObject segmentObject(writer);
@@ -224,10 +335,13 @@ void CAPIHandler_Build::handleToolpathRequest(CJSONWriter& writer, const uint8_t
 					segmentObject.addDouble(AMC_API_KEY_LASERPOWER, dLaserPower);
 					segmentObject.addDouble(AMC_API_KEY_LASERSPEED, dLaserSpeed);
 					segmentObject.addInteger(AMC_API_KEY_PARTID, nPartID);
+					segmentObject.addString(AMC_API_KEY_PARTUUID, sPartUUID);
 					segmentObject.addString(AMC_API_KEY_PROFILENAME, sProfileName);
 					
 					segmentObject.addInteger(AMC_API_KEY_COLOR, nColor);
 					segmentObject.addInteger(AMC_API_KEY_LASERINDEX, nLaserIndex);
+
+					writeSegmentPowerModulation(writer, segmentObject, pLayerData, pProfile, nSegmentIndex, segmentType, nPointCount, sLaserPowerValueName);
 
 				}
 
@@ -239,10 +353,11 @@ void CAPIHandler_Build::handleToolpathRequest(CJSONWriter& writer, const uint8_t
 
 
 	writer.addArray(AMC_API_KEY_SEGMENTS, segmentArray);
+	writer.addArray(AMC_API_KEY_PARTS, partArray);
 }
 
 
-void CAPIHandler_Build::handleListJobsRequest(CJSONWriter& writer, PAPIAuth pAuth, const std::string& sStatusToQuery)
+void CAPIHandler_Build::handleListJobsRequest(CJSONWriter& writer, PAPIAuth pAuth, const std::string& sStatusToQuery, CAPIFormFields& pFormFields)
 {	
 	if (pAuth.get() == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -258,14 +373,32 @@ void CAPIHandler_Build::handleListJobsRequest(CJSONWriter& writer, PAPIAuth pAut
 
 	auto pDataModel = m_pSystemState->getDataModelInstance();
 	auto pBuildJobHandler = pDataModel->CreateBuildJobHandler();
-	auto pBuildJobIterator = pBuildJobHandler->ListJobsByStatus(buildStatus);
+
+	// The head must be read before the rows, so that a change in between is fetched again by the next delta.
+	writer.addInteger(AMC_API_KEY_UPLOAD_BUILDJOBBUILDLISTHEADID, pBuildJobHandler->GetBuildListHeadID());
+
+	uint64_t nSinceHeadID = 0;
+	bool bIsDelta = pFormFields.getOptionalUint64RequestParameter(AMC_API_KEY_LIST_SINCE, nSinceHeadID);
+
+	LibMCData::PBuildJobIterator pBuildJobIterator;
+	if (bIsDelta) {
+		writer.addBoolean(AMC_API_KEY_LIST_DELTA, true);
+		pBuildJobIterator = pBuildJobHandler->ListJobsChangedSince(nSinceHeadID);
+	}
+	else {
+		pBuildJobIterator = pBuildJobHandler->ListJobsByStatus(buildStatus);
+	}
 
 	CJSONWriterArray jobJSONArray(writer);
+	CJSONWriterArray removedJSONArray(writer);
 
 	while (pBuildJobIterator->MoveNext()) {
 		auto pBuildJob = pBuildJobIterator->GetCurrentJob();
 
-		LibMCData::eBuildJobStatus buildStatus = pBuildJob->GetStatus();
+		if (bIsDelta && (pBuildJob->GetStatus() != buildStatus)) {
+			removedJSONArray.addString(pBuildJob->GetUUID());
+			continue;
+		}
 
 		CJSONWriterObject jobJSON(writer);
 		jobJSON.addString(AMC_API_KEY_UPLOAD_BUILDJOBUUID, pBuildJob->GetUUID());
@@ -274,19 +407,21 @@ void CAPIHandler_Build::handleListJobsRequest(CJSONWriter& writer, PAPIAuth pAut
 		jobJSON.addInteger(AMC_API_KEY_UPLOAD_BUILDJOBLAYERCOUNT, pBuildJob->GetLayerCount());
 		jobJSON.addString(AMC_API_KEY_UPLOAD_BUILDJOBSTATUS, pBuildJob->GetStatusString());
 		jobJSON.addInteger(AMC_API_KEY_UPLOAD_BUILDJOBSIZE, pBuildJob->GetStorageStreamSize());
-		;
+		jobJSON.addInteger(AMC_API_KEY_UPLOAD_BUILDJOBINCREMENTALID, pBuildJob->GetIncrementalID());
+		jobJSON.addString(AMC_API_KEY_UPLOAD_BUILDJOBTIMESTAMP, pBuildJob->GetTimeStamp());
+		jobJSON.addString(AMC_API_KEY_UPLOAD_BUILDJOBUSER, pBuildJob->GetCreatorName());
+		jobJSON.addInteger(AMC_API_KEY_UPLOAD_BUILDJOBEXECUTIONCOUNT, pBuildJob->GetExecutionCount());
 
 		if (pBuildJob->HasThumbnailStream())
 			jobJSON.addString(AMC_API_KEY_UPLOAD_ITEMBUILDTHUMBNAIL, pBuildJob->GetThumbnailStreamUUID());
-
-		/*jobJSON.addString(AMC_API_KEY_UI_ITEMBUILDUSER, pBuildJob->GetCreatorName());
-		jobJSON.addInteger(AMC_API_KEY_UI_ITEMBUILDEXECUTIONCOUNT, pBuildJob->GetExecutionCount()); */
 
 		jobJSONArray.addObject(jobJSON);
 		
 	}
 
 	writer.addArray(AMC_API_KEY_UPLOAD_BUILDJOBARRAY, jobJSONArray);
+	if (bIsDelta)
+		writer.addArray(AMC_API_KEY_LIST_REMOVED, removedJSONArray);
 }
 
 void CAPIHandler_Build::handleListBuildDataRequest(CJSONWriter& writer, PAPIAuth pAuth, const std::string& buildUUID)
@@ -353,22 +488,26 @@ void CAPIHandler_Build::writeJobDetailsEx(CJSONWriter& writer, LibMCData::PBuild
 	}
 
 	uint32_t nPartCount = pToolpath->getPartCount();
+	auto disabledParts = pToolpathHandler->getDisabledParts(sStreamUUID);
 
 	CJSONWriterArray partJSONArray(writer);
 	for (uint32_t nPartIndex = 0; nPartIndex < nPartCount; nPartIndex++) {
 		auto pToolpathPart = pToolpath->getPart(nPartIndex);
+		auto sPartUUID = AMCCommon::CUtils::normalizeUUIDString(pToolpathPart->getUUID());
 
 		CJSONWriterObject partJSON(writer);
-		partJSON.addString(AMC_API_KEY_UPLOAD_BUILDPARTUUID, pToolpathPart->getUUID());
+		partJSON.addString(AMC_API_KEY_UPLOAD_BUILDPARTUUID, sPartUUID);
 		partJSON.addString(AMC_API_KEY_UPLOAD_BUILDPARTNAME, pToolpathPart->getName());
 		partJSON.addString(AMC_API_KEY_UPLOAD_BUILDPARTNUMBER, pToolpathPart->getPartNumber());
 		partJSON.addString(AMC_API_KEY_UPLOAD_BUILDPARTGEOMETRYUUID, pToolpathPart->getMeshUUID());
+		partJSON.addBool(AMC_API_KEY_PARTDISABLED, disabledParts.find(sPartUUID) != disabledParts.end());
 
 		partJSONArray.addObject(partJSON);
 
 	}
 
 	writer.addArray(AMC_API_KEY_UPLOAD_PARTARRAY, partJSONArray);
+	writer.addInteger(AMC_API_KEY_PARTSTATEVERSION, (int64_t)pToolpathHandler->getDisabledPartsVersion(sStreamUUID));
 
 	uint32_t nGlobalLayerThicknessInUnits = 0;
 	bool bLayerThicknessIsVariable = false;
@@ -497,7 +636,7 @@ PAPIResponse CAPIHandler_Build::handleRequest(const std::string& sURI, const eAP
 	switch (buildType) {
 	case APIHandler_BuildType::btListJobs: {
 		std::string sStatus = pFormFields.getRequestParameter (AMC_API_KEY_UPLOAD_BUILDJOBSTATUS, false);
-		handleListJobsRequest(writer, pAuth, sStatus);
+		handleListJobsRequest(writer, pAuth, sStatus, pFormFields);
 		break;
 	}
 	case APIHandler_BuildType::btToolpath:

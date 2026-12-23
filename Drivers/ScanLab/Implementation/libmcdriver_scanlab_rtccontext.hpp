@@ -13,7 +13,7 @@ Abstract: This is the class declaration of CRTCContext
 #define __LIBMCDRIVER_SCANLAB_RTCCONTEXT
 
 #include "libmcdriver_scanlab_interfaces.hpp"
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 #include "libmcdriver_scanlab_rtcrecordinginstance.hpp"
 #include "libmcdriver_scanlab_nlightafxprofileselector.hpp"
 #include "libmcdriver_scanlab_gpiosequence.hpp"
@@ -36,7 +36,12 @@ Abstract: This is the class declaration of CRTCContext
 #endif
 
 // Include custom headers here.
+#include "libmcdriver_scanlab_rtcjumpfilter.hpp"
+#include "libmcdriver_scanlab_rtcpowerramp.hpp"
+
 #include <set>
+#include <atomic>
+#include <chrono>
 
 namespace LibMCDriver_ScanLab {
 namespace Impl {
@@ -85,6 +90,44 @@ public:
 };
 
 typedef std::shared_ptr<CRTCPowerMapping> PRTCPowerMapping;
+
+
+class CRTCDefocusCorrectionByPower {
+private:
+	struct sDefocusKnot { double x; double y; }; // x = power in watts, y = defocus offset in mm
+
+	// Sorted by x = watts, maps to y = defocus offset in mm
+	std::vector<sDefocusKnot> m_DefocusTable;
+
+	double m_dEpsilon;
+
+	bool nearlyEqual(double a, double b, double eps);
+	bool interpolate(const std::vector<sDefocusKnot>& pts, double x, double& y);
+
+public:
+
+	CRTCDefocusCorrectionByPower();
+
+	virtual ~CRTCDefocusCorrectionByPower();
+
+	// Sets the correction table from a map of (powerInWatts -> defocusOffsetInMM).
+	// Power values MUST be non-negative and strictly increasing.
+	void setDefocusCorrectionTable(const std::map<double, double>& defocusByPowerMap);
+
+	// Looks up the defocus offset in mm for a given laser power in watts.
+	// Returns true if the lookup was interpolated within the table range,
+	// false if it was clamped to an endpoint.
+	bool mapPowerToDefocusOffset(double dLaserPowerInWatts, double& dDefocusOffsetInMM);
+
+	// Returns the number of calibration points in the table.
+	size_t getTableSize();
+
+	// Returns the internal table for serialization / API retrieval.
+	const std::vector<sDefocusKnot>& getTable();
+
+};
+
+typedef std::shared_ptr<CRTCDefocusCorrectionByPower> PRTCDefocusCorrectionByPower;
 
 
 class CRTCContextOwnerData {
@@ -169,6 +212,74 @@ protected:
 	double m_dStandbyPulseHalfPeriodInMS;
 	double m_dStandbyPulseLengthInMS;
 
+	// Cache used only while AddMicrovectorMovement writes one microvector block. Normal power
+	// writes never consult or update it, so their semantics remain independent of this optimization.
+	int32_t m_nMicrovectorPowerCacheDACValue;				// -1 == invalid, re-issue unconditionally
+	uint32_t m_nMicrovectorPowerCachePulseHalfPeriodInBits;	// for eLaserPort::LaserPulseModulation
+	uint32_t m_nMicrovectorPowerCachePulseLengthInBits;		// for eLaserPort::LaserPulseModulation
+
+	// Monotonic count of power commands emitted while the microvector cache is enabled.
+	uint64_t m_nMicrovectorPowerCommandsWritten;
+
+	// List sizes as passed to ConfigureLists / n_config_list. 0 == never configured, capacity
+	// checks are skipped then.
+	uint32_t m_nConfiguredListSizeA;
+	uint32_t m_nConfiguredListSizeB;
+
+	// true while list execution has already been started out of AddMicrovectorMovement in
+	// streaming mode. While set, the next ExecuteList() / executeListWithRecording() MUST NOT
+	// issue a second n_execute_list_pos: the list is already running and the RTC6 would report
+	// RTC6_BUSY. Shared with CRTCRecordingInstance (see PrepareRecording), because the recording
+	// path starts list execution itself and bypasses this context.
+	std::shared_ptr<std::atomic<bool>> m_pMicrovectorStreamExecutionStarted;
+
+	// true while a stepwise microvector download (BeginMicrovectorStreaming .. completion) is in
+	// progress. Shared with CRTCRecordingInstance: its readout must not report completion while
+	// the card may just be between two segments of the layer (BUSY drops in the fallback case).
+	std::shared_ptr<std::atomic<bool>> m_pMicrovectorStreamDownloadActive;
+
+	// List index / position of the last SetStartList() call, i.e. where the currently open list
+	// begins. The streaming path starts execution from here (prologue included).
+	uint32_t m_nCurrentStartListIndex;
+	uint32_t m_nCurrentStartListPosition;
+
+	// Opt-in switch set via the public SetMicrovectorStreamingEnabled(). The machine plugin
+	// forwards cardconfig/enablemicrovectorstreaming here at initialization. Default false:
+	// a plugin that never calls the setter gets the sequential download path.
+	bool m_bMicrovectorStreamingEnabled;
+
+	// Streaming threshold in microvectors, also set via SetMicrovectorStreamingEnabled().
+	// Layers below this size always download sequentially. Clamped to at least
+	// RTCCONTEXT_MICROVECTORSTREAM_MINPREBUFFER, because below that the prebuffer would cover
+	// the whole layer and the margin checks would never run.
+	uint64_t m_nMicrovectorStreamMinLayerSize;
+
+	// Fraction of the layer downloaded before execution starts, also set via
+	// SetMicrovectorStreamingEnabled(). Range (0..1]; values below the safe minimum only make
+	// sense for testing the overrun detector and are accepted with a logged warning.
+	double m_dMicrovectorStreamPrebufferFraction;
+
+	// --- Alternating List1/List2 execution for layers that do not fit into one list -----------
+	// Opt-in via the public SetMicrovectorListSwitchingEnabled(); only effective together with
+	// the streamed download. See the constant block in the .cpp.
+	bool m_bMicrovectorListSwitchingEnabled;
+	uint32_t m_nMicrovectorListCapacityLimit;		// 0 == full configured list size (test aid)
+	uint32_t m_nMicrovectorSegmentTailReserve;		// positions kept free at the end of a segment
+
+	// Per-layer state of the segmented download, reset by SetStartList() and on any abort.
+	uint32_t m_nCurrentOpenListIndex;				// list the PC currently writes into (1 or 2)
+	uint32_t m_nSegmentsClosed;						// set_end_of_list issued by the driver this layer
+	bool m_bListChangeArmed;						// auto_change_pos armed and not yet confirmed consumed
+	bool m_bPendingExplicitStart;					// fallback: the open list has to be started by execute_list_pos
+	uint64_t m_nMaxSegmentVectors;					// largest closed segment, sizes the wait timeout
+	uint32_t m_nListSwitchFallbackCount;
+
+	// Statistics of the last AddMicrovectorMovement call for GetMicrovectorListSwitchingStatistics().
+	uint32_t m_nLastLayerSegmentCount;
+	uint32_t m_nLastLayerFallbackCount;
+	uint64_t m_nLastLayerMinMargin;
+	uint64_t m_nLastLayerMaxWaitInMS;
+
 	LibMCEnv::PDriverEnvironment m_pDriverEnvironment;
 
 	LibMCDriver_ScanLab::eOIEOperationMode m_OIEOperationMode;
@@ -181,12 +292,31 @@ protected:
 	PNLightAFXProfileSelectorInstance m_pNLightAFXSelectorInstance;
 
 	PRTCPowerMapping m_pPowerMapping;
+	LibMCDriver_ScanLab::eLaserPowerPolicy m_LaserPowerPolicy;
+
+	// Optional defocus correction based on laser power (for thermal lensing compensation).
+	// nullptr when disabled.
+	PRTCDefocusCorrectionByPower m_pDefocusCorrectionByPower;
+
+	PRTCJumpFilter m_pJumpFilter;
+
+	double m_dPowerRampStepLengthInMM;
+	LibMCDriver_ScanLab::ePowerRampSubdivision m_PowerRampSubdivision;
+	double m_dPowerRampToleranceInWatts;
 	
 	void writeJumpSpeed (float jumpSpeed);
 
 	void writeMarkSpeed(float markSpeed);
 
-	void writePower(double dPowerInPercent, bool bOIEPIDControlFlag);
+	// bCheckError == false suppresses the per-call n_get_last_error query. That query is a control
+	// command, and on RTC6 Ethernet boards every control command forces the DLL to wait until the
+	// board has acknowledged all previously buffered list commands (RTC6 manual, ch. 16.9 "High
+	// Performance Mode"), i.e. one network round trip per call. Only pass false from bulk list
+	// writers that check the accumulated error (n_get_error) once after the whole block.
+	void writePower(double dPowerInPercent, bool bOIEPIDControlFlag, bool bUseMicrovectorPowerCache, bool bCheckError = true);
+
+	// Drops the microvector-local power cache, so the next cached write re-issues the command.
+	void invalidateMicrovectorPowerCache();
 
 	void writeSpeeds(const LibMCDriver_ScanLab_single fMarkSpeed, const LibMCDriver_ScanLab_single fJumpSpeed, const LibMCDriver_ScanLab_single fPower, bool bOIEPIDControlFlag);
 
@@ -200,6 +330,28 @@ protected:
 
 	void addLayerToListEx(LibMCEnv::PToolpathLayer pLayer, eOIERecordingMode oieRecordingMode, uint32_t nAttributeFilterID, int64_t nAttributeFilterValue, bool bFailIfNonAssignedDataExists);
 
+	// Fails if a segment profile has a modifier that the driver cannot execute, or, with the Strict laser power policy, a laser power or laser power range outside of the power calibration.
+	void validateProfileModifiersOfLayer(LibMCEnv::CToolpathLayer* pLayer);
+
+	void checkLaserPowerIsInCalibratedRange(double dLaserPowerInWatts, const std::string& sProfileUUID);
+
+	// Returns false if the segment runs with its nominal power. Ramp values are in percent.
+	bool evaluatePolylinePowerModulation(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex, std::vector<double>& linePowersInPercent);
+	bool evaluateHatchPowerModulation(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex, const std::vector<sHatch2D>& hatches, CRTCPowerRampList& powerRamps);
+
+	sRTCPowerRampSettings getPowerRampSettings();
+
+	// The context settings with the overrides of the segment profile. Throws if a profile value is invalid.
+	sRTCPowerRampSettings resolvePowerRampSettingsOfSegment(LibMCEnv::CToolpathLayer* pLayer, uint32_t nSegmentIndex);
+
+	// pLinePowersInPercent contains one value per line, or is nullptr for the constant power fPower.
+	void drawPolylineEx(const LibMCDriver_ScanLab_uint64 nPointsBufferSize, const LibMCDriver_ScanLab::sPoint2D* pPointsBuffer, const LibMCDriver_ScanLab_single fMarkSpeed, const LibMCDriver_ScanLab_single fJumpSpeed, const LibMCDriver_ScanLab_single fPower, const LibMCDriver_ScanLab_single fZValue, const uint32_t nOIEPIDControlIndex, const double* pLinePowersInPercent);
+
+	// pPowerRamps contains one element per hatch, or is nullptr for the constant power fPower.
+	void drawHatchesEx(const LibMCDriver_ScanLab_uint64 nHatchesBufferSize, const LibMCDriver_ScanLab::sHatch2D* pHatchesBuffer, const LibMCDriver_ScanLab_single fMarkSpeed, const LibMCDriver_ScanLab_single fJumpSpeed, const LibMCDriver_ScanLab_single fPower, const LibMCDriver_ScanLab_single fZValue, const uint32_t nOIEPIDControlIndex, const CRTCPowerRampList* pPowerRamps);
+
+	void writeDefocusForPower(const LibMCDriver_ScanLab_single fZValue, const LibMCDriver_ScanLab_single fPowerInPercent);
+
 	void updateLaserField(double dMinXInMM, double dMaxXInMM, double dMinYInMM, double dMaxYInMM);
 	
 	void clearLaserField();
@@ -212,6 +364,114 @@ protected:
 
 	// Calls the SetTriggerX Call that is necessary for the specific OIE board
 	void callSetTriggerOIE(uint32_t nPeriod);
+
+	// Converts a delay in seconds to RTC ticks
+	int32_t ConvertDelaySecondsToTicks(double delay);
+
+	// Writes nCount microvectors into the currently open list without any per-command or
+	// per-block error checking. Shared loop body of the sequential and the streaming download
+	// paths of AddMicrovectorMovement; callers bracket it with n_reset_error / n_get_error.
+	void emitMicroVectorsToOpenList(const LibMCDriver_ScanLab::sMicroVector* pBegin, uint64_t nCount);
+
+	// Where an absolute list memory address lies: list 1 or 2 with the offset relative to that
+	// list, or list index 0 for the protected area / unconfigured lists.
+	struct sListLocation {
+		uint32_t nListIndex;
+		uint64_t nOffset;
+		uint64_t nListSize;
+	};
+	sListLocation resolveListLocation(uint64_t nAbsolutePointer) const;
+
+	// Usable positions of a list: its configured size, capped by the test-aid capacity limit.
+	uint64_t effectiveListCapacity(const sListLocation& location) const;
+
+	// Power quantization shared by writePower() and the exact capacity pre-scan, so that both
+	// agree on when two consecutive microvectors need a power command.
+	int32_t quantizeDigitalPowerValue(double dClippedPowerFactor) const;
+	void quantizePulseModulationPower(double dClippedPowerFactor, uint32_t& nHalfPeriodInBits, uint32_t& nPulseLength) const;
+
+	// Number of list positions the power commands of a microvector block take when it is written
+	// from an invalid power cache (first vector always counts). Exact for a whole block,
+	// conservative for a suffix.
+	uint64_t countMicrovectorPowerPositions(const LibMCDriver_ScanLab::sMicroVector* pBegin, uint64_t nCount) const;
+
+	// Streaming download only: reads input and output pointer (two control commands, so this
+	// drains the High Performance Mode pipeline - call sparingly) and verifies that the output
+	// pointer has not caught up with the download. Throws if the margin is exhausted; the caller
+	// stops list execution. Pointers in different lists cannot collide, the margin is then only
+	// diagnostic. Returns min(nMinObservedMargin, current margin) and the input pointer location.
+	uint64_t checkStreamMargin(uint64_t nMinObservedMargin, sListLocation& inputLocation);
+
+	// Segmented download helpers (see BeginMicrovectorStreaming / ContinueMicrovectorStreaming).
+	void resetListSwitchingLayerState();
+	void closeSegment(uint64_t nSegmentVectors);
+	bool armListChangeIfBusy();
+	void drainPendingListChange();
+
+	// --- Stepwise microvector download ---------------------------------------------------------
+	// One download of a layer is a session: BeginMicrovectorStreaming() opens it (and starts list
+	// execution on the streamed path), ContinueMicrovectorStreaming() advances it in time-boxed
+	// steps and never waits for the card, so the caller can interleave other work - the plugin
+	// reads out the RTC recording between the steps. AddMicrovectorMovement() is the blocking
+	// wrapper around the same state machine.
+	enum class eMicrovectorStreamState : uint32_t {
+		None = 0,				// no session
+		Writing = 1,			// Continue writes blocks
+		WaitingForList = 2,		// the next segment's list is still executing; Continue polls load_list
+		Complete = 3			// all vectors written, statistics published
+	};
+
+	struct sMicrovectorStreamSession {
+		eMicrovectorStreamState eState = eMicrovectorStreamState::None;
+
+		// The caller's buffer. The interface contract requires it to stay valid and unchanged
+		// until the session is complete or aborted; the layer is far too large to copy.
+		const LibMCDriver_ScanLab::sMicroVector* pVectors = nullptr;
+		uint64_t nTotal = 0;
+		uint64_t nWritten = 0;
+		uint64_t nSegmentVectors = 0;			// vectors written into the open segment
+		uint64_t nPrebufferCount = 0;
+		bool bExecutionStarted = false;			// streamed path: execute_list_pos has been issued
+		bool bSwitchLists = false;
+		bool bRestFitsExactly = false;
+		uint64_t nRoomLeft = 0;
+		sListLocation inputLocation = { 0, 0, 0 };
+		uint64_t nMinObservedMargin = 0;
+		uint64_t nMaxWaitInMS = 0;
+		uint64_t nPowerCommandsBefore = 0;
+		std::chrono::steady_clock::time_point tLoadStart;
+
+		// WaitingForList: which list has to be reported as processed by load_list(3, 0), since when,
+		// and the timeout derived from the largest segment so far.
+		uint32_t nWaitTargetList = 0;
+		std::chrono::steady_clock::time_point tWaitStart;
+		uint64_t nWaitTimeoutInMS = 0;
+	};
+	sMicrovectorStreamSession m_StreamSession;
+
+	void resetMicrovectorStreamSession();
+	// Writes one check block of the session, closing the segment and opening the next list first
+	// if the block does not fit. Leaves the session in WaitingForList when the next list is not
+	// free yet; the block is then written by a later call.
+	void writeNextMicrovectorBlock();
+	// Closes the current segment's list and opens the other one. The first switch opens it at
+	// once; later switches have to wait until the card has left the target list and only start
+	// that wait (state WaitingForList).
+	void beginOpenNextSegmentList();
+	// One load_list(3, 0) poll of the WaitingForList state. True once the target list is open.
+	bool pollListConsumed();
+	// Arms the next list change and makes the freed list the open one. Follows a successful poll.
+	void finishOpenNextSegmentList();
+	void completeSegmentListOpen(uint32_t nTargetList, uint64_t nWaitInMS, bool bArmed);
+	void refreshRoomAfterSegmentOpen();
+	void finishMicrovectorStreamSession();
+	// Stops list execution, consumes an armed list change and forgets the session.
+	void abortMicrovectorStreamSession();
+
+private:
+
+	// Converts a segment wait time to n_long_delay ticks of 10 microseconds. Fails if it exceeds one hour.
+	uint32_t segmentWaitTimeInTicks(double dWaitTimeInMicroseconds);
 
 public:
 
@@ -337,9 +597,17 @@ public:
 
 	void AddLaserPinOutToList(const bool bLaserOut1, const bool bLaserOut2) override;
 
+	void LaserSignalOff() override;
+
+	void AddLaserSignalOffToList() override;
+
 	void AddWriteDigitalIOList(const LibMCDriver_ScanLab_uint32 nDigitalOutput) override;
 
 	void AddWriteMaskedDigitalIOList(const LibMCDriver_ScanLab_uint32 nDigitalOutput, const LibMCDriver_ScanLab_uint32 nOutputMask) override;
+
+	LibMCDriver_ScanLab_uint32 ReadDigitalInputs() override;
+
+	bool ReadDigitalInputBit(const LibMCDriver_ScanLab_uint32 nBitIndex) override;
 
 	void EnableOIE() override;
 
@@ -475,6 +743,22 @@ public:
 
 	LibMCDriver_ScanLab_double MapPowerWattsToPercent(const LibMCDriver_ScanLab_double dLaserPowerInWatts) override;
 
+	void SetLaserPowerPolicy(const LibMCDriver_ScanLab::eLaserPowerPolicy ePolicy) override;
+
+	LibMCDriver_ScanLab::eLaserPowerPolicy GetLaserPowerPolicy() override;
+
+	bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_ScanLab_double & dMinPowerInWatts, LibMCDriver_ScanLab_double & dMaxPowerInWatts) override;
+
+	void SetPiecewiseLinearDefocusCorrectionByPower(const LibMCDriver_ScanLab_uint64 nCalibrationPointsBufferSize, const LibMCDriver_ScanLab::sDefocusCorrectionPoint* pCalibrationPointsBuffer) override;
+
+	void DisableDefocusCorrectionByPower() override;
+
+	bool DefocusCorrectionByPowerIsEnabled() override;
+
+	void GetDefocusCorrectionByPower(LibMCDriver_ScanLab_uint64 nCalibrationPointsBufferSize, LibMCDriver_ScanLab_uint64* pCalibrationPointsNeededCount, LibMCDriver_ScanLab::sDefocusCorrectionPoint* pCalibrationPointsBuffer) override;
+
+	LibMCDriver_ScanLab_double MapDefocusCorrectionFromPower(const LibMCDriver_ScanLab_double dLaserPowerInWatts) override;
+
 	void EnableSpatialLaserPowerModulation(const LibMCDriver_ScanLab::SpatialPowerModulationCallback pModulationCallback, const LibMCDriver_ScanLab_pvoid pUserData) override;
 
 	void DisablePowerModulation() override;
@@ -482,6 +766,18 @@ public:
 	void EnableLineSubdivision(const LibMCDriver_ScanLab_double dLengthThreshold) override;
 
 	void DisableLineSubdivision() override;
+
+	void SetMinimumJumpDistance(const LibMCDriver_ScanLab_double dMinimumJumpDistanceInMM) override;
+
+	LibMCDriver_ScanLab_double GetMinimumJumpDistance() override;
+
+	void SetPowerRampStepLength(const LibMCDriver_ScanLab_double dStepLengthInMM) override;
+
+	LibMCDriver_ScanLab_double GetPowerRampStepLength() override;
+
+	void SetPowerRampSubdivision(const LibMCDriver_ScanLab::ePowerRampSubdivision eSubdivision, const LibMCDriver_ScanLab_double dToleranceInWatts) override;
+
+	void GetPowerRampSubdivision(LibMCDriver_ScanLab::ePowerRampSubdivision& eSubdivision, LibMCDriver_ScanLab_double& dToleranceInWatts) override;
 
 	LibMCDriver_ScanLab_int32 ReadMultiMCBSP(const LibMCDriver_ScanLab_uint32 nRegisterNo) override;
 
@@ -508,6 +804,18 @@ public:
 	LibMCDriver_ScanLab_int32 GetRTCInternalValue(const LibMCDriver_ScanLab_uint32 nInternalSignalID) override;
 
 	void AddMicrovectorMovement(const LibMCDriver_ScanLab_uint64 nMicrovectorArrayBufferSize, const LibMCDriver_ScanLab::sMicroVector* pMicrovectorArrayBuffer) override;
+
+	void SetMicrovectorStreamingEnabled(const bool bEnabled, const LibMCDriver_ScanLab_uint32 nMinLayerSize, const LibMCDriver_ScanLab_double dPrebufferFraction) override;
+
+	void SetMicrovectorListSwitchingEnabled(const bool bEnabled, const LibMCDriver_ScanLab_uint32 nListCapacityLimit, const LibMCDriver_ScanLab_uint32 nTailReserve) override;
+
+	void GetMicrovectorListSwitchingStatistics(LibMCDriver_ScanLab_uint32& nSegmentCount, LibMCDriver_ScanLab_uint32& nFallbackCount, LibMCDriver_ScanLab_uint64& nMinMargin, LibMCDriver_ScanLab_uint64& nMaxListWaitInMS) override;
+
+	bool BeginMicrovectorStreaming(const LibMCDriver_ScanLab_uint64 nMicrovectorArrayBufferSize, const LibMCDriver_ScanLab::sMicroVector* pMicrovectorArrayBuffer) override;
+
+	bool ContinueMicrovectorStreaming(const LibMCDriver_ScanLab_uint32 nTimeBudgetInMS) override;
+
+	void AbortMicrovectorStreaming() override;
 
 };
 

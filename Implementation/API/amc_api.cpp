@@ -50,9 +50,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using namespace AMC;
 
-CAPI::CAPI()
+CAPI::CAPI(AMCCommon::PChrono pGlobalChrono, LibMCData::PDataModel pDataModel)
 {
-	m_pSessionHandler = std::make_shared<CAPISessionHandler>();
+	m_pSessionHandler = std::make_shared<CAPISessionHandler>(pGlobalChrono, pDataModel);
 }
 
 CAPI::~CAPI()
@@ -123,6 +123,8 @@ eAPIRequestType CAPI::getRequestTypeFromString(const std::string& sRequestType)
 		return AMC::eAPIRequestType::rtPost;
 	if (sLowerCaseType == "put")
 		return AMC::eAPIRequestType::rtPut;
+	if (sLowerCaseType == "head")
+		return AMC::eAPIRequestType::rtHead;
 
 	throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDAPIREQUESTTYPE);
 }
@@ -172,7 +174,8 @@ PAPIResponse CAPI::handleRequest(const std::string& sURI, const eAPIRequestType 
 	catch (ELibMCInterfaceException& IntfException) {
 		if (pLogger != nullptr)
 			pLogger->logMessage(IntfException.what(), "api", eLogLevel::Message);
-		return makeError(AMC_API_HTTP_BADREQUEST, IntfException.getErrorCode(), IntfException.what());
+		uint32_t nHTTPCode = (IntfException.getErrorCode() == LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED) ? AMC_API_HTTP_FORBIDDEN : AMC_API_HTTP_BADREQUEST;
+		return makeError(nHTTPCode, IntfException.getErrorCode(), IntfException.what());
 	}
 	catch (std::exception& StdException) {
 		if (pLogger != nullptr)

@@ -36,6 +36,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #error Never include amc_parameter.hpp from outside of amc_parameter.cpp and amc_parametergroup.cpp
 #endif
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -77,6 +78,11 @@ namespace AMC {
 		virtual PParameter duplicate() override;
 
 		virtual uint64_t getChangeCounter() override;
+
+		virtual PScalarFunctionDefinition getScalarFunctionDefinition() const override;
+		virtual PAssetDefinition getAssetDefinition() const override;
+		virtual PEnumDefinition getEnumDefinition() const override;
+		virtual PUUIDListDefinition getUUIDListDefinition() const override;
 
 	};
 	

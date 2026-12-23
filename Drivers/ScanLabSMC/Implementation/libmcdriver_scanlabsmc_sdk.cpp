@@ -40,8 +40,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <vector>
 #include <sstream>
-#include <iostream>
 #include <string>
+#include <thread>
+#include <chrono>
 
 using namespace LibMCDriver_ScanLabSMC::Impl;
 
@@ -196,9 +197,26 @@ CScanLabSMCSDK::CScanLabSMCSDK(const std::string& sDLLNameUTF8, const std::strin
 
 	auto pDirectoryCache = cacheDllDirectory();
 
-	HMODULE hLibrary = LoadLibraryW(wsLibraryFileName.data());
+	// The DLL directory and the current directory set by cacheDllDirectory() are process-wide
+	// state. Other drivers (GRPC, OIE) set them too, and their state machines initialize at the
+	// same time, so between the two calls above and this load another thread may have pointed
+	// them elsewhere (intermittent COULDNOTLOADLIBRARY at startup, 2026-10-07).
+	// LOAD_WITH_ALTERED_SEARCH_PATH with the absolute file name makes the loader resolve the
+	// dependencies from the directory of the SMC DLL itself, independent of that global state.
+	HMODULE hLibrary = 0;
+	DWORD nLastLoadError = 0;
+	for (uint32_t nAttempt = 0; (nAttempt < 5) && (hLibrary == 0); nAttempt++) {
+		if (nAttempt > 0) {
+			std::this_thread::sleep_for(std::chrono::milliseconds(200));
+			SetDllDirectoryW(m_sDLLDirectoryW.c_str());
+			SetCurrentDirectoryW(m_sDLLDirectoryW.c_str());
+		}
+		hLibrary = LoadLibraryExW(wsLibraryFileName.data(), NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+		if (hLibrary == 0)
+			nLastLoadError = GetLastError();
+	}
 	if (hLibrary == 0)
-		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTLOADLIBRARY);
+		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_COULDNOTLOADLIBRARY, "could not load SMC library " + sDLLNameUTF8 + " (Windows error " + std::to_string(nLastLoadError) + ")");
 #else // _WIN32
 	void* hLibrary = dlopen(sDLLNameUTF8.c_str(), RTLD_LAZY);
 	if (hLibrary == 0) {
@@ -245,6 +263,15 @@ CScanLabSMCSDK::CScanLabSMCSDK(const std::string& sDLLNameUTF8, const std::strin
 	this->ptr_slsc_ctrl_exec_init_laser_sequence = (PScanLabSMCPtr_slsc_ctrl_exec_init_laser_sequence)_loadScanLabSMCAddress(hLibrary, "slsc_ctrl_exec_init_laser_sequence");
 	this->ptr_slsc_ctrl_exec_shutdown_laser_sequence = (PScanLabSMCPtr_slsc_ctrl_exec_shutdown_laser_sequence)_loadScanLabSMCAddress(hLibrary, "slsc_ctrl_exec_shutdown_laser_sequence");
 	this->ptr_slsc_job_write_analog_x = (PScanLabSMCPtr_slsc_job_write_analog_x)_loadScanLabSMCAddress(hLibrary, "slsc_job_write_analog_x");
+	
+	this->ptr_slsc_ctrl_write_digital_x = (PScanLabSMCPtr_slsc_ctrl_write_digital_x)_loadScanLabSMCAddress(hLibrary, "slsc_ctrl_write_digital_x");
+	this->ptr_slsc_ctrl_write_digital_mask_x = (PScanLabSMCPtr_slsc_ctrl_write_digital_mask_x)_loadScanLabSMCAddress(hLibrary, "slsc_ctrl_write_digital_mask_x");
+
+	this->ptr_slsc_job_write_digital_x = (PScanLabSMCPtr_slsc_job_write_digital_x)_loadScanLabSMCAddress(hLibrary, "slsc_job_write_digital_x");
+	this->ptr_slsc_job_write_digital_mask_x = (PScanLabSMCPtr_slsc_job_write_digital_mask_x)_loadScanLabSMCAddress(hLibrary, "slsc_job_write_digital_mask_x");
+
+	this->ptr_slsc_cfg_register_callback_job_calculated = (PScanLabSMCPtr_slsc_cfg_register_callback_job_calculated)_loadScanLabSMCAddress(hLibrary, "slsc_cfg_register_callback_job_calculated");
+	this->ptr_slsc_job_begin_module = (PScanLabSMCPtr_slsc_job_begin_module)_loadScanLabSMCAddress(hLibrary, "slsc_job_begin_module");
 
 	m_LibraryHandle = (void*) hLibrary;
 }
@@ -655,6 +682,54 @@ slscReturnValue CScanLabSMCSDK::slsc_job_write_analog_x(size_t Handle, slsc_Anal
 		m_pLogJournal->logCall("slsc_job_write_analog_x", std::to_string(Handle) + ", " + std::to_string((uint32_t)Channel) + ", " + std::to_string(Value) + ", " + std::to_string(TimeDelay));
 
 	return this->ptr_slsc_job_write_analog_x(Handle, Channel, Value, TimeDelay);
+}
+
+slscReturnValue CScanLabSMCSDK::slsc_ctrl_write_digital_x(size_t Handle, slsc_DigitalOutput Channel, uint16_t Value)
+{
+	if (m_pLogJournal.get() != nullptr)
+		m_pLogJournal->logCall("slsc_ctrl_write_digital_x", std::to_string(Handle) + ", " + std::to_string((uint32_t)Channel) + ", " + std::to_string(Value));
+
+	return this->ptr_slsc_ctrl_write_digital_x(Handle, Channel, Value);
+}
+
+slscReturnValue CScanLabSMCSDK::slsc_ctrl_write_digital_mask_x(size_t Handle, slsc_DigitalOutput Channel, uint16_t Mask, uint16_t Value)
+{
+	if (m_pLogJournal.get() != nullptr)
+		m_pLogJournal->logCall("slsc_ctrl_write_digital_mask_x", std::to_string(Handle) + ", " + std::to_string((uint32_t)Channel) + ", " + std::to_string(Mask) + ", " + std::to_string(Value));
+
+	return this->ptr_slsc_ctrl_write_digital_mask_x(Handle, Channel, Mask, Value);
+}
+
+slscReturnValue CScanLabSMCSDK::slsc_job_write_digital_x(size_t Handle, slsc_DigitalOutput Channel, uint16_t Value, double TimeDelay)
+{
+	if (m_pLogJournal.get() != nullptr)
+		m_pLogJournal->logCall("slsc_job_write_digital_x", std::to_string(Handle) + ", " + std::to_string((uint32_t)Channel) + ", " + std::to_string(Value) + ", " + std::to_string(TimeDelay));
+
+	return this->ptr_slsc_job_write_digital_x(Handle, Channel, Value, TimeDelay);
+}
+
+slscReturnValue CScanLabSMCSDK::slsc_job_write_digital_mask_x(size_t Handle, slsc_DigitalOutput Channel, uint16_t Mask, uint16_t Value, double TimeDelay)
+{
+	if (m_pLogJournal.get() != nullptr)
+		m_pLogJournal->logCall("slsc_job_write_digital_mask_x", std::to_string(Handle) + ", " + std::to_string((uint32_t)Channel) + ", " + std::to_string(Mask) + ", " + std::to_string(Value) + ", " + std::to_string(TimeDelay));
+
+	return this->ptr_slsc_job_write_digital_mask_x(Handle, Channel, Mask, Value, TimeDelay);
+}
+
+slscReturnValue CScanLabSMCSDK::slsc_cfg_register_callback_job_calculated(size_t Handle, slsc_JobCallback Callback, void* Context)
+{
+	if (m_pLogJournal.get() != nullptr)
+		m_pLogJournal->logCall("slsc_cfg_register_callback_job_calculated", std::to_string(Handle) + ", " + std::to_string(intptr_t(Callback)) + ", " + std::to_string(intptr_t(Context)));
+	
+	return this->ptr_slsc_cfg_register_callback_job_calculated(Handle, Callback, Context);
+}
+
+slscReturnValue CScanLabSMCSDK::slsc_job_begin_module(size_t Handle, size_t* JobID, const double* StartPosition, const char* ModuleFileName)
+{
+	if (m_pLogJournal.get() != nullptr)
+		m_pLogJournal->logCall("slsc_job_begin_module", std::to_string(Handle) + ", &" + std::to_string(intptr_t(JobID)) + ", [" + std::to_string(StartPosition[0]) + ", " + std::to_string(StartPosition[1]) + "], " + std::string(ModuleFileName));
+
+	return this->ptr_slsc_job_begin_module(Handle, JobID, StartPosition, ModuleFileName);
 }
 
 void CScanLabSMCSDK::setJournal(PScanLabSMCSDKJournal pLogJournal)

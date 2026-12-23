@@ -53,6 +53,16 @@ namespace AMC {
 
 	}
 
+	void CAPIFormFields::setClientAddress(const std::string& sClientAddress)
+	{
+		m_sClientAddress = sClientAddress;
+	}
+
+	std::string CAPIFormFields::getClientAddress()
+	{
+		return m_sClientAddress;
+	}
+
 	void CAPIFormFields::addDataField (const std::string& sName, std::shared_ptr<std::vector<uint8_t>> pData)
 	{
 		m_FileData.insert(std::make_pair (sName, pData));
@@ -134,6 +144,16 @@ namespace AMC {
 		return "";
 
 
+	}
+
+	bool CAPIFormFields::getOptionalUint64RequestParameter(const std::string& sName, uint64_t& nValue)
+	{
+		std::string sValue = getRequestParameter(sName, false);
+		if (sValue.empty() || (sValue.length() > 18) || (sValue.find_first_not_of("0123456789") != std::string::npos))
+			return false;
+
+		nValue = std::stoull(sValue);
+		return true;
 	}
 
 

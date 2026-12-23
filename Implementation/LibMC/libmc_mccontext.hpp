@@ -35,6 +35,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmc_interfaces.hpp"
 #include "amc_statemachineinstance.hpp"
 #include "amc_logger_multi.hpp"
+#include "amc_logger.hpp"
 
 #include "amc_statesignalhandler.hpp"
 #include "amc_resourcepackage.hpp"
@@ -55,6 +56,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <vector> 
 
 #include "amc_driverhandler.hpp"
+#include "amc_scalarfunction.hpp"
+#include "amc_assetdefinition.hpp"
 
 #include "pugixml.hpp"
 #include "libmcplugin_dynamic.hpp"
@@ -96,13 +99,35 @@ private:
 
 	AMC::PResourcePackage m_pCoreResourcePackage;
 
+	// System thread (executes repetitive maintenance tasks)
+	std::thread m_SystemThread;
+	std::promise<void> m_SystemTerminateSignal;
+	std::future<void> m_SystemTerminateFuture;
+
+	void startSystemThread();
+	void terminateSystemThread();
+	void executeSystemThread();
+	bool systemThreadIsRunning();
+	bool systemThreadShallTerminate();
+
+
 	void loadParameterGroup (const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup);
+	static AMC::PScalarFunctionDefinition readScalarFunctionDefinition(const pugi::xml_node& parameterNode, const std::string& sContext);
+	static AMC::PAssetDefinition readAssetDefinition(const pugi::xml_node& parameterNode, const std::string& sContext);
+	static AMC::PUUIDListDefinition readUUIDListDefinition(const pugi::xml_node& parameterNode, const std::string& sContext);
+	static AMC::PEnumDefinition readEnumDefinition(const pugi::xml_node& enumNode);
+	void loadEnumerations(const pugi::xml_node& xmlNode);
+	// Fails if an option that this machine has seen before was removed from config.xml.
+	void checkEnumerationRegistry();
 	void loadParameterGroupDerives (const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup, const std::string & sStateMachineInstance);
 	void loadDriverParameterGroup (const pugi::xml_node& xmlNode, AMC::PParameterGroup pGroup);
 	void loadAccessControl(const pugi::xml_node& xmlNode);
+	void loadUserManagementPolicy(const pugi::xml_node& xmlNode);
+	void loadFirstRunSettings(const pugi::xml_node& xmlNode);
+	void initializeFirstRun();
 	void loadAlertDefinitions(const pugi::xml_node& xmlNode);
 
-	void readSignalParameters(const std::string& sSignalName, const pugi::xml_node& xmlNode, std::list<AMC::CStateSignalParameter>& Parameters, std::list<AMC::CStateSignalParameter>& Results, uint32_t& nSignalReactionTimeOut, uint32_t& nSignalQueueSize);
+	void readSignalParameters(const std::string& sSignalName, const pugi::xml_node& xmlNode, std::vector<AMC::CStateSignalParameter>& Parameters, std::vector<AMC::CStateSignalParameter>& Results, uint32_t& nSignalReactionTimeOut, uint32_t & nAutomaticArchiveTimeInMS, uint32_t& nSignalQueueSize);
 
 
 protected:
@@ -116,9 +141,13 @@ public:
 
 	void ParseConfiguration(const std::string & sXMLString) override;
 
+	void SetParameterOverride(const std::string& sParameterPath, const std::string& sParameterValue) override;
+
 	void RegisterLibraryPath(const std::string& sLibraryName, const std::string& sLibraryPath, const std::string& sLibraryResource) override;
 
 	void SetTempBasePath(const std::string& sTempBasePath) override;
+
+	void SetFirstRunSetupCode(const std::string& sSetupCode) override;
 
 	void StartAllThreads() override;	
 

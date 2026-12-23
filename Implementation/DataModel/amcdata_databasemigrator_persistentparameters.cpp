@@ -54,6 +54,19 @@ namespace AMCData {
 			break;
 		}
 
+		case 25: {
+			std::string sEnumOptions = "CREATE TABLE `enumoptions` (";
+			sEnumOptions += "`enumname` varchar ( 64 ) NOT NULL,";
+			sEnumOptions += "`optionvalue` varchar ( 64 ) NOT NULL,";
+			sEnumOptions += "`status` varchar ( 64 ) NOT NULL,";
+			sEnumOptions += "`firstseen` varchar ( 64 ) NOT NULL,";
+			sEnumOptions += "`lastseen` varchar ( 64 ) NOT NULL,";
+			sEnumOptions += "UNIQUE (`enumname`, `optionvalue`))";
+			pTransaction->executeStatement(sEnumOptions);
+
+			break;
+		}
+
 		}
 	}
 

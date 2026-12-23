@@ -41,12 +41,20 @@ Abstract: This is a stub class definition of CSMCJob
 #define SCANLABSMC_MICROSTEPSPERSECOND 100000
 #define SCANLABSMC_MIN_MAXPOWERINWATTS 1.0
 #define SCANLABSMC_MAX_MAXPOWERINWATTS 1000000.0
+#define SCANLABSMC_LASERPOWERPOLICY_TOLERANCE 1.0E-6
+
+// A hatch whose start lies within this distance of the end of the previous hatch mark (in mm,
+// per axis) continues that mark without a jump. Toolpath coordinates are integer multiples of
+// the toolpath unit (typically 1 um), so a real gap is far larger than this.
+#define SCANLABSMC_HATCHCHAIN_TOLERANCE_MM 1.0E-6
 
 #include <array>
 #include <thread>
 #include <cmath>
-//#include <iostream>
+#include <cstring>
 #include <chrono>
+#include <filesystem>
+#include <system_error>
 
 using namespace LibMCDriver_ScanLabSMC::Impl;
 
@@ -54,36 +62,69 @@ using namespace LibMCDriver_ScanLabSMC::Impl;
  Class definition of CSMCJob
 **************************************************************************************************************************/
 
-CSMCJobInstance::CSMCJobInstance(PSMCContextHandle pContextHandle, double dStartPositionX, double dStartPositionY, LibMCEnv::PWorkingDirectory pWorkingDirectory, std::string sSimulationSubDirectory, bool bSendToHardware, double dMaxPowerInWatts)
+CSMCJobInstance::CSMCJobInstance(PSMCContextHandle pContextHandle, LibMCEnv::PDriverEnvironment pDriverEnvironment, double dStartPositionX, double dStartPositionY, LibMCEnv::PWorkingDirectory pWorkingDirectory, std::string sSimulationSubDirectory, bool bSendToHardware, bool bSimulationFileOutputEnabled, double dMaxPowerInWatts, LibMCDriver_ScanLabSMC::eLaserPowerPolicy laserPowerPolicy)
     : m_pContextHandle(pContextHandle), 
-    m_JobID(0), 
-    m_bIsFinalized(false), 
-    m_pWorkingDirectory (pWorkingDirectory), 
+    m_pDriverEnvironment(pDriverEnvironment),
+    m_pWorkingDirectory (pWorkingDirectory),
     m_sSimulationSubDirectory (sSimulationSubDirectory),
+    m_JobID(0),
+    m_bIsFinalized(false),
     m_bHasJobDuration (false),
     m_dJobDuration (0.0),
     m_bSendToHardware (bSendToHardware),
-    m_dMaxPowerInWatts (dMaxPowerInWatts)
+    m_bSimulationFileOutputEnabled (bSimulationFileOutputEnabled),
+    m_dMaxPowerInWatts (dMaxPowerInWatts),
+    m_LaserPowerPolicy (laserPowerPolicy),
+    m_bHasHatchMarkEnd (false),
+    m_dHatchMarkEndX (0.0),
+    m_dHatchMarkEndY (0.0)
 {
-
-
-
-
     if (m_pWorkingDirectory.get() == nullptr)
         throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
     if (m_pContextHandle.get() == nullptr)
         throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+    if (m_pDriverEnvironment.get() == nullptr)
+        throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
 
     m_pSDK = m_pContextHandle->getSDK();
 
+    // Same layout as SimOutputFileDirectory in CSMCConfiguration::buildConfigurationXML.
+    m_sSimulationOutputDirectory = m_pWorkingDirectory->GetAbsoluteFilePath();
+    if (!m_sSimulationSubDirectory.empty())
+        m_sSimulationOutputDirectory += "/" + m_sSimulationSubDirectory;
+
     auto contextHandle = m_pContextHandle->getHandle();
-    m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_begin(contextHandle, &m_JobID));
-    
 
-    slsc_RecordSet eRecordSetA = slsc_RecordSet::slsc_RecordSet_SetPositions;
-    slsc_RecordSet eRecordSetB = slsc_RecordSet::slsc_RecordSet_LaserSwitches;
+    if (m_bSendToHardware) {
 
-    //m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_start_record(contextHandle, eRecordSetA, eRecordSetB));
+        // Initialize digital output to 0
+        m_pSDK->checkError(contextHandle, m_pSDK->slsc_ctrl_write_digital_x(contextHandle, slsc_DigitalOutput::slsc_DigitalOutput_1, 0));
+
+        // Begin job
+        m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_begin(contextHandle, &m_JobID));
+
+        // Set digital output to 1
+        m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_write_digital_x(contextHandle, slsc_DigitalOutput::slsc_DigitalOutput_1, 1, 0));
+
+        slsc_RecordSet eRecordSetA = slsc_RecordSet::slsc_RecordSet_SetPositions;
+        slsc_RecordSet eRecordSetB = slsc_RecordSet::slsc_RecordSet_LaserSwitches;
+
+        m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_start_record(contextHandle, eRecordSetA, eRecordSetB));
+    }
+    else
+    {
+        // To start Module recording at start position (0,0).
+        size_t JobID = 0;
+        double StartPosition[2] = { 0.0, 0.0 };
+            
+        m_tmpSimulationFile = m_pWorkingDirectory->AddManagedTempFile("slm");
+
+		auto sSimulationFileName = m_tmpSimulationFile->GetAbsoluteFileName();
+
+        m_pDriverEnvironment->LogMessage("Starting layer planning; simulation module file: " + sSimulationFileName);
+        m_pSDK->slsc_job_begin_module(contextHandle, &JobID, StartPosition, sSimulationFileName.c_str());
+    }
+
 
     if (dMaxPowerInWatts < SCANLABSMC_MIN_MAXPOWERINWATTS || dMaxPowerInWatts > SCANLABSMC_MAX_MAXPOWERINWATTS)
 		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDMAXPOWERVALUE);
@@ -91,7 +132,126 @@ CSMCJobInstance::CSMCJobInstance(PSMCContextHandle pContextHandle, double dStart
 
 CSMCJobInstance::~CSMCJobInstance()
 {
+    // Safety net for jobs whose data was never read (exception in the plugin, context re-creation
+    // after an error, simulation output enabled but LoadSimulationData not called). The helpers
+    // report failures as warnings instead of throwing; only the logging itself can still throw.
+    try {
+        deleteWorkingFileQuietly(m_tmpSimulationFile, "simulation module file");
+        resolveSimulationOutputFilePrefix();
+        deleteSimulationOutputFilesQuietly();
+    }
+    catch (const std::exception& E) {
+        m_pDriverEnvironment->LogWarning(std::string("could not clean up temporary files of SMC job: ") + E.what());
+    }
+}
 
+void CSMCJobInstance::deleteWorkingFileQuietly(LibMCEnv::PWorkingFile& pFile, const std::string& sPurpose)
+{
+    if (pFile.get() == nullptr)
+        return;
+
+    std::string sFileName = pFile->GetAbsoluteFileName();
+
+    if (pFile->FileExists()) {
+        // DeleteFromDisk reports a failure (e.g. SMC still holding the handle) as false and does not throw.
+        // The file stays managed, so the working directory cleanup removes it at the latest.
+        if (pFile->DeleteFromDisk()) {
+            m_pDriverEnvironment->LogMessage("Deleted " + sPurpose + ": " + sFileName);
+        }
+        else {
+            m_pDriverEnvironment->LogWarning("Could not delete " + sPurpose + ", it will be removed with the working directory: " + sFileName);
+        }
+    }
+
+    pFile = nullptr;
+}
+
+void CSMCJobInstance::resolveSimulationOutputFilePrefix()
+{
+    if (!m_sSimulationOutputFilePrefix.empty())
+        return;
+    if (m_bSendToHardware || !m_bSimulationFileOutputEnabled)
+        return;
+
+    auto contextHandle = m_pContextHandle->getHandle();
+
+    std::vector<char> buffer;
+    buffer.resize(16384);
+    uint32_t nErrorCode = m_pSDK->slsc_ctrl_get_simulation_filename(contextHandle, m_JobID, buffer.data(), buffer.size());
+    if (nErrorCode != 0) {
+        m_pDriverEnvironment->LogWarning("SMC did not report a simulation output file name for job " + std::to_string(m_JobID) + " (error " + std::to_string(nErrorCode) + "), its simulation output files will stay in the working directory.");
+        return;
+    }
+    buffer.at(buffer.size() - 1) = 0;
+
+    std::string sSimulationFileName(buffer.data());
+    if (sSimulationFileName.empty())
+        return;
+
+    // SMC rotates the output into <base>.csv, <base>.1.csv, ... and writes <base>.xml, so only the
+    // base name without extension is kept.
+    size_t nDotPosition = sSimulationFileName.rfind('.');
+    if ((nDotPosition != std::string::npos) && (nDotPosition > 0))
+        m_sSimulationOutputFilePrefix = sSimulationFileName.substr(0, nDotPosition);
+    else
+        m_sSimulationOutputFilePrefix = sSimulationFileName;
+}
+
+std::string CSMCJobInstance::getSimulationOutputFileName()
+{
+    auto contextHandle = m_pContextHandle->getHandle();
+
+    std::vector<char> buffer;
+    buffer.resize(16384);
+    m_pSDK->checkError(contextHandle, m_pSDK->slsc_ctrl_get_simulation_filename(contextHandle, m_JobID, buffer.data(), buffer.size()));
+    buffer.at(buffer.size() - 1) = 0;
+
+    std::string sSimulationFileName(buffer.data());
+
+    return m_sSimulationOutputDirectory + "/" + sSimulationFileName;
+}
+
+void CSMCJobInstance::deleteSimulationOutputFilesQuietly()
+{
+    if (m_sSimulationOutputFilePrefix.empty())
+        return;
+
+    namespace fs = std::filesystem;
+    std::error_code ec;
+
+    fs::path simulationDirectory = fs::u8path(m_sSimulationOutputDirectory);
+    if (!fs::is_directory(simulationDirectory, ec)) {
+        m_sSimulationOutputFilePrefix.clear();
+        return;
+    }
+
+    // The prefix contains job ID and timestamp; the dot keeps Simulation_ID_1_TS_x. apart from Simulation_ID_10_TS_y.
+    const std::string sMatch = m_sSimulationOutputFilePrefix + ".";
+    uint32_t nDeletedCount = 0;
+
+    for (const auto& entry : fs::directory_iterator(simulationDirectory, ec)) {
+        if (!entry.is_regular_file(ec))
+            continue;
+
+        std::string sFileName = entry.path().filename().u8string();
+        if (sFileName.compare(0, sMatch.size(), sMatch) != 0)
+            continue;
+
+        std::error_code removeError;
+        if (fs::remove(entry.path(), removeError) && !removeError) {
+            nDeletedCount++;
+        }
+        else {
+            m_pDriverEnvironment->LogWarning("Could not delete SMC simulation output file " + sFileName + ": " + removeError.message());
+        }
+    }
+
+    if (ec)
+        m_pDriverEnvironment->LogWarning("Could not enumerate SMC simulation output directory " + m_sSimulationOutputDirectory + ": " + ec.message());
+
+    m_pDriverEnvironment->LogMessage("Deleted " + std::to_string(nDeletedCount) + " SMC simulation output file(s) for " + m_sSimulationOutputFilePrefix);
+
+    m_sSimulationOutputFilePrefix.clear();
 }
 
 LibMCDriver_ScanLabSMC_uint64 CSMCJobInstance::GetJobID()
@@ -106,15 +266,64 @@ void CSMCJobInstance::Finalize()
     
     auto contextHandle = m_pContextHandle->getHandle();
 
-    //m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_stop_record(contextHandle));
+    // Set digital output to 0
+    m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_write_digital_x(contextHandle, slsc_DigitalOutput::slsc_DigitalOutput_1, 0, 0));
+
+	// Stop recording
+    m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_stop_record(contextHandle));
 
     m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_end(contextHandle));
     m_bIsFinalized = true;
+    clearHatchMarkEnd();
+}
+
+void CSMCJobInstance::jumpToHatchStart(slscHandle contextHandle, double dStartX, double dStartY)
+{
+    if (m_bHasHatchMarkEnd
+        && (std::abs(dStartX - m_dHatchMarkEndX) <= SCANLABSMC_HATCHCHAIN_TOLERANCE_MM)
+        && (std::abs(dStartY - m_dHatchMarkEndY) <= SCANLABSMC_HATCHCHAIN_TOLERANCE_MM))
+        return;
+
+    std::array<double, 3> startPosition;
+    startPosition[0] = dStartX;
+    startPosition[1] = dStartY;
+    startPosition[2] = 0.0;
+    m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_jump(contextHandle, startPosition.data()));
+}
+
+void CSMCJobInstance::setHatchMarkEnd(double dEndX, double dEndY)
+{
+    m_bHasHatchMarkEnd = true;
+    m_dHatchMarkEndX = dEndX;
+    m_dHatchMarkEndY = dEndY;
+}
+
+void CSMCJobInstance::clearHatchMarkEnd()
+{
+    m_bHasHatchMarkEnd = false;
+    m_dHatchMarkEndX = 0.0;
+    m_dHatchMarkEndY = 0.0;
 }
 
 bool CSMCJobInstance::IsFinalized()
 {
     return m_bIsFinalized;
+}
+
+double CSMCJobInstance::convertPowerToFactor(double dPowerInWatts)
+{
+    double dPowerFactor = dPowerInWatts / m_dMaxPowerInWatts;
+    if (!std::isfinite(dPowerFactor))
+        throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE, "invalid laser power: " + std::to_string(dPowerInWatts) + " W");
+
+    if ((m_LaserPowerPolicy == eLaserPowerPolicy::Strict) && ((dPowerFactor < -SCANLABSMC_LASERPOWERPOLICY_TOLERANCE) || (dPowerFactor > 1.0 + SCANLABSMC_LASERPOWERPOLICY_TOLERANCE)))
+        throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_LASERPOWEROUTOFRANGE, "laser power of " + std::to_string(dPowerInWatts) + " W is outside of the range 0 W - " + std::to_string(m_dMaxPowerInWatts) + " W");
+
+    if (dPowerFactor < 0.0)
+        return 0.0;
+    if (dPowerFactor > 1.0)
+        return 1.0;
+    return dPowerFactor;
 }
 
 void CSMCJobInstance::drawPolylineEx(slscHandle contextHandle, const uint64_t nPointsBufferSize, const LibMCDriver_ScanLabSMC::sPoint2D* pPointsBuffer, bool bIsClosed, double dPowerInWatts)
@@ -125,14 +334,25 @@ void CSMCJobInstance::drawPolylineEx(slscHandle contextHandle, const uint64_t nP
     if (pPointsBuffer == nullptr)
         throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
 
-    double dPowerFactor = dPowerInWatts / m_dMaxPowerInWatts;
-    m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_write_analog_x(contextHandle, slsc_AnalogOutput::slsc_AnalogOutput_1, dPowerFactor, 0.0));
+    // A polyline always starts with a jump, and a hatch after it as well.
+    clearHatchMarkEnd();
+
+    // The laser power of a polyline is given in the same way as for hatches (drawHatchesEx): as
+    // the ramp parameter of the active channel of the automatic laser control. SCANmotionControl
+    // stores that parameter with every sampled position of the planned trajectory, and this is
+    // where the consumers of the trajectory read the power from. slsc_job_write_analog_x, which
+    // was used here before, only adds an output trigger for ANALOGOUT1 and leaves the ramp
+    // parameter at the value of the preceding hatch, so contours were exposed with the hatch power.
+    std::array<double, 1> paraPower;
+    paraPower[0] = convertPowerToFactor(dPowerInWatts);
 
     auto& startPoint = pPointsBuffer[0];
-    std::array<double, 2> startPosition;
+    std::array<double, 3> startPosition;
     startPosition[0] = startPoint.m_X;
     startPosition[1] = startPoint.m_Y;
+    startPosition[2] = 0.0;
     m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_jump(contextHandle, startPosition.data()));
+    m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_enable(contextHandle, paraPower.data()));
 
     slsc_PolylineOptions polyLineOptions;
     if (bIsClosed) {
@@ -146,10 +366,11 @@ void CSMCJobInstance::drawPolylineEx(slscHandle contextHandle, const uint64_t nP
 
     for (size_t nPointIndex = 1; nPointIndex < nPointsBufferSize; nPointIndex++) {
         auto& nextPoint = pPointsBuffer[nPointIndex];
-        std::array<double, 2> nextPosition;
+        std::array<double, 3> nextPosition;
         nextPosition[0] = nextPoint.m_X;
         nextPosition[1] = nextPoint.m_Y;
-        m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_line(contextHandle, nextPosition.data()));
+		nextPosition[2] = 0.0;
+        m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_line(contextHandle, nextPosition.data(), paraPower.data()));
     }
 
     m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_end_polyline(contextHandle));
@@ -208,9 +429,7 @@ void CSMCJobInstance::drawHatchesEx(const LibMCDriver_ScanLabSMC_uint64 nHatches
         throw std::runtime_error("Job is already finalized!");
 
     //std::array<double, 1> paraPower;
-    double dPowerFactor = dPowerInWatts / m_dMaxPowerInWatts;
-
-	//std::cout << "drawing hatches with laser power " << dPowerInWatts << " and max power " << m_dMaxPowerInWatts << std::endl;
+    double dPowerFactor = convertPowerToFactor(dPowerInWatts);
 
     if (nHatchesBufferSize > 0) {
         if (pHatchesBuffer == nullptr)
@@ -220,25 +439,26 @@ void CSMCJobInstance::drawHatchesEx(const LibMCDriver_ScanLabSMC_uint64 nHatches
 
         m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_set_jump_speed(contextHandle, dJumpSpeed));
         m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_set_mark_speed(contextHandle, dMarkSpeed));
-        m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_write_analog_x(contextHandle, slsc_AnalogOutput::slsc_AnalogOutput_1, dPowerFactor, 0.0));
 
         for (uint64_t nHatchIndex = 0; nHatchIndex < nHatchesBufferSize; nHatchIndex++) {
             auto& hatch = pHatchesBuffer[nHatchIndex];
-            std::array<double, 2> point1;
+            std::array<double, 3> point1;
             point1[0] = hatch.m_X1;
             point1[1] = hatch.m_Y1;
+            point1[2] = 0.0;
 
-            std::array<double, 2> point2;
+            std::array<double, 3> point2;
             point2[0] = hatch.m_X2;
             point2[1] = hatch.m_Y2;
+            point2[2] = 0.0;
+                        
+            std::array<double, 1> paraPower;
+            paraPower[0] = dPowerFactor;
 
-
-            m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_jump(contextHandle, point1.data()));
-            m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_line(contextHandle, point2.data()));
-
-            //m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_enable(contextHandle, paraPower.data()));
-            //m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_line(contextHandle, point2.data(), paraPower.data()));
-
+            jumpToHatchStart(contextHandle, point1[0], point1[1]);
+            m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_enable(contextHandle, paraPower.data()));
+            m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_line(contextHandle, point2.data(), paraPower.data()));
+            setHatchMarkEnd(point2[0], point2[1]);
         }
     }
 
@@ -265,24 +485,27 @@ void CSMCJobInstance::drawHatchesExLinearPower(const LibMCDriver_ScanLabSMC_uint
 
         for (uint64_t nHatchIndex = 0; nHatchIndex < nHatchesBufferSize; nHatchIndex++) {
             auto& hatch = pHatchesBuffer[nHatchIndex];
-            std::array<double, 2> point1;
+            std::array<double, 3> point1;
             point1[0] = hatch.m_X1;
             point1[1] = hatch.m_Y1;
+            point1[2] = 0.0;
 
-            std::array<double, 2> point2;
+            std::array<double, 3> point2;
             point2[0] = hatch.m_X2;
             point2[1] = hatch.m_Y2;
+            point2[2] = 0.0;
 
             std::array<double, 1> paraPower1;
-            paraPower1[0] = PowerValuesInWatts1.at (nHatchIndex) / m_dMaxPowerInWatts;
+            paraPower1[0] = convertPowerToFactor(PowerValuesInWatts1.at (nHatchIndex));
 
             std::array<double, 1> paraPower2;
-            paraPower2[0] = PowerValuesInWatts2.at(nHatchIndex) / m_dMaxPowerInWatts;
+            paraPower2[0] = convertPowerToFactor(PowerValuesInWatts2.at(nHatchIndex));
 
 
-            m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_jump(contextHandle, point1.data()));
+            jumpToHatchStart(contextHandle, point1[0], point1[1]);
             m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_enable(contextHandle, paraPower1.data()));
             m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_line(contextHandle, point2.data(), paraPower2.data()));
+            setHatchMarkEnd(point2[0], point2[1]);
 
         }
     }
@@ -314,13 +537,15 @@ void CSMCJobInstance::drawHatchesExNonLinearPower(const LibMCDriver_ScanLabSMC_u
 
         for (uint64_t nHatchIndex = 0; nHatchIndex < nHatchesBufferSize; nHatchIndex++) {
             auto& hatch = pHatchesBuffer[nHatchIndex];
-            std::array<double, 2> point1;
+            std::array<double, 3> point1;
             point1[0] = hatch.m_X1;
             point1[1] = hatch.m_Y1;
+            point1[2] = 0.0;
 
-            std::array<double, 2> point2;
+            std::array<double, 3> point2;
             point2[0] = hatch.m_X2;
             point2[1] = hatch.m_Y2;
+            point2[2] = 0.0;
 
             double dX = point2[0] - point1[0];
             double dY = point2[1] - point1[1];
@@ -329,7 +554,7 @@ void CSMCJobInstance::drawHatchesExNonLinearPower(const LibMCDriver_ScanLabSMC_u
             double dLastSection = 0.0;
 
             std::array<double, 1> paraPower1;
-            paraPower1[0] = PowerValues1.at(nHatchIndex) / m_dMaxPowerInWatts;
+            paraPower1[0] = convertPowerToFactor(PowerValues1.at(nHatchIndex));
 
             uint32_t nSubinterpolationCount = SubInterpolationCounts.at(nHatchIndex);
 
@@ -342,11 +567,11 @@ void CSMCJobInstance::drawHatchesExNonLinearPower(const LibMCDriver_ScanLabSMC_u
                 double dSectionDelta = dCurrentSection - dLastSection;
 
                 if (dSectionDelta < 0.0)
-                    throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INTERPOLATIONDATAISNOTINCREASING);
+                    throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INTERPOLATIONDATAISNOTINCREASING, "interpolation data is not increasing: " + std::to_string (dLastSection) + " MUST be smaller than " + std::to_string (dCurrentSection));
 
                 auto& section = paraSections.at(nSubinterpolationIndex);
                 section.m_dS = dSectionDelta;
-                section.m_dParaTargetFactor = interpolationData.m_Value / m_dMaxPowerInWatts;
+                section.m_dParaTargetFactor = convertPowerToFactor(interpolationData.m_Value);
 
                 dLastSection = dCurrentSection;
                 nTotalInterpolationIndex++;
@@ -355,7 +580,7 @@ void CSMCJobInstance::drawHatchesExNonLinearPower(const LibMCDriver_ScanLabSMC_u
             double dSectionDelta = dLen - dLastSection;
             auto& section = paraSections.at(nSubinterpolationCount);
             section.m_dS = dSectionDelta;
-            section.m_dParaTargetFactor = PowerValues2.at(nHatchIndex) / m_dMaxPowerInWatts;
+            section.m_dParaTargetFactor = convertPowerToFactor(PowerValues2.at(nHatchIndex));
 
             //paraSections.push_back({  });
 
@@ -364,9 +589,10 @@ void CSMCJobInstance::drawHatchesExNonLinearPower(const LibMCDriver_ScanLabSMC_u
             multiTarget.m_pTargets = paraSections.data();
 
 
-            m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_jump(contextHandle, point1.data()));
+            jumpToHatchStart(contextHandle, point1[0], point1[1]);
             m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_para_enable(contextHandle, paraPower1.data()));
             m_pSDK->checkError(contextHandle, m_pSDK->slsc_job_multi_para_line(contextHandle, point2.data(), &multiTarget));
+            setHatchMarkEnd(point2[0], point2[1]);
 
         }
     }
@@ -383,7 +609,7 @@ void CSMCJobInstance::Execute(const bool bBlocking)
 {
     auto contextHandle = m_pContextHandle->getHandle();
 
-    //std::cout << "Waiting for execution" << std::endl;
+    m_pDriverEnvironment->LogMessage("Waiting for execution readiness");
 
     slsc_ExecState execState1 = slsc_ExecState::slsc_ExecState_NotInitOrError;
     while (execState1 != slsc_ExecState::slsc_ExecState_ReadyForExecution) {
@@ -391,11 +617,11 @@ void CSMCJobInstance::Execute(const bool bBlocking)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     } 
 
-    //std::cout << "Starting execution" << std::endl;
+    m_pDriverEnvironment->LogMessage("Starting execution");
 
     m_pSDK->checkError(contextHandle, m_pSDK->slsc_ctrl_start_execution(contextHandle));
 
-    //std::cout << "Waiting for execution finished" << std::endl;
+    m_pDriverEnvironment->LogMessage("Waiting for execution to finish");
 
     slsc_ExecState execState2 = slsc_ExecState::slsc_ExecState_Executing;
     while (execState2 == slsc_ExecState::slsc_ExecState_Executing) {
@@ -403,16 +629,20 @@ void CSMCJobInstance::Execute(const bool bBlocking)
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     } 
 
+    m_pDriverEnvironment->LogMessage("Execution finished");
 
+    // SMC has closed its simulation output files now; remember their name so that the destructor
+    // can delete them even if nobody calls LoadSimulationData.
+    resolveSimulationOutputFilePrefix();
 }
 
 bool CSMCJobInstance::IsExecuting()
-{
-    return false;
+{	
+	return false;
 }
 
 void CSMCJobInstance::WaitForExecution(const LibMCDriver_ScanLabSMC_uint32 nTimeOutInMilliseconds)
-{
+{    
 
 }
 
@@ -672,8 +902,6 @@ void CSMCJobInstance::ExecuteLaserInitSequence()
 {
     auto contextHandle = m_pContextHandle->getHandle();
 
-    //std::cout << "Executing laser init sequence" << std::endl;
- 
     m_pSDK->checkError(contextHandle, m_pSDK->slsc_ctrl_exec_init_laser_sequence(contextHandle));
 }
 
@@ -681,13 +909,16 @@ void CSMCJobInstance::ExecuteLaserShutdownSequence()
 {
     auto contextHandle = m_pContextHandle->getHandle();
 
-    //std::cout << "Executing laser shutdown sequence" << std::endl;
-
     m_pSDK->checkError(contextHandle, m_pSDK->slsc_ctrl_exec_shutdown_laser_sequence(contextHandle));
 }
 
 void CSMCJobInstance::ReadSimulationFile(LibMCEnv::PDataTable pDataTable)
 {
+    // In simulation mode the data comes from the SMC simulation output files, which the
+    // configuration may have switched off. The hardware log record does not depend on them.
+    if (!m_bSendToHardware && !m_bSimulationFileOutputEnabled)
+        throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONFILEOUTPUTDISABLED);
+
     slsc_VersionInfo version = m_pSDK->slsc_cfg_get_scanmotioncontrol_version();
 
     if (version.m_nMajor == 0) {
@@ -717,20 +948,8 @@ void CSMCJobInstance::ReadSimulationFile_SMC_v0_8(LibMCEnv::PDataTable pDataTabl
     if (pDataTable.get() == nullptr)
         throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
 
-    auto contextHandle = m_pContextHandle->getHandle();
-
-    std::vector<char> buffer;
-    buffer.resize(16384);
-    m_pSDK->checkError(contextHandle, m_pSDK->slsc_ctrl_get_simulation_filename(contextHandle, m_JobID, buffer.data (), buffer.size ()));
-    buffer.at(buffer.size() - 1) = 0;
-
-    std::string sSimulationFileName(buffer.data());
-
-    std::string sSimulationDirectory = m_pWorkingDirectory->GetAbsoluteFilePath() + "/";
-    if (!m_sSimulationSubDirectory.empty ())
-        sSimulationDirectory += m_sSimulationSubDirectory + "/";
-
-    CSMCSimulationParser parser(sSimulationDirectory + sSimulationFileName);
+    resolveSimulationOutputFilePrefix();
+    std::string sSimulationFileName = getSimulationOutputFileName();
 
     pDataTable->AddColumn("timestamp", "Timestamp", LibMCEnv::eDataTableColumnType::DoubleColumn);
     pDataTable->AddColumn("x", "X", LibMCEnv::eDataTableColumnType::DoubleColumn);
@@ -740,23 +959,31 @@ void CSMCJobInstance::ReadSimulationFile_SMC_v0_8(LibMCEnv::PDataTable pDataTabl
     pDataTable->AddColumn("active2", "Active Channel 2", LibMCEnv::eDataTableColumnType::DoubleColumn);
     pDataTable->AddColumn("cmdindex", "Command Index", LibMCEnv::eDataTableColumnType::Int32Column);
 
-    std::vector<double> timestampValues;
-    parser.readTimestampValues(timestampValues);
-    pDataTable->SetDoubleColumnValues("timestamp", timestampValues);
-    timestampValues.resize(0);
+    {
+        // Scoped so that the parser has released the file before it is deleted below.
+        CSMCSimulationParser parser(sSimulationFileName);
 
-    std::vector<double> xValues;
-    parser.readXValues(xValues);
-    pDataTable->SetDoubleColumnValues("x", xValues);
-    xValues.resize(0);
+        std::vector<double> timestampValues;
+        parser.readTimestampValues(timestampValues);
+        pDataTable->SetDoubleColumnValues("timestamp", timestampValues);
+        timestampValues.resize(0);
 
-    std::vector<double> yValues;
-    parser.readYValues(yValues);
-    pDataTable->SetDoubleColumnValues("y", yValues);
-    yValues.resize(0);
+        std::vector<double> xValues;
+        parser.readXValues(xValues);
+        pDataTable->SetDoubleColumnValues("x", xValues);
+        xValues.resize(0);
 
-    m_dJobDuration = (double)parser.getCount() / (double)SCANLABSMC_MICROSTEPSPERSECOND;
-    m_bHasJobDuration = true;
+        std::vector<double> yValues;
+        parser.readYValues(yValues);
+        pDataTable->SetDoubleColumnValues("y", yValues);
+        yValues.resize(0);
+
+        m_dJobDuration = (double)parser.getCount() / (double)SCANLABSMC_MICROSTEPSPERSECOND;
+        m_bHasJobDuration = true;
+    }
+
+    // The table holds everything; the simulation output is not needed any more.
+    deleteSimulationOutputFilesQuietly();
 }
 
 void CSMCJobInstance::ReadSimulationFile_SMC_v1_0(LibMCEnv::PDataTable pDataTable)
@@ -764,20 +991,8 @@ void CSMCJobInstance::ReadSimulationFile_SMC_v1_0(LibMCEnv::PDataTable pDataTabl
     if (pDataTable.get() == nullptr)
         throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
 
-    auto contextHandle = m_pContextHandle->getHandle();
-
-    std::vector<char> buffer;
-    buffer.resize(16384);
-    m_pSDK->checkError(contextHandle, m_pSDK->slsc_ctrl_get_simulation_filename(contextHandle, m_JobID, buffer.data(), buffer.size()));
-    buffer.at(buffer.size() - 1) = 0;
-
-    std::string sSimulationFileName(buffer.data());
-
-    std::string sSimulationDirectory = m_pWorkingDirectory->GetAbsoluteFilePath() + "/";
-    if (!m_sSimulationSubDirectory.empty())
-        sSimulationDirectory += m_sSimulationSubDirectory + "/";
-
-    CSMCCSVParser parser(sSimulationDirectory + sSimulationFileName, ';');
+    resolveSimulationOutputFilePrefix();
+    std::string sSimulationFileName = getSimulationOutputFileName();
 
     std::vector<double>     scanheadX;            // DisplacedX_Galvo_1
     std::vector<double>     scanheadY;            // DisplacedY_Galvo_1
@@ -795,28 +1010,28 @@ void CSMCJobInstance::ReadSimulationFile_SMC_v1_0(LibMCEnv::PDataTable pDataTabl
         {{CSMCCSVParser::FieldParserType::Double, CSMCCSVParser::FieldProcessingStep::Extend | CSMCCSVParser::FieldProcessingStep::Interpolate }, &scanheadY},
         {{CSMCCSVParser::FieldParserType::LaserSignal,CSMCCSVParser::FieldProcessingStep::Nop}, &laserSignal},
         {{CSMCCSVParser::FieldParserType::UInt32,CSMCCSVParser::FieldProcessingStep::Nop}, &laserToggle},
-        {{CSMCCSVParser::FieldParserType::None,CSMCCSVParser::FieldProcessingStep::Nop}, nullptr},
-        {{CSMCCSVParser::FieldParserType::None,CSMCCSVParser::FieldProcessingStep::Nop}, nullptr},
+        //{{CSMCCSVParser::FieldParserType::None,CSMCCSVParser::FieldProcessingStep::Nop}, nullptr},
+        //{{CSMCCSVParser::FieldParserType::None,CSMCCSVParser::FieldProcessingStep::Nop}, nullptr},
+        {{CSMCCSVParser::FieldParserType::Double,CSMCCSVParser::FieldProcessingStep::Nop}, &activeChannel0},
+        {{CSMCCSVParser::FieldParserType::Double,CSMCCSVParser::FieldProcessingStep::Nop}, &activeChannel1},
         {{CSMCCSVParser::FieldParserType::Int,CSMCCSVParser::FieldProcessingStep::Nop}, &cmdCount},
         {{CSMCCSVParser::FieldParserType::None,CSMCCSVParser::FieldProcessingStep::Nop}, nullptr},
         {{CSMCCSVParser::FieldParserType::None,CSMCCSVParser::FieldProcessingStep::Nop}, nullptr},
         {{CSMCCSVParser::FieldParserType::Timestamp,CSMCCSVParser::FieldProcessingStep::Nop}, &timestampValues}
     };
 
-    parser.Parse(bindings);
-
-#if NOT_IMPLEMENTED
-    const auto& headers = parser.getHeader();
-    const auto& types = parser.getColumnTypes();
-    const auto& rows = parser.getRows();
-#endif
+    {
+        // Scoped so that the parser has released the file before it is deleted at the end.
+        CSMCCSVParser parser(sSimulationFileName, ';');
+        parser.Parse(bindings);
+    }
 
     pDataTable->AddColumn("timestamp", "Timestamp", LibMCEnv::eDataTableColumnType::DoubleColumn);
     pDataTable->AddColumn("x", "X", LibMCEnv::eDataTableColumnType::DoubleColumn);
     pDataTable->AddColumn("y", "Y", LibMCEnv::eDataTableColumnType::DoubleColumn);
     pDataTable->AddColumn("laseron", "LaserOn", LibMCEnv::eDataTableColumnType::Uint32Column);
+    pDataTable->AddColumn("power", "Laser Power", LibMCEnv::eDataTableColumnType::DoubleColumn);
     pDataTable->AddColumn("active1", "Active Channel 1", LibMCEnv::eDataTableColumnType::DoubleColumn);
-    pDataTable->AddColumn("active2", "Active Channel 2", LibMCEnv::eDataTableColumnType::DoubleColumn);
     pDataTable->AddColumn("cmdindex", "Command Index", LibMCEnv::eDataTableColumnType::Int32Column);
 
     m_dJobDuration = (double)timestampValues.size() / (double)SCANLABSMC_MICROSTEPSPERSECOND;
@@ -833,6 +1048,15 @@ void CSMCJobInstance::ReadSimulationFile_SMC_v1_0(LibMCEnv::PDataTable pDataTabl
 
     pDataTable->SetUint32ColumnValues("laseron", laserSignal);
     laserSignal.resize(0);
+
+    pDataTable->SetDoubleColumnValues("power", activeChannel0);
+    activeChannel0.resize(0);
+
+    pDataTable->SetDoubleColumnValues("active1", activeChannel1);
+    activeChannel1.resize(0);
+
+    // The table holds everything; the simulation output is not needed any more.
+    deleteSimulationOutputFilesQuietly();
 }
 
 void CSMCJobInstance::ReadLogRecordFile(LibMCEnv::PDataTable pDataTable)
@@ -844,19 +1068,25 @@ void CSMCJobInstance::ReadLogRecordFile(LibMCEnv::PDataTable pDataTable)
 
     auto pLogRecordFile = m_pWorkingDirectory->AddManagedTempFile("csv");
 
-    //if(!pLogRecordFile->FileExists())
-    //    throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+    // The log record is only an intermediate: once parsed into the table it is deleted, on the
+    // normal path as well as when the parser or the table throws.
+    struct CLogRecordFileGuard {
+        CSMCJobInstance* m_pJob;
+        LibMCEnv::PWorkingFile& m_pFile;
+        ~CLogRecordFileGuard()
+        {
+            m_pJob->deleteWorkingFileQuietly(m_pFile, "RTC log record file");
+        }
+    } logRecordFileGuard{ this, pLogRecordFile };
 
     auto sLogRecordAbsoluteFileName = pLogRecordFile->GetAbsoluteFileName();
 
-    //auto eTransformationStep = slsc_TransformationStep::slsc_TransformationStep_Rtc; // needs scaling and rotation 
+    //auto eTransformationStep = slsc_TransformationStep::slsc_TransformationStep_Rtc; // needs scaling and rotation
     auto eTransformationStep = slsc_TransformationStep::slsc_TransformationStep_Corrected;
 
     m_pSDK->slsc_ctrl_log_record(m_pContextHandle->getHandle(), sLogRecordAbsoluteFileName.c_str(), eTransformationStep);
 
     //-----------------------------------
-
-    CSMCCSVParser parser(sLogRecordAbsoluteFileName, ';');
 
     std::vector<double> timestampValues;
     std::vector<double> scanheadX;
@@ -870,15 +1100,11 @@ void CSMCJobInstance::ReadLogRecordFile(LibMCEnv::PDataTable pDataTable)
         {{CSMCCSVParser::FieldParserType::Timestamp,CSMCCSVParser::FieldProcessingStep::Nop}, &timestampValues}
     };
 
-    auto start = std::chrono::high_resolution_clock::now();
-
-    parser.Parse(bindings);
-
-#if NOT_IMPLEMENTED
-    const auto& headers = parser.getHeader();
-    const auto& types = parser.getColumnTypes();
-    const auto& rows = parser.getRows();
-#endif
+    {
+        // Scoped so that the parser has released the file before the guard deletes it.
+        CSMCCSVParser parser(sLogRecordAbsoluteFileName, ';');
+        parser.Parse(bindings);
+    }
 
     pDataTable->AddColumn("timestamp", "Timestamp", LibMCEnv::eDataTableColumnType::DoubleColumn);
     pDataTable->AddColumn("x", "X", LibMCEnv::eDataTableColumnType::DoubleColumn);
@@ -1025,3 +1251,33 @@ void CSMCJobInstance::AddLayerToList(LibMCEnv::PToolpathLayer pLayer)
 
 }
 
+void CSMCJobInstance::LoadRawSimulationData(LibMCDriver_ScanLabSMC_uint64 nDataBufferSize, LibMCDriver_ScanLabSMC_uint64* pDataNeededCount, LibMCDriver_ScanLabSMC_uint8* pDataBuffer)
+{   
+    if(pDataNeededCount == nullptr)
+		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+
+    if (m_tmpSimulationFile.get() == nullptr)
+		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILEISNOTINITIALIZED);
+
+    size_t nDataSize = m_tmpSimulationFile->GetSize();
+    *pDataNeededCount = nDataSize;
+
+    if (pDataBuffer)
+    {
+        if (nDataBufferSize < nDataSize)
+            throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_BUFFERTOOSMALL);
+
+        std::vector<LibMCEnv_uint8> tmpFileContentBuffer;
+        m_tmpSimulationFile->ReadContent(tmpFileContentBuffer);
+
+        if (nDataSize != tmpFileContentBuffer.size ())
+            throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_SIMULATIONWORKINGFILESIZEMISMATCH);
+
+        if (tmpFileContentBuffer.size () > 0)
+            memcpy(pDataBuffer, tmpFileContentBuffer.data(), tmpFileContentBuffer.size());
+
+        // The caller owns the content now. The module file can be several GB per layer, so it is
+        // deleted right here instead of with the working directory. A second read is not possible.
+        deleteWorkingFileQuietly(m_tmpSimulationFile, "simulation module file");
+    }
+}

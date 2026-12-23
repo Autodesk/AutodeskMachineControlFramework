@@ -347,6 +347,134 @@ typedef void * LibMCEnv_pvoid;
 #define LIBMCENV_ERROR_INVALIDREACTIONTIMEOUT 10250 /** Invalid reaction timeout. */
 #define LIBMCENV_ERROR_COULDNOTSETREACTIONTIMEOUT 10251 /** Could not set reaction timeout. */
 #define LIBMCENV_ERROR_MACHINECONFIGURATIONSCHEMATYPEALREADYREGISTERED 10252 /** Schema type already registered, but with a different name. */
+#define LIBMCENV_ERROR_NOCONFIGURATIONVERSIONFOUND 10253 /** No configuration version found. */
+#define LIBMCENV_ERROR_NOCONFIGURATIONVERSIONACTIVE 10254 /** No configuration version active. */
+#define LIBMCENV_ERROR_TELEMETRYCHANNELNOTFOUND 10255 /** Telemetry channel not found. */
+#define LIBMCENV_ERROR_VIDEOSTREAMNOTFOUND 10256 /** Video stream not found. */
+#define LIBMCENV_ERROR_INVALIDVIDEOSTREAMWIDTH 10257 /** Invalid video stream width. */
+#define LIBMCENV_ERROR_INVALIDVIDEOSTREAMHEIGHT 10258 /** Invalid video stream height. */
+#define LIBMCENV_ERROR_INVALIDFRAMEDURATION 10259 /** Invalid frame duration. */
+#define LIBMCENV_ERROR_INVALIDPAUSETOLERANCE 10260 /** Invalid pause tolerance. */
+#define LIBMCENV_ERROR_INVALIDFRAMECACHEDURATION 10261 /** Invalid frame cache duration. */
+#define LIBMCENV_ERROR_VIDEOSTREAMFRAMEENCODINGERROR 10262 /** Video stream frame encoding error. */
+#define LIBMCENV_ERROR_NONONEMPTYLAYERFOUND 10263 /** No non-empty layer found in the given layer range. */
+#define LIBMCENV_ERROR_TOOLPATHPARTNOTFOUND 10264 /** Toolpath part not found. */
+#define LIBMCENV_ERROR_INVALIDCONFIGURATIONVERSIONNAME 10265 /** Invalid configuration version name. Names MUST NOT be empty and MUST NOT be longer than 256 characters. */
+#define LIBMCENV_ERROR_INVALIDFORMULA 10266 /** Invalid formula. */
+#define LIBMCENV_ERROR_FORMULAEVALUATIONFAILED 10267 /** Formula evaluation failed. */
+#define LIBMCENV_ERROR_FORMULASESSIONREFERENCESNOTAVAILABLE 10268 /** Session and user references are only available in formulas of the UI environment. */
+#define LIBMCENV_ERROR_INVALIDFORMULAREFERENCEINDEX 10269 /** Invalid formula reference index. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONTYPENAME 10270 /** Invalid operation type name. MUST be a non-empty alphanumeric identifier. */
+#define LIBMCENV_ERROR_OPERATIONTYPENOTFOUND 10271 /** Operation type not found. */
+#define LIBMCENV_ERROR_OPERATIONTYPEDEFINITIONMISMATCH 10272 /** Operation type or parameter already registered with a different definition. */
+#define LIBMCENV_ERROR_OPERATIONTARGETSTATENOTFOUND 10273 /** Target state of the operation type does not exist in the state machine. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONPARAMETERNAME 10274 /** Invalid operation parameter name. MUST be an alphanumeric identifier and MUST NOT be a reserved attribute name. */
+#define LIBMCENV_ERROR_OPERATIONPARAMETERNOTFOUND 10275 /** Operation parameter not found. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONPARAMETERDEFAULT 10276 /** Default value of the operation parameter is outside of its range or not a valid enum option. */
+#define LIBMCENV_ERROR_OPERATIONITEMLISTNOTFOUND 10277 /** Operation item list not found. */
+#define LIBMCENV_ERROR_OPERATIONITEMLISTFULL 10278 /** Operation item list has reached its maximum item count. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONSEQUENCENAME 10279 /** Invalid operation sequence name. MUST be a non-empty alphanumeric identifier. */
+#define LIBMCENV_ERROR_OPERATIONSEQUENCENOTFOUND 10280 /** Operation sequence not found. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONSEQUENCEXML 10281 /** Operation sequence XML is malformed or has an unknown root element or namespace. */
+#define LIBMCENV_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED 10282 /** Operation sequence validation failed. */
+#define LIBMCENV_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT 10283 /** A newer revision of the operation sequence has been published in the meantime. */
+#define LIBMCENV_ERROR_OPERATIONSEQUENCEISPUBLISHED 10284 /** Published operation sequences are immutable. Create a working copy to make changes. */
+#define LIBMCENV_ERROR_OPERATIONNOTFOUND 10285 /** Operation not found in the sequence. */
+#define LIBMCENV_ERROR_OPERATIONPARAMETEREVALUATIONFAILED 10286 /** An operation parameter value could not be evaluated. */
+#define LIBMCENV_ERROR_OPERATIONSEQUENCEEXECUTIONNOTFOUND 10287 /** Operation sequence execution not found. */
+#define LIBMCENV_ERROR_OPERATIONSEQUENCEEXECUTIONNOTRUNNING 10288 /** Operation sequence execution is not running. */
+#define LIBMCENV_ERROR_NOOPERATIONDISPATCHED 10289 /** No operation has been dispatched in this state machine. */
+#define LIBMCENV_ERROR_OPERATIONVALUETYPEMISMATCH 10290 /** Operation parameter cannot be returned in the requested type. */
+#define LIBMCENV_ERROR_OPERATIONDISPATCHERTRANSITIONMISSING 10291 /** A dispatcher state is missing an outstate to an operation target state, or a target state is missing an outstate back to the dispatcher. */
+#define LIBMCENV_ERROR_OPERATIONSEQUENCESTORAGEFAILED 10292 /** The operation sequence revision could not be stored in the database. */
+#define LIBMCENV_ERROR_OPERATIONSEQUENCEREGISTRYNOTFOUND 10293 /** No operation sequence registry exists for the state machine instance. */
+#define LIBMCENV_ERROR_OPERATIONTYPEREGISTRATIONNOTALLOWED 10294 /** Operation types can only be registered from the state environment of the owning state machine. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONITEMINDEX 10295 /** Invalid operation item index. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONINDEX 10296 /** Invalid operation index. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONSEQUENCEISSUEINDEX 10297 /** Invalid operation sequence issue index. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONENUMOPTIONINDEX 10298 /** Invalid operation enum option index. */
+#define LIBMCENV_ERROR_OPERATIONPARAMETERHASNORANGE 10299 /** Operation parameter has no range. */
+#define LIBMCENV_ERROR_INVALIDOPERATIONEXPRESSIONMODE 10300 /** Invalid operation expression mode for this parameter type. */
+#define LIBMCENV_ERROR_OPERATIONICONRESOURCENOTFOUND 10301 /** Operation icon resource not found. */
+#define LIBMCENV_ERROR_INVALIDSCALARFUNCTION 10302 /** Invalid scalar function. */
+#define LIBMCENV_ERROR_SCALARFUNCTIONNOTINVERTIBLE 10303 /** Scalar function is not invertible. */
+#define LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN 10304 /** Scalar function evaluation value is outside of the scalar function domain. */
+#define LIBMCENV_ERROR_INVALIDSCALARFUNCTIONPOINTINDEX 10305 /** Invalid scalar function point index. */
+#define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND 10306 /** Machine configuration asset not found. */
+#define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH 10307 /** Machine configuration asset does not match its reference or declaration. */
+#define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETCHECKSUMMISMATCH 10308 /** Machine configuration asset content does not match its checksum. */
+#define LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET 10309 /** Machine configuration asset parameter has no asset assigned. */
+#define LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION 10310 /** Parameter is not a scalar function parameter. */
+#define LIBMCENV_ERROR_PARAMETERISNOTANASSET 10311 /** Parameter is not an asset parameter. */
+#define LIBMCENV_ERROR_INVALIDENUMVALUE 10312 /** Value is not an option of the enumeration. */
+#define LIBMCENV_ERROR_ENUMOPTIONRETIRED 10313 /** Enumeration option is retired and cannot be selected. */
+#define LIBMCENV_ERROR_ENUMERATIONNOTFOUND 10314 /** Enumeration not found. */
+#define LIBMCENV_ERROR_PARAMETERISNOTANENUM 10315 /** Parameter is not an enum parameter. */
+#define LIBMCENV_ERROR_ENUMOPTIONDEPRECATED 10316 /** Enumeration option is deprecated and can only be kept, not newly chosen. */
+#define LIBMCENV_ERROR_INVALIDENUMOPTIONINDEX 10317 /** Invalid enumeration option index. */
+#define LIBMCENV_ERROR_INVALIDUUIDLIST 10318 /** Invalid UUID list. */
+#define LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST 10319 /** Parameter is not a UUID list parameter. */
+#define LIBMCENV_ERROR_INVALIDUUIDLISTINDEX 10320 /** Invalid UUID list index. */
+#define LIBMCENV_ERROR_COLUMNISNOTOFTYPEFLOAT 10321 /** Column is not of type float. */
+#define LIBMCENV_ERROR_COLUMNISNOTOFTYPEBOOL 10322 /** Column is not of type bool. */
+#define LIBMCENV_ERROR_COLUMNISNOTOFTYPETIMESTAMP 10323 /** Column is not of type timestamp. */
+#define LIBMCENV_ERROR_UNSUPPORTEDDATATABLEVERSION 10324 /** Unsupported datatable format version. */
+#define LIBMCENV_ERROR_UNSUPPORTEDDATATABLEENCODING 10325 /** Unsupported datatable column encoding. */
+#define LIBMCENV_ERROR_INVALIDDATATABLECOLUMNHEADER 10326 /** Invalid datatable column header. */
+#define LIBMCENV_ERROR_DATACAPTURENOTCONFIGURABLE 10327 /** Data capture schema is frozen and can not be changed anymore. */
+#define LIBMCENV_ERROR_DATACAPTURENOTRECORDING 10328 /** Data capture is not recording. */
+#define LIBMCENV_ERROR_DATACAPTURECHUNKALREADYOPEN 10329 /** Data capture has an uncommitted chunk already. */
+#define LIBMCENV_ERROR_DATACAPTURECHUNKINVALID 10330 /** Data capture chunk is invalid or has been committed already. */
+#define LIBMCENV_ERROR_DATACAPTURECHUNKINCOMPLETE 10331 /** Data capture chunk columns have different row counts. */
+#define LIBMCENV_ERROR_DATACAPTURECHUNKOVERFLOW 10332 /** Data capture chunk capacity exceeded. */
+#define LIBMCENV_ERROR_DATACAPTUREQUEUEFULL 10333 /** Data capture queue is full. */
+#define LIBMCENV_ERROR_DATACAPTUREWRITERFAILED 10334 /** Data capture writer failed. */
+#define LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION 10335 /** Invalid data capture option. */
+#define LIBMCENV_ERROR_DATACAPTUREROWNOTOPEN 10336 /** Data capture chunk has no open row. */
+#define LIBMCENV_ERROR_DATACAPTUREROWALREADYOPEN 10337 /** Data capture chunk has an open row already. */
+#define LIBMCENV_ERROR_DATACAPTUREVALUEOUTOFRANGE 10338 /** Data capture value is out of range for the column type. */
+#define LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED 10339 /** Data capture segment has been deleted by retention. */
+#define LIBMCENV_ERROR_EMPTYDATACAPTURENAME 10340 /** Empty data capture name. */
+#define LIBMCENV_ERROR_EMPTYDATACAPTUREIDENTIFIER 10341 /** Empty data capture identifier. */
+#define LIBMCENV_ERROR_INVALIDDATACAPTUREIDENTIFIER 10342 /** Invalid data capture identifier. */
+#define LIBMCENV_ERROR_DATACAPTUREEXECUTIONNOTINPROCESS 10343 /** Data captures can only be created while the build execution is in process. */
+#define LIBMCENV_ERROR_DATATABLESEGMENTTRUNCATED 10344 /** Datatable segment is truncated and has no footer. */
+#define LIBMCENV_ERROR_UNSUPPORTEDDATATABLECODEC 10345 /** Unsupported datatable page codec. */
+#define LIBMCENV_ERROR_INVALIDDATATABLESEGMENT 10346 /** Invalid datatable segment. */
+#define LIBMCENV_ERROR_DATACAPTURECHUNKOUTSTANDING 10347 /** Data capture has an uncommitted chunk. */
+#define LIBMCENV_ERROR_DATACAPTURECOLUMNTYPEMISMATCH 10348 /** Data capture column has a different type. */
+#define LIBMCENV_ERROR_INVALIDDATACAPTURESEGMENTINDEX 10349 /** Invalid data capture segment index. */
+#define LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND 10350 /** Data capture column not found. */
+#define LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE 10351 /** Invalid datatable row range. */
+#define LIBMCENV_ERROR_INVALIDDOWNSAMPLEPARAMETERS 10352 /** Invalid downsample parameters. */
+#define LIBMCENV_ERROR_DATATABLECOLUMNTYPEMISMATCH 10353 /** Datatable column can not be read as the requested type. */
+#define LIBMCENV_ERROR_INVALIDDATATABLECHUNKINDEX 10354 /** Invalid datatable chunk index. */
+#define LIBMCENV_ERROR_STREAMHASACTIVEDOWNLOADS 10355 /** Storage stream has active downloads. */
+#define LIBMCENV_ERROR_ZIPSTREAMALREADYFINISHED 10356 /** ZIP stream has already been finished. */
+#define LIBMCENV_ERROR_SESSIONHANDLERNOTAVAILABLE 10357 /** Session handler is not available. */
+#define LIBMCENV_ERROR_COULDNOTOPENZIPSTREAM 10358 /** Could not open ZIP stream. */
+#define LIBMCENV_ERROR_ZIPENTRYNOTFOUND 10359 /** ZIP entry not found. */
+#define LIBMCENV_ERROR_INVALIDZIPENTRYINDEX 10360 /** Invalid ZIP entry index. */
+#define LIBMCENV_ERROR_ZIPENTRYTOOLARGE 10361 /** ZIP entry is too large. */
+#define LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY 10362 /** Could not extract ZIP entry. */
+#define LIBMCENV_ERROR_INVALIDWORKINGFILENAME 10363 /** Invalid working file name. */
+#define LIBMCENV_ERROR_ZIPENTRYEXTRACTIONNOTFINISHED 10364 /** ZIP entry extraction has not been finished. */
+#define LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED 10365 /** Compression method of the ZIP entry is not supported. */
+#define LIBMCENV_ERROR_EXECUTIONHASRECORDINGCAPTURE 10366 /** Build execution has a data capture that is still recording. */
+#define LIBMCENV_ERROR_EXECUTIONHASACTIVEDOWNLOADS 10367 /** A storage stream of the build execution is being downloaded. */
+#define LIBMCENV_ERROR_COULDNOTDELETEEXECUTION 10368 /** Build execution could not be deleted completely. */
+#define LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT 10369 /** A newer version has been saved in the meantime. Reload and apply the changes again. */
+#define LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED 10370 /** The schema version of this software is not registered. Call EnsureXSDVersion first. */
+#define LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE 10371 /** The version was written with a newer schema than this software knows. */
+#define LIBMCENV_ERROR_CONFIGURATIONSCHEMAMISMATCH 10372 /** The version was written with another schema version than this software writes. */
+#define LIBMCENV_ERROR_LIBRARYKINDNOTFOUND 10373 /** Library kind not found. */
+#define LIBMCENV_ERROR_LIBRARYENTRYNOTFOUND 10374 /** Library entry not found. */
+#define LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND 10375 /** Library entry version not found. */
+#define LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND 10376 /** Library slot not found. */
+#define LIBMCENV_ERROR_LIBRARYNOENTRYLOADED 10378 /** No library entry is loaded. */
+#define LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE 10380 /** Invalid library export package. */
+#define LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME 10381 /** Invalid library parameter name. Names MUST be alphanumeric. */
+#define LIBMCENV_ERROR_LIBRARYENTRYARCHIVED 10382 /** The library entry is archived. */
 
 /*************************************************************************************************************************
  Error strings for LibMCEnv
@@ -606,6 +734,134 @@ inline const char * LIBMCENV_GETERRORSTRING (LibMCEnvResult nErrorCode) {
     case LIBMCENV_ERROR_INVALIDREACTIONTIMEOUT: return "Invalid reaction timeout.";
     case LIBMCENV_ERROR_COULDNOTSETREACTIONTIMEOUT: return "Could not set reaction timeout.";
     case LIBMCENV_ERROR_MACHINECONFIGURATIONSCHEMATYPEALREADYREGISTERED: return "Schema type already registered, but with a different name.";
+    case LIBMCENV_ERROR_NOCONFIGURATIONVERSIONFOUND: return "No configuration version found.";
+    case LIBMCENV_ERROR_NOCONFIGURATIONVERSIONACTIVE: return "No configuration version active.";
+    case LIBMCENV_ERROR_TELEMETRYCHANNELNOTFOUND: return "Telemetry channel not found.";
+    case LIBMCENV_ERROR_VIDEOSTREAMNOTFOUND: return "Video stream not found.";
+    case LIBMCENV_ERROR_INVALIDVIDEOSTREAMWIDTH: return "Invalid video stream width.";
+    case LIBMCENV_ERROR_INVALIDVIDEOSTREAMHEIGHT: return "Invalid video stream height.";
+    case LIBMCENV_ERROR_INVALIDFRAMEDURATION: return "Invalid frame duration.";
+    case LIBMCENV_ERROR_INVALIDPAUSETOLERANCE: return "Invalid pause tolerance.";
+    case LIBMCENV_ERROR_INVALIDFRAMECACHEDURATION: return "Invalid frame cache duration.";
+    case LIBMCENV_ERROR_VIDEOSTREAMFRAMEENCODINGERROR: return "Video stream frame encoding error.";
+    case LIBMCENV_ERROR_NONONEMPTYLAYERFOUND: return "No non-empty layer found in the given layer range.";
+    case LIBMCENV_ERROR_TOOLPATHPARTNOTFOUND: return "Toolpath part not found.";
+    case LIBMCENV_ERROR_INVALIDCONFIGURATIONVERSIONNAME: return "Invalid configuration version name. Names MUST NOT be empty and MUST NOT be longer than 256 characters.";
+    case LIBMCENV_ERROR_INVALIDFORMULA: return "Invalid formula.";
+    case LIBMCENV_ERROR_FORMULAEVALUATIONFAILED: return "Formula evaluation failed.";
+    case LIBMCENV_ERROR_FORMULASESSIONREFERENCESNOTAVAILABLE: return "Session and user references are only available in formulas of the UI environment.";
+    case LIBMCENV_ERROR_INVALIDFORMULAREFERENCEINDEX: return "Invalid formula reference index.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONTYPENAME: return "Invalid operation type name. MUST be a non-empty alphanumeric identifier.";
+    case LIBMCENV_ERROR_OPERATIONTYPENOTFOUND: return "Operation type not found.";
+    case LIBMCENV_ERROR_OPERATIONTYPEDEFINITIONMISMATCH: return "Operation type or parameter already registered with a different definition.";
+    case LIBMCENV_ERROR_OPERATIONTARGETSTATENOTFOUND: return "Target state of the operation type does not exist in the state machine.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONPARAMETERNAME: return "Invalid operation parameter name. MUST be an alphanumeric identifier and MUST NOT be a reserved attribute name.";
+    case LIBMCENV_ERROR_OPERATIONPARAMETERNOTFOUND: return "Operation parameter not found.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONPARAMETERDEFAULT: return "Default value of the operation parameter is outside of its range or not a valid enum option.";
+    case LIBMCENV_ERROR_OPERATIONITEMLISTNOTFOUND: return "Operation item list not found.";
+    case LIBMCENV_ERROR_OPERATIONITEMLISTFULL: return "Operation item list has reached its maximum item count.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONSEQUENCENAME: return "Invalid operation sequence name. MUST be a non-empty alphanumeric identifier.";
+    case LIBMCENV_ERROR_OPERATIONSEQUENCENOTFOUND: return "Operation sequence not found.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONSEQUENCEXML: return "Operation sequence XML is malformed or has an unknown root element or namespace.";
+    case LIBMCENV_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED: return "Operation sequence validation failed.";
+    case LIBMCENV_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT: return "A newer revision of the operation sequence has been published in the meantime.";
+    case LIBMCENV_ERROR_OPERATIONSEQUENCEISPUBLISHED: return "Published operation sequences are immutable. Create a working copy to make changes.";
+    case LIBMCENV_ERROR_OPERATIONNOTFOUND: return "Operation not found in the sequence.";
+    case LIBMCENV_ERROR_OPERATIONPARAMETEREVALUATIONFAILED: return "An operation parameter value could not be evaluated.";
+    case LIBMCENV_ERROR_OPERATIONSEQUENCEEXECUTIONNOTFOUND: return "Operation sequence execution not found.";
+    case LIBMCENV_ERROR_OPERATIONSEQUENCEEXECUTIONNOTRUNNING: return "Operation sequence execution is not running.";
+    case LIBMCENV_ERROR_NOOPERATIONDISPATCHED: return "No operation has been dispatched in this state machine.";
+    case LIBMCENV_ERROR_OPERATIONVALUETYPEMISMATCH: return "Operation parameter cannot be returned in the requested type.";
+    case LIBMCENV_ERROR_OPERATIONDISPATCHERTRANSITIONMISSING: return "A dispatcher state is missing an outstate to an operation target state, or a target state is missing an outstate back to the dispatcher.";
+    case LIBMCENV_ERROR_OPERATIONSEQUENCESTORAGEFAILED: return "The operation sequence revision could not be stored in the database.";
+    case LIBMCENV_ERROR_OPERATIONSEQUENCEREGISTRYNOTFOUND: return "No operation sequence registry exists for the state machine instance.";
+    case LIBMCENV_ERROR_OPERATIONTYPEREGISTRATIONNOTALLOWED: return "Operation types can only be registered from the state environment of the owning state machine.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONITEMINDEX: return "Invalid operation item index.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONINDEX: return "Invalid operation index.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONSEQUENCEISSUEINDEX: return "Invalid operation sequence issue index.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONENUMOPTIONINDEX: return "Invalid operation enum option index.";
+    case LIBMCENV_ERROR_OPERATIONPARAMETERHASNORANGE: return "Operation parameter has no range.";
+    case LIBMCENV_ERROR_INVALIDOPERATIONEXPRESSIONMODE: return "Invalid operation expression mode for this parameter type.";
+    case LIBMCENV_ERROR_OPERATIONICONRESOURCENOTFOUND: return "Operation icon resource not found.";
+    case LIBMCENV_ERROR_INVALIDSCALARFUNCTION: return "Invalid scalar function.";
+    case LIBMCENV_ERROR_SCALARFUNCTIONNOTINVERTIBLE: return "Scalar function is not invertible.";
+    case LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN: return "Scalar function evaluation value is outside of the scalar function domain.";
+    case LIBMCENV_ERROR_INVALIDSCALARFUNCTIONPOINTINDEX: return "Invalid scalar function point index.";
+    case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "Machine configuration asset not found.";
+    case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "Machine configuration asset does not match its reference or declaration.";
+    case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETCHECKSUMMISMATCH: return "Machine configuration asset content does not match its checksum.";
+    case LIBMCENV_ERROR_MACHINECONFIGURATIONASSETNOTSET: return "Machine configuration asset parameter has no asset assigned.";
+    case LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION: return "Parameter is not a scalar function parameter.";
+    case LIBMCENV_ERROR_PARAMETERISNOTANASSET: return "Parameter is not an asset parameter.";
+    case LIBMCENV_ERROR_INVALIDENUMVALUE: return "Value is not an option of the enumeration.";
+    case LIBMCENV_ERROR_ENUMOPTIONRETIRED: return "Enumeration option is retired and cannot be selected.";
+    case LIBMCENV_ERROR_ENUMERATIONNOTFOUND: return "Enumeration not found.";
+    case LIBMCENV_ERROR_PARAMETERISNOTANENUM: return "Parameter is not an enum parameter.";
+    case LIBMCENV_ERROR_ENUMOPTIONDEPRECATED: return "Enumeration option is deprecated and can only be kept, not newly chosen.";
+    case LIBMCENV_ERROR_INVALIDENUMOPTIONINDEX: return "Invalid enumeration option index.";
+    case LIBMCENV_ERROR_INVALIDUUIDLIST: return "Invalid UUID list.";
+    case LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST: return "Parameter is not a UUID list parameter.";
+    case LIBMCENV_ERROR_INVALIDUUIDLISTINDEX: return "Invalid UUID list index.";
+    case LIBMCENV_ERROR_COLUMNISNOTOFTYPEFLOAT: return "Column is not of type float.";
+    case LIBMCENV_ERROR_COLUMNISNOTOFTYPEBOOL: return "Column is not of type bool.";
+    case LIBMCENV_ERROR_COLUMNISNOTOFTYPETIMESTAMP: return "Column is not of type timestamp.";
+    case LIBMCENV_ERROR_UNSUPPORTEDDATATABLEVERSION: return "Unsupported datatable format version.";
+    case LIBMCENV_ERROR_UNSUPPORTEDDATATABLEENCODING: return "Unsupported datatable column encoding.";
+    case LIBMCENV_ERROR_INVALIDDATATABLECOLUMNHEADER: return "Invalid datatable column header.";
+    case LIBMCENV_ERROR_DATACAPTURENOTCONFIGURABLE: return "Data capture schema is frozen and can not be changed anymore.";
+    case LIBMCENV_ERROR_DATACAPTURENOTRECORDING: return "Data capture is not recording.";
+    case LIBMCENV_ERROR_DATACAPTURECHUNKALREADYOPEN: return "Data capture has an uncommitted chunk already.";
+    case LIBMCENV_ERROR_DATACAPTURECHUNKINVALID: return "Data capture chunk is invalid or has been committed already.";
+    case LIBMCENV_ERROR_DATACAPTURECHUNKINCOMPLETE: return "Data capture chunk columns have different row counts.";
+    case LIBMCENV_ERROR_DATACAPTURECHUNKOVERFLOW: return "Data capture chunk capacity exceeded.";
+    case LIBMCENV_ERROR_DATACAPTUREQUEUEFULL: return "Data capture queue is full.";
+    case LIBMCENV_ERROR_DATACAPTUREWRITERFAILED: return "Data capture writer failed.";
+    case LIBMCENV_ERROR_INVALIDDATACAPTUREOPTION: return "Invalid data capture option.";
+    case LIBMCENV_ERROR_DATACAPTUREROWNOTOPEN: return "Data capture chunk has no open row.";
+    case LIBMCENV_ERROR_DATACAPTUREROWALREADYOPEN: return "Data capture chunk has an open row already.";
+    case LIBMCENV_ERROR_DATACAPTUREVALUEOUTOFRANGE: return "Data capture value is out of range for the column type.";
+    case LIBMCENV_ERROR_DATACAPTURESEGMENTPURGED: return "Data capture segment has been deleted by retention.";
+    case LIBMCENV_ERROR_EMPTYDATACAPTURENAME: return "Empty data capture name.";
+    case LIBMCENV_ERROR_EMPTYDATACAPTUREIDENTIFIER: return "Empty data capture identifier.";
+    case LIBMCENV_ERROR_INVALIDDATACAPTUREIDENTIFIER: return "Invalid data capture identifier.";
+    case LIBMCENV_ERROR_DATACAPTUREEXECUTIONNOTINPROCESS: return "Data captures can only be created while the build execution is in process.";
+    case LIBMCENV_ERROR_DATATABLESEGMENTTRUNCATED: return "Datatable segment is truncated and has no footer.";
+    case LIBMCENV_ERROR_UNSUPPORTEDDATATABLECODEC: return "Unsupported datatable page codec.";
+    case LIBMCENV_ERROR_INVALIDDATATABLESEGMENT: return "Invalid datatable segment.";
+    case LIBMCENV_ERROR_DATACAPTURECHUNKOUTSTANDING: return "Data capture has an uncommitted chunk.";
+    case LIBMCENV_ERROR_DATACAPTURECOLUMNTYPEMISMATCH: return "Data capture column has a different type.";
+    case LIBMCENV_ERROR_INVALIDDATACAPTURESEGMENTINDEX: return "Invalid data capture segment index.";
+    case LIBMCENV_ERROR_DATACAPTURECOLUMNNOTFOUND: return "Data capture column not found.";
+    case LIBMCENV_ERROR_INVALIDDATATABLEROWRANGE: return "Invalid datatable row range.";
+    case LIBMCENV_ERROR_INVALIDDOWNSAMPLEPARAMETERS: return "Invalid downsample parameters.";
+    case LIBMCENV_ERROR_DATATABLECOLUMNTYPEMISMATCH: return "Datatable column can not be read as the requested type.";
+    case LIBMCENV_ERROR_INVALIDDATATABLECHUNKINDEX: return "Invalid datatable chunk index.";
+    case LIBMCENV_ERROR_STREAMHASACTIVEDOWNLOADS: return "Storage stream has active downloads.";
+    case LIBMCENV_ERROR_ZIPSTREAMALREADYFINISHED: return "ZIP stream has already been finished.";
+    case LIBMCENV_ERROR_SESSIONHANDLERNOTAVAILABLE: return "Session handler is not available.";
+    case LIBMCENV_ERROR_COULDNOTOPENZIPSTREAM: return "Could not open ZIP stream.";
+    case LIBMCENV_ERROR_ZIPENTRYNOTFOUND: return "ZIP entry not found.";
+    case LIBMCENV_ERROR_INVALIDZIPENTRYINDEX: return "Invalid ZIP entry index.";
+    case LIBMCENV_ERROR_ZIPENTRYTOOLARGE: return "ZIP entry is too large.";
+    case LIBMCENV_ERROR_COULDNOTEXTRACTZIPENTRY: return "Could not extract ZIP entry.";
+    case LIBMCENV_ERROR_INVALIDWORKINGFILENAME: return "Invalid working file name.";
+    case LIBMCENV_ERROR_ZIPENTRYEXTRACTIONNOTFINISHED: return "ZIP entry extraction has not been finished.";
+    case LIBMCENV_ERROR_ZIPENTRYCOMPRESSIONNOTSUPPORTED: return "Compression method of the ZIP entry is not supported.";
+    case LIBMCENV_ERROR_EXECUTIONHASRECORDINGCAPTURE: return "Build execution has a data capture that is still recording.";
+    case LIBMCENV_ERROR_EXECUTIONHASACTIVEDOWNLOADS: return "A storage stream of the build execution is being downloaded.";
+    case LIBMCENV_ERROR_COULDNOTDELETEEXECUTION: return "Build execution could not be deleted completely.";
+    case LIBMCENV_ERROR_CONFIGURATIONVERSIONCONFLICT: return "A newer version has been saved in the meantime. Reload and apply the changes again.";
+    case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREGISTERED: return "The schema version of this software is not registered. Call EnsureXSDVersion first.";
+    case LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE: return "The version was written with a newer schema than this software knows.";
+    case LIBMCENV_ERROR_CONFIGURATIONSCHEMAMISMATCH: return "The version was written with another schema version than this software writes.";
+    case LIBMCENV_ERROR_LIBRARYKINDNOTFOUND: return "Library kind not found.";
+    case LIBMCENV_ERROR_LIBRARYENTRYNOTFOUND: return "Library entry not found.";
+    case LIBMCENV_ERROR_LIBRARYENTRYVERSIONNOTFOUND: return "Library entry version not found.";
+    case LIBMCENV_ERROR_LIBRARYSLOTNOTFOUND: return "Library slot not found.";
+    case LIBMCENV_ERROR_LIBRARYNOENTRYLOADED: return "No library entry is loaded.";
+    case LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE: return "Invalid library export package.";
+    case LIBMCENV_ERROR_INVALIDLIBRARYPARAMETERNAME: return "Invalid library parameter name. Names MUST be alphanumeric.";
+    case LIBMCENV_ERROR_LIBRARYENTRYARCHIVED: return "The library entry is archived.";
     default: return "unknown error";
   }
 }
@@ -636,6 +892,10 @@ typedef LibMCEnvHandle LibMCEnv_ScatterPlotDataChannel;
 typedef LibMCEnvHandle LibMCEnv_ScatterPlotDataChannelIterator;
 typedef LibMCEnvHandle LibMCEnv_DataTableScatterPlotOptions;
 typedef LibMCEnvHandle LibMCEnv_DataTable;
+typedef LibMCEnvHandle LibMCEnv_DataCaptureOptions;
+typedef LibMCEnvHandle LibMCEnv_DataCaptureChunk;
+typedef LibMCEnvHandle LibMCEnv_DataCapture;
+typedef LibMCEnvHandle LibMCEnv_DataTableReader;
 typedef LibMCEnvHandle LibMCEnv_DataSeries;
 typedef LibMCEnvHandle LibMCEnv_DateTimeDifference;
 typedef LibMCEnvHandle LibMCEnv_DateTime;
@@ -652,6 +912,7 @@ typedef LibMCEnvHandle LibMCEnv_ToolpathLayer;
 typedef LibMCEnvHandle LibMCEnv_ToolpathAccessor;
 typedef LibMCEnvHandle LibMCEnv_BuildExecution;
 typedef LibMCEnvHandle LibMCEnv_BuildExecutionIterator;
+typedef LibMCEnvHandle LibMCEnv_BuildIterator;
 typedef LibMCEnvHandle LibMCEnv_Build;
 typedef LibMCEnvHandle LibMCEnv_WorkingFileProcess;
 typedef LibMCEnvHandle LibMCEnv_WorkingFile;
@@ -676,6 +937,8 @@ typedef LibMCEnvHandle LibMCEnv_SignalHandler;
 typedef LibMCEnvHandle LibMCEnv_BaseTempStreamWriter;
 typedef LibMCEnvHandle LibMCEnv_TempStreamWriter;
 typedef LibMCEnvHandle LibMCEnv_ZIPStreamWriter;
+typedef LibMCEnvHandle LibMCEnv_ZIPEntryExtractor;
+typedef LibMCEnvHandle LibMCEnv_ZIPStreamReader;
 typedef LibMCEnvHandle LibMCEnv_StreamReader;
 typedef LibMCEnvHandle LibMCEnv_UniformJournalSampling;
 typedef LibMCEnvHandle LibMCEnv_JournalVariable;
@@ -683,15 +946,54 @@ typedef LibMCEnvHandle LibMCEnv_Alert;
 typedef LibMCEnvHandle LibMCEnv_AlertIterator;
 typedef LibMCEnvHandle LibMCEnv_LogEntryList;
 typedef LibMCEnvHandle LibMCEnv_JournalHandler;
+typedef LibMCEnvHandle LibMCEnv_TelemetryInterval;
+typedef LibMCEnvHandle LibMCEnv_TelemetryIntervalIterator;
+typedef LibMCEnvHandle LibMCEnv_TelemetryChannelStatistics;
+typedef LibMCEnvHandle LibMCEnv_TelemetryHandler;
 typedef LibMCEnvHandle LibMCEnv_UserDetailList;
 typedef LibMCEnvHandle LibMCEnv_UserManagementHandler;
+typedef LibMCEnvHandle LibMCEnv_ScalarFunction;
+typedef LibMCEnvHandle LibMCEnv_Enumeration;
+typedef LibMCEnvHandle LibMCEnv_UUIDList;
+typedef LibMCEnvHandle LibMCEnv_MachineConfigurationAsset;
+typedef LibMCEnvHandle LibMCEnv_MachineConfigurationAssetIterator;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationXSD;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationXSDIterator;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationVersion;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationVersionIterator;
+typedef LibMCEnvHandle LibMCEnv_MachineConfiguration;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationType;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationTypeIterator;
 typedef LibMCEnvHandle LibMCEnv_MachineConfigurationHandler;
+typedef LibMCEnvHandle LibMCEnv_LibraryGroup;
+typedef LibMCEnvHandle LibMCEnv_LibraryGroupIterator;
+typedef LibMCEnvHandle LibMCEnv_LibraryEntryVersion;
+typedef LibMCEnvHandle LibMCEnv_LibraryEntryVersionIterator;
+typedef LibMCEnvHandle LibMCEnv_LibraryEntryWorkingCopy;
+typedef LibMCEnvHandle LibMCEnv_LibraryEntry;
+typedef LibMCEnvHandle LibMCEnv_LibraryEntryIterator;
+typedef LibMCEnvHandle LibMCEnv_LibraryKind;
+typedef LibMCEnvHandle LibMCEnv_LibraryKindIterator;
+typedef LibMCEnvHandle LibMCEnv_LibraryHandler;
+typedef LibMCEnvHandle LibMCEnv_TelemetryMarkerScope;
+typedef LibMCEnvHandle LibMCEnv_TelemetryChannel;
+typedef LibMCEnvHandle LibMCEnv_Formula;
+typedef LibMCEnvHandle LibMCEnv_OperationParameterDefinition;
+typedef LibMCEnvHandle LibMCEnv_OperationParameterDefinitionIterator;
+typedef LibMCEnvHandle LibMCEnv_OperationParameterContainer;
+typedef LibMCEnvHandle LibMCEnv_OperationItemListDefinition;
+typedef LibMCEnvHandle LibMCEnv_OperationItemListDefinitionIterator;
+typedef LibMCEnvHandle LibMCEnv_OperationTypeDefinition;
+typedef LibMCEnvHandle LibMCEnv_OperationTypeDefinitionIterator;
+typedef LibMCEnvHandle LibMCEnv_OperationItem;
+typedef LibMCEnvHandle LibMCEnv_Operation;
+typedef LibMCEnvHandle LibMCEnv_OperationIterator;
+typedef LibMCEnvHandle LibMCEnv_OperationSequence;
+typedef LibMCEnvHandle LibMCEnv_OperationSequenceIterator;
+typedef LibMCEnvHandle LibMCEnv_OperationSequenceValidationResult;
+typedef LibMCEnvHandle LibMCEnv_OperationSequenceHandler;
+typedef LibMCEnvHandle LibMCEnv_DispatchedOperation;
+typedef LibMCEnvHandle LibMCEnv_OperationSequenceExecution;
 typedef LibMCEnvHandle LibMCEnv_StateEnvironment;
 typedef LibMCEnvHandle LibMCEnv_UIItem;
 typedef LibMCEnvHandle LibMCEnv_UIEnvironment;
@@ -728,6 +1030,44 @@ namespace LibMCEnv {
     ObjectType = 4,
     ArrayType = 5,
     BoolType = 6
+  };
+  
+  enum class eParameterDataType : LibMCEnv_int32 {
+    Unknown = 0,
+    String = 1,
+    UUID = 2,
+    Integer = 3,
+    Double = 4,
+    Bool = 5,
+    ScalarFunction = 6,
+    Asset = 7,
+    Enum = 8,
+    UUIDList = 9
+  };
+  
+  enum class eEnumerationOptionStatus : LibMCEnv_int32 {
+    Active = 0,
+    Deprecated = 1,
+    Retired = 2
+  };
+  
+  enum class eScalarFunctionMonotonicity : LibMCEnv_int32 {
+    None = 0,
+    Increasing = 1,
+    StrictlyIncreasing = 2,
+    Decreasing = 3,
+    StrictlyDecreasing = 4
+  };
+  
+  enum class eScalarFunctionInterpolation : LibMCEnv_int32 {
+    Linear = 0,
+    Step = 1
+  };
+  
+  enum class eScalarFunctionExtrapolation : LibMCEnv_int32 {
+    Clamp = 0,
+    Linear = 1,
+    Error = 2
   };
   
   enum class eImagePixelFormat : LibMCEnv_int32 {
@@ -784,8 +1124,10 @@ namespace LibMCEnv {
     JumpDelay = 11,
     MarkDelay = 12,
     LaserFocus = 13,
-    PreSegmentDelay = 14,
-    PostSegmentDelay = 15
+    PreSegmentDelay = 14, /** Deprecated profile value predelay. Use PreWaitTime. */
+    PostSegmentDelay = 15, /** Deprecated profile value postdelay. Use PostWaitTime. */
+    PreWaitTime = 16, /** Profile value prewaittime. Additional wait time before the segment in microseconds. */
+    PostWaitTime = 17 /** Profile value postwaittime. Additional wait time after the segment in microseconds. */
   };
   
   enum class eToolpathProfileModificationType : LibMCEnv_int32 {
@@ -799,7 +1141,8 @@ namespace LibMCEnv {
     Unknown = 0,
     FactorF = 1,
     FactorG = 2,
-    FactorH = 3
+    FactorH = 3,
+    FactorE = 4
   };
   
   enum class eMessageDialogType : LibMCEnv_int32 {
@@ -808,6 +1151,14 @@ namespace LibMCEnv {
     DialogOKCancel = 2,
     DialogYesNo = 3,
     DialogYesNoCancel = 4
+  };
+  
+  enum class eNotificationSeverity : LibMCEnv_int32 {
+    Unknown = 0,
+    Info = 1,
+    Success = 2,
+    Warning = 3,
+    Error = 4
   };
   
   enum class eWorkingFileProcessStatus : LibMCEnv_int32 {
@@ -832,7 +1183,59 @@ namespace LibMCEnv {
     Int32Column = 2,
     Uint32Column = 3,
     Int64Column = 4,
-    Uint64Column = 5
+    Uint64Column = 5,
+    FloatColumn = 6,
+    BoolColumn = 7,
+    TimestampColumn = 8
+  };
+  
+  enum class eDataCaptureBackpressureMode : LibMCEnv_int32 {
+    Unknown = 0,
+    Block = 1,
+    DropOldest = 2,
+    Fail = 3
+  };
+  
+  enum class eDataCaptureCompression : LibMCEnv_int32 {
+    Unknown = 0,
+    None = 1,
+    LZ4 = 2,
+    Deflate = 3
+  };
+  
+  enum class eDataCaptureEncoding : LibMCEnv_int32 {
+    Unknown = 0,
+    Automatic = 1,
+    Plain = 2,
+    Delta = 3,
+    BitPack = 4
+  };
+  
+  enum class eDataTableDownsampleMode : LibMCEnv_int32 {
+    Unknown = 0,
+    Stride = 1,
+    MinMax = 2,
+    Average = 3
+  };
+  
+  enum class eDataCaptureStatus : LibMCEnv_int32 {
+    Unknown = 0,
+    Configuring = 1,
+    Recording = 2,
+    Finished = 3,
+    Aborted = 4,
+    Failed = 5
+  };
+  
+  enum class eTelemetryChannelType : LibMCEnv_int32 {
+    Unknown = 0,
+    CustomMarker = 1,
+    RemoteQuery = 2,
+    StateExecution = 3,
+    StateRepeatDelay = 4,
+    SignalQueue = 5,
+    SignalProcessing = 6,
+    SignalAcknowledgement = 7
   };
   
   enum class eSignalPhase : LibMCEnv_int32 {
@@ -844,8 +1247,51 @@ namespace LibMCEnv {
     Failed = 50, /** Signal is has not been handled to its specification. An error message is available. */
     TimedOut = 60, /** The signal timed out before being processed. */
     Cleared = 70, /** The signal queue has been cleared and the signal will not be processed anymore. */
-    Retracted = 80, /** The sender has retracted the signal before it was processed. */
+    Retracted = 80, /** NOT IMPLEMENTED: The sender has retracted the signal before it was processed. */
     Archived = 90 /** The signal has been archived. */
+  };
+  
+  enum class eOperationParameterType : LibMCEnv_int32 {
+    Unknown = 0,
+    String = 1,
+    Integer = 2,
+    Double = 3,
+    Bool = 4,
+    Enum = 5
+  };
+  
+  enum class eOperationExpressionMode : LibMCEnv_int32 {
+    LiteralOnly = 1,
+    LiteralOrReference = 2,
+    Formula = 3
+  };
+  
+  enum class eOperationValueKind : LibMCEnv_int32 {
+    Default = 0,
+    Literal = 1,
+    Reference = 2,
+    Formula = 3
+  };
+  
+  enum class eOperationSequenceOrigin : LibMCEnv_int32 {
+    Unknown = 0,
+    Resource = 1,
+    String = 2,
+    Code = 3,
+    Editor = 4,
+    Document = 5
+  };
+  
+  enum class eOperationSequenceExecutionStatus : LibMCEnv_int32 {
+    Running = 1,
+    Completed = 2,
+    Aborted = 3,
+    Failed = 4
+  };
+  
+  enum class eOperationSequenceIssueSeverity : LibMCEnv_int32 {
+    Warning = 1,
+    Error = 2
   };
   
   /*************************************************************************************************************************
@@ -921,6 +1367,14 @@ namespace LibMCEnv {
       LibMCEnv_double m_Value;
   } sTimeStreamEntry;
   
+  typedef struct sTimeStreamEnvelopeEntry {
+      LibMCEnv_uint64 m_TimestampInMicroSeconds;
+      LibMCEnv_double m_MinValue;
+      LibMCEnv_double m_MaxValue;
+      LibMCEnv_double m_AverageValue;
+      LibMCEnv_double m_LastValue;
+  } sTimeStreamEnvelopeEntry;
+  
   #pragma pack ()
   
 } // namespace LibMCEnv;
@@ -929,6 +1383,11 @@ namespace LibMCEnv {
 typedef LibMCEnv::eAlertLevel eLibMCEnvAlertLevel;
 typedef LibMCEnv::eLogLevel eLibMCEnvLogLevel;
 typedef LibMCEnv::eJSONObjectType eLibMCEnvJSONObjectType;
+typedef LibMCEnv::eParameterDataType eLibMCEnvParameterDataType;
+typedef LibMCEnv::eEnumerationOptionStatus eLibMCEnvEnumerationOptionStatus;
+typedef LibMCEnv::eScalarFunctionMonotonicity eLibMCEnvScalarFunctionMonotonicity;
+typedef LibMCEnv::eScalarFunctionInterpolation eLibMCEnvScalarFunctionInterpolation;
+typedef LibMCEnv::eScalarFunctionExtrapolation eLibMCEnvScalarFunctionExtrapolation;
 typedef LibMCEnv::eImagePixelFormat eLibMCEnvImagePixelFormat;
 typedef LibMCEnv::ePNGStorageFormat eLibMCEnvPNGStorageFormat;
 typedef LibMCEnv::eFieldSamplingMode eLibMCEnvFieldSamplingMode;
@@ -938,10 +1397,23 @@ typedef LibMCEnv::eToolpathProfileValueType eLibMCEnvToolpathProfileValueType;
 typedef LibMCEnv::eToolpathProfileModificationType eLibMCEnvToolpathProfileModificationType;
 typedef LibMCEnv::eToolpathProfileModificationFactor eLibMCEnvToolpathProfileModificationFactor;
 typedef LibMCEnv::eMessageDialogType eLibMCEnvMessageDialogType;
+typedef LibMCEnv::eNotificationSeverity eLibMCEnvNotificationSeverity;
 typedef LibMCEnv::eWorkingFileProcessStatus eLibMCEnvWorkingFileProcessStatus;
 typedef LibMCEnv::eBuildExecutionStatus eLibMCEnvBuildExecutionStatus;
 typedef LibMCEnv::eDataTableColumnType eLibMCEnvDataTableColumnType;
+typedef LibMCEnv::eDataCaptureBackpressureMode eLibMCEnvDataCaptureBackpressureMode;
+typedef LibMCEnv::eDataCaptureCompression eLibMCEnvDataCaptureCompression;
+typedef LibMCEnv::eDataCaptureEncoding eLibMCEnvDataCaptureEncoding;
+typedef LibMCEnv::eDataTableDownsampleMode eLibMCEnvDataTableDownsampleMode;
+typedef LibMCEnv::eDataCaptureStatus eLibMCEnvDataCaptureStatus;
+typedef LibMCEnv::eTelemetryChannelType eLibMCEnvTelemetryChannelType;
 typedef LibMCEnv::eSignalPhase eLibMCEnvSignalPhase;
+typedef LibMCEnv::eOperationParameterType eLibMCEnvOperationParameterType;
+typedef LibMCEnv::eOperationExpressionMode eLibMCEnvOperationExpressionMode;
+typedef LibMCEnv::eOperationValueKind eLibMCEnvOperationValueKind;
+typedef LibMCEnv::eOperationSequenceOrigin eLibMCEnvOperationSequenceOrigin;
+typedef LibMCEnv::eOperationSequenceExecutionStatus eLibMCEnvOperationSequenceExecutionStatus;
+typedef LibMCEnv::eOperationSequenceIssueSeverity eLibMCEnvOperationSequenceIssueSeverity;
 typedef LibMCEnv::sPosition2D sLibMCEnvPosition2D;
 typedef LibMCEnv::sHatch2D sLibMCEnvHatch2D;
 typedef LibMCEnv::sMeshVertex3D sLibMCEnvMeshVertex3D;
@@ -955,5 +1427,6 @@ typedef LibMCEnv::sHatch2DSubInterpolationData sLibMCEnvHatch2DSubInterpolationD
 typedef LibMCEnv::sModelDataTransform sLibMCEnvModelDataTransform;
 typedef LibMCEnv::sColorRGB sLibMCEnvColorRGB;
 typedef LibMCEnv::sTimeStreamEntry sLibMCEnvTimeStreamEntry;
+typedef LibMCEnv::sTimeStreamEnvelopeEntry sLibMCEnvTimeStreamEnvelopeEntry;
 
 #endif // __LIBMCENV_TYPES_HEADER_CPP

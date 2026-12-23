@@ -289,6 +289,18 @@ public:
 	*/
 	virtual LibMC::eStreamConnectionType GetStreamType() = 0;
 
+	/**
+	* IStreamConnection::SetResumeEventID - Sets the last event ID that the client has already received, taken from the SSE Last-Event-ID header. Must be called before the first GetNewContent call. Streams that do not support resuming ignore it.
+	* @param[in] nEventID - Last event ID the client has received. 0 means that no resume point is known and a full snapshot is sent.
+	*/
+	virtual void SetResumeEventID(const LibMC_uint64 nEventID) = 0;
+
+	/**
+	* IStreamConnection::IsActive - Returns if the stream connection is still active. Returns false once the underlying stream has ended, for example because its session was closed. The caller should then terminate the connection.
+	* @return Flag if the stream connection is still active.
+	*/
+	virtual bool IsActive() = 0;
+
 };
 
 typedef IBaseSharedPtr<IStreamConnection> PIStreamConnection;
@@ -367,6 +379,42 @@ public:
 	*/
 	virtual std::string GetContentDispositionName() = 0;
 
+	/**
+	* IAPIRequestHandler::SetClientAddress - Sets the network address of the client that sent the request. Call before Handle().
+	* @param[in] sClientAddress - Remote IP address of the connection, as seen by the server socket.
+	*/
+	virtual void SetClientAddress(const std::string & sClientAddress) = 0;
+
+	/**
+	* IAPIRequestHandler::HasStreamResult - Returns true if the result is a storage stream that must be sent in chunks with ReadResultStreamChunk instead of a buffer. Call only after Handle().
+	* @return Result is a stream.
+	*/
+	virtual bool HasStreamResult() = 0;
+
+	/**
+	* IAPIRequestHandler::GetResultStreamInfo - Returns size and validators of the result stream. Fails if the result is not a stream.
+	* @param[out] nSize - Stream size in bytes.
+	* @param[out] sETag - Strong entity tag of the stream, without quotes.
+	* @param[out] sLastModified - Creation time of the stream as HTTP date.
+	*/
+	virtual void GetResultStreamInfo(LibMC_uint64 & nSize, std::string & sETag, std::string & sLastModified) = 0;
+
+	/**
+	* IAPIRequestHandler::ReadResultStreamChunk - Reads a part of the result stream and records it as sent. Fails if the range is outside the stream, the length exceeds 16 MiB or the download was cancelled.
+	* @param[in] nOffset - Start position in bytes.
+	* @param[in] nLength - Number of bytes to read.
+	* @param[in] nDataBufferSize - Number of elements in buffer
+	* @param[out] pDataNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pDataBuffer - uint8 buffer of Data that was read.
+	*/
+	virtual void ReadResultStreamChunk(const LibMC_uint64 nOffset, const LibMC_uint64 nLength, LibMC_uint64 nDataBufferSize, LibMC_uint64* pDataNeededCount, LibMC_uint8 * pDataBuffer) = 0;
+
+	/**
+	* IAPIRequestHandler::FinishStreamResult - Reports that sending the result stream has ended. May be called more than once and without any chunk having been read.
+	* @param[in] bSuccess - All requested bytes were sent.
+	*/
+	virtual void FinishStreamResult(const bool bSuccess) = 0;
+
 };
 
 typedef IBaseSharedPtr<IAPIRequestHandler> PIAPIRequestHandler;
@@ -393,10 +441,23 @@ public:
 	virtual void SetTempBasePath(const std::string & sTempBasePath) = 0;
 
 	/**
+	* IMCContext::SetFirstRunSetupCode - sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.
+	* @param[in] sSetupCode - Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits.
+	*/
+	virtual void SetFirstRunSetupCode(const std::string & sSetupCode) = 0;
+
+	/**
 	* IMCContext::ParseConfiguration - parses and initialises the state machines from a configuration XML.
 	* @param[in] sXMLString - XML Configuration String.
 	*/
 	virtual void ParseConfiguration(const std::string & sXMLString) = 0;
+
+	/**
+	* IMCContext::SetParameterOverride - overrides a parameter with a certain value. Fails if parameter group or parameter does not exist. Fails if Value is not fitting the parameter type.
+	* @param[in] sParameterPath - Path of the parameter. Example: main.configgroup.currentjob
+	* @param[in] sParameterValue - New Value of the parameter
+	*/
+	virtual void SetParameterOverride(const std::string & sParameterPath, const std::string & sParameterValue) = 0;
 
 	/**
 	* IMCContext::StartAllThreads - starts the threads for all the state machines.

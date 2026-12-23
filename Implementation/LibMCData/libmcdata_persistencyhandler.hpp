@@ -99,6 +99,10 @@ public:
 
 	bool RetrievePersistentBoolParameter(const std::string & sUUID) override;
 
+	std::string GetKnownEnumerationOptions(const std::string& sEnumerationName) override;
+
+	void RecordEnumerationOption(const std::string& sEnumerationName, const std::string& sOptionValue, const std::string& sOptionStatus, const LibMCData_uint64 nAbsoluteTimeStamp) override;
+
 	static std::string convertDataTypeToString(const LibMCData::eParameterDataType eDataType);
 	static LibMCData::eParameterDataType convertStringToDataType (const std::string & sValue);
 

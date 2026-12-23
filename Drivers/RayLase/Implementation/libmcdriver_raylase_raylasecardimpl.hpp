@@ -39,6 +39,7 @@ Abstract: This is the class declaration of CRaylaseCard
 #include "libmcdriver_raylase_sdk.hpp"
 #include "libmcdriver_raylase_raylasecardlist.hpp"
 #include "libmcdriver_raylase_nlightdriverimpl.hpp"
+#include "libmcdriver_raylase_raylaseiocyclemapping.hpp"
 
 namespace LibMCDriver_Raylase {
 namespace Impl {
@@ -74,6 +75,7 @@ private:
 	uint32_t m_nAssignedLaserIndex;
 
 	double m_dMaxLaserPowerInWatts;
+	LibMCDriver_Raylase::eLaserPowerPolicy m_LaserPowerPolicy;
 
 	rlHandle m_Handle;
 	bool m_bSimulationMode;
@@ -86,6 +88,7 @@ private:
 	PNLightDriverImpl m_pNLightDriverImpl;
 
 	std::map<std::string, ePartSuppressionMode> m_PartSuppressions;
+	PRaylaseCardIOCycleMapping m_pIOCycleMapping;
 
 public:
 	
@@ -125,6 +128,12 @@ public:
 
 	void clearAllPartSuppressions();
 
+	void setLaserPowerPolicy(const LibMCDriver_Raylase::eLaserPowerPolicy ePolicy);
+
+	LibMCDriver_Raylase::eLaserPowerPolicy getLaserPowerPolicy();
+
+	bool checkBuildLaserPowerRange(LibMCEnv::PBuild pBuild, double& dMinPowerInWatts, double& dMaxPowerInWatts);
+
 	void removePartSuppression(const std::string& sPartUUID);
 
 	LibMCDriver_Raylase::ePartSuppressionMode getPartSuppressionMode(const std::string& sPartUUID);
@@ -148,6 +157,16 @@ public:
 	PNLightDriverImpl getNlightImplementation ();
 
 	double getMaxLaserPowerInWatts ();
+
+	PRaylaseIOCycleImpl createIOCycle(uint32_t nCycleID);
+
+	bool ioCycleExists(uint32_t nCycleID) const;
+
+	PRaylaseIOCycleImpl getIOCycle(uint32_t nCycleID) const;
+
+	void removeIOCycle(uint32_t nCycleID);
+
+	PRaylaseCardIOCycleMapping getIOCycleMapping();
 
 };
 

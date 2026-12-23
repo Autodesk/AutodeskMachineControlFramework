@@ -434,6 +434,280 @@ typedef LibMCDataResult (*PLibMCDataAlertSession_RetrieveAlertsPtr) (LibMCData_A
 */
 typedef LibMCDataResult (*PLibMCDataAlertSession_RetrieveAlertsByTypePtr) (LibMCData_AlertSession pAlertSession, const char * pIdentifier, bool bOnlyActive, LibMCData_AlertIterator * pIteratorInstance);
 
+/**
+* Returns the current maximum incremental ID across all alerts. Used by the frontend to detect when the alert list has changed.
+*
+* @param[in] pAlertSession - AlertSession instance.
+* @param[out] pHeadID - Maximum incremental ID, or 0 if no alerts exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataAlertSession_GetAlertHeadIDPtr) (LibMCData_AlertSession pAlertSession, LibMCData_uint64 * pHeadID);
+
+/**
+* Retrieves all alerts whose incremental ID is larger than the given one, ordered by timestamp. Used by the frontend to fetch only the changed rows of the alert list.
+*
+* @param[in] pAlertSession - AlertSession instance.
+* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetAlertHeadID.
+* @param[out] pIteratorInstance - AlertIterator Instance. List may be empty.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataAlertSession_RetrieveAlertsChangedSincePtr) (LibMCData_AlertSession pAlertSession, LibMCData_uint64 nIncrementalID, LibMCData_AlertIterator * pIteratorInstance);
+
+/*************************************************************************************************************************
+ Class definition for TelemetrySession
+**************************************************************************************************************************/
+
+/**
+* retrieves the session UUID.
+*
+* @param[in] pTelemetrySession - TelemetrySession instance.
+* @param[in] nSessionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSessionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSessionUUIDBuffer -  buffer of Session UUID, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetrySession_GetSessionUUIDPtr) (LibMCData_TelemetrySession pTelemetrySession, const LibMCData_uint32 nSessionUUIDBufferSize, LibMCData_uint32* pSessionUUIDNeededChars, char * pSessionUUIDBuffer);
+
+/**
+* creates channel in journal DB.
+*
+* @param[in] pTelemetrySession - TelemetrySession instance.
+* @param[in] pUUID - Channel UUID
+* @param[in] eChannelType - Telemetry Channel Type
+* @param[in] nChannelIndex - Channel Index
+* @param[in] pChannelIdentifier - Channel Identifier
+* @param[in] pChannelDescription - Channel Identifier
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetrySession_CreateChannelInDBPtr) (LibMCData_TelemetrySession pTelemetrySession, const char * pUUID, LibMCData::eTelemetryChannelType eChannelType, LibMCData_uint32 nChannelIndex, const char * pChannelIdentifier, const char * pChannelDescription);
+
+/**
+* Writes a telemetry chunk to the current telemetry file.
+*
+* @param[in] pTelemetrySession - TelemetrySession instance.
+* @param[in] nChunkID - ID of chunk in session (1-based).
+* @param[in] nStartTimeStamp - Start time stamp of chunk.
+* @param[in] nEndTimeStamp - End time stamp of chunk.
+* @param[in] nTelemetryEntriesBufferSize - Number of elements in buffer
+* @param[in] pTelemetryEntriesBuffer - TelemetryChunkEntry buffer of Telemetry entries to write.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetrySession_WriteTelemetryChunkPtr) (LibMCData_TelemetrySession pTelemetrySession, LibMCData_uint64 nChunkID, LibMCData_uint64 nStartTimeStamp, LibMCData_uint64 nEndTimeStamp, LibMCData_uint64 nTelemetryEntriesBufferSize, const LibMCData::sTelemetryChunkEntry * pTelemetryEntriesBuffer);
+
+/*************************************************************************************************************************
+ Class definition for TelemetryChunkData
+**************************************************************************************************************************/
+
+/**
+* Returns index of chunk.
+*
+* @param[in] pTelemetryChunkData - TelemetryChunkData instance.
+* @param[out] pChunkIndex - Index of the chunk
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryChunkData_GetChunkIndexPtr) (LibMCData_TelemetryChunkData pTelemetryChunkData, LibMCData_uint64 * pChunkIndex);
+
+/**
+* Returns start time stamp of chunk.
+*
+* @param[in] pTelemetryChunkData - TelemetryChunkData instance.
+* @param[out] pStartTimeStamp - Start Timestamp of the chunk (in microseconds)
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryChunkData_GetStartTimeStampPtr) (LibMCData_TelemetryChunkData pTelemetryChunkData, LibMCData_uint64 * pStartTimeStamp);
+
+/**
+* Returns end time stamp of chunk.
+*
+* @param[in] pTelemetryChunkData - TelemetryChunkData instance.
+* @param[out] pEndTimeStamp - End Timestamp of the chunk (in microseconds)
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryChunkData_GetEndTimeStampPtr) (LibMCData_TelemetryChunkData pTelemetryChunkData, LibMCData_uint64 * pEndTimeStamp);
+
+/**
+* Returns the number of entries in this chunk.
+*
+* @param[in] pTelemetryChunkData - TelemetryChunkData instance.
+* @param[out] pEntryCount - Number of entries.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryChunkData_GetEntryCountPtr) (LibMCData_TelemetryChunkData pTelemetryChunkData, LibMCData_uint64 * pEntryCount);
+
+/**
+* Returns the raw telemetry entries.
+*
+* @param[in] pTelemetryChunkData - TelemetryChunkData instance.
+* @param[in] nTelemetryEntriesBufferSize - Number of elements in buffer
+* @param[out] pTelemetryEntriesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pTelemetryEntriesBuffer - TelemetryChunkEntry  buffer of Telemetry entries array.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryChunkData_GetEntriesPtr) (LibMCData_TelemetryChunkData pTelemetryChunkData, const LibMCData_uint64 nTelemetryEntriesBufferSize, LibMCData_uint64* pTelemetryEntriesNeededCount, LibMCData::sTelemetryChunkEntry * pTelemetryEntriesBuffer);
+
+/*************************************************************************************************************************
+ Class definition for TelemetryReader
+**************************************************************************************************************************/
+
+/**
+* Retrieves the session UUID.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nSessionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSessionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSessionUUIDBuffer -  buffer of Session UUID, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_GetSessionUUIDPtr) (LibMCData_TelemetryReader pTelemetryReader, const LibMCData_uint32 nSessionUUIDBufferSize, LibMCData_uint32* pSessionUUIDNeededChars, char * pSessionUUIDBuffer);
+
+/**
+* Returns the start timestamp of the telemetry session.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nTimestampBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimestampNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimestampBuffer -  buffer of Timestamp in ISO8601 UTC format, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_GetStartTimePtr) (LibMCData_TelemetryReader pTelemetryReader, const LibMCData_uint32 nTimestampBufferSize, LibMCData_uint32* pTimestampNeededChars, char * pTimestampBuffer);
+
+/**
+* Get telemetry session life time in microseconds.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[out] pLifeTime - Telemetry life time in microseconds.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_GetLifeTimeInMicrosecondsPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint64 * pLifeTime);
+
+/**
+* Returns number of telemetry channels.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[out] pCount - Number of channels in session.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_GetChannelCountPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 * pCount);
+
+/**
+* Returns the information for a channel.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nChannelIndex - Index of the channel (0-based).
+* @param[in] nChannelUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pChannelUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pChannelUUIDBuffer -  buffer of UUID of the channel., may be NULL
+* @param[out] pChannelType - Type of the channel.
+* @param[in] nIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pIdentifierBuffer -  buffer of Identifier of the channel., may be NULL
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the channel., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_GetChannelInformationPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 nChannelIndex, const LibMCData_uint32 nChannelUUIDBufferSize, LibMCData_uint32* pChannelUUIDNeededChars, char * pChannelUUIDBuffer, LibMCData::eTelemetryChannelType * pChannelType, const LibMCData_uint32 nIdentifierBufferSize, LibMCData_uint32* pIdentifierNeededChars, char * pIdentifierBuffer, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Finds a channel by its identifier.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] pIdentifier - Channel identifier to search for.
+* @param[out] pChannelIndex - Index of the channel if found.
+* @param[out] pFound - True if channel was found.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_FindChannelByIdentifierPtr) (LibMCData_TelemetryReader pTelemetryReader, const char * pIdentifier, LibMCData_uint32 * pChannelIndex, bool * pFound);
+
+/**
+* Returns number of telemetry chunks.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[out] pCount - Number of chunks in session.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_GetChunkCountPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 * pCount);
+
+/**
+* Returns the information for a chunk.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nChunkIndex - Index of the chunk.
+* @param[out] pStartTimeStamp - Start timestamp of the chunk in microseconds.
+* @param[out] pEndTimeStamp - End timestamp of the chunk in microseconds.
+* @param[out] pEntryCount - Number of entries in the chunk.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_GetChunkInformationPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 nChunkIndex, LibMCData_uint64 * pStartTimeStamp, LibMCData_uint64 * pEndTimeStamp, LibMCData_uint64 * pEntryCount);
+
+/**
+* Reads telemetry chunk data from disk.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nChunkIndex - Index of the Chunk to read. Fails if chunk index is not found.
+* @param[out] pChunkData - Telemetry Chunk Data Instance
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_ReadChunkDataPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 nChunkIndex, LibMCData_TelemetryChunkData * pChunkData);
+
+/**
+* Finds all chunks that overlap with a time range.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nStartTimeStampInMicroseconds - Start of the time range.
+* @param[in] nEndTimeStampInMicroseconds - End of the time range.
+* @param[in] nChunkIndicesBufferSize - Number of elements in buffer
+* @param[out] pChunkIndicesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pChunkIndicesBuffer - uint32  buffer of Array of chunk indices.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_FindChunksInTimeRangePtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint64 nStartTimeStampInMicroseconds, LibMCData_uint64 nEndTimeStampInMicroseconds, const LibMCData_uint64 nChunkIndicesBufferSize, LibMCData_uint64* pChunkIndicesNeededCount, LibMCData_uint32 * pChunkIndicesBuffer);
+
+/**
+* Queries completed intervals (start+end marker pairs) within a time range.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nStartTimeStampInMicroseconds - Start of the time range.
+* @param[in] nEndTimeStampInMicroseconds - End of the time range.
+* @param[in] nChannelIndex - Channel index to filter by. Use 0xFFFFFFFF for all channels.
+* @param[in] nIntervalsBufferSize - Number of elements in buffer
+* @param[out] pIntervalsNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pIntervalsBuffer - TelemetryIntervalData  buffer of Array of interval data.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_QueryIntervalsPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint64 nStartTimeStampInMicroseconds, LibMCData_uint64 nEndTimeStampInMicroseconds, LibMCData_uint32 nChannelIndex, const LibMCData_uint64 nIntervalsBufferSize, LibMCData_uint64* pIntervalsNeededCount, LibMCData::sTelemetryIntervalData * pIntervalsBuffer);
+
+/**
+* Queries instant markers within a time range.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nStartTimeStampInMicroseconds - Start of the time range.
+* @param[in] nEndTimeStampInMicroseconds - End of the time range.
+* @param[in] nChannelIndex - Channel index to filter by. Use 0xFFFFFFFF for all channels.
+* @param[in] nEntriesBufferSize - Number of elements in buffer
+* @param[out] pEntriesNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pEntriesBuffer - TelemetryChunkEntry  buffer of Array of instant marker entries.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_QueryInstantMarkersPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint64 nStartTimeStampInMicroseconds, LibMCData_uint64 nEndTimeStampInMicroseconds, LibMCData_uint32 nChannelIndex, const LibMCData_uint64 nEntriesBufferSize, LibMCData_uint64* pEntriesNeededCount, LibMCData::sTelemetryChunkEntry * pEntriesBuffer);
+
+/**
+* Gets aggregated statistics for a channel within a time range.
+*
+* @param[in] pTelemetryReader - TelemetryReader instance.
+* @param[in] nChannelIndex - Channel index.
+* @param[in] nStartTimeStampInMicroseconds - Start of the time range.
+* @param[in] nEndTimeStampInMicroseconds - End of the time range.
+* @param[out] pIntervalCount - Number of completed intervals.
+* @param[out] pInstantMarkerCount - Number of instant markers.
+* @param[out] pTotalDurationInMicroseconds - Sum of all interval durations.
+* @param[out] pMinDurationInMicroseconds - Minimum interval duration.
+* @param[out] pMaxDurationInMicroseconds - Maximum interval duration.
+* @param[out] pAvgDurationInMicroseconds - Average interval duration.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataTelemetryReader_GetChannelStatisticsPtr) (LibMCData_TelemetryReader pTelemetryReader, LibMCData_uint32 nChannelIndex, LibMCData_uint64 nStartTimeStampInMicroseconds, LibMCData_uint64 nEndTimeStampInMicroseconds, LibMCData_uint64 * pIntervalCount, LibMCData_uint64 * pInstantMarkerCount, LibMCData_uint64 * pTotalDurationInMicroseconds, LibMCData_uint64 * pMinDurationInMicroseconds, LibMCData_uint64 * pMaxDurationInMicroseconds, LibMCData_uint64 * pAvgDurationInMicroseconds);
+
 /*************************************************************************************************************************
  Class definition for JournalChunkIntegerData
 **************************************************************************************************************************/
@@ -882,6 +1156,14 @@ typedef LibMCDataResult (*PLibMCDataStorageZIPWriter_FinishPtr) (LibMCData_Stora
 */
 typedef LibMCDataResult (*PLibMCDataStorageZIPWriter_IsFinishedPtr) (LibMCData_StorageZIPWriter pStorageZIPWriter, bool * pFinished);
 
+/**
+* Discards an unfinished ZIP stream. The file on disk and the stream entry are deleted. Fails if the stream has been finished already. A ZIP writer that is released without Finish is discarded automatically.
+*
+* @param[in] pStorageZIPWriter - StorageZIPWriter instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorageZIPWriter_DiscardPtr) (LibMCData_StorageZIPWriter pStorageZIPWriter);
+
 /*************************************************************************************************************************
  Class definition for Storage
 **************************************************************************************************************************/
@@ -1091,6 +1373,95 @@ typedef LibMCDataResult (*PLibMCDataStorage_CreateDownloadTicketPtr) (LibMCData_
 typedef LibMCDataResult (*PLibMCDataStorage_RequestDownloadTicketPtr) (LibMCData_Storage pStorage, const char * pTicketUUID, const char * pIPAddress, LibMCData_uint64 nAbsoluteTimeStamp, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer, const LibMCData_uint32 nClientFileNameBufferSize, LibMCData_uint32* pClientFileNameNeededChars, char * pClientFileNameBuffer, const LibMCData_uint32 nSessionUUIDBufferSize, LibMCData_uint32* pSessionUUIDNeededChars, char * pSessionUUIDBuffer, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
 
 /**
+* Returns the details of a download ticket without creating an access log entry. Fails if the ticket does not exist.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pTicketUUID - UUID of download ticket.
+* @param[in] nStreamUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDBuffer -  buffer of UUID of storage stream., may be NULL
+* @param[in] nClientFileNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pClientFileNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pClientFileNameBuffer -  buffer of ClientFileName of the ticket., may be NULL
+* @param[in] nSessionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSessionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSessionUUIDBuffer -  buffer of UUID of user session., may be NULL
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of UUID of user that created the ticket., may be NULL
+* @param[out] pCreationTimeStamp - Creation time of the ticket in microseconds since 1970.
+* @param[out] pRevoked - True if the ticket has been revoked.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_GetDownloadTicketDetailsPtr) (LibMCData_Storage pStorage, const char * pTicketUUID, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer, const LibMCData_uint32 nClientFileNameBufferSize, LibMCData_uint32* pClientFileNameNeededChars, char * pClientFileNameBuffer, const LibMCData_uint32 nSessionUUIDBufferSize, LibMCData_uint32* pSessionUUIDNeededChars, char * pSessionUUIDBuffer, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer, LibMCData_uint64 * pCreationTimeStamp, bool * pRevoked);
+
+/**
+* Revokes all download tickets of a stream. Revoked tickets can not be used for downloads anymore.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pStreamUUID - UUID of storage stream.
+* @param[out] pRevokedCount - Number of tickets that were revoked by this call.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_RevokeDownloadTicketsOfStreamPtr) (LibMCData_Storage pStorage, const char * pStreamUUID, LibMCData_uint32 * pRevokedCount);
+
+/**
+* Creates an entry in the download access log of a ticket and returns the UUID of the entry.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pTicketUUID - UUID of download ticket.
+* @param[in] pIPAddress - IP Address where the request came from.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @param[in] nDownloadUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDownloadUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDownloadUUIDBuffer -  buffer of UUID of the access log entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_LogDownloadStartPtr) (LibMCData_Storage pStorage, const char * pTicketUUID, const char * pIPAddress, LibMCData_uint64 nAbsoluteTimeStamp, const LibMCData_uint32 nDownloadUUIDBufferSize, LibMCData_uint32* pDownloadUUIDNeededChars, char * pDownloadUUIDBuffer);
+
+/**
+* Records the result of a download in its access log entry. Fails if the entry does not exist.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pDownloadUUID - UUID of the access log entry.
+* @param[in] nSentBytes - Number of bytes that were sent to the client.
+* @param[in] bSuccess - True if all requested bytes were sent.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_LogDownloadFinishPtr) (LibMCData_Storage pStorage, const char * pDownloadUUID, LibMCData_uint64 nSentBytes, bool bSuccess, LibMCData_uint64 nAbsoluteTimeStamp);
+
+/**
+* Deletes a finished stream from disk and database, including its download tickets and journal links. Fails if the stream does not exist or is still being written.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pUUID - UUID of storage stream.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_DeleteStreamPtr) (LibMCData_Storage pStorage, const char * pUUID);
+
+/**
+* Deletes all ZIP streams that were never finished and have no active writer, for example after a crash. Returns the number of deleted streams.
+*
+* @param[in] pStorage - Storage instance.
+* @param[out] pDeletedCount - Number of deleted streams.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_DiscardUnfinishedZIPStreamsPtr) (LibMCData_Storage pStorage, LibMCData_uint32 * pDeletedCount);
+
+/**
+* Returns the UUIDs of all finished streams with the given name, newest first, separated by commas.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pName - Name of the streams.
+* @param[in] nUUIDListBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDListNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDListBuffer -  buffer of Comma separated list of stream UUIDs. Empty if there is none., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_ListStreamUUIDsByNamePtr) (LibMCData_Storage pStorage, const char * pName, const LibMCData_uint32 nUUIDListBufferSize, LibMCData_uint32* pUUIDListNeededChars, char * pUUIDListBuffer);
+
+/**
 * Attaches a stream to a journal as temporary stream.
 *
 * @param[in] pStorage - Storage instance.
@@ -1099,6 +1470,44 @@ typedef LibMCDataResult (*PLibMCDataStorage_RequestDownloadTicketPtr) (LibMCData
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataStorage_AttachStreamToJournalPtr) (LibMCData_Storage pStorage, const char * pStreamUUID, const char * pJournalUUID);
+
+/**
+* Discards a stream that was started with BeginPartialStream and has not been finished: the data on disk and the stream entry are deleted, and chunks that arrive later are rejected. Fails with STORAGESTREAMNOTFOUND if the stream does not exist, with PARTIALSTREAMOFOTHERUSER if another user started it, and with PARTIALSTREAMALREADYFINISHED if the stream has been finished or is being finished right now; the stream is not touched then.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pUUID - UUID of storage stream. MUST have been created with BeginPartialStream.
+* @param[in] pUserUUID - Currently authenticated user. MUST be the user that started the stream.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_DiscardPartialStreamPtr) (LibMCData_Storage pStorage, const char * pUUID, const char * pUserUUID);
+
+/**
+* Discards an unfinished random write stream. The data on disk and the stream entry are deleted.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] pUUID - UUID of storage stream. MUST have been created with BeginRandomWriteStream first and MUST NOT be finished.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_DiscardRandomWriteStreamPtr) (LibMCData_Storage pStorage, const char * pUUID);
+
+/**
+* Returns the size of all data capture segments that are stored on disk.
+*
+* @param[in] pStorage - Storage instance.
+* @param[out] pSizeInBytes - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_GetDataCaptureStorageSizePtr) (LibMCData_Storage pStorage, LibMCData_uint64 * pSizeInBytes);
+
+/**
+* Deletes the oldest stored data capture segments until the total stored size is within the limit.
+*
+* @param[in] pStorage - Storage instance.
+* @param[in] nLimitInBytes - Maximum total size of all stored data capture segments in bytes.
+* @param[out] pPurgedSegmentCount - Number of segments that have been deleted.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataStorage_EnforceDataCaptureStorageLimitPtr) (LibMCData_Storage pStorage, LibMCData_uint64 nLimitInBytes, LibMCData_uint32 * pPurgedSegmentCount);
 
 /*************************************************************************************************************************
  Class definition for CustomDataStream
@@ -1287,6 +1696,198 @@ typedef LibMCDataResult (*PLibMCDataBuildJobExecutionData_GetExecutionUUIDPtr) (
 typedef LibMCDataResult (*PLibMCDataBuildJobExecutionDataIterator_GetCurrentJobExecutionDataPtr) (LibMCData_BuildJobExecutionDataIterator pBuildJobExecutionDataIterator, LibMCData_BuildJobExecutionData * pCurrentInstance);
 
 /*************************************************************************************************************************
+ Class definition for DataCapture
+**************************************************************************************************************************/
+
+/**
+* returns the uuid of the data capture.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of UUID String, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetUUIDPtr) (LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nUUIDBufferSize, LibMCData_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
+* returns the uuid of the build job execution the capture belongs to.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nExecutionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pExecutionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pExecutionUUIDBuffer -  buffer of UUID String, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetExecutionUUIDPtr) (LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nExecutionUUIDBufferSize, LibMCData_uint32* pExecutionUUIDNeededChars, char * pExecutionUUIDBuffer);
+
+/**
+* returns the identifier of the data capture. It is unique within the build job execution.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pIdentifierBuffer -  buffer of Identifier String, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetIdentifierPtr) (LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nIdentifierBufferSize, LibMCData_uint32* pIdentifierNeededChars, char * pIdentifierBuffer);
+
+/**
+* returns the human readable name of the data capture.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name String, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetNamePtr) (LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* returns the current status of the data capture.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pStatus - Status Value
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetStatusPtr) (LibMCData_DataCapture pDataCapture, LibMCData::eDataCaptureStatus * pStatus);
+
+/**
+* returns the time stamp when the data capture was created.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nTimeStampBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampBuffer -  buffer of Timestamp in ISO8601 UTC format, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetTimeStampPtr) (LibMCData_DataCapture pDataCapture, const LibMCData_uint32 nTimeStampBufferSize, LibMCData_uint32* pTimeStampNeededChars, char * pTimeStampBuffer);
+
+/**
+* Registers a column of the capture schema. Fails if the capture is not recording or the column index already exists.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] pIdentifier - Identifier of the column.
+* @param[in] pDescription - Description of the column.
+* @param[in] nColumnType - Data type of the column as numeric data table column type.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_AddColumnPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint32 nColumnIndex, const char * pIdentifier, const char * pDescription, LibMCData_uint32 nColumnType);
+
+/**
+* returns the number of columns of the capture schema.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pColumnCount - Number of columns.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetColumnCountPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint32 * pColumnCount);
+
+/**
+* returns the schema information of a column. Fails if the index does not exist.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nColumnIndex - Index of the column. 0-based.
+* @param[in] nIdentifierBufferSize - size of the buffer (including trailing 0)
+* @param[out] pIdentifierNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pIdentifierBuffer -  buffer of Identifier of the column., may be NULL
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the column., may be NULL
+* @param[out] pColumnType - Data type of the column as numeric data table column type.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetColumnInformationPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint32 nColumnIndex, const LibMCData_uint32 nIdentifierBufferSize, LibMCData_uint32* pIdentifierNeededChars, char * pIdentifierBuffer, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer, LibMCData_uint32 * pColumnType);
+
+/**
+* Registers a finished segment stream of the capture. Fails if the capture is not recording or the segment index already exists.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nSegmentIndex - Index of the segment. 0-based.
+* @param[in] pStreamUUID - UUID of the storage stream that holds the segment. The stream MUST exist.
+* @param[in] nFirstRow - Index of the first row of the segment within the capture.
+* @param[in] nRowCount - Number of rows in the segment.
+* @param[in] nChunkCount - Number of chunks in the segment.
+* @param[in] nSizeInBytes - Size of the segment stream in bytes.
+* @param[in] nStartTimeStamp - Absolute time stamp in microseconds since 1970 when the segment was opened.
+* @param[in] nEndTimeStamp - Absolute time stamp in microseconds since 1970 when the segment was closed.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_AddSegmentPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint32 nSegmentIndex, const char * pStreamUUID, LibMCData_uint64 nFirstRow, LibMCData_uint64 nRowCount, LibMCData_uint32 nChunkCount, LibMCData_uint64 nSizeInBytes, LibMCData_uint64 nStartTimeStamp, LibMCData_uint64 nEndTimeStamp);
+
+/**
+* returns the number of registered segments, including purged ones.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pSegmentCount - Number of segments.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetSegmentCountPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint32 * pSegmentCount);
+
+/**
+* returns the manifest entry of a segment. Fails if the index does not exist.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nSegmentIndex - Index of the segment. 0-based.
+* @param[in] nStreamUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDBuffer -  buffer of UUID of the storage stream that holds the segment., may be NULL
+* @param[out] pFirstRow - Index of the first row of the segment within the capture.
+* @param[out] pRowCount - Number of rows in the segment.
+* @param[out] pSizeInBytes - Size of the segment stream in bytes.
+* @param[out] pIsPurged - Returns true if the segment data has been deleted by retention or abort.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetSegmentInformationPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint32 nSegmentIndex, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer, LibMCData_uint64 * pFirstRow, LibMCData_uint64 * pRowCount, LibMCData_uint64 * pSizeInBytes, bool * pIsPurged);
+
+/**
+* returns the number of chunks of a segment. Fails if the index does not exist.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nSegmentIndex - Index of the segment. 0-based.
+* @param[out] pChunkCount - Number of chunks in the segment.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetSegmentChunkCountPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint32 nSegmentIndex, LibMCData_uint32 * pChunkCount);
+
+/**
+* returns the number of rows in all registered segments, including purged ones.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pRowCount - Number of rows.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetRowCountPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint64 * pRowCount);
+
+/**
+* returns the size of all segments of the capture that are still stored on disk.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[out] pSizeInBytes - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_GetStoredSizeInBytesPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint64 * pSizeInBytes);
+
+/**
+* Marks the capture as finished. Fails if the capture is not recording.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_FinishPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint64 nAbsoluteTimeStamp);
+
+/**
+* Deletes all stored segments of the capture and marks it as aborted. Fails if the capture has been aborted before.
+*
+* @param[in] pDataCapture - DataCapture instance.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataCapture_AbortPtr) (LibMCData_DataCapture pDataCapture, LibMCData_uint64 nAbsoluteTimeStamp);
+
+/*************************************************************************************************************************
  Class definition for BuildJobExecution
 **************************************************************************************************************************/
 
@@ -1454,6 +2055,77 @@ typedef LibMCDataResult (*PLibMCDataBuildJobExecution_GetEndTimeStampInMicroseco
 typedef LibMCDataResult (*PLibMCDataBuildJobExecution_ComputeElapsedTimeInMicrosecondsPtr) (LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint64 nGlobalTimerInMicroseconds, bool bThrowExceptionInFailure, LibMCData_uint64 * pElapsedTimeInMicroseconds);
 
 /**
+* returns the build job execution status as loaded when this instance was created (for example by ListJobExecutions). Does not query the database; use GetStatus for the current value.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[out] pExecutionStatus - Status Value
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_GetLoadedStatusPtr) (LibMCData_BuildJobExecution pBuildJobExecution, LibMCData::eBuildJobExecutionStatus * pExecutionStatus);
+
+/**
+* returns the build job execution status as string, as loaded when this instance was created. Does not query the database; use GetStatusString for the current value.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] nExecutionStatusBufferSize - size of the buffer (including trailing 0)
+* @param[out] pExecutionStatusNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pExecutionStatusBuffer -  buffer of Status Value, may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_GetLoadedStatusStringPtr) (LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nExecutionStatusBufferSize, LibMCData_uint32* pExecutionStatusNeededChars, char * pExecutionStatusBuffer);
+
+/**
+* returns the build job execution description as loaded when this instance was created. Does not query the database; use GetDescription for the current value.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description at load time., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_GetLoadedDescriptionPtr) (LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns the end time stamp of the build execution as loaded when this instance was created. Loaded status MUST BE Finished or Failed. Does not query the database; use GetEndTimeStampInMicroseconds for the current value.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[out] pTimeStampInMicroseconds - TimeStamp when the build ended in Microseconds.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_GetLoadedEndTimeStampInMicrosecondsPtr) (LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint64 * pTimeStampInMicroseconds);
+
+/**
+* Same as ComputeElapsedTimeInMicroseconds, but based on the status and end time stamp loaded when this instance was created. Does not query the database.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] nGlobalTimerInMicroseconds - The current session global timer.
+* @param[in] bThrowExceptionInFailure - If true, the method will throw exceptions in any error case. If false, it will just return 0 in any error case.
+* @param[out] pElapsedTimeInMicroseconds - Elapsed time in Microseconds.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_ComputeLoadedElapsedTimeInMicrosecondsPtr) (LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint64 nGlobalTimerInMicroseconds, bool bThrowExceptionInFailure, LibMCData_uint64 * pElapsedTimeInMicroseconds);
+
+/**
+* returns if the parent build job had a thumbnail attached when this instance was loaded. Does not query the database.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[out] pHasThumbnail - Returns true, if the parent build job has an attached thumbnail.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_JobHasThumbnailStreamPtr) (LibMCData_BuildJobExecution pBuildJobExecution, bool * pHasThumbnail);
+
+/**
+* returns the UUID of the thumbnail stream of the parent build job, as loaded when this instance was created. Does not query the database.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of Thumbnail UUID. 00000000-0000-0000-0000-000000000000, if no thumbnail is assigned or the parent build job does not exist., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_GetJobThumbnailStreamUUIDPtr) (LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nUUIDBufferSize, LibMCData_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
 * Adds additional data to the Job Execution.
 *
 * @param[in] pBuildJobExecution - BuildJobExecution instance.
@@ -1561,6 +2233,79 @@ typedef LibMCDataResult (*PLibMCDataBuildJobExecution_HasMetaDataStringPtr) (Lib
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataBuildJobExecution_GetMetaDataStringPtr) (LibMCData_BuildJobExecution pBuildJobExecution, const char * pKey, const LibMCData_uint32 nValueBufferSize, LibMCData_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Creates the manifest of a new data capture in recording state. Fails if the identifier already exists in this execution.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] pIdentifier - Identifier of the capture. MUST be unique within the execution, alphanumeric and not empty.
+* @param[in] pName - Human readable name of the capture. MUST NOT be empty.
+* @param[in] pUserUUID - UUID of the user that started the capture. Use 00000000-0000-0000-0000-000000000000 if no user shall be recorded.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @param[out] pDataCaptureInstance - Data capture manifest instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_CreateDataCapturePtr) (LibMCData_BuildJobExecution pBuildJobExecution, const char * pIdentifier, const char * pName, const char * pUserUUID, LibMCData_uint64 nAbsoluteTimeStamp, LibMCData_DataCapture * pDataCaptureInstance);
+
+/**
+* Returns if a data capture with a specific identifier exists in this execution.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] pIdentifier - Identifier of the capture.
+* @param[out] pHasDataCapture - Returns true, if the data capture exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_HasDataCapturePtr) (LibMCData_BuildJobExecution pBuildJobExecution, const char * pIdentifier, bool * pHasDataCapture);
+
+/**
+* Retrieves the manifest of a data capture by its identifier. Fails if the identifier does not exist.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] pIdentifier - Identifier of the capture.
+* @param[out] pDataCaptureInstance - Data capture manifest instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_RetrieveDataCapturePtr) (LibMCData_BuildJobExecution pBuildJobExecution, const char * pIdentifier, LibMCData_DataCapture * pDataCaptureInstance);
+
+/**
+* Returns the number of data captures of this execution.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[out] pDataCaptureCount - Number of data captures.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_GetDataCaptureCountPtr) (LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint32 * pDataCaptureCount);
+
+/**
+* Retrieves the manifest of a data capture of this execution by its index. Captures are ordered by their creation time.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] nIndex - Index of the capture. 0-based. Fails if the index is out of bounds.
+* @param[out] pDataCaptureInstance - Data capture manifest instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_RetrieveDataCaptureByIndexPtr) (LibMCData_BuildJobExecution pBuildJobExecution, LibMCData_uint32 nIndex, LibMCData_DataCapture * pDataCaptureInstance);
+
+/**
+* Returns the UUIDs of all storage streams that belong to this execution: the streams of its data attachments and the stored segments of its data captures, separated by commas.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] nStreamUUIDsBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDsNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDsBuffer -  buffer of Stream UUIDs separated by commas. Empty if the execution has no streams., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_ListStorageStreamUUIDsPtr) (LibMCData_BuildJobExecution pBuildJobExecution, const LibMCData_uint32 nStreamUUIDsBufferSize, LibMCData_uint32* pStreamUUIDsNeededChars, char * pStreamUUIDsBuffer);
+
+/**
+* Deletes the execution with all its data: data attachments, metadata, data captures and their storage streams with the files on disk. The streams are deleted first, one by one; if one of them can not be deleted, the call fails with the list of them and the execution stays in place. It may be called again then and deletes what is left. When no stream is left, the rows of the execution data are removed and the execution is marked as inactive with a new incremental ID, so that lists can report it as removed. Does nothing for an execution that has been deleted already.
+*
+* @param[in] pBuildJobExecution - BuildJobExecution instance.
+* @param[in] bAbortRecordingCaptures - False fails with BUILDJOBEXECUTIONHASRECORDINGCAPTURE if a data capture of the execution has the status recording, and changes nothing. True aborts those captures. The status in the database does not tell if a writer is alive: after a hard stop of the process it stays recording forever. The caller guarantees that no writer of a capture of this execution is alive.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970, used as the end of the aborted captures.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobExecution_DeleteExecutionPtr) (LibMCData_BuildJobExecution pBuildJobExecution, bool bAbortRecordingCaptures, LibMCData_uint64 nAbsoluteTimeStamp);
 
 /*************************************************************************************************************************
  Class definition for BuildJobExecutionIterator
@@ -1941,6 +2686,15 @@ typedef LibMCDataResult (*PLibMCDataBuildJob_RetrieveBuildJobExecutionsPtr) (Lib
 */
 typedef LibMCDataResult (*PLibMCDataBuildJob_RetrieveBuildJobExecutionsByStatusPtr) (LibMCData_BuildJob pBuildJob, LibMCData::eBuildJobExecutionStatus eStatusFilter, const char * pJournalUUIDFilter, LibMCData_BuildJobExecutionIterator * pIteratorInstance);
 
+/**
+* Returns the monotonically increasing incremental ID of the build job. Used for frontend change detection.
+*
+* @param[in] pBuildJob - BuildJob instance.
+* @param[out] pIncrementalID - Incremental ID of the build job. Increases with every status change.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJob_GetIncrementalIDPtr) (LibMCData_BuildJob pBuildJob, LibMCData_uint64 * pIncrementalID);
+
 /*************************************************************************************************************************
  Class definition for BuildJobIterator
 **************************************************************************************************************************/
@@ -2055,6 +2809,66 @@ typedef LibMCDataResult (*PLibMCDataBuildJobHandler_RetrieveJobExecutionPtr) (Li
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataBuildJobHandler_ListJobExecutionsPtr) (LibMCData_BuildJobHandler pBuildJobHandler, const char * pMinTimestamp, const char * pMaxTimestamp, const char * pJournalUUIDFilter, LibMCData_BuildJobExecutionIterator * pIteratorInstance);
+
+/**
+* Returns the current maximum incremental ID across all build jobs. Used by the frontend to detect when the build list has changed.
+*
+* @param[in] pBuildJobHandler - BuildJobHandler instance.
+* @param[out] pHeadID - Maximum incremental ID, or 0 if no jobs exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobHandler_GetBuildListHeadIDPtr) (LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 * pHeadID);
+
+/**
+* Returns the current maximum incremental ID across all build job executions. Used by the frontend to detect when the execution list has changed.
+*
+* @param[in] pBuildJobHandler - BuildJobHandler instance.
+* @param[out] pHeadID - Maximum incremental ID, or 0 if no executions exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobHandler_GetExecutionListHeadIDPtr) (LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 * pHeadID);
+
+/**
+* Retrieves all build jobs of any status whose incremental ID is larger than the given one, ordered by timestamp descending. Used by the frontend to fetch only the changed rows of the build list.
+*
+* @param[in] pBuildJobHandler - BuildJobHandler instance.
+* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetBuildListHeadID.
+* @param[out] pIteratorInstance - Build Job Iterator Instance. List may be empty.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobHandler_ListJobsChangedSincePtr) (LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 nIncrementalID, LibMCData_BuildJobIterator * pIteratorInstance);
+
+/**
+* Retrieves all active build executions whose incremental ID is larger than the given one, ordered by start timestamp descending. Used by the frontend to fetch only the changed rows of the execution list.
+*
+* @param[in] pBuildJobHandler - BuildJobHandler instance.
+* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetExecutionListHeadID.
+* @param[out] pIteratorInstance - Returns the list of execution instances that changed. List may be empty.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobHandler_ListJobExecutionsChangedSincePtr) (LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 nIncrementalID, LibMCData_BuildJobExecutionIterator * pIteratorInstance);
+
+/**
+* Returns the UUIDs of the build executions that were deleted and whose incremental ID is larger than the given one. Used by the frontend to remove their rows from the execution list.
+*
+* @param[in] pBuildJobHandler - BuildJobHandler instance.
+* @param[in] nIncrementalID - Incremental ID to compare against, usually a head ID returned by GetExecutionListHeadID.
+* @param[in] nExecutionUUIDsBufferSize - size of the buffer (including trailing 0)
+* @param[out] pExecutionUUIDsNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pExecutionUUIDsBuffer -  buffer of Execution UUIDs separated by commas. Empty if no execution was deleted., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobHandler_ListRemovedJobExecutionsSincePtr) (LibMCData_BuildJobHandler pBuildJobHandler, LibMCData_uint64 nIncrementalID, const LibMCData_uint32 nExecutionUUIDsBufferSize, LibMCData_uint32* pExecutionUUIDsNeededChars, char * pExecutionUUIDsBuffer);
+
+/**
+* Retrieves the manifest of a data capture by its uuid. Fails if the capture does not exist.
+*
+* @param[in] pBuildJobHandler - BuildJobHandler instance.
+* @param[in] pDataCaptureUUID - UUID of the data capture.
+* @param[out] pDataCaptureInstance - Data capture manifest instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataBuildJobHandler_RetrieveDataCapturePtr) (LibMCData_BuildJobHandler pBuildJobHandler, const char * pDataCaptureUUID, LibMCData_DataCapture * pDataCaptureInstance);
 
 /*************************************************************************************************************************
  Class definition for UserList
@@ -2377,6 +3191,56 @@ typedef LibMCDataResult (*PLibMCDataLoginHandler_SetUserPasswordByUUIDPtr) (LibM
 */
 typedef LibMCDataResult (*PLibMCDataLoginHandler_GetActiveUsersPtr) (LibMCData_LoginHandler pLoginHandler, LibMCData_UserList * pActiveUsers);
 
+/**
+* Deactivates a user. The user can not log in anymore and is not listed as active user. Fails if user does not exist.
+*
+* @param[in] pLoginHandler - LoginHandler instance.
+* @param[in] pUUID - UUID of the user.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLoginHandler_DeactivateUserByUUIDPtr) (LibMCData_LoginHandler pLoginHandler, const char * pUUID);
+
+/**
+* Creates a new login session record in the database.
+*
+* @param[in] pLoginHandler - LoginHandler instance.
+* @param[in] pSessionUUID - UUID of the session.
+* @param[in] nCreateTimeInMicroseconds - Creation timestamp in microseconds since epoch.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLoginHandler_CreateLoginSessionPtr) (LibMCData_LoginHandler pLoginHandler, const char * pSessionUUID, LibMCData_uint64 nCreateTimeInMicroseconds);
+
+/**
+* Updates a login session after successful authentication.
+*
+* @param[in] pLoginHandler - LoginHandler instance.
+* @param[in] pSessionUUID - UUID of the session.
+* @param[in] pUserUUID - UUID of the authenticated user.
+* @param[in] pUsername - Login name of the authenticated user.
+* @param[in] pUserRole - Role of the authenticated user.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLoginHandler_UpdateLoginSessionAuthenticationPtr) (LibMCData_LoginHandler pLoginHandler, const char * pSessionUUID, const char * pUserUUID, const char * pUsername, const char * pUserRole);
+
+/**
+* Updates the last activity timestamp of a login session.
+*
+* @param[in] pLoginHandler - LoginHandler instance.
+* @param[in] pSessionUUID - UUID of the session.
+* @param[in] nTimestampInMicroseconds - New activity timestamp in microseconds since epoch.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLoginHandler_UpdateLoginSessionActivityPtr) (LibMCData_LoginHandler pLoginHandler, const char * pSessionUUID, LibMCData_uint64 nTimestampInMicroseconds);
+
+/**
+* Marks a login session as inactive.
+*
+* @param[in] pLoginHandler - LoginHandler instance.
+* @param[in] pSessionUUID - UUID of the session.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLoginHandler_DeactivateLoginSessionPtr) (LibMCData_LoginHandler pLoginHandler, const char * pSessionUUID);
+
 /*************************************************************************************************************************
  Class definition for PersistencyHandler
 **************************************************************************************************************************/
@@ -2541,6 +3405,297 @@ typedef LibMCDataResult (*PLibMCDataPersistencyHandler_RetrievePersistentInteger
 */
 typedef LibMCDataResult (*PLibMCDataPersistencyHandler_RetrievePersistentBoolParameterPtr) (LibMCData_PersistencyHandler pPersistencyHandler, const char * pUUID, bool * pValue);
 
+/**
+* Returns all option values that have ever been recorded for an enumeration.
+*
+* @param[in] pPersistencyHandler - PersistencyHandler instance.
+* @param[in] pEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+* @param[in] nOptionValuesBufferSize - size of the buffer (including trailing 0)
+* @param[out] pOptionValuesNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pOptionValuesBuffer -  buffer of Comma-separated, sorted list of option values. Empty if the enumeration has never been recorded., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataPersistencyHandler_GetKnownEnumerationOptionsPtr) (LibMCData_PersistencyHandler pPersistencyHandler, const char * pEnumerationName, const LibMCData_uint32 nOptionValuesBufferSize, LibMCData_uint32* pOptionValuesNeededChars, char * pOptionValuesBuffer);
+
+/**
+* Records that the configuration declares an enumeration option. Options are never removed from the registry.
+*
+* @param[in] pPersistencyHandler - PersistencyHandler instance.
+* @param[in] pEnumerationName - Name of the enumeration. Lower-case letters, digits and underscores.
+* @param[in] pOptionValue - Value of the option. Lower-case letters, digits and underscores.
+* @param[in] pOptionStatus - Status of the option: active, deprecated or retired.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataPersistencyHandler_RecordEnumerationOptionPtr) (LibMCData_PersistencyHandler pPersistencyHandler, const char * pEnumerationName, const char * pOptionValue, const char * pOptionStatus, LibMCData_uint64 nAbsoluteTimeStamp);
+
+/*************************************************************************************************************************
+ Class definition for UserPreferenceHandler
+**************************************************************************************************************************/
+
+/**
+* Checks if a preference has been stored for the given user, domain and key.
+*
+* @param[in] pUserPreferenceHandler - UserPreferenceHandler instance.
+* @param[in] pUserUUID - UUID of the user the preference belongs to.
+* @param[in] pDomain - Domain the preference belongs to, e.g. 'parameterlist'. MUST NOT be empty.
+* @param[in] pKey - Key identifying the preference within the domain. MUST NOT be empty.
+* @param[out] pPreferenceExists - returns if the preference exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataUserPreferenceHandler_HasUserPreferencePtr) (LibMCData_UserPreferenceHandler pUserPreferenceHandler, const char * pUserUUID, const char * pDomain, const char * pKey, bool * pPreferenceExists);
+
+/**
+* Retrieves a stored preference value. Fails if the preference does not exist.
+*
+* @param[in] pUserPreferenceHandler - UserPreferenceHandler instance.
+* @param[in] pUserUUID - UUID of the user the preference belongs to.
+* @param[in] pDomain - Domain the preference belongs to.
+* @param[in] pKey - Key identifying the preference within the domain.
+* @param[in] nValueBufferSize - size of the buffer (including trailing 0)
+* @param[out] pValueNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pValueBuffer -  buffer of Stored value of the preference., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataUserPreferenceHandler_RetrieveUserPreferencePtr) (LibMCData_UserPreferenceHandler pUserPreferenceHandler, const char * pUserUUID, const char * pDomain, const char * pKey, const LibMCData_uint32 nValueBufferSize, LibMCData_uint32* pValueNeededChars, char * pValueBuffer);
+
+/**
+* Stores a preference value. Creates a new preference or overwrites the existing one.
+*
+* @param[in] pUserPreferenceHandler - UserPreferenceHandler instance.
+* @param[in] pUserUUID - UUID of the user the preference belongs to.
+* @param[in] pDomain - Domain the preference belongs to. MUST NOT be empty.
+* @param[in] pKey - Key identifying the preference within the domain. MUST NOT be empty.
+* @param[in] pValue - Value to store.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataUserPreferenceHandler_StoreUserPreferencePtr) (LibMCData_UserPreferenceHandler pUserPreferenceHandler, const char * pUserUUID, const char * pDomain, const char * pKey, const char * pValue, LibMCData_uint64 nAbsoluteTimeStamp);
+
+/**
+* Removes a preference from the database. Does nothing if the preference does not exist.
+*
+* @param[in] pUserPreferenceHandler - UserPreferenceHandler instance.
+* @param[in] pUserUUID - UUID of the user the preference belongs to.
+* @param[in] pDomain - Domain the preference belongs to.
+* @param[in] pKey - Key identifying the preference within the domain.
+* @param[out] pPreferenceExisted - returns if the preference existed.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataUserPreferenceHandler_DeleteUserPreferencePtr) (LibMCData_UserPreferenceHandler pUserPreferenceHandler, const char * pUserUUID, const char * pDomain, const char * pKey, bool * pPreferenceExisted);
+
+/*************************************************************************************************************************
+ Class definition for SessionMetricsHandler
+**************************************************************************************************************************/
+
+/**
+* Adds an aggregated frontend metrics record for a measurement window. The moments (count, sum, min, max, sumsq) are stored raw so mean/stddev can be derived and records re-aggregated.
+*
+* @param[in] pSessionMetricsHandler - SessionMetricsHandler instance.
+* @param[in] pSessionUUID - UUID of the login session the metrics belong to.
+* @param[in] pLabel - Label identifying the measured request family, e.g. 'frontend'.
+* @param[in] nIntervalStart - Start of the measurement window in Microseconds since 1970.
+* @param[in] nIntervalEnd - End of the measurement window in Microseconds since 1970.
+* @param[in] nRequestCount - Number of requests captured in the window.
+* @param[in] dSumDurationMS - Sum of roundtrip durations in milliseconds.
+* @param[in] dMinDurationMS - Minimum roundtrip duration in milliseconds.
+* @param[in] dMaxDurationMS - Maximum roundtrip duration in milliseconds.
+* @param[in] dSumSqDurationMS - Sum of squared roundtrip durations in milliseconds (for stddev).
+* @param[in] nPayloadSumBytes - Sum of response payload sizes in bytes.
+* @param[in] nPayloadMaxBytes - Maximum response payload size in bytes.
+* @param[in] dServerBuildSumMS - Sum of the server-reported build times in milliseconds.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataSessionMetricsHandler_AddFrontendMetricsPtr) (LibMCData_SessionMetricsHandler pSessionMetricsHandler, const char * pSessionUUID, const char * pLabel, LibMCData_uint64 nIntervalStart, LibMCData_uint64 nIntervalEnd, LibMCData_uint32 nRequestCount, LibMCData_double dSumDurationMS, LibMCData_double dMinDurationMS, LibMCData_double dMaxDurationMS, LibMCData_double dSumSqDurationMS, LibMCData_uint64 nPayloadSumBytes, LibMCData_uint64 nPayloadMaxBytes, LibMCData_double dServerBuildSumMS, LibMCData_uint64 nAbsoluteTimeStamp);
+
+/*************************************************************************************************************************
+ Class definition for OperationSequenceRevision
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the revision.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[in] nUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUUIDBuffer -  buffer of Revision UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetUUIDPtr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nUUIDBufferSize, LibMCData_uint32* pUUIDNeededChars, char * pUUIDBuffer);
+
+/**
+* Returns the state machine instance the sequence belongs to.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[in] nStateMachineBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStateMachineNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStateMachineBuffer -  buffer of State machine instance name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetStateMachinePtr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nStateMachineBufferSize, LibMCData_uint32* pStateMachineNeededChars, char * pStateMachineBuffer);
+
+/**
+* Returns the sequence name.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[in] nSequenceNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSequenceNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSequenceNameBuffer -  buffer of Sequence name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetSequenceNamePtr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nSequenceNameBufferSize, LibMCData_uint32* pSequenceNameNeededChars, char * pSequenceNameBuffer);
+
+/**
+* Returns the revision number.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[out] pRevision - Revision number, 1-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetRevisionPtr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, LibMCData_uint32 * pRevision);
+
+/**
+* Returns the origin of the revision.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[out] pOrigin - Origin as integer value of LibMCEnv::eOperationSequenceOrigin.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetOriginPtr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, LibMCData_uint32 * pOrigin);
+
+/**
+* Returns the XML content of the revision.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[in] nContentBufferSize - size of the buffer (including trailing 0)
+* @param[out] pContentNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pContentBuffer -  buffer of XML content in the operationsequence/2026/11 format., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetContentPtr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nContentBufferSize, LibMCData_uint32* pContentNeededChars, char * pContentBuffer);
+
+/**
+* Returns the SHA256 checksum of the content.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetSHA256Ptr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the user that published the revision.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID. Empty UUID if published by the system., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetUserUUIDPtr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the publish timestamp.
+*
+* @param[in] pOperationSequenceRevision - OperationSequenceRevision instance.
+* @param[in] nTimestampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimestampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimestampUTCBuffer -  buffer of ISO 8601 UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevision_GetTimestampPtr) (LibMCData_OperationSequenceRevision pOperationSequenceRevision, const LibMCData_uint32 nTimestampUTCBufferSize, LibMCData_uint32* pTimestampUTCNeededChars, char * pTimestampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for OperationSequenceRevisionIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current OperationSequenceRevision instance.
+*
+* @param[in] pOperationSequenceRevisionIterator - OperationSequenceRevisionIterator instance.
+* @param[out] pInstance - Current revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceRevisionIterator_GetCurrentPtr) (LibMCData_OperationSequenceRevisionIterator pOperationSequenceRevisionIterator, LibMCData_OperationSequenceRevision * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for OperationSequenceStore
+**************************************************************************************************************************/
+
+/**
+* Stores a new revision. Fails if the revision number already exists for the sequence.
+*
+* @param[in] pOperationSequenceStore - OperationSequenceStore instance.
+* @param[in] pUUID - Revision UUID.
+* @param[in] pStateMachine - State machine instance name. MUST NOT be empty.
+* @param[in] pSequenceName - Sequence name. MUST NOT be empty.
+* @param[in] nRevision - Revision number. MUST be larger than 0.
+* @param[in] nOrigin - Origin as integer value of LibMCEnv::eOperationSequenceOrigin.
+* @param[in] pContent - XML content.
+* @param[in] pUserUUID - User UUID. Empty for the system.
+* @param[in] nAbsoluteTimeStamp - Absolute Time Stamp in Microseconds since 1970.
+* @param[out] pInstance - Stored revision.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceStore_StoreRevisionPtr) (LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pUUID, const char * pStateMachine, const char * pSequenceName, LibMCData_uint32 nRevision, LibMCData_uint32 nOrigin, const char * pContent, const char * pUserUUID, LibMCData_uint64 nAbsoluteTimeStamp, LibMCData_OperationSequenceRevision * pInstance);
+
+/**
+* Returns the latest revision number of a sequence.
+*
+* @param[in] pOperationSequenceStore - OperationSequenceStore instance.
+* @param[in] pStateMachine - State machine instance name.
+* @param[in] pSequenceName - Sequence name.
+* @param[out] pRevision - Latest revision, or 0 if nothing is stored.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceStore_GetLatestRevisionNumberPtr) (LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pStateMachine, const char * pSequenceName, LibMCData_uint32 * pRevision);
+
+/**
+* Lists the latest revision of every sequence of a state machine, sorted by name.
+*
+* @param[in] pOperationSequenceStore - OperationSequenceStore instance.
+* @param[in] pStateMachine - State machine instance name.
+* @param[out] pIterator - Latest revisions.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceStore_ListLatestRevisionsPtr) (LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pStateMachine, LibMCData_OperationSequenceRevisionIterator * pIterator);
+
+/**
+* Lists all revisions of a sequence, newest first.
+*
+* @param[in] pOperationSequenceStore - OperationSequenceStore instance.
+* @param[in] pStateMachine - State machine instance name.
+* @param[in] pSequenceName - Sequence name.
+* @param[out] pIterator - Revisions.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceStore_ListRevisionsPtr) (LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pStateMachine, const char * pSequenceName, LibMCData_OperationSequenceRevisionIterator * pIterator);
+
+/**
+* Returns a specific revision of a sequence.
+*
+* @param[in] pOperationSequenceStore - OperationSequenceStore instance.
+* @param[in] pStateMachine - State machine instance name.
+* @param[in] pSequenceName - Sequence name.
+* @param[in] nRevision - Revision number.
+* @param[out] pInstance - Revision, or null if not found.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceStore_FindRevisionPtr) (LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pStateMachine, const char * pSequenceName, LibMCData_uint32 nRevision, LibMCData_OperationSequenceRevision * pInstance);
+
+/**
+* Returns a revision by its UUID.
+*
+* @param[in] pOperationSequenceStore - OperationSequenceStore instance.
+* @param[in] pUUID - Revision UUID.
+* @param[out] pInstance - Revision, or null if not found.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataOperationSequenceStore_FindRevisionByUUIDPtr) (LibMCData_OperationSequenceStore pOperationSequenceStore, const char * pUUID, LibMCData_OperationSequenceRevision * pInstance);
+
 /*************************************************************************************************************************
  Class definition for MachineConfigurationVersion
 **************************************************************************************************************************/
@@ -2588,6 +3743,17 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetNumericVersio
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetParentUUIDPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nParentUUIDBufferSize, LibMCData_uint32* pParentUUIDNeededChars, char * pParentUUIDBuffer);
 
 /**
+* Returns the name of the configuration version.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the configuration version. Default configurations are named 'Default configuration'. Versions created before names were introduced return an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetNamePtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
 * Returns the configuration XML content as string.
 *
 * @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
@@ -2626,10 +3792,11 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetTimestampPtr)
 * @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
 * @param[in] pXMLString - New XML Configuration String. MUST conform to current XSD.
 * @param[in] pUserUUID - User UUID for logging the user who initiated the change.
+* @param[in] pName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters. Leading and trailing whitespace is removed.
 * @param[out] pCurrentInstance - Returns the newly created MachineConfigurationVersion instance.
 * @return error code or 0 (success)
 */
-typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_CreateNewVersionPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXMLString, const char * pUserUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance);
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_CreateNewVersionPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXMLString, const char * pUserUUID, const char * pName, LibMCData_MachineConfigurationVersion * pCurrentInstance);
 
 /**
 * Creates a new configuration version from this one but with a different XSD.
@@ -2638,10 +3805,55 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_CreateNewVersion
 * @param[in] pNewXSD - New XSD to use. MUST be of the same type as the current. MUST have an increased version number.
 * @param[in] pXMLString - New XML Configuration String. MUST conform to new XSD.
 * @param[in] pUserUUID - User UUID for logging the user who initiated the change.
+* @param[in] pName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
 * @param[out] pCurrentInstance - Returns the newly created MachineConfigurationVersion instance.
 * @return error code or 0 (success)
 */
-typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_MigrateToNewXSDPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_MachineConfigurationXSD pNewXSD, const char * pXMLString, const char * pUserUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance);
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_MigrateToNewXSDPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_MachineConfigurationXSD pNewXSD, const char * pXMLString, const char * pUserUUID, const char * pName, LibMCData_MachineConfigurationVersion * pCurrentInstance);
+
+/**
+* Records that this configuration version references an asset at a configuration path. Adding the same path twice fails.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] pPath - Slash-separated configuration path of the asset leaf. MUST NOT be empty.
+* @param[in] pAssetUUID - UUID of the referenced asset. MUST belong to the type of this version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_AddAssetReferencePtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pPath, const char * pAssetUUID);
+
+/**
+* Returns the version whose content was restored into this version.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] nRestoredFromUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pRestoredFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pRestoredFromUUIDBuffer -  buffer of UUID of the restored version, or an empty string if this version is not a restore., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetRestoredFromUUIDPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const LibMCData_uint32 nRestoredFromUUIDBufferSize, LibMCData_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
+
+/**
+* Returns the version of the XSD this version was written with.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_GetSchemaVersionPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, LibMCData_uint32 * pSchemaVersion);
+
+/**
+* Creates a child version of this version. The XSD can be any XSD of the type, so that a version of an older schema can be continued with a newer one. The numeric version is unique within the type.
+*
+* @param[in] pMachineConfigurationVersion - MachineConfigurationVersion instance.
+* @param[in] pXSDUUID - UUID of the XSD of the new version. MUST belong to the same type.
+* @param[in] pXMLString - XML Configuration String. MUST conform to the XSD.
+* @param[in] pUserUUID - User UUID for logging the user who initiated the change.
+* @param[in] pName - Name of the new version. MUST NOT be empty or only whitespace, and MUST NOT be longer than 256 characters.
+* @param[in] pRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+* @param[out] pCurrentInstance - Returns the newly created MachineConfigurationVersion instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationVersion_CreateChildVersionPtr) (LibMCData_MachineConfigurationVersion pMachineConfigurationVersion, const char * pXSDUUID, const char * pXMLString, const char * pUserUUID, const char * pName, const char * pRestoredFromUUID, LibMCData_MachineConfigurationVersion * pCurrentInstance);
 
 /*************************************************************************************************************************
  Class definition for MachineConfigurationVersionIterator
@@ -2833,7 +4045,7 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_FindXSDByNumericVer
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_FindXSDByUUIDPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pXSDUUID, LibMCData_MachineConfigurationXSD * pXSDInstance);
 
 /**
-* Creates the default configuration for a given XSD version. Fails if a configuration for this XSD already exists.
+* Creates the default configuration for a given XSD version, named 'Default configuration'. Fails if a configuration for this XSD already exists.
 *
 * @param[in] pMachineConfigurationType - MachineConfigurationType instance.
 * @param[in] pXSDUUID - UUID of the XSD to base the default configuration on.
@@ -2900,6 +4112,244 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_GetLatestConfigurat
 */
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_SetActiveConfigurationVersionPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pVersionUUID);
 
+/**
+* Creates a new asset of this type from an existing, finished storage stream. Fails if an asset with the same SHA256 already exists for this type.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pStreamUUID - UUID of the storage stream holding the content. MUST exist.
+* @param[in] pSHA256 - SHA256 of the content. MUST match the storage stream.
+* @param[in] pAssetClass - Logical asset class, e.g. scanlab.correction. MUST NOT be empty.
+* @param[in] pFileName - Original file name. MUST NOT be empty.
+* @param[in] pMimeType - Mime type of the content. MUST NOT be empty.
+* @param[in] nSize - Size of the content in bytes.
+* @param[in] pDescription - Optional description.
+* @param[in] pOrigin - Origin of the asset, e.g. upload or resource:name.
+* @param[in] pUserUUID - UUID of the user who created the asset.
+* @param[out] pAssetInstance - Newly created asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_CreateAssetPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pStreamUUID, const char * pSHA256, const char * pAssetClass, const char * pFileName, const char * pMimeType, LibMCData_uint64 nSize, const char * pDescription, const char * pOrigin, const char * pUserUUID, LibMCData_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Finds an asset of this type by its UUID.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pAssetInstance - Asset instance, or null if it does not exist for this type.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_FindAssetByUUIDPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Finds an asset of this type by the SHA256 of its content.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pSHA256 - SHA256 of the content.
+* @param[out] pAssetInstance - Asset instance, or null if no asset of this type has this content.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_FindAssetBySHA256Ptr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pSHA256, LibMCData_MachineConfigurationAsset * pAssetInstance);
+
+/**
+* Lists the assets of this type, newest first.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetClass - Asset class to filter by. An empty string lists all assets of the type.
+* @param[out] pAssetIterator - List of assets.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_ListAssetsPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetClass, LibMCData_MachineConfigurationAssetIterator * pAssetIterator);
+
+/**
+* Lists all configuration versions of this type that reference an asset.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pVersionIterator - Versions referencing the asset, in ascending version order.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_ListVersionsReferencingAssetPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pAssetUUID, LibMCData_MachineConfigurationVersionIterator * pVersionIterator);
+
+/**
+* Registers an XSD version that does not exist yet. Unlike RegisterNewXSD, the version does not need to be larger than the latest one, so that older software can register its schema in a database created by newer software.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] pXSDString - XSD String of the version. MUST be a valid schema of this type.
+* @param[in] nXSDVersion - Version to add. MUST be larger than 0 and MUST NOT exist.
+* @param[out] pXSDInstance - Returns the new XSD of the configuration type.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_RegisterXSDVersionPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, const char * pXSDString, LibMCData_uint32 nXSDVersion, LibMCData_MachineConfigurationXSD * pXSDInstance);
+
+/**
+* Returns if an XSD version exists for this type.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nXSDVersion - XSD version.
+* @param[out] pExists - True if the XSD version exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_HasXSDVersionPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nXSDVersion, bool * pExists);
+
+/**
+* Returns the newest version that is not a generated default version and whose schema version is at most ReaderSchemaVersion.
+*
+* @param[in] pMachineConfigurationType - MachineConfigurationType instance.
+* @param[in] nReaderSchemaVersion - Newest schema version the reader knows.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of Version UUID, or an empty string if there is none., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_GetLatestEditedVersionUUIDPtr) (LibMCData_MachineConfigurationType pMachineConfigurationType, LibMCData_uint32 nReaderSchemaVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfigurationAsset
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nAssetUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetUUIDBuffer -  buffer of UUID of the asset., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetUUIDPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nAssetUUIDBufferSize, LibMCData_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer);
+
+/**
+* Returns the UUID of the configuration type that owns the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nTypeUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTypeUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTypeUUIDBuffer -  buffer of UUID of the configuration type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetTypeUUIDPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nTypeUUIDBufferSize, LibMCData_uint32* pTypeUUIDNeededChars, char * pTypeUUIDBuffer);
+
+/**
+* Returns the UUID of the storage stream holding the content.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nStreamUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDBuffer -  buffer of UUID of the storage stream., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetStreamUUIDPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer);
+
+/**
+* Returns the SHA256 of the content.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetSHA256Ptr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the logical asset class.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nAssetClassBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetClassNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetClassBuffer -  buffer of Asset class., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetAssetClassPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nAssetClassBufferSize, LibMCData_uint32* pAssetClassNeededChars, char * pAssetClassBuffer);
+
+/**
+* Returns the original file name.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nFileNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pFileNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pFileNameBuffer -  buffer of File name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetFileNamePtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nFileNameBufferSize, LibMCData_uint32* pFileNameNeededChars, char * pFileNameBuffer);
+
+/**
+* Returns the mime type.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nMimeTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMimeTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMimeTypeBuffer -  buffer of Mime type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetMimeTypePtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nMimeTypeBufferSize, LibMCData_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer);
+
+/**
+* Returns the content size in bytes.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[out] pSize - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetSizePtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, LibMCData_uint64 * pSize);
+
+/**
+* Returns the description.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetDescriptionPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns the origin, e.g. upload or resource:name.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nOriginBufferSize - size of the buffer (including trailing 0)
+* @param[out] pOriginNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pOriginBuffer -  buffer of Origin., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetOriginPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nOriginBufferSize, LibMCData_uint32* pOriginNeededChars, char * pOriginBuffer);
+
+/**
+* Returns the UUID of the user who created the asset.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetUserUUIDPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pMachineConfigurationAsset - MachineConfigurationAsset instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp of creation., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAsset_GetTimestampPtr) (LibMCData_MachineConfigurationAsset pMachineConfigurationAsset, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for MachineConfigurationAssetIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current MachineConfigurationAsset instance.
+*
+* @param[in] pMachineConfigurationAssetIterator - MachineConfigurationAssetIterator instance.
+* @param[out] pInstance - Currently selected asset instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataMachineConfigurationAssetIterator_GetCurrentPtr) (LibMCData_MachineConfigurationAssetIterator pMachineConfigurationAssetIterator, LibMCData_MachineConfigurationAsset * pInstance);
+
 /*************************************************************************************************************************
  Class definition for MachineConfigurationTypeIterator
 **************************************************************************************************************************/
@@ -2912,6 +4362,805 @@ typedef LibMCDataResult (*PLibMCDataMachineConfigurationType_SetActiveConfigurat
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataMachineConfigurationTypeIterator_GetCurrentPtr) (LibMCData_MachineConfigurationTypeIterator pMachineConfigurationTypeIterator, LibMCData_MachineConfigurationType * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryXSD
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the XSD.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[in] nXSDUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pXSDUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pXSDUUIDBuffer -  buffer of UUID of the XSD., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetUUIDPtr) (LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nXSDUUIDBufferSize, LibMCData_uint32* pXSDUUIDNeededChars, char * pXSDUUIDBuffer);
+
+/**
+* Returns the UUID of the library kind.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the library kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetKindUUIDPtr) (LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the schema version.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetSchemaVersionPtr) (LibMCData_LibraryXSD pLibraryXSD, LibMCData_uint32 * pSchemaVersion);
+
+/**
+* Returns the XSD content.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[in] nXSDStringBufferSize - size of the buffer (including trailing 0)
+* @param[out] pXSDStringNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pXSDStringBuffer -  buffer of XSD String., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetXSDStringPtr) (LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nXSDStringBufferSize, LibMCData_uint32* pXSDStringNeededChars, char * pXSDStringBuffer);
+
+/**
+* Returns the registration timestamp.
+*
+* @param[in] pLibraryXSD - LibraryXSD instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSD_GetTimestampPtr) (LibMCData_LibraryXSD pLibraryXSD, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryXSDIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryXSD instance.
+*
+* @param[in] pLibraryXSDIterator - LibraryXSDIterator instance.
+* @param[out] pInstance - Current XSD.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryXSDIterator_GetCurrentPtr) (LibMCData_LibraryXSDIterator pLibraryXSDIterator, LibMCData_LibraryXSD * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryGroup
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nGroupUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupUUIDBuffer -  buffer of UUID of the group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetUUIDPtr) (LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nGroupUUIDBufferSize, LibMCData_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer);
+
+/**
+* Returns the UUID of the library kind.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the library kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetKindUUIDPtr) (LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the name of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetNamePtr) (LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the sort order of the group.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[out] pSortOrder - Sort order. Groups are listed ascending.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetSortOrderPtr) (LibMCData_LibraryGroup pLibraryGroup, LibMCData_int64 * pSortOrder);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryGroup - LibraryGroup instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroup_GetTimestampPtr) (LibMCData_LibraryGroup pLibraryGroup, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryGroupIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryGroup instance.
+*
+* @param[in] pLibraryGroupIterator - LibraryGroupIterator instance.
+* @param[out] pInstance - Current group.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryGroupIterator_GetCurrentPtr) (LibMCData_LibraryGroupIterator pLibraryGroupIterator, LibMCData_LibraryGroup * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryVersion
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/**
+* Returns the UUID of the entry.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetEntryUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Returns the UUID of the XSD of the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nXSDUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pXSDUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pXSDUUIDBuffer -  buffer of UUID of the XSD., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetXSDUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nXSDUUIDBufferSize, LibMCData_uint32* pXSDUUIDNeededChars, char * pXSDUUIDBuffer);
+
+/**
+* Returns the schema version the version was written with.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[out] pSchemaVersion - Schema version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetSchemaVersionPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, LibMCData_uint32 * pSchemaVersion);
+
+/**
+* Returns the version number, unique within the entry.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[out] pVersionNumber - Version number, 1-based.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetVersionNumberPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, LibMCData_uint32 * pVersionNumber);
+
+/**
+* Returns the parent version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nParentUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pParentUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pParentUUIDBuffer -  buffer of UUID of the parent version, or an empty string for the first version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetParentUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nParentUUIDBufferSize, LibMCData_uint32* pParentUUIDNeededChars, char * pParentUUIDBuffer);
+
+/**
+* Returns the version whose content was restored into this version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nRestoredFromUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pRestoredFromUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pRestoredFromUUIDBuffer -  buffer of UUID of the restored version, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetRestoredFromUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nRestoredFromUUIDBufferSize, LibMCData_uint32* pRestoredFromUUIDNeededChars, char * pRestoredFromUUIDBuffer);
+
+/**
+* Returns the name of the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the version., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetNamePtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the settings document.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nSettingsXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSettingsXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSettingsXMLBuffer -  buffer of Settings XML string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetSettingsXMLPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSettingsXMLBufferSize, LibMCData_uint32* pSettingsXMLNeededChars, char * pSettingsXMLBuffer);
+
+/**
+* Returns the sequences document.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nSequencesXMLBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSequencesXMLNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSequencesXMLBuffer -  buffer of Sequences XML string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetSequencesXMLPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSequencesXMLBufferSize, LibMCData_uint32* pSequencesXMLNeededChars, char * pSequencesXMLBuffer);
+
+/**
+* Returns the SHA256 of settings and sequences.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetSHA256Ptr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the user that created the version.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetUserUUIDPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryEntryVersion - LibraryEntryVersion instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersion_GetTimestampPtr) (LibMCData_LibraryEntryVersion pLibraryEntryVersion, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryVersionIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryEntryVersion instance.
+*
+* @param[in] pLibraryEntryVersionIterator - LibraryEntryVersionIterator instance.
+* @param[out] pInstance - Current version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryVersionIterator_GetCurrentPtr) (LibMCData_LibraryEntryVersionIterator pLibraryEntryVersionIterator, LibMCData_LibraryEntryVersion * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntry
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Returns the UUID of the library kind.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the library kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetKindUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the group of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nGroupUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pGroupUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pGroupUUIDBuffer -  buffer of UUID of the group, or an empty string if the entry is not in a group., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetGroupUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nGroupUUIDBufferSize, LibMCData_uint32* pGroupUUIDNeededChars, char * pGroupUUIDBuffer);
+
+/**
+* Returns the name of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetNamePtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the description of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nDescriptionBufferSize - size of the buffer (including trailing 0)
+* @param[out] pDescriptionNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pDescriptionBuffer -  buffer of Description of the entry., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetDescriptionPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nDescriptionBufferSize, LibMCData_uint32* pDescriptionNeededChars, char * pDescriptionBuffer);
+
+/**
+* Returns if the entry is archived.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[out] pArchived - True if archived.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_IsArchivedPtr) (LibMCData_LibraryEntry pLibraryEntry, bool * pArchived);
+
+/**
+* Returns the user that created the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetUserUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetTimestampPtr) (LibMCData_LibraryEntry pLibraryEntry, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/**
+* Updates the descriptive data of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pName - New name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] pDescription - New description. MUST NOT be longer than 1024 characters.
+* @param[in] pGroupUUID - New group, or an empty string. The group MUST belong to the kind of the entry.
+* @param[in] bArchived - Archived flag.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_UpdatePtr) (LibMCData_LibraryEntry pLibraryEntry, const char * pName, const char * pDescription, const char * pGroupUUID, bool bArchived);
+
+/**
+* Creates a new version of the entry. The version number is the largest version number of the entry plus one.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pXSDUUID - UUID of the XSD of the version. MUST belong to the kind of the entry.
+* @param[in] pParentUUID - UUID of the parent version, or an empty string for the first version.
+* @param[in] pRestoredFromUUID - UUID of the version whose content is restored, or an empty string.
+* @param[in] pName - Name of the version. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] pSettingsXML - Settings document.
+* @param[in] pSequencesXML - Sequences document.
+* @param[in] pUserUUID - User UUID.
+* @param[in] nReaderSchemaVersion - If larger than 0, the newest version whose schema version is not larger than ReaderSchemaVersion MUST be the parent, otherwise the call fails with LIBRARYVERSIONCONFLICT. Checked in the same transaction as the insert.
+* @param[out] pInstance - New version.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_CreateVersionPtr) (LibMCData_LibraryEntry pLibraryEntry, const char * pXSDUUID, const char * pParentUUID, const char * pRestoredFromUUID, const char * pName, const char * pSettingsXML, const char * pSequencesXML, const char * pUserUUID, LibMCData_uint32 nReaderSchemaVersion, LibMCData_LibraryEntryVersion * pInstance);
+
+/**
+* Lists all versions of the entry, ascending by version number.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[out] pIterator - Versions.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_ListVersionsPtr) (LibMCData_LibraryEntry pLibraryEntry, LibMCData_LibraryEntryVersionIterator * pIterator);
+
+/**
+* Finds a version of the entry.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] pVersionUUID - UUID of the version.
+* @param[out] pInstance - Version, or null if it does not belong to the entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_FindVersionPtr) (LibMCData_LibraryEntry pLibraryEntry, const char * pVersionUUID, LibMCData_LibraryEntryVersion * pInstance);
+
+/**
+* Returns the newest version that a reader of a schema version can use.
+*
+* @param[in] pLibraryEntry - LibraryEntry instance.
+* @param[in] nReaderSchemaVersion - Schema version of the reader. Versions of newer schema versions are skipped.
+* @param[in] nVersionUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pVersionUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pVersionUUIDBuffer -  buffer of UUID of the version, or an empty string if there is none., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntry_GetCurrentVersionUUIDPtr) (LibMCData_LibraryEntry pLibraryEntry, LibMCData_uint32 nReaderSchemaVersion, const LibMCData_uint32 nVersionUUIDBufferSize, LibMCData_uint32* pVersionUUIDNeededChars, char * pVersionUUIDBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryEntryIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryEntry instance.
+*
+* @param[in] pLibraryEntryIterator - LibraryEntryIterator instance.
+* @param[out] pInstance - Current entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryEntryIterator_GetCurrentPtr) (LibMCData_LibraryEntryIterator pLibraryEntryIterator, LibMCData_LibraryEntry * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryAsset
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the asset.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nAssetUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pAssetUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pAssetUUIDBuffer -  buffer of UUID of the asset., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetUUIDPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nAssetUUIDBufferSize, LibMCData_uint32* pAssetUUIDNeededChars, char * pAssetUUIDBuffer);
+
+/**
+* Returns the UUID of the library kind.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the library kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetKindUUIDPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the UUID of the storage stream holding the content.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nStreamUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pStreamUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pStreamUUIDBuffer -  buffer of UUID of the storage stream., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetStreamUUIDPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nStreamUUIDBufferSize, LibMCData_uint32* pStreamUUIDNeededChars, char * pStreamUUIDBuffer);
+
+/**
+* Returns the SHA256 of the content.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nSHA256BufferSize - size of the buffer (including trailing 0)
+* @param[out] pSHA256NeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSHA256Buffer -  buffer of SHA256 checksum., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetSHA256Ptr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nSHA256BufferSize, LibMCData_uint32* pSHA256NeededChars, char * pSHA256Buffer);
+
+/**
+* Returns the original file name.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nFileNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pFileNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pFileNameBuffer -  buffer of File name., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetFileNamePtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nFileNameBufferSize, LibMCData_uint32* pFileNameNeededChars, char * pFileNameBuffer);
+
+/**
+* Returns the mime type.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nMimeTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pMimeTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pMimeTypeBuffer -  buffer of Mime type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetMimeTypePtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nMimeTypeBufferSize, LibMCData_uint32* pMimeTypeNeededChars, char * pMimeTypeBuffer);
+
+/**
+* Returns the content size in bytes.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[out] pSize - Size in bytes.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetSizePtr) (LibMCData_LibraryAsset pLibraryAsset, LibMCData_uint64 * pSize);
+
+/**
+* Returns the user that created the asset.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nUserUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pUserUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pUserUUIDBuffer -  buffer of User UUID., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetUserUUIDPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nUserUUIDBufferSize, LibMCData_uint32* pUserUUIDNeededChars, char * pUserUUIDBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryAsset - LibraryAsset instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryAsset_GetTimestampPtr) (LibMCData_LibraryAsset pLibraryAsset, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/*************************************************************************************************************************
+ Class definition for LibraryKind
+**************************************************************************************************************************/
+
+/**
+* Returns the UUID of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nKindUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pKindUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pKindUUIDBuffer -  buffer of UUID of the kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nKindUUIDBufferSize, LibMCData_uint32* pKindUUIDNeededChars, char * pKindUUIDBuffer);
+
+/**
+* Returns the schema type of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nSchemaTypeBufferSize - size of the buffer (including trailing 0)
+* @param[out] pSchemaTypeNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pSchemaTypeBuffer -  buffer of Schema type., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetSchemaTypePtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nSchemaTypeBufferSize, LibMCData_uint32* pSchemaTypeNeededChars, char * pSchemaTypeBuffer);
+
+/**
+* Returns the name of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nNameBufferSize - size of the buffer (including trailing 0)
+* @param[out] pNameNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pNameBuffer -  buffer of Name of the kind., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetNamePtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nNameBufferSize, LibMCData_uint32* pNameNeededChars, char * pNameBuffer);
+
+/**
+* Returns the creation timestamp.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nTimeStampUTCBufferSize - size of the buffer (including trailing 0)
+* @param[out] pTimeStampUTCNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pTimeStampUTCBuffer -  buffer of UTC timestamp., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetTimestampPtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nTimeStampUTCBufferSize, LibMCData_uint32* pTimeStampUTCNeededChars, char * pTimeStampUTCBuffer);
+
+/**
+* Returns the entry that is selected for the machine. Read from the database on every call.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nEntryUUIDBufferSize - size of the buffer (including trailing 0)
+* @param[out] pEntryUUIDNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pEntryUUIDBuffer -  buffer of UUID of the selected entry, or an empty string., may be NULL
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_GetSelectedEntryUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const LibMCData_uint32 nEntryUUIDBufferSize, LibMCData_uint32* pEntryUUIDNeededChars, char * pEntryUUIDBuffer);
+
+/**
+* Sets the entry that is selected for the machine.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the entry, or an empty string. The entry MUST belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_SetSelectedEntryUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID);
+
+/**
+* Registers a schema version of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pXSDString - XSD String.
+* @param[in] nSchemaVersion - Schema version. MUST be larger than 0 and MUST NOT exist.
+* @param[out] pInstance - New XSD.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_RegisterXSDPtr) (LibMCData_LibraryKind pLibraryKind, const char * pXSDString, LibMCData_uint32 nSchemaVersion, LibMCData_LibraryXSD * pInstance);
+
+/**
+* Finds an XSD by its schema version.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] nSchemaVersion - Schema version.
+* @param[out] pInstance - XSD, or null if it does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindXSDBySchemaVersionPtr) (LibMCData_LibraryKind pLibraryKind, LibMCData_uint32 nSchemaVersion, LibMCData_LibraryXSD * pInstance);
+
+/**
+* Finds an XSD by its UUID.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pXSDUUID - UUID of the XSD.
+* @param[out] pInstance - XSD, or null if it does not belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindXSDByUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const char * pXSDUUID, LibMCData_LibraryXSD * pInstance);
+
+/**
+* Lists all XSDs of the kind, ascending by schema version.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pIterator - XSDs.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_ListXSDsPtr) (LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryXSDIterator * pIterator);
+
+/**
+* Creates a group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] nSortOrder - Sort order.
+* @param[out] pInstance - New group.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_CreateGroupPtr) (LibMCData_LibraryKind pLibraryKind, const char * pName, LibMCData_int64 nSortOrder, LibMCData_LibraryGroup * pInstance);
+
+/**
+* Renames and reorders a group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pGroupUUID - UUID of the group. MUST belong to the kind.
+* @param[in] pName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] nSortOrder - Sort order.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_UpdateGroupPtr) (LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID, const char * pName, LibMCData_int64 nSortOrder);
+
+/**
+* Deletes a group. Fails if entries are still in the group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pGroupUUID - UUID of the group. MUST belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_DeleteGroupPtr) (LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID);
+
+/**
+* Finds a group.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pGroupUUID - UUID of the group.
+* @param[out] pInstance - Group, or null if it does not belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindGroupPtr) (LibMCData_LibraryKind pLibraryKind, const char * pGroupUUID, LibMCData_LibraryGroup * pInstance);
+
+/**
+* Lists all groups of the kind, ascending by sort order and name.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pIterator - Groups.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_ListGroupsPtr) (LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryGroupIterator * pIterator);
+
+/**
+* Creates an entry without versions.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the new entry, for example when importing. An empty string creates a new UUID. MUST NOT exist.
+* @param[in] pName - Name. MUST NOT be empty and MUST NOT be longer than 256 characters.
+* @param[in] pDescription - Description. MUST NOT be longer than 1024 characters.
+* @param[in] pGroupUUID - UUID of the group, or an empty string. The group MUST belong to the kind.
+* @param[in] pUserUUID - User UUID.
+* @param[out] pInstance - New entry.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_CreateEntryPtr) (LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID, const char * pName, const char * pDescription, const char * pGroupUUID, const char * pUserUUID, LibMCData_LibraryEntry * pInstance);
+
+/**
+* Finds an entry.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pEntryUUID - UUID of the entry.
+* @param[out] pInstance - Entry, or null if it does not belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindEntryPtr) (LibMCData_LibraryKind pLibraryKind, const char * pEntryUUID, LibMCData_LibraryEntry * pInstance);
+
+/**
+* Lists all entries of the kind, sorted by name.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[out] pIterator - Entries.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_ListEntriesPtr) (LibMCData_LibraryKind pLibraryKind, LibMCData_LibraryEntryIterator * pIterator);
+
+/**
+* Creates an asset from a finished storage stream. Fails if an asset with the same content exists for the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pStreamUUID - UUID of the storage stream.
+* @param[in] pSHA256 - SHA256 of the content.
+* @param[in] pFileName - File name. MUST NOT be empty.
+* @param[in] pMimeType - Mime type. MUST NOT be empty.
+* @param[in] nSize - Size in bytes.
+* @param[in] pUserUUID - User UUID.
+* @param[out] pInstance - New asset.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_CreateAssetPtr) (LibMCData_LibraryKind pLibraryKind, const char * pStreamUUID, const char * pSHA256, const char * pFileName, const char * pMimeType, LibMCData_uint64 nSize, const char * pUserUUID, LibMCData_LibraryAsset * pInstance);
+
+/**
+* Finds an asset of the kind.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pAssetUUID - UUID of the asset.
+* @param[out] pInstance - Asset, or null if it does not belong to the kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindAssetByUUIDPtr) (LibMCData_LibraryKind pLibraryKind, const char * pAssetUUID, LibMCData_LibraryAsset * pInstance);
+
+/**
+* Finds an asset of the kind by its content.
+*
+* @param[in] pLibraryKind - LibraryKind instance.
+* @param[in] pSHA256 - SHA256 of the content.
+* @param[out] pInstance - Asset, or null if no asset of the kind has this content.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKind_FindAssetBySHA256Ptr) (LibMCData_LibraryKind pLibraryKind, const char * pSHA256, LibMCData_LibraryAsset * pInstance);
+
+/*************************************************************************************************************************
+ Class definition for LibraryKindIterator
+**************************************************************************************************************************/
+
+/**
+* Returns the current LibraryKind instance.
+*
+* @param[in] pLibraryKindIterator - LibraryKindIterator instance.
+* @param[out] pInstance - Current kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataLibraryKindIterator_GetCurrentPtr) (LibMCData_LibraryKindIterator pLibraryKindIterator, LibMCData_LibraryKind * pInstance);
 
 /*************************************************************************************************************************
  Class definition for InstallationInformation
@@ -2964,6 +5213,24 @@ typedef LibMCDataResult (*PLibMCDataInstallationInformation_GetBaseTempDirectory
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataDataModel_InitialiseDatabasePtr) (LibMCData_DataModel pDataModel, const char * pDataDirectory, LibMCData::eDataBaseType eDataBaseType, const char * pConnectionString);
+
+/**
+* enables or disables telemetry recording. Must be called before InitialiseDatabase.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[in] bTelemetryEnabled - Flag if telemetry recording shall be enabled.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_SetTelemetryEnabledPtr) (LibMCData_DataModel pDataModel, bool bTelemetryEnabled);
+
+/**
+* returns if telemetry recording is enabled.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[out] pTelemetryEnabled - Flag if telemetry recording is enabled.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_GetTelemetryEnabledPtr) (LibMCData_DataModel pDataModel, bool * pTelemetryEnabled);
 
 /**
 * returns the linear data model version.
@@ -3062,6 +5329,25 @@ typedef LibMCDataResult (*PLibMCDataDataModel_CreateAlertSessionPtr) (LibMCData_
 typedef LibMCDataResult (*PLibMCDataDataModel_CreateLoginHandlerPtr) (LibMCData_DataModel pDataModel, LibMCData_LoginHandler * pLoginHandler);
 
 /**
+* creates a global telemetry session access class.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[out] pTelemetrySessionInstance - Telemetry class instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_CreateTelemetrySessionPtr) (LibMCData_DataModel pDataModel, LibMCData_TelemetrySession * pTelemetrySessionInstance);
+
+/**
+* Creates an access instance to telemetry from a past journal session. Fails if telemetry cannot be accessed.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[in] pJournalUUID - UUID of journal to load. UUID MUST NOT reference the current journaling session.
+* @param[out] pTelemetryReader - TelemetryReader class instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_CreateTelemetryReaderPtr) (LibMCData_DataModel pDataModel, const char * pJournalUUID, LibMCData_TelemetryReader * pTelemetryReader);
+
+/**
 * creates a persistency handler instance.
 *
 * @param[in] pDataModel - DataModel instance.
@@ -3069,6 +5355,33 @@ typedef LibMCDataResult (*PLibMCDataDataModel_CreateLoginHandlerPtr) (LibMCData_
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataDataModel_CreatePersistencyHandlerPtr) (LibMCData_DataModel pDataModel, LibMCData_PersistencyHandler * pPersistencyHandler);
+
+/**
+* creates a user preference handler instance.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[out] pUserPreferenceHandler - UserPreferenceHandler instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_CreateUserPreferenceHandlerPtr) (LibMCData_DataModel pDataModel, LibMCData_UserPreferenceHandler * pUserPreferenceHandler);
+
+/**
+* creates a session metrics handler instance.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[out] pSessionMetricsHandler - SessionMetricsHandler instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_CreateSessionMetricsHandlerPtr) (LibMCData_DataModel pDataModel, LibMCData_SessionMetricsHandler * pSessionMetricsHandler);
+
+/**
+* creates an operation sequence store instance.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[out] pOperationSequenceStore - OperationSequenceStore instance.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_CreateOperationSequenceStorePtr) (LibMCData_DataModel pDataModel, LibMCData_OperationSequenceStore * pOperationSequenceStore);
 
 /**
 * Sets a custom base temp directory. An empty string defaults to the system temp directory.
@@ -3156,6 +5469,46 @@ typedef LibMCDataResult (*PLibMCDataDataModel_FindConfigurationTypeByUUIDPtr) (L
 * @return error code or 0 (success)
 */
 typedef LibMCDataResult (*PLibMCDataDataModel_CreateConfigurationTypePtr) (LibMCData_DataModel pDataModel, const char * pSchemaType, const char * pName, LibMCData_MachineConfigurationType * pIteratorInstance);
+
+/**
+* Lists all library kinds.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[out] pIterator - Library kinds.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_ListLibraryKindsPtr) (LibMCData_DataModel pDataModel, LibMCData_LibraryKindIterator * pIterator);
+
+/**
+* Retrieves a library kind by schema type.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[in] pSchemaType - Schema type.
+* @param[out] pInstance - Library kind, or null if it does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_FindLibraryKindBySchemaPtr) (LibMCData_DataModel pDataModel, const char * pSchemaType, LibMCData_LibraryKind * pInstance);
+
+/**
+* Retrieves a library kind by UUID.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[in] pKindUUID - UUID of the library kind.
+* @param[out] pInstance - Library kind, or null if it does not exist.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_FindLibraryKindByUUIDPtr) (LibMCData_DataModel pDataModel, const char * pKindUUID, LibMCData_LibraryKind * pInstance);
+
+/**
+* Creates a library kind. Fails if the schema type exists.
+*
+* @param[in] pDataModel - DataModel instance.
+* @param[in] pSchemaType - Schema type. MUST NOT be empty.
+* @param[in] pName - Name. MUST NOT be empty.
+* @param[out] pInstance - New library kind.
+* @return error code or 0 (success)
+*/
+typedef LibMCDataResult (*PLibMCDataDataModel_CreateLibraryKindPtr) (LibMCData_DataModel pDataModel, const char * pSchemaType, const char * pName, LibMCData_LibraryKind * pInstance);
 
 /**
 * Triggers the log callback. Fails if no log callback has been set.
@@ -3266,6 +5619,29 @@ typedef struct {
 	PLibMCDataAlertSession_GetAlertByUUIDPtr m_AlertSession_GetAlertByUUID;
 	PLibMCDataAlertSession_RetrieveAlertsPtr m_AlertSession_RetrieveAlerts;
 	PLibMCDataAlertSession_RetrieveAlertsByTypePtr m_AlertSession_RetrieveAlertsByType;
+	PLibMCDataAlertSession_GetAlertHeadIDPtr m_AlertSession_GetAlertHeadID;
+	PLibMCDataAlertSession_RetrieveAlertsChangedSincePtr m_AlertSession_RetrieveAlertsChangedSince;
+	PLibMCDataTelemetrySession_GetSessionUUIDPtr m_TelemetrySession_GetSessionUUID;
+	PLibMCDataTelemetrySession_CreateChannelInDBPtr m_TelemetrySession_CreateChannelInDB;
+	PLibMCDataTelemetrySession_WriteTelemetryChunkPtr m_TelemetrySession_WriteTelemetryChunk;
+	PLibMCDataTelemetryChunkData_GetChunkIndexPtr m_TelemetryChunkData_GetChunkIndex;
+	PLibMCDataTelemetryChunkData_GetStartTimeStampPtr m_TelemetryChunkData_GetStartTimeStamp;
+	PLibMCDataTelemetryChunkData_GetEndTimeStampPtr m_TelemetryChunkData_GetEndTimeStamp;
+	PLibMCDataTelemetryChunkData_GetEntryCountPtr m_TelemetryChunkData_GetEntryCount;
+	PLibMCDataTelemetryChunkData_GetEntriesPtr m_TelemetryChunkData_GetEntries;
+	PLibMCDataTelemetryReader_GetSessionUUIDPtr m_TelemetryReader_GetSessionUUID;
+	PLibMCDataTelemetryReader_GetStartTimePtr m_TelemetryReader_GetStartTime;
+	PLibMCDataTelemetryReader_GetLifeTimeInMicrosecondsPtr m_TelemetryReader_GetLifeTimeInMicroseconds;
+	PLibMCDataTelemetryReader_GetChannelCountPtr m_TelemetryReader_GetChannelCount;
+	PLibMCDataTelemetryReader_GetChannelInformationPtr m_TelemetryReader_GetChannelInformation;
+	PLibMCDataTelemetryReader_FindChannelByIdentifierPtr m_TelemetryReader_FindChannelByIdentifier;
+	PLibMCDataTelemetryReader_GetChunkCountPtr m_TelemetryReader_GetChunkCount;
+	PLibMCDataTelemetryReader_GetChunkInformationPtr m_TelemetryReader_GetChunkInformation;
+	PLibMCDataTelemetryReader_ReadChunkDataPtr m_TelemetryReader_ReadChunkData;
+	PLibMCDataTelemetryReader_FindChunksInTimeRangePtr m_TelemetryReader_FindChunksInTimeRange;
+	PLibMCDataTelemetryReader_QueryIntervalsPtr m_TelemetryReader_QueryIntervals;
+	PLibMCDataTelemetryReader_QueryInstantMarkersPtr m_TelemetryReader_QueryInstantMarkers;
+	PLibMCDataTelemetryReader_GetChannelStatisticsPtr m_TelemetryReader_GetChannelStatistics;
 	PLibMCDataJournalChunkIntegerData_GetChunkIndexPtr m_JournalChunkIntegerData_GetChunkIndex;
 	PLibMCDataJournalChunkIntegerData_GetStartTimeStampPtr m_JournalChunkIntegerData_GetStartTimeStamp;
 	PLibMCDataJournalChunkIntegerData_GetEndTimeStampPtr m_JournalChunkIntegerData_GetEndTimeStamp;
@@ -3307,6 +5683,7 @@ typedef struct {
 	PLibMCDataStorageZIPWriter_GetZIPStreamSizePtr m_StorageZIPWriter_GetZIPStreamSize;
 	PLibMCDataStorageZIPWriter_FinishPtr m_StorageZIPWriter_Finish;
 	PLibMCDataStorageZIPWriter_IsFinishedPtr m_StorageZIPWriter_IsFinished;
+	PLibMCDataStorageZIPWriter_DiscardPtr m_StorageZIPWriter_Discard;
 	PLibMCDataStorage_StreamIsReadyPtr m_Storage_StreamIsReady;
 	PLibMCDataStorage_RetrieveStreamPtr m_Storage_RetrieveStream;
 	PLibMCDataStorage_StoreNewStreamPtr m_Storage_StoreNewStream;
@@ -3324,7 +5701,18 @@ typedef struct {
 	PLibMCDataStorage_StreamIsImagePtr m_Storage_StreamIsImage;
 	PLibMCDataStorage_CreateDownloadTicketPtr m_Storage_CreateDownloadTicket;
 	PLibMCDataStorage_RequestDownloadTicketPtr m_Storage_RequestDownloadTicket;
+	PLibMCDataStorage_GetDownloadTicketDetailsPtr m_Storage_GetDownloadTicketDetails;
+	PLibMCDataStorage_RevokeDownloadTicketsOfStreamPtr m_Storage_RevokeDownloadTicketsOfStream;
+	PLibMCDataStorage_LogDownloadStartPtr m_Storage_LogDownloadStart;
+	PLibMCDataStorage_LogDownloadFinishPtr m_Storage_LogDownloadFinish;
+	PLibMCDataStorage_DeleteStreamPtr m_Storage_DeleteStream;
+	PLibMCDataStorage_DiscardUnfinishedZIPStreamsPtr m_Storage_DiscardUnfinishedZIPStreams;
+	PLibMCDataStorage_ListStreamUUIDsByNamePtr m_Storage_ListStreamUUIDsByName;
 	PLibMCDataStorage_AttachStreamToJournalPtr m_Storage_AttachStreamToJournal;
+	PLibMCDataStorage_DiscardPartialStreamPtr m_Storage_DiscardPartialStream;
+	PLibMCDataStorage_DiscardRandomWriteStreamPtr m_Storage_DiscardRandomWriteStream;
+	PLibMCDataStorage_GetDataCaptureStorageSizePtr m_Storage_GetDataCaptureStorageSize;
+	PLibMCDataStorage_EnforceDataCaptureStorageLimitPtr m_Storage_EnforceDataCaptureStorageLimit;
 	PLibMCDataCustomDataStream_GetDataUUIDPtr m_CustomDataStream_GetDataUUID;
 	PLibMCDataCustomDataStream_GetIdentifierPtr m_CustomDataStream_GetIdentifier;
 	PLibMCDataCustomDataStream_GetNamePtr m_CustomDataStream_GetName;
@@ -3341,6 +5729,23 @@ typedef struct {
 	PLibMCDataBuildJobDataIterator_GetCurrentJobDataPtr m_BuildJobDataIterator_GetCurrentJobData;
 	PLibMCDataBuildJobExecutionData_GetExecutionUUIDPtr m_BuildJobExecutionData_GetExecutionUUID;
 	PLibMCDataBuildJobExecutionDataIterator_GetCurrentJobExecutionDataPtr m_BuildJobExecutionDataIterator_GetCurrentJobExecutionData;
+	PLibMCDataDataCapture_GetUUIDPtr m_DataCapture_GetUUID;
+	PLibMCDataDataCapture_GetExecutionUUIDPtr m_DataCapture_GetExecutionUUID;
+	PLibMCDataDataCapture_GetIdentifierPtr m_DataCapture_GetIdentifier;
+	PLibMCDataDataCapture_GetNamePtr m_DataCapture_GetName;
+	PLibMCDataDataCapture_GetStatusPtr m_DataCapture_GetStatus;
+	PLibMCDataDataCapture_GetTimeStampPtr m_DataCapture_GetTimeStamp;
+	PLibMCDataDataCapture_AddColumnPtr m_DataCapture_AddColumn;
+	PLibMCDataDataCapture_GetColumnCountPtr m_DataCapture_GetColumnCount;
+	PLibMCDataDataCapture_GetColumnInformationPtr m_DataCapture_GetColumnInformation;
+	PLibMCDataDataCapture_AddSegmentPtr m_DataCapture_AddSegment;
+	PLibMCDataDataCapture_GetSegmentCountPtr m_DataCapture_GetSegmentCount;
+	PLibMCDataDataCapture_GetSegmentInformationPtr m_DataCapture_GetSegmentInformation;
+	PLibMCDataDataCapture_GetSegmentChunkCountPtr m_DataCapture_GetSegmentChunkCount;
+	PLibMCDataDataCapture_GetRowCountPtr m_DataCapture_GetRowCount;
+	PLibMCDataDataCapture_GetStoredSizeInBytesPtr m_DataCapture_GetStoredSizeInBytes;
+	PLibMCDataDataCapture_FinishPtr m_DataCapture_Finish;
+	PLibMCDataDataCapture_AbortPtr m_DataCapture_Abort;
 	PLibMCDataBuildJobExecution_GetExecutionUUIDPtr m_BuildJobExecution_GetExecutionUUID;
 	PLibMCDataBuildJobExecution_GetJobUUIDPtr m_BuildJobExecution_GetJobUUID;
 	PLibMCDataBuildJobExecution_GetJobNamePtr m_BuildJobExecution_GetJobName;
@@ -3357,6 +5762,13 @@ typedef struct {
 	PLibMCDataBuildJobExecution_GetStartTimeStampInMicrosecondsPtr m_BuildJobExecution_GetStartTimeStampInMicroseconds;
 	PLibMCDataBuildJobExecution_GetEndTimeStampInMicrosecondsPtr m_BuildJobExecution_GetEndTimeStampInMicroseconds;
 	PLibMCDataBuildJobExecution_ComputeElapsedTimeInMicrosecondsPtr m_BuildJobExecution_ComputeElapsedTimeInMicroseconds;
+	PLibMCDataBuildJobExecution_GetLoadedStatusPtr m_BuildJobExecution_GetLoadedStatus;
+	PLibMCDataBuildJobExecution_GetLoadedStatusStringPtr m_BuildJobExecution_GetLoadedStatusString;
+	PLibMCDataBuildJobExecution_GetLoadedDescriptionPtr m_BuildJobExecution_GetLoadedDescription;
+	PLibMCDataBuildJobExecution_GetLoadedEndTimeStampInMicrosecondsPtr m_BuildJobExecution_GetLoadedEndTimeStampInMicroseconds;
+	PLibMCDataBuildJobExecution_ComputeLoadedElapsedTimeInMicrosecondsPtr m_BuildJobExecution_ComputeLoadedElapsedTimeInMicroseconds;
+	PLibMCDataBuildJobExecution_JobHasThumbnailStreamPtr m_BuildJobExecution_JobHasThumbnailStream;
+	PLibMCDataBuildJobExecution_GetJobThumbnailStreamUUIDPtr m_BuildJobExecution_GetJobThumbnailStreamUUID;
 	PLibMCDataBuildJobExecution_AddJobExecutionDataPtr m_BuildJobExecution_AddJobExecutionData;
 	PLibMCDataBuildJobExecution_ListJobExecutionDataByTypePtr m_BuildJobExecution_ListJobExecutionDataByType;
 	PLibMCDataBuildJobExecution_ListJobExecutionDataPtr m_BuildJobExecution_ListJobExecutionData;
@@ -3367,6 +5779,13 @@ typedef struct {
 	PLibMCDataBuildJobExecution_StoreMetaDataStringPtr m_BuildJobExecution_StoreMetaDataString;
 	PLibMCDataBuildJobExecution_HasMetaDataStringPtr m_BuildJobExecution_HasMetaDataString;
 	PLibMCDataBuildJobExecution_GetMetaDataStringPtr m_BuildJobExecution_GetMetaDataString;
+	PLibMCDataBuildJobExecution_CreateDataCapturePtr m_BuildJobExecution_CreateDataCapture;
+	PLibMCDataBuildJobExecution_HasDataCapturePtr m_BuildJobExecution_HasDataCapture;
+	PLibMCDataBuildJobExecution_RetrieveDataCapturePtr m_BuildJobExecution_RetrieveDataCapture;
+	PLibMCDataBuildJobExecution_GetDataCaptureCountPtr m_BuildJobExecution_GetDataCaptureCount;
+	PLibMCDataBuildJobExecution_RetrieveDataCaptureByIndexPtr m_BuildJobExecution_RetrieveDataCaptureByIndex;
+	PLibMCDataBuildJobExecution_ListStorageStreamUUIDsPtr m_BuildJobExecution_ListStorageStreamUUIDs;
+	PLibMCDataBuildJobExecution_DeleteExecutionPtr m_BuildJobExecution_DeleteExecution;
 	PLibMCDataBuildJobExecutionIterator_GetCurrentJobExecutionPtr m_BuildJobExecutionIterator_GetCurrentJobExecution;
 	PLibMCDataBuildJob_GetUUIDPtr m_BuildJob_GetUUID;
 	PLibMCDataBuildJob_GetNamePtr m_BuildJob_GetName;
@@ -3404,6 +5823,7 @@ typedef struct {
 	PLibMCDataBuildJob_RetrieveBuildJobExecutionPtr m_BuildJob_RetrieveBuildJobExecution;
 	PLibMCDataBuildJob_RetrieveBuildJobExecutionsPtr m_BuildJob_RetrieveBuildJobExecutions;
 	PLibMCDataBuildJob_RetrieveBuildJobExecutionsByStatusPtr m_BuildJob_RetrieveBuildJobExecutionsByStatus;
+	PLibMCDataBuildJob_GetIncrementalIDPtr m_BuildJob_GetIncrementalID;
 	PLibMCDataBuildJobIterator_GetCurrentJobPtr m_BuildJobIterator_GetCurrentJob;
 	PLibMCDataBuildJobHandler_CreateJobPtr m_BuildJobHandler_CreateJob;
 	PLibMCDataBuildJobHandler_JobExistsPtr m_BuildJobHandler_JobExists;
@@ -3414,6 +5834,12 @@ typedef struct {
 	PLibMCDataBuildJobHandler_ConvertStringToBuildStatusPtr m_BuildJobHandler_ConvertStringToBuildStatus;
 	PLibMCDataBuildJobHandler_RetrieveJobExecutionPtr m_BuildJobHandler_RetrieveJobExecution;
 	PLibMCDataBuildJobHandler_ListJobExecutionsPtr m_BuildJobHandler_ListJobExecutions;
+	PLibMCDataBuildJobHandler_GetBuildListHeadIDPtr m_BuildJobHandler_GetBuildListHeadID;
+	PLibMCDataBuildJobHandler_GetExecutionListHeadIDPtr m_BuildJobHandler_GetExecutionListHeadID;
+	PLibMCDataBuildJobHandler_ListJobsChangedSincePtr m_BuildJobHandler_ListJobsChangedSince;
+	PLibMCDataBuildJobHandler_ListJobExecutionsChangedSincePtr m_BuildJobHandler_ListJobExecutionsChangedSince;
+	PLibMCDataBuildJobHandler_ListRemovedJobExecutionsSincePtr m_BuildJobHandler_ListRemovedJobExecutionsSince;
+	PLibMCDataBuildJobHandler_RetrieveDataCapturePtr m_BuildJobHandler_RetrieveDataCapture;
 	PLibMCDataUserList_CountPtr m_UserList_Count;
 	PLibMCDataUserList_GetUserPropertiesPtr m_UserList_GetUserProperties;
 	PLibMCDataLoginHandler_UserExistsPtr m_LoginHandler_UserExists;
@@ -3439,6 +5865,11 @@ typedef struct {
 	PLibMCDataLoginHandler_SetUserDescriptionByUUIDPtr m_LoginHandler_SetUserDescriptionByUUID;
 	PLibMCDataLoginHandler_SetUserPasswordByUUIDPtr m_LoginHandler_SetUserPasswordByUUID;
 	PLibMCDataLoginHandler_GetActiveUsersPtr m_LoginHandler_GetActiveUsers;
+	PLibMCDataLoginHandler_DeactivateUserByUUIDPtr m_LoginHandler_DeactivateUserByUUID;
+	PLibMCDataLoginHandler_CreateLoginSessionPtr m_LoginHandler_CreateLoginSession;
+	PLibMCDataLoginHandler_UpdateLoginSessionAuthenticationPtr m_LoginHandler_UpdateLoginSessionAuthentication;
+	PLibMCDataLoginHandler_UpdateLoginSessionActivityPtr m_LoginHandler_UpdateLoginSessionActivity;
+	PLibMCDataLoginHandler_DeactivateLoginSessionPtr m_LoginHandler_DeactivateLoginSession;
 	PLibMCDataPersistencyHandler_HasPersistentParameterPtr m_PersistencyHandler_HasPersistentParameter;
 	PLibMCDataPersistencyHandler_GetPersistentParameterDetailsPtr m_PersistencyHandler_GetPersistentParameterDetails;
 	PLibMCDataPersistencyHandler_DeletePersistentParameterPtr m_PersistencyHandler_DeletePersistentParameter;
@@ -3453,15 +5884,43 @@ typedef struct {
 	PLibMCDataPersistencyHandler_RetrievePersistentDoubleParameterPtr m_PersistencyHandler_RetrievePersistentDoubleParameter;
 	PLibMCDataPersistencyHandler_RetrievePersistentIntegerParameterPtr m_PersistencyHandler_RetrievePersistentIntegerParameter;
 	PLibMCDataPersistencyHandler_RetrievePersistentBoolParameterPtr m_PersistencyHandler_RetrievePersistentBoolParameter;
+	PLibMCDataPersistencyHandler_GetKnownEnumerationOptionsPtr m_PersistencyHandler_GetKnownEnumerationOptions;
+	PLibMCDataPersistencyHandler_RecordEnumerationOptionPtr m_PersistencyHandler_RecordEnumerationOption;
+	PLibMCDataUserPreferenceHandler_HasUserPreferencePtr m_UserPreferenceHandler_HasUserPreference;
+	PLibMCDataUserPreferenceHandler_RetrieveUserPreferencePtr m_UserPreferenceHandler_RetrieveUserPreference;
+	PLibMCDataUserPreferenceHandler_StoreUserPreferencePtr m_UserPreferenceHandler_StoreUserPreference;
+	PLibMCDataUserPreferenceHandler_DeleteUserPreferencePtr m_UserPreferenceHandler_DeleteUserPreference;
+	PLibMCDataSessionMetricsHandler_AddFrontendMetricsPtr m_SessionMetricsHandler_AddFrontendMetrics;
+	PLibMCDataOperationSequenceRevision_GetUUIDPtr m_OperationSequenceRevision_GetUUID;
+	PLibMCDataOperationSequenceRevision_GetStateMachinePtr m_OperationSequenceRevision_GetStateMachine;
+	PLibMCDataOperationSequenceRevision_GetSequenceNamePtr m_OperationSequenceRevision_GetSequenceName;
+	PLibMCDataOperationSequenceRevision_GetRevisionPtr m_OperationSequenceRevision_GetRevision;
+	PLibMCDataOperationSequenceRevision_GetOriginPtr m_OperationSequenceRevision_GetOrigin;
+	PLibMCDataOperationSequenceRevision_GetContentPtr m_OperationSequenceRevision_GetContent;
+	PLibMCDataOperationSequenceRevision_GetSHA256Ptr m_OperationSequenceRevision_GetSHA256;
+	PLibMCDataOperationSequenceRevision_GetUserUUIDPtr m_OperationSequenceRevision_GetUserUUID;
+	PLibMCDataOperationSequenceRevision_GetTimestampPtr m_OperationSequenceRevision_GetTimestamp;
+	PLibMCDataOperationSequenceRevisionIterator_GetCurrentPtr m_OperationSequenceRevisionIterator_GetCurrent;
+	PLibMCDataOperationSequenceStore_StoreRevisionPtr m_OperationSequenceStore_StoreRevision;
+	PLibMCDataOperationSequenceStore_GetLatestRevisionNumberPtr m_OperationSequenceStore_GetLatestRevisionNumber;
+	PLibMCDataOperationSequenceStore_ListLatestRevisionsPtr m_OperationSequenceStore_ListLatestRevisions;
+	PLibMCDataOperationSequenceStore_ListRevisionsPtr m_OperationSequenceStore_ListRevisions;
+	PLibMCDataOperationSequenceStore_FindRevisionPtr m_OperationSequenceStore_FindRevision;
+	PLibMCDataOperationSequenceStore_FindRevisionByUUIDPtr m_OperationSequenceStore_FindRevisionByUUID;
 	PLibMCDataMachineConfigurationVersion_GetVersionUUIDPtr m_MachineConfigurationVersion_GetVersionUUID;
 	PLibMCDataMachineConfigurationVersion_GetXSDUUIDPtr m_MachineConfigurationVersion_GetXSDUUID;
 	PLibMCDataMachineConfigurationVersion_GetNumericVersionPtr m_MachineConfigurationVersion_GetNumericVersion;
 	PLibMCDataMachineConfigurationVersion_GetParentUUIDPtr m_MachineConfigurationVersion_GetParentUUID;
+	PLibMCDataMachineConfigurationVersion_GetNamePtr m_MachineConfigurationVersion_GetName;
 	PLibMCDataMachineConfigurationVersion_GetConfigurationXMLStringPtr m_MachineConfigurationVersion_GetConfigurationXMLString;
 	PLibMCDataMachineConfigurationVersion_GetUserUUIDPtr m_MachineConfigurationVersion_GetUserUUID;
 	PLibMCDataMachineConfigurationVersion_GetTimestampPtr m_MachineConfigurationVersion_GetTimestamp;
 	PLibMCDataMachineConfigurationVersion_CreateNewVersionPtr m_MachineConfigurationVersion_CreateNewVersion;
 	PLibMCDataMachineConfigurationVersion_MigrateToNewXSDPtr m_MachineConfigurationVersion_MigrateToNewXSD;
+	PLibMCDataMachineConfigurationVersion_AddAssetReferencePtr m_MachineConfigurationVersion_AddAssetReference;
+	PLibMCDataMachineConfigurationVersion_GetRestoredFromUUIDPtr m_MachineConfigurationVersion_GetRestoredFromUUID;
+	PLibMCDataMachineConfigurationVersion_GetSchemaVersionPtr m_MachineConfigurationVersion_GetSchemaVersion;
+	PLibMCDataMachineConfigurationVersion_CreateChildVersionPtr m_MachineConfigurationVersion_CreateChildVersion;
 	PLibMCDataMachineConfigurationVersionIterator_GetCurrentPtr m_MachineConfigurationVersionIterator_GetCurrent;
 	PLibMCDataMachineConfigurationXSD_GetUUIDPtr m_MachineConfigurationXSD_GetUUID;
 	PLibMCDataMachineConfigurationXSD_GetTypeUUIDPtr m_MachineConfigurationXSD_GetTypeUUID;
@@ -3486,11 +5945,105 @@ typedef struct {
 	PLibMCDataMachineConfigurationType_GetActiveConfigurationVersionPtr m_MachineConfigurationType_GetActiveConfigurationVersion;
 	PLibMCDataMachineConfigurationType_GetLatestConfigurationVersionPtr m_MachineConfigurationType_GetLatestConfigurationVersion;
 	PLibMCDataMachineConfigurationType_SetActiveConfigurationVersionPtr m_MachineConfigurationType_SetActiveConfigurationVersion;
+	PLibMCDataMachineConfigurationType_CreateAssetPtr m_MachineConfigurationType_CreateAsset;
+	PLibMCDataMachineConfigurationType_FindAssetByUUIDPtr m_MachineConfigurationType_FindAssetByUUID;
+	PLibMCDataMachineConfigurationType_FindAssetBySHA256Ptr m_MachineConfigurationType_FindAssetBySHA256;
+	PLibMCDataMachineConfigurationType_ListAssetsPtr m_MachineConfigurationType_ListAssets;
+	PLibMCDataMachineConfigurationType_ListVersionsReferencingAssetPtr m_MachineConfigurationType_ListVersionsReferencingAsset;
+	PLibMCDataMachineConfigurationType_RegisterXSDVersionPtr m_MachineConfigurationType_RegisterXSDVersion;
+	PLibMCDataMachineConfigurationType_HasXSDVersionPtr m_MachineConfigurationType_HasXSDVersion;
+	PLibMCDataMachineConfigurationType_GetLatestEditedVersionUUIDPtr m_MachineConfigurationType_GetLatestEditedVersionUUID;
+	PLibMCDataMachineConfigurationAsset_GetUUIDPtr m_MachineConfigurationAsset_GetUUID;
+	PLibMCDataMachineConfigurationAsset_GetTypeUUIDPtr m_MachineConfigurationAsset_GetTypeUUID;
+	PLibMCDataMachineConfigurationAsset_GetStreamUUIDPtr m_MachineConfigurationAsset_GetStreamUUID;
+	PLibMCDataMachineConfigurationAsset_GetSHA256Ptr m_MachineConfigurationAsset_GetSHA256;
+	PLibMCDataMachineConfigurationAsset_GetAssetClassPtr m_MachineConfigurationAsset_GetAssetClass;
+	PLibMCDataMachineConfigurationAsset_GetFileNamePtr m_MachineConfigurationAsset_GetFileName;
+	PLibMCDataMachineConfigurationAsset_GetMimeTypePtr m_MachineConfigurationAsset_GetMimeType;
+	PLibMCDataMachineConfigurationAsset_GetSizePtr m_MachineConfigurationAsset_GetSize;
+	PLibMCDataMachineConfigurationAsset_GetDescriptionPtr m_MachineConfigurationAsset_GetDescription;
+	PLibMCDataMachineConfigurationAsset_GetOriginPtr m_MachineConfigurationAsset_GetOrigin;
+	PLibMCDataMachineConfigurationAsset_GetUserUUIDPtr m_MachineConfigurationAsset_GetUserUUID;
+	PLibMCDataMachineConfigurationAsset_GetTimestampPtr m_MachineConfigurationAsset_GetTimestamp;
+	PLibMCDataMachineConfigurationAssetIterator_GetCurrentPtr m_MachineConfigurationAssetIterator_GetCurrent;
 	PLibMCDataMachineConfigurationTypeIterator_GetCurrentPtr m_MachineConfigurationTypeIterator_GetCurrent;
+	PLibMCDataLibraryXSD_GetUUIDPtr m_LibraryXSD_GetUUID;
+	PLibMCDataLibraryXSD_GetKindUUIDPtr m_LibraryXSD_GetKindUUID;
+	PLibMCDataLibraryXSD_GetSchemaVersionPtr m_LibraryXSD_GetSchemaVersion;
+	PLibMCDataLibraryXSD_GetXSDStringPtr m_LibraryXSD_GetXSDString;
+	PLibMCDataLibraryXSD_GetTimestampPtr m_LibraryXSD_GetTimestamp;
+	PLibMCDataLibraryXSDIterator_GetCurrentPtr m_LibraryXSDIterator_GetCurrent;
+	PLibMCDataLibraryGroup_GetUUIDPtr m_LibraryGroup_GetUUID;
+	PLibMCDataLibraryGroup_GetKindUUIDPtr m_LibraryGroup_GetKindUUID;
+	PLibMCDataLibraryGroup_GetNamePtr m_LibraryGroup_GetName;
+	PLibMCDataLibraryGroup_GetSortOrderPtr m_LibraryGroup_GetSortOrder;
+	PLibMCDataLibraryGroup_GetTimestampPtr m_LibraryGroup_GetTimestamp;
+	PLibMCDataLibraryGroupIterator_GetCurrentPtr m_LibraryGroupIterator_GetCurrent;
+	PLibMCDataLibraryEntryVersion_GetUUIDPtr m_LibraryEntryVersion_GetUUID;
+	PLibMCDataLibraryEntryVersion_GetEntryUUIDPtr m_LibraryEntryVersion_GetEntryUUID;
+	PLibMCDataLibraryEntryVersion_GetXSDUUIDPtr m_LibraryEntryVersion_GetXSDUUID;
+	PLibMCDataLibraryEntryVersion_GetSchemaVersionPtr m_LibraryEntryVersion_GetSchemaVersion;
+	PLibMCDataLibraryEntryVersion_GetVersionNumberPtr m_LibraryEntryVersion_GetVersionNumber;
+	PLibMCDataLibraryEntryVersion_GetParentUUIDPtr m_LibraryEntryVersion_GetParentUUID;
+	PLibMCDataLibraryEntryVersion_GetRestoredFromUUIDPtr m_LibraryEntryVersion_GetRestoredFromUUID;
+	PLibMCDataLibraryEntryVersion_GetNamePtr m_LibraryEntryVersion_GetName;
+	PLibMCDataLibraryEntryVersion_GetSettingsXMLPtr m_LibraryEntryVersion_GetSettingsXML;
+	PLibMCDataLibraryEntryVersion_GetSequencesXMLPtr m_LibraryEntryVersion_GetSequencesXML;
+	PLibMCDataLibraryEntryVersion_GetSHA256Ptr m_LibraryEntryVersion_GetSHA256;
+	PLibMCDataLibraryEntryVersion_GetUserUUIDPtr m_LibraryEntryVersion_GetUserUUID;
+	PLibMCDataLibraryEntryVersion_GetTimestampPtr m_LibraryEntryVersion_GetTimestamp;
+	PLibMCDataLibraryEntryVersionIterator_GetCurrentPtr m_LibraryEntryVersionIterator_GetCurrent;
+	PLibMCDataLibraryEntry_GetUUIDPtr m_LibraryEntry_GetUUID;
+	PLibMCDataLibraryEntry_GetKindUUIDPtr m_LibraryEntry_GetKindUUID;
+	PLibMCDataLibraryEntry_GetGroupUUIDPtr m_LibraryEntry_GetGroupUUID;
+	PLibMCDataLibraryEntry_GetNamePtr m_LibraryEntry_GetName;
+	PLibMCDataLibraryEntry_GetDescriptionPtr m_LibraryEntry_GetDescription;
+	PLibMCDataLibraryEntry_IsArchivedPtr m_LibraryEntry_IsArchived;
+	PLibMCDataLibraryEntry_GetUserUUIDPtr m_LibraryEntry_GetUserUUID;
+	PLibMCDataLibraryEntry_GetTimestampPtr m_LibraryEntry_GetTimestamp;
+	PLibMCDataLibraryEntry_UpdatePtr m_LibraryEntry_Update;
+	PLibMCDataLibraryEntry_CreateVersionPtr m_LibraryEntry_CreateVersion;
+	PLibMCDataLibraryEntry_ListVersionsPtr m_LibraryEntry_ListVersions;
+	PLibMCDataLibraryEntry_FindVersionPtr m_LibraryEntry_FindVersion;
+	PLibMCDataLibraryEntry_GetCurrentVersionUUIDPtr m_LibraryEntry_GetCurrentVersionUUID;
+	PLibMCDataLibraryEntryIterator_GetCurrentPtr m_LibraryEntryIterator_GetCurrent;
+	PLibMCDataLibraryAsset_GetUUIDPtr m_LibraryAsset_GetUUID;
+	PLibMCDataLibraryAsset_GetKindUUIDPtr m_LibraryAsset_GetKindUUID;
+	PLibMCDataLibraryAsset_GetStreamUUIDPtr m_LibraryAsset_GetStreamUUID;
+	PLibMCDataLibraryAsset_GetSHA256Ptr m_LibraryAsset_GetSHA256;
+	PLibMCDataLibraryAsset_GetFileNamePtr m_LibraryAsset_GetFileName;
+	PLibMCDataLibraryAsset_GetMimeTypePtr m_LibraryAsset_GetMimeType;
+	PLibMCDataLibraryAsset_GetSizePtr m_LibraryAsset_GetSize;
+	PLibMCDataLibraryAsset_GetUserUUIDPtr m_LibraryAsset_GetUserUUID;
+	PLibMCDataLibraryAsset_GetTimestampPtr m_LibraryAsset_GetTimestamp;
+	PLibMCDataLibraryKind_GetUUIDPtr m_LibraryKind_GetUUID;
+	PLibMCDataLibraryKind_GetSchemaTypePtr m_LibraryKind_GetSchemaType;
+	PLibMCDataLibraryKind_GetNamePtr m_LibraryKind_GetName;
+	PLibMCDataLibraryKind_GetTimestampPtr m_LibraryKind_GetTimestamp;
+	PLibMCDataLibraryKind_GetSelectedEntryUUIDPtr m_LibraryKind_GetSelectedEntryUUID;
+	PLibMCDataLibraryKind_SetSelectedEntryUUIDPtr m_LibraryKind_SetSelectedEntryUUID;
+	PLibMCDataLibraryKind_RegisterXSDPtr m_LibraryKind_RegisterXSD;
+	PLibMCDataLibraryKind_FindXSDBySchemaVersionPtr m_LibraryKind_FindXSDBySchemaVersion;
+	PLibMCDataLibraryKind_FindXSDByUUIDPtr m_LibraryKind_FindXSDByUUID;
+	PLibMCDataLibraryKind_ListXSDsPtr m_LibraryKind_ListXSDs;
+	PLibMCDataLibraryKind_CreateGroupPtr m_LibraryKind_CreateGroup;
+	PLibMCDataLibraryKind_UpdateGroupPtr m_LibraryKind_UpdateGroup;
+	PLibMCDataLibraryKind_DeleteGroupPtr m_LibraryKind_DeleteGroup;
+	PLibMCDataLibraryKind_FindGroupPtr m_LibraryKind_FindGroup;
+	PLibMCDataLibraryKind_ListGroupsPtr m_LibraryKind_ListGroups;
+	PLibMCDataLibraryKind_CreateEntryPtr m_LibraryKind_CreateEntry;
+	PLibMCDataLibraryKind_FindEntryPtr m_LibraryKind_FindEntry;
+	PLibMCDataLibraryKind_ListEntriesPtr m_LibraryKind_ListEntries;
+	PLibMCDataLibraryKind_CreateAssetPtr m_LibraryKind_CreateAsset;
+	PLibMCDataLibraryKind_FindAssetByUUIDPtr m_LibraryKind_FindAssetByUUID;
+	PLibMCDataLibraryKind_FindAssetBySHA256Ptr m_LibraryKind_FindAssetBySHA256;
+	PLibMCDataLibraryKindIterator_GetCurrentPtr m_LibraryKindIterator_GetCurrent;
 	PLibMCDataInstallationInformation_GetInstallationUUIDPtr m_InstallationInformation_GetInstallationUUID;
 	PLibMCDataInstallationInformation_GetInstallationSecretPtr m_InstallationInformation_GetInstallationSecret;
 	PLibMCDataInstallationInformation_GetBaseTempDirectoryPtr m_InstallationInformation_GetBaseTempDirectory;
 	PLibMCDataDataModel_InitialiseDatabasePtr m_DataModel_InitialiseDatabase;
+	PLibMCDataDataModel_SetTelemetryEnabledPtr m_DataModel_SetTelemetryEnabled;
+	PLibMCDataDataModel_GetTelemetryEnabledPtr m_DataModel_GetTelemetryEnabled;
 	PLibMCDataDataModel_GetDataModelVersionPtr m_DataModel_GetDataModelVersion;
 	PLibMCDataDataModel_GetInstallationInformationPtr m_DataModel_GetInstallationInformation;
 	PLibMCDataDataModel_GetInstallationInformationObjectPtr m_DataModel_GetInstallationInformationObject;
@@ -3501,7 +6054,12 @@ typedef struct {
 	PLibMCDataDataModel_CreateJournalReaderPtr m_DataModel_CreateJournalReader;
 	PLibMCDataDataModel_CreateAlertSessionPtr m_DataModel_CreateAlertSession;
 	PLibMCDataDataModel_CreateLoginHandlerPtr m_DataModel_CreateLoginHandler;
+	PLibMCDataDataModel_CreateTelemetrySessionPtr m_DataModel_CreateTelemetrySession;
+	PLibMCDataDataModel_CreateTelemetryReaderPtr m_DataModel_CreateTelemetryReader;
 	PLibMCDataDataModel_CreatePersistencyHandlerPtr m_DataModel_CreatePersistencyHandler;
+	PLibMCDataDataModel_CreateUserPreferenceHandlerPtr m_DataModel_CreateUserPreferenceHandler;
+	PLibMCDataDataModel_CreateSessionMetricsHandlerPtr m_DataModel_CreateSessionMetricsHandler;
+	PLibMCDataDataModel_CreateOperationSequenceStorePtr m_DataModel_CreateOperationSequenceStore;
 	PLibMCDataDataModel_SetBaseTempDirectoryPtr m_DataModel_SetBaseTempDirectory;
 	PLibMCDataDataModel_GetBaseTempDirectoryPtr m_DataModel_GetBaseTempDirectory;
 	PLibMCDataDataModel_SetLogCallbackPtr m_DataModel_SetLogCallback;
@@ -3511,6 +6069,10 @@ typedef struct {
 	PLibMCDataDataModel_FindConfigurationTypeBySchemaPtr m_DataModel_FindConfigurationTypeBySchema;
 	PLibMCDataDataModel_FindConfigurationTypeByUUIDPtr m_DataModel_FindConfigurationTypeByUUID;
 	PLibMCDataDataModel_CreateConfigurationTypePtr m_DataModel_CreateConfigurationType;
+	PLibMCDataDataModel_ListLibraryKindsPtr m_DataModel_ListLibraryKinds;
+	PLibMCDataDataModel_FindLibraryKindBySchemaPtr m_DataModel_FindLibraryKindBySchema;
+	PLibMCDataDataModel_FindLibraryKindByUUIDPtr m_DataModel_FindLibraryKindByUUID;
+	PLibMCDataDataModel_CreateLibraryKindPtr m_DataModel_CreateLibraryKind;
 	PLibMCDataDataModel_TriggerLogCallbackPtr m_DataModel_TriggerLogCallback;
 	PLibMCDataGetVersionPtr m_GetVersion;
 	PLibMCDataGetLastErrorPtr m_GetLastError;

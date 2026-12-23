@@ -39,6 +39,10 @@ Abstract: This is a stub class definition of CRaylaseCard
 #include "../SDKSchema/libmcdriver_raylase_scannerconfig_12.hpp"
 #include "../SDKSchema/libmcdriver_raylase_spiconfig_3.hpp"
 
+#include <cmath>
+
+#define RAYLASE_LASERPOWERPOLICY_TOLERANCE 1.0E-6
+
 using namespace LibMCDriver_Raylase::Impl;
 
 
@@ -60,6 +64,7 @@ CRaylaseCardImpl::CRaylaseCardImpl(PRaylaseSDK pSDK, const std::string& sCardNam
         m_pDriverEnvironment (pDriverEnvironment), 
         m_pWorkingDirectory (pWorkingDirectory),
         m_dMaxLaserPowerInWatts (dMaxLaserPowerInWatts),
+        m_LaserPowerPolicy (LibMCDriver_Raylase::eLaserPowerPolicy::Clamp),
         m_nAssignedLaserIndex (0)
 
 {
@@ -70,6 +75,7 @@ CRaylaseCardImpl::CRaylaseCardImpl(PRaylaseSDK pSDK, const std::string& sCardNam
         throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDPARAM);
 
     m_pNLightDriverImpl = std::make_shared<CNLightDriverImpl>(m_pSDK, m_pDriverEnvironment);
+    m_pIOCycleMapping = std::make_shared<CRaylaseCardIOCycleMapping>();
 
     if ((dMaxLaserPowerInWatts < RAYLASE_MINLASERPOWER) || (dMaxLaserPowerInWatts > RAYLASE_MAXLASERPOWER))
         throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDLASERPOWER, "invalid laser power: " + std::to_string (dMaxLaserPowerInWatts));
@@ -321,6 +327,79 @@ void CRaylaseCardImpl::clearAllPartSuppressions()
     m_PartSuppressions.clear();
 }
 
+void CRaylaseCardImpl::setLaserPowerPolicy(const LibMCDriver_Raylase::eLaserPowerPolicy ePolicy)
+{
+    switch (ePolicy) {
+    case LibMCDriver_Raylase::eLaserPowerPolicy::Strict:
+    case LibMCDriver_Raylase::eLaserPowerPolicy::Clamp:
+        break;
+    default:
+        throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDLASERPOWERPOLICY, "invalid laser power policy: " + std::to_string((int)ePolicy));
+    }
+
+    m_LaserPowerPolicy = ePolicy;
+}
+
+LibMCDriver_Raylase::eLaserPowerPolicy CRaylaseCardImpl::getLaserPowerPolicy()
+{
+    return m_LaserPowerPolicy;
+}
+
+bool CRaylaseCardImpl::checkBuildLaserPowerRange(LibMCEnv::PBuild pBuild, double& dMinPowerInWatts, double& dMaxPowerInWatts)
+{
+    if (pBuild.get() == nullptr)
+        throw ELibMCDriver_RaylaseInterfaceException(LIBMCDRIVER_RAYLASE_ERROR_INVALIDPARAM);
+
+    dMinPowerInWatts = 0.0;
+    dMaxPowerInWatts = 0.0;
+
+    bool bAutomaticLaserModes = (m_pNLightDriverImpl.get() != nullptr) && m_pNLightDriverImpl->automaticLaserModesAreEnabled();
+
+    pBuild->LoadToolpath();
+    auto pToolpath = pBuild->CreateToolpathAccessor();
+
+    bool bFound = false;
+    bool bIsInRange = true;
+    uint32_t nProfileCount = pToolpath->GetProfileCount();
+    for (uint32_t nProfileIndex = 0; nProfileIndex < nProfileCount; nProfileIndex++) {
+        if (m_nAssignedLaserIndex != 0) {
+            int64_t nLaserIndexOfProfile = (int64_t)round(pToolpath->GetProfileDoubleValueDef(nProfileIndex, "", "laserindex", 0.0));
+            if (nLaserIndexOfProfile != (int64_t)m_nAssignedLaserIndex)
+                continue;
+        }
+
+        double dProfileMinPower = 0.0;
+        double dProfileMaxPower = 0.0;
+        if (!pToolpath->GetProfileTypedValueRange(nProfileIndex, LibMCEnv::eToolpathProfileValueType::LaserPower, dProfileMinPower, dProfileMaxPower))
+            continue;
+
+        if (!bFound || (dProfileMinPower < dMinPowerInWatts))
+            dMinPowerInWatts = dProfileMinPower;
+        if (!bFound || (dProfileMaxPower > dMaxPowerInWatts))
+            dMaxPowerInWatts = dProfileMaxPower;
+        bFound = true;
+
+        // Mirrors the maximum power selection of CRaylaseCardList::appendPowerInWatts.
+        double dMaxLaserPowerOfProfile = m_dMaxLaserPowerInWatts;
+        if (bAutomaticLaserModes) {
+            int64_t nLaserMode = (int64_t)round(pToolpath->GetProfileDoubleValueDef(nProfileIndex, "http://schemas.nlight.com/afx/2024/09", "afxmode", 0.0));
+            if ((nLaserMode >= 0) && (nLaserMode <= (int64_t)m_pNLightDriverImpl->getMaxAFXMode())) {
+                if (m_pNLightDriverImpl->hasLaserModeMaxPowerOverride((uint32_t)nLaserMode))
+                    dMaxLaserPowerOfProfile = m_pNLightDriverImpl->getLaserModeMaxPowerOverride((uint32_t)nLaserMode);
+            }
+            else {
+                // Drawing fails for an invalid laser mode.
+                bIsInRange = false;
+            }
+        }
+
+        if ((dProfileMinPower / dMaxLaserPowerOfProfile < -RAYLASE_LASERPOWERPOLICY_TOLERANCE) || (dProfileMaxPower / dMaxLaserPowerOfProfile > 1.0 + RAYLASE_LASERPOWERPOLICY_TOLERANCE))
+            bIsInRange = false;
+    }
+
+    return bIsInRange;
+}
+
 void CRaylaseCardImpl::removePartSuppression(const std::string& sPartUUID)
 {
     auto pUtils = m_pDriverEnvironment->CreateCryptoContext();
@@ -348,7 +427,7 @@ LibMCEnv::PDriverEnvironment CRaylaseCardImpl::getDriverEnvironment()
 
 PRaylaseCardList CRaylaseCardImpl::createNewList()
 {
-    return std::make_shared<CRaylaseCardList>(m_pSDK, m_Handle, m_dMaxLaserPowerInWatts, m_pCoordinateTransform, m_PartSuppressions, m_pNLightDriverImpl);
+    return std::make_shared<CRaylaseCardList>(m_pSDK, m_Handle, m_dMaxLaserPowerInWatts, m_LaserPowerPolicy, m_pCoordinateTransform, m_PartSuppressions, m_pNLightDriverImpl, m_pIOCycleMapping);
 }
 
 void CRaylaseCardImpl::abortListExecution()
@@ -381,4 +460,29 @@ PNLightDriverImpl CRaylaseCardImpl::getNlightImplementation()
 double CRaylaseCardImpl::getMaxLaserPowerInWatts()
 {
     return m_dMaxLaserPowerInWatts;
+}
+
+PRaylaseIOCycleImpl CRaylaseCardImpl::createIOCycle(uint32_t nCycleID)
+{
+    return m_pIOCycleMapping->createIOCycle(nCycleID);
+}
+
+bool CRaylaseCardImpl::ioCycleExists(uint32_t nCycleID) const
+{
+    return m_pIOCycleMapping->ioCycleExists(nCycleID);
+}
+
+PRaylaseIOCycleImpl CRaylaseCardImpl::getIOCycle(uint32_t nCycleID) const
+{
+    return m_pIOCycleMapping->getIOCycle(nCycleID);
+}
+
+void CRaylaseCardImpl::removeIOCycle(uint32_t nCycleID)
+{
+    m_pIOCycleMapping->removeIOCycle(nCycleID);
+}
+
+PRaylaseCardIOCycleMapping CRaylaseCardImpl::getIOCycleMapping()
+{
+    return m_pIOCycleMapping;
 }

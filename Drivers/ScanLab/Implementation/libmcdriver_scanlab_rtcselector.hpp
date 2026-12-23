@@ -13,7 +13,7 @@ Abstract: This is the class declaration of CRTCSelector
 #define __LIBMCDRIVER_SCANLAB_RTCSELECTOR
 
 #include "libmcdriver_scanlab_interfaces.hpp"
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 
 // Parent classes
 #include "libmcdriver_scanlab_base.hpp"
@@ -59,6 +59,10 @@ protected:
 	std::vector<uint8_t> m_AuxiliaryData;
 
 	void setCommunicationTimeoutsBeforeAcquire (uint32_t nCardNo);
+
+	// Turns on RTC6 Ethernet High Performance Mode and logs a warning if the card rejects it.
+	// MUST be called after acquire_rtc, because the call needs access rights to the board.
+	void enableHighPerformanceMode (uint32_t nCardNo);
 
 	void loadFirmwareBeforeAcquisition (uint32_t nCardNo, bool bIsNetwork, bool bMustHaveData);
 

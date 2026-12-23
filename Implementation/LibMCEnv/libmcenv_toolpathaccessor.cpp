@@ -89,7 +89,68 @@ IToolpathLayer * CToolpathAccessor::LoadLayer(const LibMCEnv_uint32 nLayerIndex)
 {
 	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
 
-	return new CToolpathLayer(pToolpathEntity->readLayer (nLayerIndex));
+	return new CToolpathLayer(pToolpathEntity->readLayer (nLayerIndex, m_pToolpathHandler->getDisabledParts (m_sStorageUUID)));
+}
+
+LibMCEnv_uint32 CToolpathAccessor::GetProfileCount()
+{
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	return pToolpathEntity->getProfileCount();
+}
+
+void CToolpathAccessor::GetProfileInfo(const LibMCEnv_uint32 nProfileIndex, std::string& sUUID, std::string& sName)
+{
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	pToolpathEntity->getProfileInfo(nProfileIndex, sUUID, sName);
+}
+
+LibMCEnv_uint32 CToolpathAccessor::GetProfileModifierCount(const LibMCEnv_uint32 nProfileIndex)
+{
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	return pToolpathEntity->getProfileModifierCount(nProfileIndex);
+}
+
+void CToolpathAccessor::GetProfileModifierInfo(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv_uint32 nModifierIndex, std::string& sNamespace, std::string& sValueName, LibMCEnv::eToolpathProfileModificationType& eModificationType, LibMCEnv::eToolpathProfileModificationFactor& eModificationFactor, LibMCEnv_double& dMinValue, LibMCEnv_double& dMaxValue)
+{
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	pToolpathEntity->getProfileModifierInfo(nProfileIndex, nModifierIndex, sNamespace, sValueName, eModificationType, eModificationFactor, dMinValue, dMaxValue);
+}
+
+bool CToolpathAccessor::ProfileHasValue(const LibMCEnv_uint32 nProfileIndex, const std::string& sNamespace, const std::string& sValueName)
+{
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	return pToolpathEntity->profileHasValue(nProfileIndex, sNamespace, sValueName);
+}
+
+LibMCEnv_double CToolpathAccessor::GetProfileDoubleValueDef(const LibMCEnv_uint32 nProfileIndex, const std::string& sNamespace, const std::string& sValueName, const LibMCEnv_double dDefaultValue)
+{
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	return pToolpathEntity->getProfileDoubleValueDef(nProfileIndex, sNamespace, sValueName, dDefaultValue);
+}
+
+bool CToolpathAccessor::GetProfileTypedValueRange(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_double& dMinValue, LibMCEnv_double& dMaxValue)
+{
+	if (eValueType == LibMCEnv::eToolpathProfileValueType::Custom)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "profile value type must not be custom");
+
+	std::string sValueName = AMC::CToolpathLayerData::getValueNameByType(eValueType);
+
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+	return pToolpathEntity->getProfileValueRange(nProfileIndex, "", sValueName, dMinValue, dMaxValue);
+}
+
+LibMCEnv_uint32 CToolpathAccessor::FindNonEmptyLayer(const LibMCEnv_uint32 nMinLayerIndex, const LibMCEnv_uint32 nMaxLayerIndex, const bool bFromMinToMax)
+{
+	if (nMinLayerIndex > nMaxLayerIndex)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "MinLayerIndex must not be larger than MaxLayerIndex");
+
+	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
+
+	uint32_t nLayerIndex = 0;
+	if (!pToolpathEntity->findNonEmptyLayer(nMinLayerIndex, nMaxLayerIndex, bFromMinToMax, nLayerIndex))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NONONEMPTYLAYERFOUND, "no non-empty layer between " + std::to_string(nMinLayerIndex) + " and " + std::to_string(nMaxLayerIndex));
+
+	return nLayerIndex;
 }
 
 LibMCEnv_double CToolpathAccessor::GetUnits()
@@ -110,7 +171,7 @@ IToolpathPart* CToolpathAccessor::GetPart(const LibMCEnv_uint32 nPartIndex)
 	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
 	auto pPart = pToolpathEntity->getPart(nPartIndex);
 
-	return new CToolpathPart(pPart, m_pMeshHandler);
+	return new CToolpathPart(pPart, m_pMeshHandler, m_pToolpathHandler, m_sStorageUUID);
 }
 
 IToolpathPart* CToolpathAccessor::FindPartByUUID(const std::string& sPartUUID)
@@ -118,7 +179,7 @@ IToolpathPart* CToolpathAccessor::FindPartByUUID(const std::string& sPartUUID)
 	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
 	auto pPart = pToolpathEntity->findPartByUUID(sPartUUID);
 	if (pPart.get() != nullptr)
-		return new CToolpathPart(pPart, m_pMeshHandler);
+		return new CToolpathPart(pPart, m_pMeshHandler, m_pToolpathHandler, m_sStorageUUID);
 
 	return nullptr;
 

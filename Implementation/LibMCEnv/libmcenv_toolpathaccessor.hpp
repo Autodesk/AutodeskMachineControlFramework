@@ -78,6 +78,8 @@ public:
 
 	IToolpathLayer * LoadLayer(const LibMCEnv_uint32 nLayerIndex) override;
 
+	LibMCEnv_uint32 FindNonEmptyLayer(const LibMCEnv_uint32 nMinLayerIndex, const LibMCEnv_uint32 nMaxLayerIndex, const bool bFromMinToMax) override;
+
 	LibMCEnv_double GetUnits() override;
 
 	LibMCEnv_uint32 GetPartCount() override;
@@ -85,6 +87,20 @@ public:
 	IToolpathPart* GetPart(const LibMCEnv_uint32 nPartIndex) override;
 
 	IToolpathPart* FindPartByUUID(const std::string& sPartUUID) override;
+
+	LibMCEnv_uint32 GetProfileCount() override;
+
+	void GetProfileInfo(const LibMCEnv_uint32 nProfileIndex, std::string& sUUID, std::string& sName) override;
+
+	LibMCEnv_uint32 GetProfileModifierCount(const LibMCEnv_uint32 nProfileIndex) override;
+
+	void GetProfileModifierInfo(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv_uint32 nModifierIndex, std::string& sNamespace, std::string& sValueName, LibMCEnv::eToolpathProfileModificationType& eModificationType, LibMCEnv::eToolpathProfileModificationFactor& eModificationFactor, LibMCEnv_double& dMinValue, LibMCEnv_double& dMaxValue) override;
+
+	bool ProfileHasValue(const LibMCEnv_uint32 nProfileIndex, const std::string& sNamespace, const std::string& sValueName) override;
+
+	LibMCEnv_double GetProfileDoubleValueDef(const LibMCEnv_uint32 nProfileIndex, const std::string& sNamespace, const std::string& sValueName, const LibMCEnv_double dDefaultValue) override;
+
+	bool GetProfileTypedValueRange(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_double& dMinValue, LibMCEnv_double& dMaxValue) override;
 
 	LibMCEnv_int32 GetBuildHeightInUnits() override;
 

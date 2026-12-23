@@ -109,21 +109,75 @@ namespace AMC {
 		return std::string(m_sValue.c_str());
 	}
 
+	std::string CParameter_Valued::normalizeValue(const std::string& sValue) const
+	{
+		switch (m_DataType) {
+		case eParameterDataType::ScalarFunction:
+			return CScalarFunction::canonicalizeJSON(sValue, m_pScalarFunctionDefinition);
+
+		case eParameterDataType::Asset:
+			if (sValue.empty())
+				return AMCCommon::CUtils::createEmptyUUID();
+			return AMCCommon::CUtils::normalizeUUIDString(sValue);
+
+		case eParameterDataType::Enum:
+			if (m_pEnumDefinition.get() == nullptr)
+				throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, m_sOriginalPath);
+			m_pEnumDefinition->checkSelectableValue(sValue);
+			return sValue;
+
+		case eParameterDataType::UUIDList:
+			return CUUIDList::canonicalizeJSON(sValue, m_pUUIDListDefinition.get());
+
+		default:
+			return sValue;
+		}
+	}
+
+	void CParameter_Valued::checkScalarAccess() const
+	{
+		switch (m_DataType) {
+		case eParameterDataType::ScalarFunction:
+		case eParameterDataType::Asset:
+		case eParameterDataType::Enum:
+		case eParameterDataType::UUIDList:
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAMETERTYPE, m_sOriginalPath);
+		default:
+			break;
+		}
+	}
+
+	std::string CParameter_Valued::resolveStoredValue(const std::string& sStoredValue, std::vector<std::string>* pWarnings) const
+	{
+		if ((m_DataType == eParameterDataType::Enum) && (m_pEnumDefinition.get() != nullptr) && m_pEnumDefinition->hasOption(sStoredValue)) {
+			std::string sResolvedValue = m_pEnumDefinition->resolveValue(sStoredValue);
+			if ((sResolvedValue != sStoredValue) && (pWarnings != nullptr))
+				pWarnings->push_back(m_sOriginalPath + ": retired value " + sStoredValue + " is read as " + sResolvedValue);
+			return sResolvedValue;
+		}
+
+		return sStoredValue;
+	}
+
 	void CParameter_Valued::setStringValue(const std::string& sValue, uint64_t nAbsoluteTimeStamp)
 	{
-		if (m_pJournal.get () != nullptr)
-			m_pJournal->updateStringValue(m_nJournalVariableID, sValue);
+		std::string sNormalizedValue = normalizeValue(sValue);
 
-		setValueEx (sValue, nAbsoluteTimeStamp);
+		if (m_pJournal.get () != nullptr)
+			m_pJournal->updateStringValue(m_nJournalVariableID, sNormalizedValue);
+
+		setValueEx (sNormalizedValue, nAbsoluteTimeStamp);
 	}
 
 	double CParameter_Valued::getDoubleValue() const
 	{
+		checkScalarAccess();
 		return AMCCommon::CUtils::stringToDouble(m_sValue);
 	}
 
 	void CParameter_Valued::setDoubleValue(const double dValue, uint64_t nAbsoluteTimeStamp)
 	{
+		checkScalarAccess();
 		if (m_pJournal.get() != nullptr)
 			m_pJournal->updateDoubleValue(m_nJournalVariableID, dValue);
 		setValueEx (std::to_string(dValue), nAbsoluteTimeStamp);
@@ -131,11 +185,13 @@ namespace AMC {
 
 	int64_t CParameter_Valued::getIntValue() const
 	{
+		checkScalarAccess();
 		return AMCCommon::CUtils::stringToIntegerWithAccuracy(m_sValue, PARAMETER_INTEGERACCURACY);
 	}
 
 	void CParameter_Valued::setIntValue(const int64_t nValue, uint64_t nAbsoluteTimeStamp)
 	{
+		checkScalarAccess();
 		if (m_pJournal.get() != nullptr)
 			m_pJournal->updateIntegerValue(m_nJournalVariableID, nValue);
 		setValueEx (std::to_string(nValue), nAbsoluteTimeStamp);
@@ -148,6 +204,7 @@ namespace AMC {
 
 	void CParameter_Valued::setBoolValue(const bool bValue, uint64_t nAbsoluteTimeStamp)
 	{
+		checkScalarAccess();
 		if (m_pJournal.get() != nullptr)
 			m_pJournal->updateBoolValue(m_nJournalVariableID, bValue);
 		if (bValue)
@@ -160,12 +217,56 @@ namespace AMC {
 	{
 		auto pParameter = std::make_shared<CParameter_Valued>(m_sName, m_sDescription, m_sDefaultValue, m_DataType, m_pJournal, m_nJournalVariableID, m_sOriginalPath);
 		pParameter->m_sValue = m_sValue;
+		pParameter->m_pScalarFunctionDefinition = m_pScalarFunctionDefinition;
+		pParameter->m_pAssetDefinition = m_pAssetDefinition;
+		pParameter->m_pEnumDefinition = m_pEnumDefinition;
+		pParameter->m_pUUIDListDefinition = m_pUUIDListDefinition;
 		return pParameter;
 	} 
 
 	std::string CParameter_Valued::getOriginalPath()
 	{
 		return m_sOriginalPath;
+	}
+
+	PScalarFunctionDefinition CParameter_Valued::getScalarFunctionDefinition() const
+	{
+		return m_pScalarFunctionDefinition;
+	}
+
+	PAssetDefinition CParameter_Valued::getAssetDefinition() const
+	{
+		return m_pAssetDefinition;
+	}
+
+	void CParameter_Valued::setScalarFunctionDefinition(PScalarFunctionDefinition pScalarFunctionDefinition)
+	{
+		m_pScalarFunctionDefinition = pScalarFunctionDefinition;
+	}
+
+	void CParameter_Valued::setAssetDefinition(PAssetDefinition pAssetDefinition)
+	{
+		m_pAssetDefinition = pAssetDefinition;
+	}
+
+	PEnumDefinition CParameter_Valued::getEnumDefinition() const
+	{
+		return m_pEnumDefinition;
+	}
+
+	PUUIDListDefinition CParameter_Valued::getUUIDListDefinition() const
+	{
+		return m_pUUIDListDefinition;
+	}
+
+	void CParameter_Valued::setEnumDefinition(PEnumDefinition pEnumDefinition)
+	{
+		m_pEnumDefinition = pEnumDefinition;
+	}
+
+	void CParameter_Valued::setUUIDListDefinition(PUUIDListDefinition pUUIDListDefinition)
+	{
+		m_pUUIDListDefinition = pUUIDListDefinition;
 	}
 
 
@@ -193,7 +294,7 @@ namespace AMC {
 		return m_nChangeCounter;
 	}
 
-	void CParameter_Valued::setPersistencyHandler(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp)
+	void CParameter_Valued::setPersistencyHandler(LibMCData::PPersistencyHandler pPersistencyHandler, uint64_t nAbsoluteTimeStamp, std::vector<std::string>* pWarnings)
 	{
 		m_pPersistencyHandler = pPersistencyHandler;
 
@@ -204,9 +305,25 @@ namespace AMC {
 
 				switch (m_DataType) {
 				case eParameterDataType::String:
+				case eParameterDataType::ScalarFunction:
 					setStringValue(pPersistencyHandler->RetrievePersistentStringParameter(m_sPersistentUUID), nAbsoluteTimeStamp);
 					break;
+				case eParameterDataType::Enum:
+				case eParameterDataType::UUIDList: {
+					std::string sStoredValue = pPersistencyHandler->RetrievePersistentStringParameter(m_sPersistentUUID);
+					try {
+						setStringValue(resolveStoredValue(sStoredValue, pWarnings), nAbsoluteTimeStamp);
+					}
+					catch (ELibMCCustomException& E) {
+						// A stored value that no longer fits the declaration falls back to the default.
+						if (pWarnings != nullptr)
+							pWarnings->push_back(m_sOriginalPath + ": persistent value is invalid (" + E.what() + "), using the default");
+						setStringValue(m_sDefaultValue, nAbsoluteTimeStamp);
+					}
+					break;
+				}
 				case eParameterDataType::UUID:
+				case eParameterDataType::Asset:
 					setStringValue(pPersistencyHandler->RetrievePersistentUUIDParameter(m_sPersistentUUID), nAbsoluteTimeStamp);
 					break;
 				case eParameterDataType::Integer:
@@ -239,7 +356,13 @@ namespace AMC {
 			LibMCData::eParameterDataType eParameterType;
 			switch (m_DataType) {
 			case eParameterDataType::String: 
+			case eParameterDataType::ScalarFunction:
+			case eParameterDataType::Enum:
+			case eParameterDataType::UUIDList:
 				eParameterType = LibMCData::eParameterDataType::String; 
+				break;
+			case eParameterDataType::Asset:
+				eParameterType = LibMCData::eParameterDataType::UUID;
 				break;
 			case eParameterDataType::Bool:
 				eParameterType = LibMCData::eParameterDataType::Bool;

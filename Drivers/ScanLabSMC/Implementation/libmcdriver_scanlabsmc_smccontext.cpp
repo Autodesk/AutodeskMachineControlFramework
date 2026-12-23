@@ -126,6 +126,51 @@ bool CSMCContext::GetLaserField(LibMCDriver_ScanLabSMC_double& dMinX, LibMCDrive
 	return false;
 }
 
+void CSMCContext::SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy)
+{
+	m_pContextInstance->SetLaserPowerPolicy(ePolicy);
+}
+
+LibMCDriver_ScanLabSMC::eLaserPowerPolicy CSMCContext::GetLaserPowerPolicy()
+{
+	return m_pContextInstance->GetLaserPowerPolicy();
+}
+
+bool CSMCContext::CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts, LibMCDriver_ScanLabSMC_double& dMinRequestedPowerInWatts, LibMCDriver_ScanLabSMC_double& dMaxRequestedPowerInWatts)
+{
+	if (pBuild.get() == nullptr)
+		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
+	if (!(dMaxPowerInWatts > 0.0))
+		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDMAXPOWERVALUE, "invalid max power value: " + std::to_string(dMaxPowerInWatts));
+
+	dMinRequestedPowerInWatts = 0.0;
+	dMaxRequestedPowerInWatts = 0.0;
+
+	pBuild->LoadToolpath();
+	auto pToolpath = pBuild->CreateToolpathAccessor();
+
+	// Jobs draw all segments, independent of their laser index.
+	bool bFound = false;
+	uint32_t nProfileCount = pToolpath->GetProfileCount();
+	for (uint32_t nProfileIndex = 0; nProfileIndex < nProfileCount; nProfileIndex++) {
+		double dProfileMinPower = 0.0;
+		double dProfileMaxPower = 0.0;
+		if (pToolpath->GetProfileTypedValueRange(nProfileIndex, LibMCEnv::eToolpathProfileValueType::LaserPower, dProfileMinPower, dProfileMaxPower)) {
+			if (!bFound || (dProfileMinPower < dMinRequestedPowerInWatts))
+				dMinRequestedPowerInWatts = dProfileMinPower;
+			if (!bFound || (dProfileMaxPower > dMaxRequestedPowerInWatts))
+				dMaxRequestedPowerInWatts = dProfileMaxPower;
+			bFound = true;
+		}
+	}
+
+	if (!bFound)
+		return true;
+
+	// Same tolerance as the job's laser power policy check.
+	return (dMinRequestedPowerInWatts / dMaxPowerInWatts >= -1.0E-6) && (dMaxRequestedPowerInWatts / dMaxPowerInWatts <= 1.0 + 1.0E-6);
+}
+
 ISMCJob* CSMCContext::BeginJob(const LibMCDriver_ScanLabSMC_double dStartPositionX, const LibMCDriver_ScanLabSMC_double dStartPositionY, const LibMCDriver_ScanLabSMC_double dMaxPowerInWatts)
 {
 	auto pJobInstance = m_pContextInstance->BeginJob(dStartPositionX, dStartPositionY, dMaxPowerInWatts);

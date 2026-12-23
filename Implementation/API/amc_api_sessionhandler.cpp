@@ -46,14 +46,24 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using namespace AMC;
 
+#define APISESSIONHANDLER_DEFAULT_AUTH_TIMEOUT_SECONDS 1800
+#define APISESSIONHANDLER_DEFAULT_UNAUTH_TIMEOUT_SECONDS 300
 
-CAPISessionHandler::CAPISessionHandler()
+CAPISessionHandler::CAPISessionHandler(AMCCommon::PChrono pGlobalChrono, LibMCData::PDataModel pDataModel)
+	: m_pGlobalChrono(pGlobalChrono),
+	m_pDataModel(pDataModel),
+	m_nSessionTimeoutSeconds(APISESSIONHANDLER_DEFAULT_AUTH_TIMEOUT_SECONDS),
+	m_nUnauthSessionTimeoutSeconds(APISESSIONHANDLER_DEFAULT_UNAUTH_TIMEOUT_SECONDS)
 {
-
 }
 
 CAPISessionHandler::~CAPISessionHandler()
 {
+	for (auto& iSession : m_SessionMap) {
+		auto pFrontendState = iSession.second->getFrontendState();
+		if (pFrontendState.get() != nullptr)
+			pFrontendState->endEventStream();
+	}
 }
 
 PAPIAuth CAPISessionHandler::createAuthentication(const std::string& sAuthorizationJSON, AMCCommon::PChrono pGlobalChrono)
@@ -75,6 +85,21 @@ PAPIAuth CAPISessionHandler::createAuthentication(const std::string& sAuthorizat
 		if (pSession->getToken () != sToken)
 			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDSESSIONTOKEN);
 
+		uint64_t nNow = 0;
+		if (m_pGlobalChrono)
+			nNow = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
+
+		pSession->updateLastActivity(nNow);
+
+		if (m_pDataModel) {
+			try {
+				auto pLoginHandler = m_pDataModel->CreateLoginHandler();
+				pLoginHandler->UpdateLoginSessionActivity(sSessionUUID, nNow);
+			}
+			catch (...) {
+			}
+		}
+
 		return std::make_shared<CAPIAuth>(pSession->getUUID(), pSession->getKey(), pSession->createUserInformation(), pSession->isAuthenticated(), pSession->getFrontendState ());
 	}
 	else {
@@ -86,10 +111,21 @@ PAPIAuth CAPISessionHandler::createAuthentication(const std::string& sAuthorizat
 
 PAPIAuth CAPISessionHandler::createNewAuthenticationSession(PUIFrontendDefinition pFrontendDefinition)
 {
-	auto pSession = std::make_shared<CAPISession>(pFrontendDefinition);
+	cleanupExpiredSessions();
+
+	auto pSession = std::make_shared<CAPISession>(pFrontendDefinition, m_pGlobalChrono);
 
 	std::lock_guard<std::mutex> lockGuard(m_Mutex);
 	m_SessionMap.insert (std::make_pair (pSession->getUUID(), pSession));
+
+	if (m_pDataModel) {
+		try {
+			auto pLoginHandler = m_pDataModel->CreateLoginHandler();
+			pLoginHandler->CreateLoginSession(pSession->getUUID(), pSession->getLastActivityMicroseconds());
+		}
+		catch (...) {
+		}
+	}
 
 	return std::make_shared<CAPIAuth>(pSession->getUUID(), pSession->getKey(), pSession->createUserInformation(), pSession->isAuthenticated(), pSession->getFrontendState());
 
@@ -116,6 +152,11 @@ void CAPISessionHandler::authorizeSession(const std::string& sSessionUUID, const
 	auto pSession = iIterator->second;
 	pSession->authorizeSessionByPassword(sSaltedPassword, sClientKey);
 
+	uint64_t nNow = 0;
+	if (m_pGlobalChrono)
+		nNow = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
+	pSession->updateLastActivity(nNow);
+
 }
 
 
@@ -128,6 +169,15 @@ void CAPISessionHandler::setUserDetailsForSession(const std::string& sSessionUUI
 
 	auto pSession = iIterator->second;
 	pSession->setUserDetails(sUsername, sHashedPassword, sUserUUID, sUserDescription, sUserRoleIdentifier, sUserLanguageIdentifier);
+
+	if (m_pDataModel) {
+		try {
+			auto pLoginHandler = m_pDataModel->CreateLoginHandler();
+			pLoginHandler->UpdateLoginSessionAuthentication(sSessionUUID, sUserUUID, sUsername, sUserRoleIdentifier);
+		}
+		catch (...) {
+		}
+	}
 }
 
 void CAPISessionHandler::getUserDetailsForSession(const std::string& sSessionUUID, std::string& sUsername, std::string& sUserUUID, std::string& sUserDescription, std::string& sUserRoleIdentifier, std::string& sUserLanguageIdentifier)
@@ -168,4 +218,238 @@ bool CAPISessionHandler::sessionIsAuthenticated(const std::string& sSessionUUID)
 	auto pSession = iIterator->second;
 	return pSession->isAuthenticated();
 
+}
+
+void CAPISessionHandler::setSessionTimeout(uint64_t nAuthSeconds, uint64_t nUnauthSeconds)
+{
+	m_nSessionTimeoutSeconds = nAuthSeconds;
+	m_nUnauthSessionTimeoutSeconds = nUnauthSeconds;
+}
+
+void CAPISessionHandler::deactivateSession(const std::string& sSessionUUID)
+{
+	PAPISession pSession;
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto iIterator = m_SessionMap.find(sSessionUUID);
+		if (iIterator != m_SessionMap.end()) {
+			pSession = iIterator->second;
+			m_SessionMap.erase(iIterator);
+		}
+	}
+
+	if (pSession.get() != nullptr) {
+		auto pFrontendState = pSession->getFrontendState();
+		if (pFrontendState.get() != nullptr)
+			pFrontendState->endEventStream();
+	}
+
+	if (m_pDataModel) {
+		try {
+			auto pLoginHandler = m_pDataModel->CreateLoginHandler();
+			pLoginHandler->DeactivateLoginSession(sSessionUUID);
+		}
+		catch (...) {
+		}
+	}
+}
+
+uint32_t CAPISessionHandler::deactivateSessionsOfUser(const std::string& sUserUUID, const std::string& sExceptSessionUUID)
+{
+	std::string sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
+
+	std::vector<std::string> sessionUUIDs;
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		for (auto& iSession : m_SessionMap) {
+			if ((iSession.first != sExceptSessionUUID) && (iSession.second->getUserUUID() == sNormalizedUserUUID))
+				sessionUUIDs.push_back(iSession.first);
+		}
+	}
+
+	for (auto& sSessionUUID : sessionUUIDs)
+		deactivateSession(sSessionUUID);
+
+	return (uint32_t)sessionUUIDs.size();
+}
+
+std::vector<CAPIUserSessionInfo> CAPISessionHandler::getSessionsOfUser(const std::string& sUserUUID)
+{
+	std::string sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
+
+	auto allSessions = getSessionsOfAllUsers();
+	auto iIter = allSessions.find(sNormalizedUserUUID);
+	if (iIter == allSessions.end())
+		return std::vector<CAPIUserSessionInfo>();
+
+	return iIter->second;
+}
+
+std::map<std::string, std::vector<CAPIUserSessionInfo>> CAPISessionHandler::getSessionsOfAllUsers()
+{
+	cleanupExpiredSessions();
+
+	std::map<std::string, std::vector<CAPIUserSessionInfo>> resultMap;
+
+	std::lock_guard<std::mutex> lockGuard(m_Mutex);
+	for (auto& iSession : m_SessionMap) {
+		auto pSession = iSession.second;
+		if (pSession->isAuthenticated()) {
+			CAPIUserSessionInfo sessionInfo;
+			sessionInfo.m_sSessionUUID = iSession.first;
+			sessionInfo.m_nLastActivityMicroseconds = pSession->getLastActivityMicroseconds();
+			resultMap[pSession->getUserUUID()].push_back(sessionInfo);
+		}
+	}
+
+	return resultMap;
+}
+
+void CAPISessionHandler::cleanupExpiredSessions()
+{
+	if (!m_pGlobalChrono)
+		return;
+
+	uint64_t nNow = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
+	uint64_t nAuthTimeoutMicroseconds = m_nSessionTimeoutSeconds * 1000000ULL;
+	uint64_t nUnauthTimeoutMicroseconds = m_nUnauthSessionTimeoutSeconds * 1000000ULL;
+
+	std::vector<std::string> expiredUUIDs;
+	std::vector<PAPISession> expiredSessions;
+
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		for (auto iIterator = m_SessionMap.begin(); iIterator != m_SessionMap.end(); ) {
+			auto pSession = iIterator->second;
+			uint64_t nLastActivity = pSession->getLastActivityMicroseconds();
+			uint64_t nTimeout = pSession->isAuthenticated() ? nAuthTimeoutMicroseconds : nUnauthTimeoutMicroseconds;
+
+			if (nLastActivity > 0 && nNow > nLastActivity && (nNow - nLastActivity) > nTimeout) {
+				expiredUUIDs.push_back(iIterator->first);
+				expiredSessions.push_back(pSession);
+				iIterator = m_SessionMap.erase(iIterator);
+			}
+			else {
+				++iIterator;
+			}
+		}
+	}
+
+	for (auto& pSession : expiredSessions) {
+		auto pFrontendState = pSession->getFrontendState();
+		if (pFrontendState.get() != nullptr)
+			pFrontendState->endEventStream();
+	}
+
+	if (m_pDataModel && !expiredUUIDs.empty()) {
+		try {
+			auto pLoginHandler = m_pDataModel->CreateLoginHandler();
+			for (const auto& sUUID : expiredUUIDs) {
+				pLoginHandler->DeactivateLoginSession(sUUID);
+			}
+		}
+		catch (...) {
+		}
+	}
+}
+
+bool CAPISessionHandler::refreshSessionActivity(const std::string& sSessionUUID)
+{
+	uint64_t nNow = 0;
+	if (m_pGlobalChrono)
+		nNow = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
+
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto iIterator = m_SessionMap.find(sSessionUUID);
+		if (iIterator == m_SessionMap.end())
+			return false;
+
+		iIterator->second->updateLastActivity(nNow);
+	}
+
+	if (m_pDataModel) {
+		try {
+			auto pLoginHandler = m_pDataModel->CreateLoginHandler();
+			pLoginHandler->UpdateLoginSessionActivity(sSessionUUID, nNow);
+		}
+		catch (...) {
+		}
+	}
+
+	return true;
+}
+
+
+bool CAPISessionHandler::getAuthorizedUserForSession(const std::string& sSessionUUID, std::string& sUserUUID)
+{
+	std::lock_guard<std::mutex> lockGuard(m_Mutex);
+	auto iIterator = m_SessionMap.find(sSessionUUID);
+	if (iIterator == m_SessionMap.end())
+		return false;
+
+	auto pSession = iIterator->second;
+	if (!pSession->isAuthenticated())
+		return false;
+
+	sUserUUID = pSession->getUserUUID();
+	return true;
+}
+
+bool CAPISessionHandler::enqueueClientActionForSession(const std::string& sSessionUUID, PUIClientAction pAction, const std::string& sStreamUUID)
+{
+	if (pAction.get() == nullptr)
+		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
+
+	PUIFrontendState pFrontendState;
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto iIterator = m_SessionMap.find(sSessionUUID);
+		if (iIterator == m_SessionMap.end())
+			return false;
+
+		pFrontendState = iIterator->second->getFrontendState();
+	}
+
+	if (pFrontendState.get() == nullptr)
+		return false;
+
+	pFrontendState->enqueueClientAction(pAction, sStreamUUID);
+	return true;
+}
+
+void CAPISessionHandler::removeClientActionsOfStream(const std::string& sStreamUUID)
+{
+	std::vector<PUIFrontendState> frontendStates;
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		for (auto& iIterator : m_SessionMap) {
+			auto pFrontendState = iIterator.second->getFrontendState();
+			if (pFrontendState.get() != nullptr)
+				frontendStates.push_back(pFrontendState);
+		}
+	}
+
+	for (auto& pFrontendState : frontendStates)
+		pFrontendState->removeClientActionsOfStream(sStreamUUID);
+}
+
+bool CAPISessionHandler::hasUnclaimedClientActionsOfStream(const std::string& sStreamUUID)
+{
+	std::vector<PUIFrontendState> frontendStates;
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		for (auto& iIterator : m_SessionMap) {
+			auto pFrontendState = iIterator.second->getFrontendState();
+			if (pFrontendState.get() != nullptr)
+				frontendStates.push_back(pFrontendState);
+		}
+	}
+
+	for (auto& pFrontendState : frontendStates) {
+		if (pFrontendState->hasClientActionsOfStream(sStreamUUID))
+			return true;
+	}
+
+	return false;
 }
