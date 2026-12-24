@@ -92,7 +92,9 @@ CSMCContextInstance::CSMCContextInstance(const std::string& sContextName, ISMCCo
 	m_pDriverEnvironment (pDriverEnvironment), 
 	m_sContextName (sContextName), 
 	m_nSerialNumber (0),
-	m_bSendToHardware (false)
+	m_bSendToHardware (false),
+	m_bSimulationFileOutputEnabled (true),
+	m_LaserPowerPolicy (eLaserPowerPolicy::Clamp)
 {
 	if (pSDK.get() == nullptr)
 		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDPARAM);
@@ -116,8 +118,7 @@ CSMCContextInstance::CSMCContextInstance(const std::string& sContextName, ISMCCo
 	m_sIPAddress = pSMCConfiguration->GetIPAddress();
 
 	m_bSendToHardware = pSMCConfiguration->GetSendToHardware();
-
-	auto pCorrectionFile = m_pWorkingDirectory->StoreCustomStringInTempFile("ct5", "");
+	m_bSimulationFileOutputEnabled = pSMCConfiguration->GetSimulationFileOutputEnabled();
 
 	eSMCConfigVersion configVersion = eSMCConfigVersion::Unknown;
 	auto versionInfo = m_pSDK->slsc_cfg_get_scanmotioncontrol_version();
@@ -143,8 +144,18 @@ CSMCContextInstance::CSMCContextInstance(const std::string& sContextName, ISMCCo
 		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_UNKNOWNSMCMAJORVERSION, "unknown smc major version: " + sVersionString);
 	}
 
+	std::vector<uint8_t> & correctionFileBuffer = pCastedConfiguration->getCorrectionFileData();
+	
+	m_pDriverEnvironment->LogMessage("RTC Correction file data loaded, size: " + std::to_string(correctionFileBuffer.size()));
 
-	std::string sConfigurationXML = pCastedConfiguration->buildConfigurationXML(m_pWorkingDirectory.get (), pCorrectionFile, configVersion, m_sIPAddress);
+	if (correctionFileBuffer.empty ())
+		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_EMPTYRTCCORRECTIONFILE);
+
+	m_pCorrectionFileInUse = m_pWorkingDirectory->StoreCustomDataInTempFile("ct5", correctionFileBuffer);
+
+	m_pDriverEnvironment->LogMessage("RTC Correction file name " + m_pCorrectionFileInUse->GetAbsoluteFileName ());
+
+	std::string sConfigurationXML = pCastedConfiguration->buildConfigurationXML(m_pWorkingDirectory.get (), configVersion, m_sIPAddress, m_pCorrectionFileInUse);
 
 	std::vector<uint8_t> Buffer (sConfigurationXML.begin (), sConfigurationXML.end ());
 
@@ -180,6 +191,7 @@ CSMCContextInstance::~CSMCContextInstance()
 {
 	m_pContextHandle = nullptr;
 	m_pSDK = nullptr;
+	m_pCorrectionFileInUse = nullptr;
 
 	m_pWorkingDirectory = nullptr;
 
@@ -221,9 +233,27 @@ std::string CSMCContextInstance::GetSimulationSubDirectory()
 }
 
 
+void CSMCContextInstance::SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy)
+{
+	switch (ePolicy) {
+	case eLaserPowerPolicy::Strict:
+	case eLaserPowerPolicy::Clamp:
+		break;
+	default:
+		throw ELibMCDriver_ScanLabSMCInterfaceException(LIBMCDRIVER_SCANLABSMC_ERROR_INVALIDLASERPOWERPOLICY, "invalid laser power policy: " + std::to_string((int)ePolicy));
+	}
+
+	m_LaserPowerPolicy = ePolicy;
+}
+
+LibMCDriver_ScanLabSMC::eLaserPowerPolicy CSMCContextInstance::GetLaserPowerPolicy()
+{
+	return m_LaserPowerPolicy;
+}
+
 PSMCJobInstance CSMCContextInstance::BeginJob(const double dStartPositionX, const double dStartPositionY, const double dMaxPowerInWatts)
 {
-	return std::make_shared<CSMCJobInstance> (m_pContextHandle, dStartPositionX, dStartPositionY, m_pWorkingDirectory, m_sSimulationSubDirectory, m_bSendToHardware, dMaxPowerInWatts);
+	return std::make_shared<CSMCJobInstance> (m_pContextHandle, m_pDriverEnvironment, dStartPositionX, dStartPositionY, m_pWorkingDirectory, m_sSimulationSubDirectory, m_bSendToHardware, m_bSimulationFileOutputEnabled, dMaxPowerInWatts, m_LaserPowerPolicy);
 }
 
 PSMCJobInstance CSMCContextInstance::GetUnfinishedJob()

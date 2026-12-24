@@ -103,6 +103,7 @@ void CDriver_ScanLab::LoadSDK(const std::string& sResourceName)
         std::string sJournalFileName = "journal.txt";
         m_pJournalFile = m_pWorkingDirectory->AddManagedFile(sJournalFileName);
         m_pScanLabSDK->setJournal(std::make_shared<CScanLabSDKJournal>(m_pJournalFile->GetAbsoluteFileName()));
+        m_pDriverEnvironment->LogMessage("Writing ScanLab SDK journal to " + m_pJournalFile->GetAbsoluteFileName() + " (deleted at server shutdown)");
     }
 
     m_nDLLVersion = m_pScanLabSDK->get_dll_version();

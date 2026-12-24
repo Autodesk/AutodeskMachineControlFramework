@@ -38,6 +38,7 @@ Abstract: This is the class declaration of CRaylaseCard
 #include "libmcdriver_raylase_interfaces.hpp"
 #include "libmcdriver_raylase_sdk.hpp"
 #include "libmcdriver_raylase_nlightdriverimpl.hpp"
+#include "libmcdriver_raylase_raylaseiocyclemapping.hpp"
 
 #include <map>
 
@@ -86,21 +87,26 @@ class CRaylaseCardList
 		rlHandle m_CardHandle;
 		rlListHandle m_ListHandle;
 		double m_dMaxLaserPowerInWatts_Mode0;
+		LibMCDriver_Raylase::eLaserPowerPolicy m_LaserPowerPolicy;
 		uint32_t m_nListIDOnCard;
 		PRaylaseCoordinateTransform m_pCoordinateTransform;
 
 		std::map<std::string, ePartSuppressionMode> m_PartSuppressions;
 		PNLightDriverImpl m_pNLightBoardImpl;
+		PRaylaseCardIOCycleMapping m_pIOCycleMapping;
+
+		void executeIOCycle(PRaylaseIOCycleImpl pIOCycle);
 
 	public:
 
-		CRaylaseCardList(PRaylaseSDK pSDK, rlHandle cardHandle, double dMaxLaserPowerInWatts, PRaylaseCoordinateTransform pCoordinateTransform, const std::map<std::string, ePartSuppressionMode> & partSuppressions, PNLightDriverImpl pNLightBoardImpl);
+		CRaylaseCardList(PRaylaseSDK pSDK, rlHandle cardHandle, double dMaxLaserPowerInWatts, LibMCDriver_Raylase::eLaserPowerPolicy laserPowerPolicy, PRaylaseCoordinateTransform pCoordinateTransform, const std::map<std::string, ePartSuppressionMode> & partSuppressions, PNLightDriverImpl pNLightBoardImpl, PRaylaseCardIOCycleMapping pIOCycleMapping);
 
 		virtual ~CRaylaseCardList();
 
 		// Laser Index Filter of 0 means no filter.
 		void addLayerToList (LibMCEnv::PToolpathLayer pLayer, uint32_t nLaserIndexFilter, bool bFailIfNonAssignedDataExists);
 
+		// Fails for powers outside of 0 and the maximum laser power with the Strict laser power policy, clamps otherwise.
 		void appendPowerInWatts(double dPowerInWatts, uint32_t nLaserMode);
 
 		void setListOnCard(uint32_t nListIDOnCard);

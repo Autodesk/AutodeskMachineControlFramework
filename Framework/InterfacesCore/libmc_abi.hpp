@@ -118,6 +118,24 @@ LIBMC_DECLSPEC LibMCResult libmc_streamconnection_getidledelay(LibMC_StreamConne
 */
 LIBMC_DECLSPEC LibMCResult libmc_streamconnection_getstreamtype(LibMC_StreamConnection pStreamConnection, LibMC::eStreamConnectionType * pStreamType);
 
+/**
+* Sets the last event ID that the client has already received, taken from the SSE Last-Event-ID header. Must be called before the first GetNewContent call. Streams that do not support resuming ignore it.
+*
+* @param[in] pStreamConnection - StreamConnection instance.
+* @param[in] nEventID - Last event ID the client has received. 0 means that no resume point is known and a full snapshot is sent.
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_streamconnection_setresumeeventid(LibMC_StreamConnection pStreamConnection, LibMC_uint64 nEventID);
+
+/**
+* Returns if the stream connection is still active. Returns false once the underlying stream has ended, for example because its session was closed. The caller should then terminate the connection.
+*
+* @param[in] pStreamConnection - StreamConnection instance.
+* @param[out] pIsActive - Flag if the stream connection is still active.
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_streamconnection_isactive(LibMC_StreamConnection pStreamConnection, bool * pIsActive);
+
 /*************************************************************************************************************************
  Class definition for APIRequestHandler
 **************************************************************************************************************************/
@@ -222,6 +240,61 @@ LIBMC_DECLSPEC LibMCResult libmc_apirequesthandler_getresultdata(LibMC_APIReques
 */
 LIBMC_DECLSPEC LibMCResult libmc_apirequesthandler_getcontentdispositionname(LibMC_APIRequestHandler pAPIRequestHandler, const LibMC_uint32 nContentDispositionNameBufferSize, LibMC_uint32* pContentDispositionNameNeededChars, char * pContentDispositionNameBuffer);
 
+/**
+* Sets the network address of the client that sent the request. Call before Handle().
+*
+* @param[in] pAPIRequestHandler - APIRequestHandler instance.
+* @param[in] pClientAddress - Remote IP address of the connection, as seen by the server socket.
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_apirequesthandler_setclientaddress(LibMC_APIRequestHandler pAPIRequestHandler, const char * pClientAddress);
+
+/**
+* Returns true if the result is a storage stream that must be sent in chunks with ReadResultStreamChunk instead of a buffer. Call only after Handle().
+*
+* @param[in] pAPIRequestHandler - APIRequestHandler instance.
+* @param[out] pHasStream - Result is a stream.
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_apirequesthandler_hasstreamresult(LibMC_APIRequestHandler pAPIRequestHandler, bool * pHasStream);
+
+/**
+* Returns size and validators of the result stream. Fails if the result is not a stream.
+*
+* @param[in] pAPIRequestHandler - APIRequestHandler instance.
+* @param[out] pSize - Stream size in bytes.
+* @param[in] nETagBufferSize - size of the buffer (including trailing 0)
+* @param[out] pETagNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pETagBuffer -  buffer of Strong entity tag of the stream, without quotes., may be NULL
+* @param[in] nLastModifiedBufferSize - size of the buffer (including trailing 0)
+* @param[out] pLastModifiedNeededChars - will be filled with the count of the written bytes, or needed buffer size.
+* @param[out] pLastModifiedBuffer -  buffer of Creation time of the stream as HTTP date., may be NULL
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_apirequesthandler_getresultstreaminfo(LibMC_APIRequestHandler pAPIRequestHandler, LibMC_uint64 * pSize, const LibMC_uint32 nETagBufferSize, LibMC_uint32* pETagNeededChars, char * pETagBuffer, const LibMC_uint32 nLastModifiedBufferSize, LibMC_uint32* pLastModifiedNeededChars, char * pLastModifiedBuffer);
+
+/**
+* Reads a part of the result stream and records it as sent. Fails if the range is outside the stream, the length exceeds 16 MiB or the download was cancelled.
+*
+* @param[in] pAPIRequestHandler - APIRequestHandler instance.
+* @param[in] nOffset - Start position in bytes.
+* @param[in] nLength - Number of bytes to read.
+* @param[in] nDataBufferSize - Number of elements in buffer
+* @param[out] pDataNeededCount - will be filled with the count of the written elements, or needed buffer size.
+* @param[out] pDataBuffer - uint8  buffer of Data that was read.
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_apirequesthandler_readresultstreamchunk(LibMC_APIRequestHandler pAPIRequestHandler, LibMC_uint64 nOffset, LibMC_uint64 nLength, const LibMC_uint64 nDataBufferSize, LibMC_uint64* pDataNeededCount, LibMC_uint8 * pDataBuffer);
+
+/**
+* Reports that sending the result stream has ended. May be called more than once and without any chunk having been read.
+*
+* @param[in] pAPIRequestHandler - APIRequestHandler instance.
+* @param[in] bSuccess - All requested bytes were sent.
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_apirequesthandler_finishstreamresult(LibMC_APIRequestHandler pAPIRequestHandler, bool bSuccess);
+
 /*************************************************************************************************************************
  Class definition for MCContext
 **************************************************************************************************************************/
@@ -247,6 +320,15 @@ LIBMC_DECLSPEC LibMCResult libmc_mccontext_registerlibrarypath(LibMC_MCContext p
 LIBMC_DECLSPEC LibMCResult libmc_mccontext_settempbasepath(LibMC_MCContext pMCContext, const char * pTempBasePath);
 
 /**
+* sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.
+*
+* @param[in] pMCContext - MCContext instance.
+* @param[in] pSetupCode - Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits.
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_mccontext_setfirstrunsetupcode(LibMC_MCContext pMCContext, const char * pSetupCode);
+
+/**
 * parses and initialises the state machines from a configuration XML.
 *
 * @param[in] pMCContext - MCContext instance.
@@ -254,6 +336,16 @@ LIBMC_DECLSPEC LibMCResult libmc_mccontext_settempbasepath(LibMC_MCContext pMCCo
 * @return error code or 0 (success)
 */
 LIBMC_DECLSPEC LibMCResult libmc_mccontext_parseconfiguration(LibMC_MCContext pMCContext, const char * pXMLString);
+
+/**
+* overrides a parameter with a certain value. Fails if parameter group or parameter does not exist. Fails if Value is not fitting the parameter type.
+*
+* @param[in] pMCContext - MCContext instance.
+* @param[in] pParameterPath - Path of the parameter. Example: main.configgroup.currentjob
+* @param[in] pParameterValue - New Value of the parameter
+* @return error code or 0 (success)
+*/
+LIBMC_DECLSPEC LibMCResult libmc_mccontext_setparameteroverride(LibMC_MCContext pMCContext, const char * pParameterPath, const char * pParameterValue);
 
 /**
 * starts the threads for all the state machines.

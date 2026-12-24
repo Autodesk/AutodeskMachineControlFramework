@@ -38,13 +38,43 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 namespace AMC {
 
 	CStateMachineData::CStateMachineData()
+		: m_pFrontendChangeCounter(std::make_shared<CFrontendChangeCounter>()),
+		m_pConfigurationRegistry(std::make_shared<CConfigurationRegistry>())
 	{
 
+	}
+
+	PConfigurationRegistry CStateMachineData::getConfigurationRegistry()
+	{
+		return m_pConfigurationRegistry;
 	}
 
 	CStateMachineData::~CStateMachineData()
 	{
 
+	}
+
+	PFrontendChangeCounter CStateMachineData::getFrontendChangeCounter()
+	{
+		return m_pFrontendChangeCounter;
+	}
+
+	void CStateMachineData::setWarningHandler(StateMachineDataWarningHandler warningHandler)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		m_WarningHandler = warningHandler;
+	}
+
+	void CStateMachineData::reportWarning(const std::string& sMessage)
+	{
+		StateMachineDataWarningHandler warningHandler;
+		{
+			std::lock_guard<std::mutex> lockGuard(m_Mutex);
+			warningHandler = m_WarningHandler;
+		}
+
+		if (warningHandler)
+			warningHandler(sMessage);
 	}
 
 
@@ -58,19 +88,111 @@ namespace AMC {
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
 
 		m_StateMachineParameters.insert(std::make_pair(sInstanceName, pParameterHandler));
-		m_StateMachineDataStores.insert(std::make_pair(sInstanceName, std::make_shared<CParameterGroup> ("", "", pGlobalChrono)));
+		auto pDataStore = std::make_shared<CParameterGroup>("", "", pGlobalChrono);
+		pDataStore->setFrontendChangeCounter(m_pFrontendChangeCounter);
+		m_StateMachineDataStores.insert(std::make_pair(sInstanceName, pDataStore));
 		m_StateMachineStates.insert(std::make_pair(sInstanceName, ""));
 	}
 
 	PParameterHandler CStateMachineData::getParameterHandler(const std::string& sInstanceName)
 	{
+		PParameterHandler pHandler;
+		{
+			std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+			auto iter = m_StateMachineParameters.find(sInstanceName);
+			if (iter == m_StateMachineParameters.end())
+				throw ELibMCCustomException(LIBMC_ERROR_STATEMACHINENOTFOUND, sInstanceName);
+
+			pHandler = iter->second;
+		}
+
+		return pHandler;
+	}
+
+	std::vector<std::pair<std::string, PParameterHandler>> CStateMachineData::getParameterHandlers()
+	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
 
-		auto iter = m_StateMachineParameters.find(sInstanceName);
-		if(iter == m_StateMachineParameters.end ())
-			throw ELibMCCustomException(LIBMC_ERROR_STATEMACHINENOTFOUND, sInstanceName);
+		std::vector<std::pair<std::string, PParameterHandler>> result;
+		result.reserve(m_StateMachineParameters.size());
+		for (auto& entry : m_StateMachineParameters)
+			result.push_back(entry);
 
-		return iter->second;
+		return result;
+	}
+
+	bool CStateMachineData::findConfigurationMappedParameter(const std::string& sConfigurationSchema, const std::string& sConfigurationPath, PParameterGroup& pGroup, std::string& sParameterName)
+	{
+		for (auto& handlerEntry : getParameterHandlers()) {
+			auto pHandler = handlerEntry.second;
+			for (uint32_t nGroupIndex = 0; nGroupIndex < pHandler->getGroupCount(); nGroupIndex++) {
+				auto pCandidateGroup = pHandler->getGroup(nGroupIndex);
+				for (uint32_t nParameterIndex = 0; nParameterIndex < pCandidateGroup->getParameterCount(); nParameterIndex++) {
+					std::string sName, sDescription, sDefaultValue;
+					pCandidateGroup->getParameterInfo(nParameterIndex, sName, sDescription, sDefaultValue);
+
+					std::string sMappingSchema, sMappingPath;
+					if (pCandidateGroup->getParameterConfigurationMapping(sName, sMappingSchema, sMappingPath) &&
+						(sMappingSchema == sConfigurationSchema) && (sMappingPath == sConfigurationPath)) {
+						pGroup = pCandidateGroup;
+						sParameterName = sName;
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	void CStateMachineData::setSynchronizedConfigurationVersion(const std::string& sConfigurationSchema, const std::string& sVersionUUID)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		m_SynchronizedConfigurationVersions[sConfigurationSchema] = AMCCommon::CUtils::normalizeUUIDString(sVersionUUID);
+	}
+
+	std::string CStateMachineData::getSynchronizedConfigurationVersion(const std::string& sConfigurationSchema)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto iIter = m_SynchronizedConfigurationVersions.find(sConfigurationSchema);
+		if (iIter == m_SynchronizedConfigurationVersions.end())
+			return AMCCommon::CUtils::createEmptyUUID();
+		return iIter->second;
+	}
+
+	void CStateMachineData::addEnumDefinition(PEnumDefinition pEnumDefinition)
+	{
+		LibMCAssertNotNull(pEnumDefinition.get());
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		std::string sName = pEnumDefinition->getName();
+		if (m_EnumDefinitions.find(sName) != m_EnumDefinitions.end())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDENUMERATIONDEFINITION, "duplicate enumeration: " + sName);
+
+		m_EnumDefinitions.insert(std::make_pair(sName, pEnumDefinition));
+	}
+
+	PEnumDefinition CStateMachineData::findEnumDefinition(const std::string& sName, bool bMustExist)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto iIter = m_EnumDefinitions.find(sName);
+		if (iIter == m_EnumDefinitions.end()) {
+			if (bMustExist)
+				throw ELibMCCustomException(LIBMC_ERROR_ENUMERATIONNOTFOUND, sName);
+			return nullptr;
+		}
+
+		return iIter->second;
+	}
+
+	std::vector<PEnumDefinition> CStateMachineData::getEnumDefinitions()
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		std::vector<PEnumDefinition> result;
+		for (auto& iIter : m_EnumDefinitions)
+			result.push_back(iIter.second);
+		return result;
 	}
 
 
@@ -88,11 +210,14 @@ namespace AMC {
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
 		auto iIter = m_StateMachineStates.find(sInstanceName);
-		if (iIter != m_StateMachineStates.end())
+		if (iIter != m_StateMachineStates.end()) {
+			if (iIter->second == sInstanceState)
+				return;
 			m_StateMachineStates.erase(sInstanceName);
-		
+		}
 
 		m_StateMachineStates.insert(std::make_pair (sInstanceName, sInstanceState));
+		m_pFrontendChangeCounter->bump();
 
 	}
 
@@ -161,5 +286,4 @@ namespace AMC {
 
 
 }
-
 

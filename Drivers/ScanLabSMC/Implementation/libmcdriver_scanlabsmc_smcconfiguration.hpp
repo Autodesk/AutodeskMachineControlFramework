@@ -71,12 +71,15 @@ private:
     std::vector<uint8_t> m_FirmwareData;
 
     std::vector<uint8_t> m_FPGAData;
+    std::vector<uint8_t> m_FPGADataCEBA2;
+    std::vector<uint8_t> m_FPGADataCEBA4;
     std::vector<uint8_t> m_AuxiliaryData;
     std::string m_sIPAddress;
     std::string m_sConfigurationTemplateXML;
     std::string m_sSimulationSubDirectory;
 
     bool m_bSendToHardware;
+    bool m_bSimulationFileOutputEnabled;
 
 public:
 
@@ -102,6 +105,10 @@ public:
 
     bool GetSendToHardware() override;
 
+    void SetSimulationFileOutputEnabled(const bool bEnabled) override;
+
+    bool GetSimulationFileOutputEnabled() override;
+
 	std::string GetIPAddress() override;
 
 	void SetCorrectionFile(const LibMCDriver_ScanLabSMC_uint64 nCorrectionFileDataBufferSize, const LibMCDriver_ScanLabSMC_uint8* pCorrectionFileDataBuffer) override;
@@ -126,7 +133,9 @@ public:
 
     void SetFirmwareResources(const std::string& sFirmwareDataResource, const std::string& sFPGADataResource, const std::string& sAuxiliaryDataResource) override;
 
-    std::string buildConfigurationXML(LibMCEnv::CWorkingDirectory * pWorkingDirectory, LibMCEnv::PWorkingFile & newCorrectionFile, LibMCDriver_ScanLabSMC::eSMCConfigVersion configVersion, const std::string & sRTCIPAddress);
+    std::string buildConfigurationXML(LibMCEnv::CWorkingDirectory * pWorkingDirectory, LibMCDriver_ScanLabSMC::eSMCConfigVersion configVersion, const std::string & sRTCIPAddress, LibMCEnv::PWorkingFile pCorrectionFileToUse);
+
+    std::vector<uint8_t> & getCorrectionFileData ();
 
 };
 

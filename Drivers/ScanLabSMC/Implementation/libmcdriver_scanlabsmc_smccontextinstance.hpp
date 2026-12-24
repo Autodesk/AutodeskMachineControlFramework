@@ -57,6 +57,7 @@ private:
 
 	LibMCEnv::PDriverEnvironment m_pDriverEnvironment;
 	LibMCEnv::PWorkingDirectory m_pWorkingDirectory;
+	LibMCEnv::PWorkingFile m_pCorrectionFileInUse;
 	std::string m_sSimulationSubDirectory;
 
 	std::string m_sIPAddress;
@@ -64,6 +65,9 @@ private:
 	uint32_t m_nSerialNumber;
 
 	bool m_bSendToHardware;
+	bool m_bSimulationFileOutputEnabled;
+
+	LibMCDriver_ScanLabSMC::eLaserPowerPolicy m_LaserPowerPolicy;
 
 public:
 
@@ -84,6 +88,10 @@ public:
 	LibMCDriver_ScanLabSMC_uint32 GetLaserIndex();
 
 	std::string GetSimulationSubDirectory();
+
+	void SetLaserPowerPolicy(const LibMCDriver_ScanLabSMC::eLaserPowerPolicy ePolicy);
+
+	LibMCDriver_ScanLabSMC::eLaserPowerPolicy GetLaserPowerPolicy();
 
 	PSMCJobInstance BeginJob(const double dStartPositionX, const double dStartPositionY, const double dMaxPowerInWatts);
 

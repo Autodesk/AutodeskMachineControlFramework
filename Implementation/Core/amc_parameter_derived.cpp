@@ -130,6 +130,26 @@ namespace AMC {
 		return std::make_shared<CParameter_Derived>(m_sName, m_pParameterGroup, m_sSourceParameterName);
 	}
 
+	PScalarFunctionDefinition CParameter_Derived::getScalarFunctionDefinition() const
+	{
+		return m_pParameterGroup->getScalarFunctionDefinitionByName(m_sSourceParameterName);
+	}
+
+	PAssetDefinition CParameter_Derived::getAssetDefinition() const
+	{
+		return m_pParameterGroup->getAssetDefinitionByName(m_sSourceParameterName);
+	}
+
+	PEnumDefinition CParameter_Derived::getEnumDefinition() const
+	{
+		return m_pParameterGroup->getEnumDefinitionByName(m_sSourceParameterName);
+	}
+
+	PUUIDListDefinition CParameter_Derived::getUUIDListDefinition() const
+	{
+		return m_pParameterGroup->getUUIDListDefinitionByName(m_sSourceParameterName);
+	}
+
 	std::string CParameter_Derived::getOriginalPath()
 	{
 		return m_pParameterGroup->getOriginalParameterPath(m_sSourceParameterName);

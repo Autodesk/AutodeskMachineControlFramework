@@ -35,6 +35,26 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using namespace AMC;
 
+namespace {
+
+	// Colors are stored as red + green * 256 + blue * 65536; negative values mean the standard color.
+	std::string colorValueToHexString(int32_t nColorValue)
+	{
+		if (nColorValue < 0)
+			return "";
+
+		const char* pDigits = "0123456789abcdef";
+		std::string sResult = "#";
+		for (uint32_t nShift : { 0u, 8u, 16u }) {
+			uint32_t nComponent = ((uint32_t)nColorValue >> nShift) & 0xff;
+			sResult += pDigits[nComponent >> 4];
+			sResult += pDigits[nComponent & 0x0f];
+		}
+		return sResult;
+	}
+
+}
+
 CUIClientAction::CUIClientAction()
 {
 
@@ -163,7 +183,10 @@ CUIClientAction_ShowHint::~CUIClientAction_ShowHint()
 void CUIClientAction_ShowHint::writeToJSON(CJSONWriter& writer, CJSONWriterObject& object)
 {
 	object.addString("action", "showhint");
-
+	object.addString("hint", m_sHint);
+	object.addInteger("timeout", m_nTimeoutInMS);
+	object.addString("color", colorValueToHexString(m_nColorValue));
+	object.addString("fontcolor", colorValueToHexString(m_nFontColorValue));
 }
 
 
@@ -228,7 +251,13 @@ CUIClientAction_ShowMessageDlg::~CUIClientAction_ShowMessageDlg()
 void CUIClientAction_ShowMessageDlg::writeToJSON(CJSONWriter& writer, CJSONWriterObject& object)
 {
 	object.addString("action", "showmessagedlg");
-
+	object.addString("dialoguuid", m_sDialogUUID);
+	object.addString("dialogtype", m_sDialogType);
+	object.addString("caption", m_sCaption);
+	object.addString("title", m_sTitle);
+	object.addString("yesevent", m_sYesEvent);
+	object.addString("noevent", m_sNoEvent);
+	object.addString("cancelevent", m_sCancelEvent);
 }
 
 
@@ -267,3 +296,22 @@ std::string CUIClientAction_ShowMessageDlg::getCancelEvent()
 	return m_sCancelEvent;
 }
 
+
+CUIClientAction_ShowNotification::CUIClientAction_ShowNotification(const std::string& sSeverity, const std::string& sTitle, const std::string& sMessage)
+	: CUIClientAction(), m_sSeverity(sSeverity), m_sTitle(sTitle), m_sMessage(sMessage)
+{
+
+}
+
+CUIClientAction_ShowNotification::~CUIClientAction_ShowNotification()
+{
+
+}
+
+void CUIClientAction_ShowNotification::writeToJSON(CJSONWriter& writer, CJSONWriterObject& object)
+{
+	object.addString("action", "shownotification");
+	object.addString("severity", m_sSeverity);
+	object.addString("title", m_sTitle);
+	object.addString("message", m_sMessage);
+}

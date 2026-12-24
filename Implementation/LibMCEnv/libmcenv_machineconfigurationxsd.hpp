@@ -94,6 +94,8 @@ public:
 	std::string GetXSDString() override;
 
 	std::string GetTimestamp() override;
+
+	LibMCData::PMachineConfigurationXSD getDataXSD();
 };
 
 } // namespace Impl

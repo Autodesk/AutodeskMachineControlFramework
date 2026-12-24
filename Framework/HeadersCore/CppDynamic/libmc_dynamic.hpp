@@ -774,6 +774,128 @@ public:
 			case LIBMC_ERROR_INVALIDROWRANGE: return "INVALIDROWRANGE";
 			case LIBMC_ERROR_CONFIGURATIONLISTNAMEMISSING: return "CONFIGURATIONLISTNAMEMISSING";
 			case LIBMC_ERROR_CONFIGURATIONLISTBUTTONNAMEMISSING: return "CONFIGURATIONLISTBUTTONNAMEMISSING";
+			case LIBMC_ERROR_NONLINEAROVERRIDEPARAMETERNOTINCREASING: return "NONLINEAROVERRIDEPARAMETERNOTINCREASING";
+			case LIBMC_ERROR_NONLINEAROVERRIDEPARAMETEROUTOFRANGE: return "NONLINEAROVERRIDEPARAMETEROUTOFRANGE";
+			case LIBMC_ERROR_NONLINEAROVERRIDEFACTOROUTOFRANGE: return "NONLINEAROVERRIDEFACTOROUTOFRANGE";
+			case LIBMC_ERROR_EMPTYSIGNALINSTANCENAME: return "EMPTYSIGNALINSTANCENAME";
+			case LIBMC_ERROR_INVALIDSIGNALINSTANCENAME: return "INVALIDSIGNALINSTANCENAME";
+			case LIBMC_ERROR_COULDNOTFINDSIGNAL: return "COULDNOTFINDSIGNAL";
+			case LIBMC_ERROR_DUPLICATESIGNALINSTANCENAME: return "DUPLICATESIGNALINSTANCENAME";
+			case LIBMC_ERROR_SIGNALINSTANCENOTFOUND: return "SIGNALINSTANCENOTFOUND";
+			case LIBMC_ERROR_INVALIDSIGNALARCHIVETIMEOUT: return "INVALIDSIGNALARCHIVETIMEOUT";
+			case LIBMC_ERROR_UNKNOWNTELEMETRYCHANNELTYPE: return "UNKNOWNTELEMETRYCHANNELTYPE";
+			case LIBMC_ERROR_INVALIDTELEMETRYCHANNELIDENTIFIER: return "INVALIDTELEMETRYCHANNELIDENTIFIER";
+			case LIBMC_ERROR_TELEMETRYCHANNELALREADYEXISTS: return "TELEMETRYCHANNELALREADYEXISTS";
+			case LIBMC_ERROR_TELEMETRYCHANNELNOTFOUND: return "TELEMETRYCHANNELNOTFOUND";
+			case LIBMC_ERROR_TELEMETRYMARKERHASALREADYBEENFINISHED: return "TELEMETRYMARKERHASALREADYBEENFINISHED";
+			case LIBMC_ERROR_INVALIDTELEMETRYMARKERFINISHTIMESTAMP: return "INVALIDTELEMETRYMARKERFINISHTIMESTAMP";
+			case LIBMC_ERROR_UNFINISHEDTELEMETRYMARKERSHAVENODURATION: return "UNFINISHEDTELEMETRYMARKERSHAVENODURATION";
+			case LIBMC_ERROR_TELEMETRYMARKERALREADYREGISTERED: return "TELEMETRYMARKERALREADYREGISTERED";
+			case LIBMC_ERROR_TELEMETRYCHUNKSTARTTIMESTAMPAFTEREND: return "TELEMETRYCHUNKSTARTTIMESTAMPAFTEREND";
+			case LIBMC_ERROR_TELEMETRYCHUNKINDEXOUTOFRANGE: return "TELEMETRYCHUNKINDEXOUTOFRANGE";
+			case LIBMC_ERROR_TELEMETRYCHUNKIDMISMATCH: return "TELEMETRYCHUNKIDMISMATCH";
+			case LIBMC_ERROR_TELEMETRYCHUNKISREADONLY: return "TELEMETRYCHUNKISREADONLY";
+			case LIBMC_ERROR_TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY: return "TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY";
+			case LIBMC_ERROR_INVALIDTELEMETRYCHANNELTYPE: return "INVALIDTELEMETRYCHANNELTYPE";
+			case LIBMC_ERROR_MISSINGTELEMETRYCHANNELIDENTIFIER: return "MISSINGTELEMETRYCHANNELIDENTIFIER";
+			case LIBMC_ERROR_MISSINGTELEMETRYCHANNELDESCRIPTION: return "MISSINGTELEMETRYCHANNELDESCRIPTION";
+			case LIBMC_ERROR_XMLNODEHASNULLNAMESPACE: return "XMLNODEHASNULLNAMESPACE";
+			case LIBMC_ERROR_RESOURCEENTRYSIZISMISMATCH: return "RESOURCEENTRYSIZISMISMATCH";
+			case LIBMC_ERROR_RESOURCEENTRYCHECKSUMMISMATCH: return "RESOURCEENTRYCHECKSUMMISMATCH";
+			case LIBMC_ERROR_INVALIDRESOURCEENTRYSHA256: return "INVALIDRESOURCEENTRYSHA256";
+			case LIBMC_ERROR_SESSIONVARIABLENOTFOUND: return "SESSIONVARIABLENOTFOUND";
+			case LIBMC_ERROR_DUPLICATESESSIONVARIABLE: return "DUPLICATESESSIONVARIABLE";
+			case LIBMC_ERROR_INVALIDSESSIONVARIABLENAME: return "INVALIDSESSIONVARIABLENAME";
+			case LIBMC_ERROR_MISSINGSESSIONVARIABLENAME: return "MISSINGSESSIONVARIABLENAME";
+			case LIBMC_ERROR_MISSINGSESSIONVARIABLETYPE: return "MISSINGSESSIONVARIABLETYPE";
+			case LIBMC_ERROR_INVALIDSESSIONREFERENCE: return "INVALIDSESSIONREFERENCE";
+			case LIBMC_ERROR_INVALIDTELEMETRYSETTING: return "INVALIDTELEMETRYSETTING";
+			case LIBMC_ERROR_INVALIDTOOLPATHPROFILEINDEX: return "INVALIDTOOLPATHPROFILEINDEX";
+			case LIBMC_ERROR_INVALIDTOOLPATHMODIFIERINDEX: return "INVALIDTOOLPATHMODIFIERINDEX";
+			case LIBMC_ERROR_INVALIDOPERATIONTYPENAME: return "INVALIDOPERATIONTYPENAME";
+			case LIBMC_ERROR_OPERATIONTYPENOTFOUND: return "OPERATIONTYPENOTFOUND";
+			case LIBMC_ERROR_OPERATIONTYPEDEFINITIONMISMATCH: return "OPERATIONTYPEDEFINITIONMISMATCH";
+			case LIBMC_ERROR_OPERATIONTARGETSTATENOTFOUND: return "OPERATIONTARGETSTATENOTFOUND";
+			case LIBMC_ERROR_INVALIDOPERATIONPARAMETERNAME: return "INVALIDOPERATIONPARAMETERNAME";
+			case LIBMC_ERROR_OPERATIONPARAMETERNOTFOUND: return "OPERATIONPARAMETERNOTFOUND";
+			case LIBMC_ERROR_INVALIDOPERATIONPARAMETERDEFAULT: return "INVALIDOPERATIONPARAMETERDEFAULT";
+			case LIBMC_ERROR_OPERATIONITEMLISTNOTFOUND: return "OPERATIONITEMLISTNOTFOUND";
+			case LIBMC_ERROR_OPERATIONITEMLISTFULL: return "OPERATIONITEMLISTFULL";
+			case LIBMC_ERROR_INVALIDOPERATIONSEQUENCENAME: return "INVALIDOPERATIONSEQUENCENAME";
+			case LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND: return "OPERATIONSEQUENCENOTFOUND";
+			case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEXML: return "INVALIDOPERATIONSEQUENCEXML";
+			case LIBMC_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED: return "OPERATIONSEQUENCEVALIDATIONFAILED";
+			case LIBMC_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT: return "OPERATIONSEQUENCEREVISIONCONFLICT";
+			case LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED: return "OPERATIONSEQUENCEISPUBLISHED";
+			case LIBMC_ERROR_OPERATIONNOTFOUND: return "OPERATIONNOTFOUND";
+			case LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED: return "OPERATIONPARAMETEREVALUATIONFAILED";
+			case LIBMC_ERROR_OPERATIONSEQUENCEEXECUTIONNOTFOUND: return "OPERATIONSEQUENCEEXECUTIONNOTFOUND";
+			case LIBMC_ERROR_OPERATIONSEQUENCEEXECUTIONNOTRUNNING: return "OPERATIONSEQUENCEEXECUTIONNOTRUNNING";
+			case LIBMC_ERROR_NOOPERATIONDISPATCHED: return "NOOPERATIONDISPATCHED";
+			case LIBMC_ERROR_OPERATIONVALUETYPEMISMATCH: return "OPERATIONVALUETYPEMISMATCH";
+			case LIBMC_ERROR_OPERATIONDISPATCHERTRANSITIONMISSING: return "OPERATIONDISPATCHERTRANSITIONMISSING";
+			case LIBMC_ERROR_OPERATIONSEQUENCESTORAGEFAILED: return "OPERATIONSEQUENCESTORAGEFAILED";
+			case LIBMC_ERROR_OPERATIONSEQUENCEREGISTRYNOTFOUND: return "OPERATIONSEQUENCEREGISTRYNOTFOUND";
+			case LIBMC_ERROR_OPERATIONTYPEREGISTRATIONNOTALLOWED: return "OPERATIONTYPEREGISTRATIONNOTALLOWED";
+			case LIBMC_ERROR_INVALIDOPERATIONITEMINDEX: return "INVALIDOPERATIONITEMINDEX";
+			case LIBMC_ERROR_INVALIDOPERATIONINDEX: return "INVALIDOPERATIONINDEX";
+			case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEISSUEINDEX: return "INVALIDOPERATIONSEQUENCEISSUEINDEX";
+			case LIBMC_ERROR_INVALIDOPERATIONENUMOPTIONINDEX: return "INVALIDOPERATIONENUMOPTIONINDEX";
+			case LIBMC_ERROR_OPERATIONPARAMETERHASNORANGE: return "OPERATIONPARAMETERHASNORANGE";
+			case LIBMC_ERROR_INVALIDOPERATIONEXPRESSIONMODE: return "INVALIDOPERATIONEXPRESSIONMODE";
+			case LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE: return "MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE";
+			case LIBMC_ERROR_OPERATIONSEQUENCEEDITNOTPERMITTED: return "OPERATIONSEQUENCEEDITNOTPERMITTED";
+			case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON: return "INVALIDOPERATIONSEQUENCEJSON";
+			case LIBMC_ERROR_OPERATIONICONRESOURCENOTFOUND: return "OPERATIONICONRESOURCENOTFOUND";
+			case LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED: return "USERMANAGEMENTNOTPERMITTED";
+			case LIBMC_ERROR_ROLENOTASSIGNABLE: return "ROLENOTASSIGNABLE";
+			case LIBMC_ERROR_CANNOTMODIFYOWNUSER: return "CANNOTMODIFYOWNUSER";
+			case LIBMC_ERROR_LASTUSERMANAGER: return "LASTUSERMANAGER";
+			case LIBMC_ERROR_INVALIDPASSWORDPROOF: return "INVALIDPASSWORDPROOF";
+			case LIBMC_ERROR_PASSWORDCHALLENGENOTFOUND: return "PASSWORDCHALLENGENOTFOUND";
+			case LIBMC_ERROR_INVALIDUSERMANAGEMENTCAPABILITY: return "INVALIDUSERMANAGEMENTCAPABILITY";
+			case LIBMC_ERROR_DUPLICATEUSERMANAGEMENTCAPABILITY: return "DUPLICATEUSERMANAGEMENTCAPABILITY";
+			case LIBMC_ERROR_USERALREADYEXISTS: return "USERALREADYEXISTS";
+			case LIBMC_ERROR_INVALIDUSERDESCRIPTION: return "INVALIDUSERDESCRIPTION";
+			case LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED: return "FIRSTRUNALREADYCOMPLETED";
+			case LIBMC_ERROR_INVALIDSETUPCODE: return "INVALIDSETUPCODE";
+			case LIBMC_ERROR_FIRSTRUNADMINROLEINVALID: return "FIRSTRUNADMINROLEINVALID";
+			case LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE: return "INVALIDFIRSTRUNSETUPCODEMODE";
+			case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "FIRSTRUNNOTAVAILABLE";
+			case LIBMC_ERROR_INVALIDSERVERSETUPCODE: return "INVALIDSERVERSETUPCODE";
+			case LIBMC_ERROR_INVALIDSCALARFUNCTION: return "INVALIDSCALARFUNCTION";
+			case LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION: return "INVALIDSCALARFUNCTIONDEFINITION";
+			case LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE: return "SCALARFUNCTIONNOTINVERTIBLE";
+			case LIBMC_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN: return "SCALARFUNCTIONVALUEOUTOFDOMAIN";
+			case LIBMC_ERROR_PARAMETERISNOTASCALARFUNCTION: return "PARAMETERISNOTASCALARFUNCTION";
+			case LIBMC_ERROR_PARAMETERISNOTANASSET: return "PARAMETERISNOTANASSET";
+			case LIBMC_ERROR_INVALIDASSETDEFINITION: return "INVALIDASSETDEFINITION";
+			case LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "MACHINECONFIGURATIONASSETNOTFOUND";
+			case LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "MACHINECONFIGURATIONASSETMISMATCH";
+			case LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD: return "INVALIDMACHINECONFIGURATIONASSETUPLOAD";
+			case LIBMC_ERROR_INVALIDENUMERATIONDEFINITION: return "INVALIDENUMERATIONDEFINITION";
+			case LIBMC_ERROR_ENUMERATIONNOTFOUND: return "ENUMERATIONNOTFOUND";
+			case LIBMC_ERROR_INVALIDENUMVALUE: return "INVALIDENUMVALUE";
+			case LIBMC_ERROR_ENUMOPTIONRETIRED: return "ENUMOPTIONRETIRED";
+			case LIBMC_ERROR_PARAMETERISNOTANENUM: return "PARAMETERISNOTANENUM";
+			case LIBMC_ERROR_ENUMOPTIONREMOVED: return "ENUMOPTIONREMOVED";
+			case LIBMC_ERROR_INVALIDUUIDLIST: return "INVALIDUUIDLIST";
+			case LIBMC_ERROR_INVALIDUUIDLISTDEFINITION: return "INVALIDUUIDLISTDEFINITION";
+			case LIBMC_ERROR_PARAMETERISNOTAUUIDLIST: return "PARAMETERISNOTAUUIDLIST";
+			case LIBMC_ERROR_NOSTREAMRESULT: return "NOSTREAMRESULT";
+			case LIBMC_ERROR_DOWNLOADCANCELLED: return "DOWNLOADCANCELLED";
+			case LIBMC_ERROR_INVALIDSTREAMCHUNK: return "INVALIDSTREAMCHUNK";
+			case LIBMC_ERROR_DOWNLOADTICKETEXPIRED: return "DOWNLOADTICKETEXPIRED";
+			case LIBMC_ERROR_TOOMANYDOWNLOADS: return "TOOMANYDOWNLOADS";
+			case LIBMC_ERROR_CLIENTACTIONNOTFOUND: return "CLIENTACTIONNOTFOUND";
+			case LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED: return "CLIENTACTIONALREADYCLAIMED";
+			case LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS: return "STREAMHASACTIVEDOWNLOADS";
+			case LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE: return "SESSIONHANDLERNOTAVAILABLE";
+			case LIBMC_ERROR_LIBRARYEDITNOTPERMITTED: return "LIBRARYEDITNOTPERMITTED";
+			case LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED: return "LIBRARYSELECTNOTPERMITTED";
+			case LIBMC_ERROR_LIBRARYKINDNOTREGISTERED: return "LIBRARYKINDNOTREGISTERED";
+			case LIBMC_ERROR_INVALIDLIBRARYREQUEST: return "INVALIDLIBRARYREQUEST";
+			case LIBMC_ERROR_MISSINGLIBRARYKIND: return "MISSINGLIBRARYKIND";
 		}
 		return "UNKNOWN";
 	}
@@ -1382,6 +1504,128 @@ public:
 			case LIBMC_ERROR_INVALIDROWRANGE: return "Invalid row range.";
 			case LIBMC_ERROR_CONFIGURATIONLISTNAMEMISSING: return "Configuration list name missing";
 			case LIBMC_ERROR_CONFIGURATIONLISTBUTTONNAMEMISSING: return "Configuration list button name missing";
+			case LIBMC_ERROR_NONLINEAROVERRIDEPARAMETERNOTINCREASING: return "Nonlinear override parameter not increasing";
+			case LIBMC_ERROR_NONLINEAROVERRIDEPARAMETEROUTOFRANGE: return "Nonlinear override parameter out of range";
+			case LIBMC_ERROR_NONLINEAROVERRIDEFACTOROUTOFRANGE: return "Nonlinear override factor out of range";
+			case LIBMC_ERROR_EMPTYSIGNALINSTANCENAME: return "Empty signal instance name";
+			case LIBMC_ERROR_INVALIDSIGNALINSTANCENAME: return "Invalid signal instance name";
+			case LIBMC_ERROR_COULDNOTFINDSIGNAL: return "Could not find signal";
+			case LIBMC_ERROR_DUPLICATESIGNALINSTANCENAME: return "Duplicate signal instance name";
+			case LIBMC_ERROR_SIGNALINSTANCENOTFOUND: return "Signal instance not found";
+			case LIBMC_ERROR_INVALIDSIGNALARCHIVETIMEOUT: return "Invalid signal archive timeout";
+			case LIBMC_ERROR_UNKNOWNTELEMETRYCHANNELTYPE: return "Unknown telemetry channel type.";
+			case LIBMC_ERROR_INVALIDTELEMETRYCHANNELIDENTIFIER: return "Invalid telemetry channel identifier.";
+			case LIBMC_ERROR_TELEMETRYCHANNELALREADYEXISTS: return "Telemetry channel already exists.";
+			case LIBMC_ERROR_TELEMETRYCHANNELNOTFOUND: return "Telemetry channel not found.";
+			case LIBMC_ERROR_TELEMETRYMARKERHASALREADYBEENFINISHED: return "Telemetry marker has already been finished.";
+			case LIBMC_ERROR_INVALIDTELEMETRYMARKERFINISHTIMESTAMP: return "Invalid telemetry marker finish timestamp.";
+			case LIBMC_ERROR_UNFINISHEDTELEMETRYMARKERSHAVENODURATION: return "Unfinished telemetry marker have no duration.";
+			case LIBMC_ERROR_TELEMETRYMARKERALREADYREGISTERED: return "Telemetry Marker has been already registered.";
+			case LIBMC_ERROR_TELEMETRYCHUNKSTARTTIMESTAMPAFTEREND: return "Telemetry Chunk Start timestamp is after end timestamp.";
+			case LIBMC_ERROR_TELEMETRYCHUNKINDEXOUTOFRANGE: return "Telemetry Chunk index out of range.";
+			case LIBMC_ERROR_TELEMETRYCHUNKIDMISMATCH: return "Telemetry Chunk ID mismatch.";
+			case LIBMC_ERROR_TELEMETRYCHUNKISREADONLY: return "Telemetry Chunk is readonly.";
+			case LIBMC_ERROR_TELEMETRYCHUNKSCANONLYBEARCHIVEDIFREADONLY: return "Telemetry Chunks can only be archived if readonly.";
+			case LIBMC_ERROR_INVALIDTELEMETRYCHANNELTYPE: return "Invalid telemetry channel type.";
+			case LIBMC_ERROR_MISSINGTELEMETRYCHANNELIDENTIFIER: return "Missing telemetry channel identifier.";
+			case LIBMC_ERROR_MISSINGTELEMETRYCHANNELDESCRIPTION: return "Missing telemetry channel description.";
+			case LIBMC_ERROR_XMLNODEHASNULLNAMESPACE: return "XML node has a null namespace. Ensure the XML document declares a namespace on the root element.";
+			case LIBMC_ERROR_RESOURCEENTRYSIZISMISMATCH: return "Resource entry size mismatch between index and ZIP content.";
+			case LIBMC_ERROR_RESOURCEENTRYCHECKSUMMISMATCH: return "Resource entry SHA256 checksum mismatch.";
+			case LIBMC_ERROR_INVALIDRESOURCEENTRYSHA256: return "Invalid resource entry SHA256 value.";
+			case LIBMC_ERROR_SESSIONVARIABLENOTFOUND: return "Session variable not found.";
+			case LIBMC_ERROR_DUPLICATESESSIONVARIABLE: return "Duplicate session variable.";
+			case LIBMC_ERROR_INVALIDSESSIONVARIABLENAME: return "Invalid session variable name.";
+			case LIBMC_ERROR_MISSINGSESSIONVARIABLENAME: return "Missing session variable name.";
+			case LIBMC_ERROR_MISSINGSESSIONVARIABLETYPE: return "Missing session variable type.";
+			case LIBMC_ERROR_INVALIDSESSIONREFERENCE: return "Invalid session reference in UI expression.";
+			case LIBMC_ERROR_INVALIDTELEMETRYSETTING: return "Invalid telemetry setting.";
+			case LIBMC_ERROR_INVALIDTOOLPATHPROFILEINDEX: return "Invalid toolpath profile index.";
+			case LIBMC_ERROR_INVALIDTOOLPATHMODIFIERINDEX: return "Invalid toolpath modifier index.";
+			case LIBMC_ERROR_INVALIDOPERATIONTYPENAME: return "Invalid operation type name. MUST be a non-empty alphanumeric identifier.";
+			case LIBMC_ERROR_OPERATIONTYPENOTFOUND: return "Operation type not found.";
+			case LIBMC_ERROR_OPERATIONTYPEDEFINITIONMISMATCH: return "Operation type or parameter already registered with a different definition.";
+			case LIBMC_ERROR_OPERATIONTARGETSTATENOTFOUND: return "Target state of the operation type does not exist in the state machine.";
+			case LIBMC_ERROR_INVALIDOPERATIONPARAMETERNAME: return "Invalid operation parameter name. MUST be an alphanumeric identifier and MUST NOT be a reserved attribute name.";
+			case LIBMC_ERROR_OPERATIONPARAMETERNOTFOUND: return "Operation parameter not found.";
+			case LIBMC_ERROR_INVALIDOPERATIONPARAMETERDEFAULT: return "Default value of the operation parameter is outside of its range or not a valid enum option.";
+			case LIBMC_ERROR_OPERATIONITEMLISTNOTFOUND: return "Operation item list not found.";
+			case LIBMC_ERROR_OPERATIONITEMLISTFULL: return "Operation item list has reached its maximum item count.";
+			case LIBMC_ERROR_INVALIDOPERATIONSEQUENCENAME: return "Invalid operation sequence name. MUST be a non-empty alphanumeric identifier.";
+			case LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND: return "Operation sequence not found.";
+			case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEXML: return "Operation sequence XML is malformed or has an unknown root element or namespace.";
+			case LIBMC_ERROR_OPERATIONSEQUENCEVALIDATIONFAILED: return "Operation sequence validation failed.";
+			case LIBMC_ERROR_OPERATIONSEQUENCEREVISIONCONFLICT: return "A newer revision of the operation sequence has been published in the meantime.";
+			case LIBMC_ERROR_OPERATIONSEQUENCEISPUBLISHED: return "Published operation sequences are immutable. Create a working copy to make changes.";
+			case LIBMC_ERROR_OPERATIONNOTFOUND: return "Operation not found in the sequence.";
+			case LIBMC_ERROR_OPERATIONPARAMETEREVALUATIONFAILED: return "An operation parameter value could not be evaluated.";
+			case LIBMC_ERROR_OPERATIONSEQUENCEEXECUTIONNOTFOUND: return "Operation sequence execution not found.";
+			case LIBMC_ERROR_OPERATIONSEQUENCEEXECUTIONNOTRUNNING: return "Operation sequence execution is not running.";
+			case LIBMC_ERROR_NOOPERATIONDISPATCHED: return "No operation has been dispatched in this state machine.";
+			case LIBMC_ERROR_OPERATIONVALUETYPEMISMATCH: return "Operation parameter cannot be returned in the requested type.";
+			case LIBMC_ERROR_OPERATIONDISPATCHERTRANSITIONMISSING: return "A dispatcher state is missing an outstate to an operation target state, or a target state is missing an outstate back to the dispatcher.";
+			case LIBMC_ERROR_OPERATIONSEQUENCESTORAGEFAILED: return "The operation sequence revision could not be stored in the database.";
+			case LIBMC_ERROR_OPERATIONSEQUENCEREGISTRYNOTFOUND: return "No operation sequence registry exists for the state machine instance.";
+			case LIBMC_ERROR_OPERATIONTYPEREGISTRATIONNOTALLOWED: return "Operation types can only be registered from the state environment of the owning state machine.";
+			case LIBMC_ERROR_INVALIDOPERATIONITEMINDEX: return "Invalid operation item index.";
+			case LIBMC_ERROR_INVALIDOPERATIONINDEX: return "Invalid operation index.";
+			case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEISSUEINDEX: return "Invalid operation sequence issue index.";
+			case LIBMC_ERROR_INVALIDOPERATIONENUMOPTIONINDEX: return "Invalid operation enum option index.";
+			case LIBMC_ERROR_OPERATIONPARAMETERHASNORANGE: return "Operation parameter has no range.";
+			case LIBMC_ERROR_INVALIDOPERATIONEXPRESSIONMODE: return "Invalid operation expression mode for this parameter type.";
+			case LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE: return "The operationsequenceeditor element requires a statemachine attribute.";
+			case LIBMC_ERROR_OPERATIONSEQUENCEEDITNOTPERMITTED: return "The user is not permitted to edit operation sequences.";
+			case LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON: return "Invalid operation sequence JSON.";
+			case LIBMC_ERROR_OPERATIONICONRESOURCENOTFOUND: return "Operation icon resource not found.";
+			case LIBMC_ERROR_USERMANAGEMENTNOTPERMITTED: return "The user is not permitted to perform this user management operation.";
+			case LIBMC_ERROR_ROLENOTASSIGNABLE: return "The role can not be assigned by the current user.";
+			case LIBMC_ERROR_CANNOTMODIFYOWNUSER: return "This operation is not allowed on the own user account.";
+			case LIBMC_ERROR_LASTUSERMANAGER: return "The operation would leave too few users with user management rights.";
+			case LIBMC_ERROR_INVALIDPASSWORDPROOF: return "The current password is not correct.";
+			case LIBMC_ERROR_PASSWORDCHALLENGENOTFOUND: return "The password challenge does not exist or has expired.";
+			case LIBMC_ERROR_INVALIDUSERMANAGEMENTCAPABILITY: return "Invalid user management capability.";
+			case LIBMC_ERROR_DUPLICATEUSERMANAGEMENTCAPABILITY: return "Duplicate user management capability.";
+			case LIBMC_ERROR_USERALREADYEXISTS: return "A user with this login already exists.";
+			case LIBMC_ERROR_INVALIDUSERDESCRIPTION: return "Invalid user description.";
+			case LIBMC_ERROR_FIRSTRUNALREADYCOMPLETED: return "The first-run setup has already been completed.";
+			case LIBMC_ERROR_INVALIDSETUPCODE: return "Invalid setup code.";
+			case LIBMC_ERROR_FIRSTRUNADMINROLEINVALID: return "The first-run administrator role is invalid.";
+			case LIBMC_ERROR_INVALIDFIRSTRUNSETUPCODEMODE: return "Invalid first-run setup code mode.";
+			case LIBMC_ERROR_FIRSTRUNNOTAVAILABLE: return "The first-run setup is not available.";
+			case LIBMC_ERROR_INVALIDSERVERSETUPCODE: return "Invalid setup code in the server configuration. It needs 8 to 64 letters or digits.";
+			case LIBMC_ERROR_INVALIDSCALARFUNCTION: return "Invalid scalar function value.";
+			case LIBMC_ERROR_INVALIDSCALARFUNCTIONDEFINITION: return "Invalid scalar function parameter declaration.";
+			case LIBMC_ERROR_SCALARFUNCTIONNOTINVERTIBLE: return "Scalar function is not invertible.";
+			case LIBMC_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN: return "Scalar function evaluation value is outside of the scalar function domain.";
+			case LIBMC_ERROR_PARAMETERISNOTASCALARFUNCTION: return "Parameter is not a scalar function parameter.";
+			case LIBMC_ERROR_PARAMETERISNOTANASSET: return "Parameter is not an asset parameter.";
+			case LIBMC_ERROR_INVALIDASSETDEFINITION: return "Invalid asset parameter declaration.";
+			case LIBMC_ERROR_MACHINECONFIGURATIONASSETNOTFOUND: return "Machine configuration asset not found.";
+			case LIBMC_ERROR_MACHINECONFIGURATIONASSETMISMATCH: return "Machine configuration asset does not match its declaration.";
+			case LIBMC_ERROR_INVALIDMACHINECONFIGURATIONASSETUPLOAD: return "Invalid machine configuration asset upload.";
+			case LIBMC_ERROR_INVALIDENUMERATIONDEFINITION: return "Invalid enumeration declaration.";
+			case LIBMC_ERROR_ENUMERATIONNOTFOUND: return "Enumeration not found.";
+			case LIBMC_ERROR_INVALIDENUMVALUE: return "Value is not an option of the enumeration.";
+			case LIBMC_ERROR_ENUMOPTIONRETIRED: return "Enumeration option is retired and cannot be selected.";
+			case LIBMC_ERROR_PARAMETERISNOTANENUM: return "Parameter is not an enum parameter.";
+			case LIBMC_ERROR_ENUMOPTIONREMOVED: return "A known enumeration option was removed from the configuration. Retire it with replacedby instead.";
+			case LIBMC_ERROR_INVALIDUUIDLIST: return "Invalid UUID list value.";
+			case LIBMC_ERROR_INVALIDUUIDLISTDEFINITION: return "Invalid UUID list parameter declaration.";
+			case LIBMC_ERROR_PARAMETERISNOTAUUIDLIST: return "Parameter is not a UUID list parameter.";
+			case LIBMC_ERROR_NOSTREAMRESULT: return "API response is not a stream.";
+			case LIBMC_ERROR_DOWNLOADCANCELLED: return "Download was cancelled.";
+			case LIBMC_ERROR_INVALIDSTREAMCHUNK: return "Invalid stream chunk range.";
+			case LIBMC_ERROR_DOWNLOADTICKETEXPIRED: return "Download ticket has expired or has been revoked.";
+			case LIBMC_ERROR_TOOMANYDOWNLOADS: return "Too many concurrent downloads.";
+			case LIBMC_ERROR_CLIENTACTIONNOTFOUND: return "Client action not found.";
+			case LIBMC_ERROR_CLIENTACTIONALREADYCLAIMED: return "Client action has already been claimed.";
+			case LIBMC_ERROR_STREAMHASACTIVEDOWNLOADS: return "Storage stream has active downloads.";
+			case LIBMC_ERROR_SESSIONHANDLERNOTAVAILABLE: return "Session handler is not available.";
+			case LIBMC_ERROR_LIBRARYEDITNOTPERMITTED: return "The user is not permitted to change library entries.";
+			case LIBMC_ERROR_LIBRARYSELECTNOTPERMITTED: return "The user is not permitted to select library entries.";
+			case LIBMC_ERROR_LIBRARYKINDNOTREGISTERED: return "Library kind is not registered.";
+			case LIBMC_ERROR_INVALIDLIBRARYREQUEST: return "Invalid library request.";
+			case LIBMC_ERROR_MISSINGLIBRARYKIND: return "Library widget has no kind.";
 		}
 		return "unknown error";
 	}
@@ -1602,6 +1846,8 @@ public:
 	inline PStreamData GetNewContent();
 	inline LibMC_uint32 GetIdleDelay();
 	inline eStreamConnectionType GetStreamType();
+	inline void SetResumeEventID(const LibMC_uint64 nEventID);
+	inline bool IsActive();
 };
 	
 /*************************************************************************************************************************
@@ -1627,6 +1873,11 @@ public:
 	inline void Handle(const CInputVector<LibMC_uint8> & RawBodyBuffer, std::string & sContentType, LibMC_uint32 & nHTTPCode);
 	inline void GetResultData(std::vector<LibMC_uint8> & DataBuffer);
 	inline std::string GetContentDispositionName();
+	inline void SetClientAddress(const std::string & sClientAddress);
+	inline bool HasStreamResult();
+	inline void GetResultStreamInfo(LibMC_uint64 & nSize, std::string & sETag, std::string & sLastModified);
+	inline void ReadResultStreamChunk(const LibMC_uint64 nOffset, const LibMC_uint64 nLength, std::vector<LibMC_uint8> & DataBuffer);
+	inline void FinishStreamResult(const bool bSuccess);
 };
 	
 /*************************************************************************************************************************
@@ -1645,7 +1896,9 @@ public:
 	
 	inline void RegisterLibraryPath(const std::string & sLibraryName, const std::string & sLibraryPath, const std::string & sLibraryResource);
 	inline void SetTempBasePath(const std::string & sTempBasePath);
+	inline void SetFirstRunSetupCode(const std::string & sSetupCode);
 	inline void ParseConfiguration(const std::string & sXMLString);
+	inline void SetParameterOverride(const std::string & sParameterPath, const std::string & sParameterValue);
 	inline void StartAllThreads();
 	inline void TerminateAllThreads();
 	inline void StartInstanceThread(const std::string & sInstanceName);
@@ -1771,6 +2024,8 @@ public:
 		pWrapperTable->m_StreamConnection_GetNewContent = nullptr;
 		pWrapperTable->m_StreamConnection_GetIdleDelay = nullptr;
 		pWrapperTable->m_StreamConnection_GetStreamType = nullptr;
+		pWrapperTable->m_StreamConnection_SetResumeEventID = nullptr;
+		pWrapperTable->m_StreamConnection_IsActive = nullptr;
 		pWrapperTable->m_APIRequestHandler_ExpectsRawBody = nullptr;
 		pWrapperTable->m_APIRequestHandler_ExpectsFormData = nullptr;
 		pWrapperTable->m_APIRequestHandler_GetFormDataDetails = nullptr;
@@ -1780,9 +2035,16 @@ public:
 		pWrapperTable->m_APIRequestHandler_Handle = nullptr;
 		pWrapperTable->m_APIRequestHandler_GetResultData = nullptr;
 		pWrapperTable->m_APIRequestHandler_GetContentDispositionName = nullptr;
+		pWrapperTable->m_APIRequestHandler_SetClientAddress = nullptr;
+		pWrapperTable->m_APIRequestHandler_HasStreamResult = nullptr;
+		pWrapperTable->m_APIRequestHandler_GetResultStreamInfo = nullptr;
+		pWrapperTable->m_APIRequestHandler_ReadResultStreamChunk = nullptr;
+		pWrapperTable->m_APIRequestHandler_FinishStreamResult = nullptr;
 		pWrapperTable->m_MCContext_RegisterLibraryPath = nullptr;
 		pWrapperTable->m_MCContext_SetTempBasePath = nullptr;
+		pWrapperTable->m_MCContext_SetFirstRunSetupCode = nullptr;
 		pWrapperTable->m_MCContext_ParseConfiguration = nullptr;
+		pWrapperTable->m_MCContext_SetParameterOverride = nullptr;
 		pWrapperTable->m_MCContext_StartAllThreads = nullptr;
 		pWrapperTable->m_MCContext_TerminateAllThreads = nullptr;
 		pWrapperTable->m_MCContext_StartInstanceThread = nullptr;
@@ -1896,6 +2158,24 @@ public:
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_StreamConnection_SetResumeEventID = (PLibMCStreamConnection_SetResumeEventIDPtr) GetProcAddress(hLibrary, "libmc_streamconnection_setresumeeventid");
+		#else // _WIN32
+		pWrapperTable->m_StreamConnection_SetResumeEventID = (PLibMCStreamConnection_SetResumeEventIDPtr) dlsym(hLibrary, "libmc_streamconnection_setresumeeventid");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StreamConnection_SetResumeEventID == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_StreamConnection_IsActive = (PLibMCStreamConnection_IsActivePtr) GetProcAddress(hLibrary, "libmc_streamconnection_isactive");
+		#else // _WIN32
+		pWrapperTable->m_StreamConnection_IsActive = (PLibMCStreamConnection_IsActivePtr) dlsym(hLibrary, "libmc_streamconnection_isactive");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_StreamConnection_IsActive == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_APIRequestHandler_ExpectsRawBody = (PLibMCAPIRequestHandler_ExpectsRawBodyPtr) GetProcAddress(hLibrary, "libmc_apirequesthandler_expectsrawbody");
 		#else // _WIN32
 		pWrapperTable->m_APIRequestHandler_ExpectsRawBody = (PLibMCAPIRequestHandler_ExpectsRawBodyPtr) dlsym(hLibrary, "libmc_apirequesthandler_expectsrawbody");
@@ -1977,6 +2257,51 @@ public:
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_APIRequestHandler_SetClientAddress = (PLibMCAPIRequestHandler_SetClientAddressPtr) GetProcAddress(hLibrary, "libmc_apirequesthandler_setclientaddress");
+		#else // _WIN32
+		pWrapperTable->m_APIRequestHandler_SetClientAddress = (PLibMCAPIRequestHandler_SetClientAddressPtr) dlsym(hLibrary, "libmc_apirequesthandler_setclientaddress");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_APIRequestHandler_SetClientAddress == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_APIRequestHandler_HasStreamResult = (PLibMCAPIRequestHandler_HasStreamResultPtr) GetProcAddress(hLibrary, "libmc_apirequesthandler_hasstreamresult");
+		#else // _WIN32
+		pWrapperTable->m_APIRequestHandler_HasStreamResult = (PLibMCAPIRequestHandler_HasStreamResultPtr) dlsym(hLibrary, "libmc_apirequesthandler_hasstreamresult");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_APIRequestHandler_HasStreamResult == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_APIRequestHandler_GetResultStreamInfo = (PLibMCAPIRequestHandler_GetResultStreamInfoPtr) GetProcAddress(hLibrary, "libmc_apirequesthandler_getresultstreaminfo");
+		#else // _WIN32
+		pWrapperTable->m_APIRequestHandler_GetResultStreamInfo = (PLibMCAPIRequestHandler_GetResultStreamInfoPtr) dlsym(hLibrary, "libmc_apirequesthandler_getresultstreaminfo");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_APIRequestHandler_GetResultStreamInfo == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_APIRequestHandler_ReadResultStreamChunk = (PLibMCAPIRequestHandler_ReadResultStreamChunkPtr) GetProcAddress(hLibrary, "libmc_apirequesthandler_readresultstreamchunk");
+		#else // _WIN32
+		pWrapperTable->m_APIRequestHandler_ReadResultStreamChunk = (PLibMCAPIRequestHandler_ReadResultStreamChunkPtr) dlsym(hLibrary, "libmc_apirequesthandler_readresultstreamchunk");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_APIRequestHandler_ReadResultStreamChunk == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_APIRequestHandler_FinishStreamResult = (PLibMCAPIRequestHandler_FinishStreamResultPtr) GetProcAddress(hLibrary, "libmc_apirequesthandler_finishstreamresult");
+		#else // _WIN32
+		pWrapperTable->m_APIRequestHandler_FinishStreamResult = (PLibMCAPIRequestHandler_FinishStreamResultPtr) dlsym(hLibrary, "libmc_apirequesthandler_finishstreamresult");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_APIRequestHandler_FinishStreamResult == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_MCContext_RegisterLibraryPath = (PLibMCMCContext_RegisterLibraryPathPtr) GetProcAddress(hLibrary, "libmc_mccontext_registerlibrarypath");
 		#else // _WIN32
 		pWrapperTable->m_MCContext_RegisterLibraryPath = (PLibMCMCContext_RegisterLibraryPathPtr) dlsym(hLibrary, "libmc_mccontext_registerlibrarypath");
@@ -1995,12 +2320,30 @@ public:
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
+		pWrapperTable->m_MCContext_SetFirstRunSetupCode = (PLibMCMCContext_SetFirstRunSetupCodePtr) GetProcAddress(hLibrary, "libmc_mccontext_setfirstrunsetupcode");
+		#else // _WIN32
+		pWrapperTable->m_MCContext_SetFirstRunSetupCode = (PLibMCMCContext_SetFirstRunSetupCodePtr) dlsym(hLibrary, "libmc_mccontext_setfirstrunsetupcode");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MCContext_SetFirstRunSetupCode == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
 		pWrapperTable->m_MCContext_ParseConfiguration = (PLibMCMCContext_ParseConfigurationPtr) GetProcAddress(hLibrary, "libmc_mccontext_parseconfiguration");
 		#else // _WIN32
 		pWrapperTable->m_MCContext_ParseConfiguration = (PLibMCMCContext_ParseConfigurationPtr) dlsym(hLibrary, "libmc_mccontext_parseconfiguration");
 		dlerror();
 		#endif // _WIN32
 		if (pWrapperTable->m_MCContext_ParseConfiguration == nullptr)
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		#ifdef _WIN32
+		pWrapperTable->m_MCContext_SetParameterOverride = (PLibMCMCContext_SetParameterOverridePtr) GetProcAddress(hLibrary, "libmc_mccontext_setparameteroverride");
+		#else // _WIN32
+		pWrapperTable->m_MCContext_SetParameterOverride = (PLibMCMCContext_SetParameterOverridePtr) dlsym(hLibrary, "libmc_mccontext_setparameteroverride");
+		dlerror();
+		#endif // _WIN32
+		if (pWrapperTable->m_MCContext_SetParameterOverride == nullptr)
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		#ifdef _WIN32
@@ -2192,6 +2535,14 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_StreamConnection_GetStreamType == nullptr) )
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmc_streamconnection_setresumeeventid", (void**)&(pWrapperTable->m_StreamConnection_SetResumeEventID));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StreamConnection_SetResumeEventID == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmc_streamconnection_isactive", (void**)&(pWrapperTable->m_StreamConnection_IsActive));
+		if ( (eLookupError != 0) || (pWrapperTable->m_StreamConnection_IsActive == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmc_apirequesthandler_expectsrawbody", (void**)&(pWrapperTable->m_APIRequestHandler_ExpectsRawBody));
 		if ( (eLookupError != 0) || (pWrapperTable->m_APIRequestHandler_ExpectsRawBody == nullptr) )
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -2228,6 +2579,26 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_APIRequestHandler_GetContentDispositionName == nullptr) )
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmc_apirequesthandler_setclientaddress", (void**)&(pWrapperTable->m_APIRequestHandler_SetClientAddress));
+		if ( (eLookupError != 0) || (pWrapperTable->m_APIRequestHandler_SetClientAddress == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmc_apirequesthandler_hasstreamresult", (void**)&(pWrapperTable->m_APIRequestHandler_HasStreamResult));
+		if ( (eLookupError != 0) || (pWrapperTable->m_APIRequestHandler_HasStreamResult == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmc_apirequesthandler_getresultstreaminfo", (void**)&(pWrapperTable->m_APIRequestHandler_GetResultStreamInfo));
+		if ( (eLookupError != 0) || (pWrapperTable->m_APIRequestHandler_GetResultStreamInfo == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmc_apirequesthandler_readresultstreamchunk", (void**)&(pWrapperTable->m_APIRequestHandler_ReadResultStreamChunk));
+		if ( (eLookupError != 0) || (pWrapperTable->m_APIRequestHandler_ReadResultStreamChunk == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmc_apirequesthandler_finishstreamresult", (void**)&(pWrapperTable->m_APIRequestHandler_FinishStreamResult));
+		if ( (eLookupError != 0) || (pWrapperTable->m_APIRequestHandler_FinishStreamResult == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmc_mccontext_registerlibrarypath", (void**)&(pWrapperTable->m_MCContext_RegisterLibraryPath));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MCContext_RegisterLibraryPath == nullptr) )
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
@@ -2236,8 +2607,16 @@ public:
 		if ( (eLookupError != 0) || (pWrapperTable->m_MCContext_SetTempBasePath == nullptr) )
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
+		eLookupError = (*pLookup)("libmc_mccontext_setfirstrunsetupcode", (void**)&(pWrapperTable->m_MCContext_SetFirstRunSetupCode));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MCContext_SetFirstRunSetupCode == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
 		eLookupError = (*pLookup)("libmc_mccontext_parseconfiguration", (void**)&(pWrapperTable->m_MCContext_ParseConfiguration));
 		if ( (eLookupError != 0) || (pWrapperTable->m_MCContext_ParseConfiguration == nullptr) )
+			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
+		
+		eLookupError = (*pLookup)("libmc_mccontext_setparameteroverride", (void**)&(pWrapperTable->m_MCContext_SetParameterOverride));
+		if ( (eLookupError != 0) || (pWrapperTable->m_MCContext_SetParameterOverride == nullptr) )
 			return LIBMC_ERROR_COULDNOTFINDLIBRARYEXPORT;
 		
 		eLookupError = (*pLookup)("libmc_mccontext_startallthreads", (void**)&(pWrapperTable->m_MCContext_StartAllThreads));
@@ -2394,6 +2773,27 @@ public:
 	}
 	
 	/**
+	* CStreamConnection::SetResumeEventID - Sets the last event ID that the client has already received, taken from the SSE Last-Event-ID header. Must be called before the first GetNewContent call. Streams that do not support resuming ignore it.
+	* @param[in] nEventID - Last event ID the client has received. 0 means that no resume point is known and a full snapshot is sent.
+	*/
+	void CStreamConnection::SetResumeEventID(const LibMC_uint64 nEventID)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_StreamConnection_SetResumeEventID(m_pHandle, nEventID));
+	}
+	
+	/**
+	* CStreamConnection::IsActive - Returns if the stream connection is still active. Returns false once the underlying stream has ended, for example because its session was closed. The caller should then terminate the connection.
+	* @return Flag if the stream connection is still active.
+	*/
+	bool CStreamConnection::IsActive()
+	{
+		bool resultIsActive = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_StreamConnection_IsActive(m_pHandle, &resultIsActive));
+		
+		return resultIsActive;
+	}
+	
+	/**
 	 * Method definitions for class CAPIRequestHandler
 	 */
 	
@@ -2514,6 +2914,71 @@ public:
 	}
 	
 	/**
+	* CAPIRequestHandler::SetClientAddress - Sets the network address of the client that sent the request. Call before Handle().
+	* @param[in] sClientAddress - Remote IP address of the connection, as seen by the server socket.
+	*/
+	void CAPIRequestHandler::SetClientAddress(const std::string & sClientAddress)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_APIRequestHandler_SetClientAddress(m_pHandle, sClientAddress.c_str()));
+	}
+	
+	/**
+	* CAPIRequestHandler::HasStreamResult - Returns true if the result is a storage stream that must be sent in chunks with ReadResultStreamChunk instead of a buffer. Call only after Handle().
+	* @return Result is a stream.
+	*/
+	bool CAPIRequestHandler::HasStreamResult()
+	{
+		bool resultHasStream = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_APIRequestHandler_HasStreamResult(m_pHandle, &resultHasStream));
+		
+		return resultHasStream;
+	}
+	
+	/**
+	* CAPIRequestHandler::GetResultStreamInfo - Returns size and validators of the result stream. Fails if the result is not a stream.
+	* @param[out] nSize - Stream size in bytes.
+	* @param[out] sETag - Strong entity tag of the stream, without quotes.
+	* @param[out] sLastModified - Creation time of the stream as HTTP date.
+	*/
+	void CAPIRequestHandler::GetResultStreamInfo(LibMC_uint64 & nSize, std::string & sETag, std::string & sLastModified)
+	{
+		LibMC_uint32 bytesNeededETag = 0;
+		LibMC_uint32 bytesWrittenETag = 0;
+		LibMC_uint32 bytesNeededLastModified = 0;
+		LibMC_uint32 bytesWrittenLastModified = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_APIRequestHandler_GetResultStreamInfo(m_pHandle, &nSize, 0, &bytesNeededETag, nullptr, 0, &bytesNeededLastModified, nullptr));
+		std::vector<char> bufferETag(bytesNeededETag);
+		std::vector<char> bufferLastModified(bytesNeededLastModified);
+		CheckError(m_pWrapper->m_WrapperTable.m_APIRequestHandler_GetResultStreamInfo(m_pHandle, &nSize, bytesNeededETag, &bytesWrittenETag, &bufferETag[0], bytesNeededLastModified, &bytesWrittenLastModified, &bufferLastModified[0]));
+		sETag = std::string(&bufferETag[0]);
+		sLastModified = std::string(&bufferLastModified[0]);
+	}
+	
+	/**
+	* CAPIRequestHandler::ReadResultStreamChunk - Reads a part of the result stream and records it as sent. Fails if the range is outside the stream, the length exceeds 16 MiB or the download was cancelled.
+	* @param[in] nOffset - Start position in bytes.
+	* @param[in] nLength - Number of bytes to read.
+	* @param[out] DataBuffer - Data that was read.
+	*/
+	void CAPIRequestHandler::ReadResultStreamChunk(const LibMC_uint64 nOffset, const LibMC_uint64 nLength, std::vector<LibMC_uint8> & DataBuffer)
+	{
+		LibMC_uint64 elementsNeededData = 0;
+		LibMC_uint64 elementsWrittenData = 0;
+		CheckError(m_pWrapper->m_WrapperTable.m_APIRequestHandler_ReadResultStreamChunk(m_pHandle, nOffset, nLength, 0, &elementsNeededData, nullptr));
+		DataBuffer.resize((size_t) elementsNeededData);
+		CheckError(m_pWrapper->m_WrapperTable.m_APIRequestHandler_ReadResultStreamChunk(m_pHandle, nOffset, nLength, elementsNeededData, &elementsWrittenData, DataBuffer.data()));
+	}
+	
+	/**
+	* CAPIRequestHandler::FinishStreamResult - Reports that sending the result stream has ended. May be called more than once and without any chunk having been read.
+	* @param[in] bSuccess - All requested bytes were sent.
+	*/
+	void CAPIRequestHandler::FinishStreamResult(const bool bSuccess)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_APIRequestHandler_FinishStreamResult(m_pHandle, bSuccess));
+	}
+	
+	/**
 	 * Method definitions for class CMCContext
 	 */
 	
@@ -2538,12 +3003,31 @@ public:
 	}
 	
 	/**
+	* CMCContext::SetFirstRunSetupCode - sets the setup code from the server configuration that protects the creation of the first administrator account. Must be called before ParseConfiguration.
+	* @param[in] sSetupCode - Setup code. Separators and case are ignored. Must have 8 to 64 letters or digits.
+	*/
+	void CMCContext::SetFirstRunSetupCode(const std::string & sSetupCode)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_MCContext_SetFirstRunSetupCode(m_pHandle, sSetupCode.c_str()));
+	}
+	
+	/**
 	* CMCContext::ParseConfiguration - parses and initialises the state machines from a configuration XML.
 	* @param[in] sXMLString - XML Configuration String.
 	*/
 	void CMCContext::ParseConfiguration(const std::string & sXMLString)
 	{
 		CheckError(m_pWrapper->m_WrapperTable.m_MCContext_ParseConfiguration(m_pHandle, sXMLString.c_str()));
+	}
+	
+	/**
+	* CMCContext::SetParameterOverride - overrides a parameter with a certain value. Fails if parameter group or parameter does not exist. Fails if Value is not fitting the parameter type.
+	* @param[in] sParameterPath - Path of the parameter. Example: main.configgroup.currentjob
+	* @param[in] sParameterValue - New Value of the parameter
+	*/
+	void CMCContext::SetParameterOverride(const std::string & sParameterPath, const std::string & sParameterValue)
+	{
+		CheckError(m_pWrapper->m_WrapperTable.m_MCContext_SetParameterOverride(m_pHandle, sParameterPath.c_str(), sParameterValue.c_str()));
 	}
 	
 	/**

@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef __AMC_UI_MODULE
 #define __AMC_UI_MODULE
 
+#include <cstdint>
 #include "header_protection.hpp"
 
 #ifndef __AMCIMPL_UI_MODULE
@@ -62,6 +63,8 @@ namespace AMC {
 	amcDeclareDependingClass(CToolpathHandler, PToolpathHandler);
 	amcDeclareDependingClass(CDataSeriesHandler, PDataSeriesHandler);
 	amcDeclareDependingClass(CUISystemState, PUISystemState);
+	amcDeclareDependingClass(COperationSequenceHandler, POperationSequenceHandler);
+	amcDeclareDependingClass(CAccessControl, PAccessControl);
 
 	class CUIModuleEnvironment {
 	private:
@@ -79,6 +82,8 @@ namespace AMC {
 		PMeshHandler meshHandler();
 		PToolpathHandler toolpathHandler();
 		PDataSeriesHandler dataSeriesHandler();
+		POperationSequenceHandler operationSequenceHandler();
+		PAccessControl accessControl();
 		LibMCData::PDataModel dataModel ();
 		CUIModule_ContentRegistry* contentRegistry ();
 		CLogger* getLogger();
@@ -109,15 +114,13 @@ namespace AMC {
 		// General module functionality
 		/////////////////////////////////////////////////////////////////////////////////////
 
-		CUIModule(const std::string & sName, const std::string& sParentPath, CUIFrontendDefinition * pFrontendDefinition);
+		CUIModule(const std::string & sName, const std::string & sModuleType, const std::string& sParentPath, CUIFrontendDefinition * pFrontendDefinition);
 		
 		virtual ~CUIModule();
 
 		std::string getName();
 
 		virtual std::string getType() = 0;
-
-		virtual void addContentToJSON(CJSONWriter& writer, CJSONWriterObject& moduleObject, CParameterHandler* pClientVariableHandler, uint32_t nStateID) = 0;
 
 		virtual std::string getCaption() = 0;
 
@@ -137,8 +140,6 @@ namespace AMC {
 
 		virtual void populateLegacyClientVariables(CParameterHandler* pParameterHandler);
 
-		virtual void writeLegacyDefinitionToJSON(CJSONWriter& writer, CJSONWriterObject& moduleObject, CParameterHandler* pLegacyClientVariableHandler);
-
 		virtual PUIModuleItem findLegacyItem(const std::string& sUUID);
 
 		virtual void configureLegacyPostLoading();
@@ -147,9 +148,12 @@ namespace AMC {
 		// New UI Frontend System
 		/////////////////////////////////////////////////////////////////////////////////////
 
-		virtual void frontendWriteModuleStatusToJSON(CJSONWriter& writer, CJSONWriterObject& moduleObject, CUIFrontendState* pFrontendState, CStateMachineData *pStateMachineData);
+		// Writes the module store tree of this module.
+		void frontendWriteModuleStatusToJSON(CJSONWriter& writer, CJSONWriterObject& moduleObject, CUIFrontendState* pFrontendState, CStateMachineData *pStateMachineData, const sUIFrontendBuildEpoch& epoch);
 
 		virtual bool isVersion2FrontendModule();
+
+		PUIFrontendDefinitionModuleStore getFrontendModuleStore();
 
 		std::string getModulePath();
 
@@ -161,6 +165,7 @@ namespace AMC {
 		PUIFrontendDefinitionAttribute registerNumberAttribute(const std::string& sAttributeName, const CUIExpression& expression);
 		PUIFrontendDefinitionAttribute registerStringAttribute(const std::string& sAttributeName, const CUIExpression& expression);
 		PUIFrontendDefinitionAttribute registerBoolAttribute(const std::string& sAttributeName, const CUIExpression& expression);
+		PUIFrontendDefinitionAttribute registerProviderAttribute(const std::string& sAttributeName, eUIFrontendDefinitionAttributeType attributeType, eUIFrontendDefinitionAttributeScope scope, UIFrontendDefinitionProvider provider);
 	};
 
 	

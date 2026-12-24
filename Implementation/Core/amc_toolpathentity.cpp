@@ -176,7 +176,7 @@ namespace AMC {
 	}
 
 
-	PToolpathLayerData CToolpathEntity::readLayer(uint32_t nLayerIndex)
+	PToolpathLayerData CToolpathEntity::readLayer(uint32_t nLayerIndex, const std::set<std::string>& excludedPartUUIDs)
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
 
@@ -186,8 +186,60 @@ namespace AMC {
 		double dUnits = m_pToolpath->GetUnits();
 
 		auto p3MFLayerData = m_pToolpath->ReadLayerData(nLayerIndex);
+		cacheLayerContent_Unsafe(nLayerIndex, p3MFLayerData->GetSegmentCount() > 0);
+
 		auto nZValue = m_pToolpath->GetLayerZMax(nLayerIndex);
-		return std::make_shared<CToolpathLayerData> (m_pToolpath, p3MFLayerData, dUnits, nZValue, m_sDebugName, m_CustomSegmentAttributes);
+		return std::make_shared<CToolpathLayerData> (m_pToolpath, p3MFLayerData, dUnits, nZValue, m_sDebugName, m_CustomSegmentAttributes, excludedPartUUIDs);
+	}
+
+	void CToolpathEntity::cacheLayerContent_Unsafe(uint32_t nLayerIndex, bool bHasSegments)
+	{
+		if (m_LayerContentCache.empty())
+			m_LayerContentCache.resize(m_pToolpath->GetLayerCount(), eToolpathLayerContent::Unknown);
+
+		if (nLayerIndex < m_LayerContentCache.size())
+			m_LayerContentCache[nLayerIndex] = bHasSegments ? eToolpathLayerContent::NonEmpty : eToolpathLayerContent::Empty;
+	}
+
+	bool CToolpathEntity::layerHasSegments(uint32_t nLayerIndex)
+	{
+		// The lock is taken per layer, so that a long search does not block other readers of this toolpath.
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		if (m_pToolpath.get() == nullptr)
+			throw ELibMCInterfaceException(LIBMC_ERROR_BUILDHASNOTOOLPATH);
+
+		if ((nLayerIndex < m_LayerContentCache.size()) && (m_LayerContentCache[nLayerIndex] != eToolpathLayerContent::Unknown))
+			return (m_LayerContentCache[nLayerIndex] == eToolpathLayerContent::NonEmpty);
+
+		auto p3MFLayerData = m_pToolpath->ReadLayerData(nLayerIndex);
+		bool bHasSegments = (p3MFLayerData->GetSegmentCount() > 0);
+		cacheLayerContent_Unsafe(nLayerIndex, bHasSegments);
+
+		return bHasSegments;
+	}
+
+	bool CToolpathEntity::findNonEmptyLayer(uint32_t nMinLayerIndex, uint32_t nMaxLayerIndex, bool bFromMinToMax, uint32_t& nFoundLayerIndex)
+	{
+		if (nMinLayerIndex > nMaxLayerIndex)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
+
+		uint32_t nLayerCount = getLayerCount();
+		if (nMinLayerIndex >= nLayerCount)
+			return false;
+		if (nMaxLayerIndex >= nLayerCount)
+			nMaxLayerIndex = nLayerCount - 1;
+
+		uint32_t nRangeCount = nMaxLayerIndex - nMinLayerIndex + 1;
+		for (uint32_t nStep = 0; nStep < nRangeCount; nStep++) {
+			uint32_t nLayerIndex = bFromMinToMax ? (nMinLayerIndex + nStep) : (nMaxLayerIndex - nStep);
+			if (layerHasSegments(nLayerIndex)) {
+				nFoundLayerIndex = nLayerIndex;
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 
@@ -348,6 +400,167 @@ namespace AMC {
 			return nullptr;
 
 		return iIter->second;
+	}
+
+	uint32_t CToolpathEntity::getProfileCount()
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		if (m_pToolpath.get() == nullptr)
+			throw ELibMCInterfaceException(LIBMC_ERROR_BUILDHASNOTOOLPATH);
+
+		return m_pToolpath->GetProfileCount();
+	}
+
+	void CToolpathEntity::getProfileInfo(uint32_t nProfileIndex, std::string& sUUID, std::string& sName)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		if (m_pToolpath.get() == nullptr)
+			throw ELibMCInterfaceException(LIBMC_ERROR_BUILDHASNOTOOLPATH);
+
+		if (nProfileIndex >= m_pToolpath->GetProfileCount())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDTOOLPATHPROFILEINDEX, std::to_string(nProfileIndex));
+
+		auto pProfile = m_pToolpath->GetProfile(nProfileIndex);
+		sUUID = pProfile->GetUUID();
+		sName = pProfile->GetName();
+	}
+
+	uint32_t CToolpathEntity::getProfileModifierCount(uint32_t nProfileIndex)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		if (m_pToolpath.get() == nullptr)
+			throw ELibMCInterfaceException(LIBMC_ERROR_BUILDHASNOTOOLPATH);
+
+		if (nProfileIndex >= m_pToolpath->GetProfileCount())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDTOOLPATHPROFILEINDEX, std::to_string(nProfileIndex));
+
+		return m_pToolpath->GetProfile(nProfileIndex)->GetModifierCount();
+	}
+
+	void CToolpathEntity::getProfileModifierInfo(uint32_t nProfileIndex, uint32_t nModifierIndex, std::string& sNameSpace, std::string& sValueName, LibMCEnv::eToolpathProfileModificationType& modificationType, LibMCEnv::eToolpathProfileModificationFactor& modificationFactor, double& dMinValue, double& dMaxValue)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		if (m_pToolpath.get() == nullptr)
+			throw ELibMCInterfaceException(LIBMC_ERROR_BUILDHASNOTOOLPATH);
+
+		if (nProfileIndex >= m_pToolpath->GetProfileCount())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDTOOLPATHPROFILEINDEX, std::to_string(nProfileIndex));
+
+		auto pProfile = m_pToolpath->GetProfile(nProfileIndex);
+		if (nModifierIndex >= pProfile->GetModifierCount())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDTOOLPATHMODIFIERINDEX, std::to_string(nModifierIndex));
+
+		Lib3MF::eToolpathProfileModificationType modificationType3MF = Lib3MF::eToolpathProfileModificationType::NoModification;
+		Lib3MF::eToolpathProfileModificationFactor modificationFactor3MF = Lib3MF::eToolpathProfileModificationFactor::Unknown;
+		pProfile->GetModifierInformationByIndex(nModifierIndex, sNameSpace, sValueName, modificationType3MF, modificationFactor3MF, dMinValue, dMaxValue);
+
+		modificationType = CToolpathLayerData::convertModificationType(modificationType3MF);
+		modificationFactor = CToolpathLayerData::convertModificationFactor(modificationFactor3MF);
+	}
+
+	Lib3MF::PToolpathProfile CToolpathEntity::getProfile_Unsafe(uint32_t nProfileIndex)
+	{
+		if (m_pToolpath.get() == nullptr)
+			throw ELibMCInterfaceException(LIBMC_ERROR_BUILDHASNOTOOLPATH);
+
+		if (nProfileIndex >= m_pToolpath->GetProfileCount())
+			throw ELibMCCustomException(LIBMC_ERROR_INVALIDTOOLPATHPROFILEINDEX, std::to_string(nProfileIndex));
+
+		return m_pToolpath->GetProfile(nProfileIndex);
+	}
+
+	void CToolpathEntity::includeProfileValueRange(Lib3MF::CToolpathProfile* pProfile, const std::string& sNameSpace, const std::string& sValueName, bool& bFound, double& dMinValue, double& dMaxValue)
+	{
+		if (pProfile == nullptr)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
+
+		auto includeValue = [&](double dValue) {
+			if (!bFound) {
+				dMinValue = dValue;
+				dMaxValue = dValue;
+				bFound = true;
+			}
+			else {
+				if (dValue < dMinValue)
+					dMinValue = dValue;
+				if (dValue > dMaxValue)
+					dMaxValue = dValue;
+			}
+		};
+
+		if (pProfile->HasParameterValue(sNameSpace, sValueName))
+			includeValue(pProfile->GetParameterDoubleValue(sNameSpace, sValueName));
+
+		uint32_t nModifierCount = pProfile->GetModifierCount();
+		for (uint32_t nModifierIndex = 0; nModifierIndex < nModifierCount; nModifierIndex++) {
+			std::string sModifierNameSpace;
+			std::string sModifierValueName;
+			Lib3MF::eToolpathProfileModificationType modificationType3MF = Lib3MF::eToolpathProfileModificationType::NoModification;
+			Lib3MF::eToolpathProfileModificationFactor modificationFactor3MF = Lib3MF::eToolpathProfileModificationFactor::Unknown;
+			double dModifierMin = 0.0;
+			double dModifierMax = 0.0;
+			pProfile->GetModifierInformationByIndex(nModifierIndex, sModifierNameSpace, sModifierValueName, modificationType3MF, modificationFactor3MF, dModifierMin, dModifierMax);
+
+			if ((sModifierNameSpace == sNameSpace) && (sModifierValueName == sValueName) && (modificationType3MF != Lib3MF::eToolpathProfileModificationType::NoModification)) {
+				includeValue(dModifierMin);
+				includeValue(dModifierMax);
+			}
+		}
+	}
+
+	bool CToolpathEntity::getProfileValueRange(const std::string& sNameSpace, const std::string& sValueName, double& dMinValue, double& dMaxValue)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		dMinValue = 0.0;
+		dMaxValue = 0.0;
+
+		if (m_pToolpath.get() == nullptr)
+			return false;
+
+		bool bFound = false;
+		uint32_t nProfileCount = m_pToolpath->GetProfileCount();
+		for (uint32_t nProfileIndex = 0; nProfileIndex < nProfileCount; nProfileIndex++) {
+			auto pProfile = m_pToolpath->GetProfile(nProfileIndex);
+			includeProfileValueRange(pProfile.get(), sNameSpace, sValueName, bFound, dMinValue, dMaxValue);
+		}
+
+		return bFound;
+	}
+
+	bool CToolpathEntity::profileHasValue(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		auto pProfile = getProfile_Unsafe(nProfileIndex);
+		return pProfile->HasParameterValue(sNameSpace, sValueName);
+	}
+
+	double CToolpathEntity::getProfileDoubleValueDef(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName, double dDefaultValue)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		auto pProfile = getProfile_Unsafe(nProfileIndex);
+		return pProfile->GetParameterDoubleValueDef(sNameSpace, sValueName, dDefaultValue);
+	}
+
+	bool CToolpathEntity::getProfileValueRange(uint32_t nProfileIndex, const std::string& sNameSpace, const std::string& sValueName, double& dMinValue, double& dMaxValue)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+
+		dMinValue = 0.0;
+		dMaxValue = 0.0;
+
+		auto pProfile = getProfile_Unsafe(nProfileIndex);
+
+		bool bFound = false;
+		includeProfileValueRange(pProfile.get(), sNameSpace, sValueName, bFound, dMinValue, dMaxValue);
+
+		return bFound;
 	}
 
 	void CToolpathEntity::registerCustomSegmentAttribute(const std::string& sNameSpace, const std::string& sAttributeName, const LibMCEnv::eToolpathAttributeType eAttributeType)

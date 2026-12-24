@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component xmlns="http://schemas.autodesk.com/netfabb/automaticcomponenttoolkit/2018" 
 	libraryname="MC Driver ScanLab RTC" namespace="LibMCDriver_ScanLab" copyright="Autodesk Inc." year="2020" basename="libmcdriver_scanlab"
-	version="2.0.0">
+	version="2.2.0">
 	<license>
 		<line value="All rights reserved." />
 		<line value="" />
@@ -209,10 +209,66 @@
 		<error name="PULSELENGTHCONTROLNOTSUPPORTEDBYOIE" code="1157" description="Pulse Length control not supported by OIE yet." />
 		<error name="INVALIDLASERPOWERMAPPING" code="1158" description="Invalid laser power mapping." />
 		<error name="COULDNOTCONVERTLASERPOWERTOWATTS" code="1159" description="Could not convert laser power to watts." />
-		<error name="COULDNOTCONVERTLASERPOWERTOPERCENT" code="1160" description="Could not convert laser power to percent." />			
+		<error name="COULDNOTCONVERTLASERPOWERTOPERCENT" code="1160" description="Could not convert laser power to percent." />
+		<error name="INVALIDDEFOCUSCORRECTIONTABLE" code="1161" description="Invalid defocus correction table." />
+		<error name="DEFOCUSCORRECTIONNOTENABLED" code="1162" description="Defocus correction by power is not enabled." />
+		<error name="INVALIDMINIMUMJUMPDISTANCE" code="1163" description="Invalid minimum jump distance." />
+		<error name="INVALIDMINIMUMJUMPDISTANCEINPROFILE" code="1164" description="Invalid minimum jump distance in profile." />
+		<error name="MINIMUMJUMPDISTANCEPROVIDEDTWICEINPROFILE" code="1165" description="Minimum jump distance provided twice in profile." />
+		<error name="UNSUPPORTEDPROFILEMODIFIER" code="1166" description="Toolpath profile has a modifier that the driver cannot execute." />
+		<error name="MODIFIEDLASERPOWEROUTOFRANGE" code="1167" description="Modified laser power is outside of the calibrated laser power range." />
+		<error name="LASERPOWEROUTOFRANGE" code="1168" description="Laser power is outside of the calibrated laser power range." />
+		<error name="INVALIDLASERPOWERPOLICY" code="1169" description="Invalid laser power policy." />
+		<error name="RTC4NOTSUPPORTEDONPLATFORM" code="1170" description="The RTC4 SDK is only available on Windows." />
+		<error name="RTC4BOARDNOTFOUND" code="1171" description="RTC4 board not found." />
+		<error name="RTC4PROGRAMFILELOADFAILED" code="1172" description="RTC4 program file could not be loaded." />
+		<error name="RTC4CORRECTIONFILELOADFAILED" code="1173" description="RTC4 correction file could not be loaded." />
+		<error name="RTC4INVALIDCORRECTIONTABLE" code="1174" description="Invalid RTC4 correction table. MUST be 1 or 2." />
+		<error name="RTC4INVALIDCORRECTIONPARAMETERS" code="1175" description="Invalid RTC4 correction file scaling, rotation or offset." />
+		<error name="RTC4INVALIDCALIBRATIONFACTOR" code="1176" description="Invalid RTC4 calibration factor." />
+		<error name="RTC4INVALIDDEFOCUSFACTOR" code="1177" description="Invalid RTC4 defocus factor." />
+		<error name="RTC4COORDINATEOUTOFRANGE" code="1178" description="Coordinate is outside of the 16 bit range of the RTC4." />
+		<error name="RTC4OUTSIDEOFLASERFIELD" code="1179" description="Coordinate is outside of the laser field." />
+		<error name="RTC4INVALIDLASERFIELD" code="1180" description="Invalid RTC4 laser field." />
+		<error name="RTC4INVALIDFIELDTRANSFORMATION" code="1181" description="Invalid RTC4 field transformation." />
+		<error name="RTC4SPEEDOUTOFRANGE" code="1182" description="Speed is outside of the range of the RTC4." />
+		<error name="RTC4INVALIDDELAY" code="1183" description="Delay is outside of the range of the RTC4." />
+		<error name="RTC4INVALIDLASERTIMING" code="1184" description="Invalid RTC4 laser signal timing." />
+		<error name="RTC4UNSUPPORTEDLASERMODE" code="1185" description="Laser mode is not supported by the RTC4." />
+		<error name="RTC4INVALIDPOWEROUTPUT" code="1186" description="Invalid RTC4 power output." />
+		<error name="RTC4UNSUPPORTEDTOOLPATHFEATURE" code="1187" description="Toolpath uses a feature that the RTC4 does not support." />
+		<error name="RTC4NO3DOPTION" code="1188" description="The RTC4 board or program file has no 3D support." />
+		<error name="RTC4FOCUSOUTOFRANGE" code="1189" description="Focus is outside of the 16 bit range of the RTC4." />
+		<error name="RTC4QUEUETIMEOUT" code="1190" description="The RTC4 list queue did not make progress in time." />
+		<error name="RTC4EXECUTIONSTOPPED" code="1191" description="RTC4 list execution has been stopped." />
+		<error name="RTC4LISTNOTOPEN" code="1192" description="No RTC4 list is open." />
+		<error name="RTC4LISTALREADYOPEN" code="1193" description="An RTC4 list is already open." />
+		<error name="RTC4NOPROGRAMFILE" code="1194" description="No RTC4 program file has been set." />
+		<error name="RTC4INVALIDRECORDINGPERIOD" code="1195" description="Invalid RTC4 recording sample period." />
+		<error name="RTC4NORECORDINGAVAILABLE" code="1196" description="No RTC4 recording is available." />
+		<error name="RTC4INVALIDRECORDINGCHANNEL" code="1197" description="Invalid RTC4 recording channel. MUST be 1 or 2." />
+		<error name="RTC4INVALIDPOWERRAMPSTEPLENGTH" code="1198" description="Invalid RTC4 power ramp step length." />
+		<error name="RTC4INVALIDANALOGPORT" code="1199" description="Invalid RTC4 analog port. MUST be 1 or 2." />
+		<error name="RTC4INVALIDHEAD" code="1200" description="Invalid RTC4 scan head. MUST be 1 or 2." />
+		<error name="RTC4INVALIDQUEUETIMEOUT" code="1201" description="Invalid RTC4 queue timeout." />
+		<error name="INVALIDPOWERRAMPSTEPLENGTH" code="1202" description="Invalid power ramp step length." />
+		<error name="INVALIDPOWERRAMPSUBDIVISION" code="1203" description="Invalid power ramp subdivision mode or tolerance." />
+		<error name="INVALIDPOWERRAMPINPROFILE" code="1204" description="Invalid power ramp step length, subdivision or tolerance in a segment profile." />
+
+		<error name="RECORDINGREADOUTNOTSTARTED" code="1205" description="The incremental readout of the recording has not been started." />
 							
 	</errors>
 
+
+	<enum name="LaserPowerPolicy" description="Handling of toolpath laser powers outside of the calibrated laser power range.">
+	   <option name="Strict" value="0" />
+	   <option name="Clamp" value="1" />
+	</enum>
+
+	<enum name="PowerRampSubdivision" description="Decides which parts of a power ramp are split into steps of the power ramp step length.">
+	   <option name="OnPowerChange" value="0" description="Only parts whose laser power changes by more than the tolerance are split. Adjacent steps within the tolerance are merged." />
+	   <option name="Always" value="1" description="Every hatch with a laser power modifier is split into steps of the step length, also where the laser power is constant." />
+	</enum>
 
 	<enum name="LaserMode">
 	   <option name="CO2" value="0" />
@@ -233,6 +289,32 @@
 	   <option name="LaserPulseModulation" value="6" />
 	</enum>
 
+
+	<enum name="RTC4PowerOutput" description="Output that the RTC4 uses to set the laser power.">
+	   <option name="AnalogOut1" value="1" description="10 bit analog output 1." />
+	   <option name="AnalogOut2" value="2" description="10 bit analog output 2." />
+	   <option name="Digital8Bit" value="3" description="8 bit digital port." />
+	   <option name="PulseWidth" value="4" description="Pulse width of the laser signal. 100 percent is the configured pulse width." />
+	</enum>
+
+	<enum name="RTC4RecordingSignal" description="Signal to record with the RTC4. See set_trigger in the RTC4 manual.">
+	   <option name="LaserOn" value="0" />
+	   <option name="StatusAX" value="1" />
+	   <option name="StatusAY" value="2" />
+	   <option name="StatusAZ" value="3" />
+	   <option name="StatusBX" value="4" />
+	   <option name="StatusBY" value="5" />
+	   <option name="StatusBZ" value="6" />
+	   <option name="SampleX" value="7" />
+	   <option name="SampleY" value="8" />
+	   <option name="SampleZ" value="9" />
+	   <option name="SampleAXCorrected" value="10" />
+	   <option name="SampleAYCorrected" value="11" />
+	   <option name="SampleAZCorrected" value="12" />
+	   <option name="SampleBXCorrected" value="13" />
+	   <option name="SampleBYCorrected" value="14" />
+	   <option name="SampleBZCorrected" value="15" />
+	</enum>
 
 	<enum name="OIEOperationMode">
 	   <option name="OIENotInitialized" value="0" />
@@ -329,12 +411,17 @@
 		<member name="PowerSetPointInPercent" type="double" description="Set point of the power in Percent." />
 		<member name="PowerOutputInWatts" type="double" description="Output power in Watts." />
 	</struct>
+
+	<struct name="DefocusCorrectionPoint" description="A defocus correction point mapping laser power to defocus offset.">
+		<member name="PowerInWatts" type="double" description="Laser power in Watts." />
+		<member name="DefocusOffsetInMM" type="double" description="Defocus offset in millimeters." />
+	</struct>
 		
 	<struct name="MicroVector">
 		<member name="X" type="double" description="The X Position in mm." />
 		<member name="Y" type="double" description="The Y Position in mm."  />
-		<member name="LaserOnDelay" type="double" description="The Delay to switch the laser on in Microseconds. A negative value will not change the active delay." />
-		<member name="LaserOffDelay" type="double" description="The Delay to switch the laser off in Microseconds. A negative value will not change the active delay."  />
+		<member name="LaserOnDelay" type="double" description="The Delay to switch the laser on in Seconds. A negative value will not change the active delay. Note that this differs from SetLaserDelaysInMicroseconds, which takes Microseconds." />
+		<member name="LaserOffDelay" type="double" description="The Delay to switch the laser off in Seconds. A negative value will not change the active delay. Note that this differs from SetLaserDelaysInMicroseconds, which takes Microseconds."  />
 		<member name="LaserPowerInPercent" type="double" pass="in" description="The nominal laser power to be used in percent."/>
 	</struct>
 
@@ -627,7 +714,17 @@ Custom implementation
 			<param name="ColumnIdentifierY" type="string" pass="in" description="Identifier of the X Column." />
 			<param name="ColumnDescriptionY" type="string" pass="in" description="Description of the X Column." />
 		</method>
-		
+
+		<method name="StartListWithRecording" description="Starts the execution of the list and the incremental readout of the recorded data. Returns immediately. ReadRecordedData MUST be called repeatedly afterwards until it reports that the recording is complete.">
+		</method>
+
+		<method name="ReadRecordedData" description="Reads the data that the RTC card has recorded since the last call into the channels. Does not wait for new data. Fails if StartListWithRecording has not been called.">
+			<param name="RecordingComplete" type="bool" pass="return" description="True if the list has finished and all recorded data has been read." />
+		</method>
+
+		<method name="DiscardRecords" description="Drops the record entries of all channels. The channels and the readout position are kept, so that the recorded data can be handed on piece by piece between calls to ReadRecordedData.">
+		</method>
+
 	</class>
 
 
@@ -1040,8 +1137,40 @@ Custom implementation
 		<method name="AddMicrovectorMovement" description="Adds a movement with microvectors. See micro_vector_abs in SCANLABs RTC documentation.">
 			<param name="MicrovectorArray" type="structarray" class="MicroVector" pass="in" description="Microvector array to execute." />
 		</method>
-				
-		
+
+		<method name="SetMicrovectorStreamingEnabled" description="Enables or disables the streamed microvector download with overlapped marking. If enabled, AddMicrovectorMovement of a layer of at least MinLayerSize microvectors starts list execution after a prebuffer and appends the remaining microvectors while the laser is already marking. Default is disabled.">
+			<param name="Enabled" type="bool" pass="in" description="True to enable the streamed microvector download." />
+			<param name="MinLayerSize" type="uint32" pass="in" description="Minimum layer size in microvectors for streaming to be used; smaller layers are downloaded sequentially. 0 uses the built-in default of 300000. Values below the prebuffer minimum of 150000 are clamped to it." />
+			<param name="PrebufferFraction" type="double" pass="in" description="Fraction of the layer (0..1) that is downloaded before execution starts. 0 uses the built-in default of 0.4. Values below 0.25 risk margin aborts on download slowdowns and are only meant for testing the overrun detector." />
+		</method>
+
+		<method name="SetMicrovectorListSwitchingEnabled" description="Enables alternating List1/List2 execution for microvector layers that do not fit into one RTC6 list. AddMicrovectorMovement then splits the layer into segments, closes each full list with set_end_of_list, arms an automatic list change and continues in the other list while the laser keeps marking. Requires the streamed download (SetMicrovectorStreamingEnabled). Default is disabled.">
+			<param name="Enabled" type="bool" pass="in" description="True to execute oversized layers alternately from List1 and List2." />
+			<param name="ListCapacityLimit" type="uint32" pass="in" description="Test aid: maximum list positions used per segment, 0 = full configured list size. Values below the tail reserve plus 380000 (two check blocks and the minimum prebuffer of the first segment in the worst case, 384096 with the default tail reserve) are clamped to that minimum." />
+			<param name="TailReserve" type="uint32" pass="in" description="List positions kept free at the end of every segment for set_end_of_list and the layer epilogue. 0 = built-in default of 4096." />
+		</method>
+
+		<method name="GetMicrovectorListSwitchingStatistics" description="Returns counters of the last AddMicrovectorMovement call: number of segments the layer was split into, number of segments that had to be started explicitly because the card had already finished the previous one, the minimum observed download margin and the longest wait for a list to become free.">
+			<param name="SegmentCount" type="uint32" pass="out" description="Segments written (1 = no list switch)." />
+			<param name="FallbackCount" type="uint32" pass="out" description="Segments started explicitly instead of by automatic list change." />
+			<param name="MinMargin" type="uint64" pass="out" description="Minimum observed distance between input and output pointer in list positions." />
+			<param name="MaxListWaitInMS" type="uint64" pass="out" description="Longest wait for the previous list to be consumed before it could be reused, in milliseconds." />
+		</method>
+
+		<method name="BeginMicrovectorStreaming" description="Stepwise variant of AddMicrovectorMovement, same semantics and configuration. Writes the first part of the layer and, on the streamed path, starts list execution. The rest is written by ContinueMicrovectorStreaming calls; between two calls the caller is free to do other work, e.g. read out the RTC recording while the card is marking. The microvector buffer MUST stay valid and unchanged until ContinueMicrovectorStreaming has returned true or AbortMicrovectorStreaming has been called. Small layers and the sequential download are written completely by this call.">
+			<param name="MicrovectorArray" type="structarray" class="MicroVector" pass="in" description="Microvector array to execute. Must outlive the streaming session." />
+			<param name="ExecutionStarted" type="bool" pass="return" description="True if this call has started list execution (streamed download). False if the layer was written without starting execution; the caller executes the list as usual afterwards." />
+		</method>
+
+		<method name="ContinueMicrovectorStreaming" description="Writes the next part of the layer passed to BeginMicrovectorStreaming. Returns as soon as the time budget is used up, the download has to wait for the card to free a list, or the layer is complete. Never waits for the card. Fails if no streaming session has been begun.">
+			<param name="TimeBudgetInMS" type="uint32" pass="in" description="Upper bound for the time spent writing in this call, in milliseconds. 0 writes a single block." />
+			<param name="Complete" type="bool" pass="return" description="True once all microvectors have been written. The session is finished then; further calls return true without doing anything." />
+		</method>
+
+		<method name="AbortMicrovectorStreaming" description="Ends a streaming session before completion, e.g. when the caller fails between two ContinueMicrovectorStreaming calls. Stops list execution, consumes an armed list change and resets the segmentation state. Does nothing if no session is active.">
+		</method>
+
+
 		<method name="GetCurrentFreeVariable" description="Returns the currently set free variable.">
 			<param name="VariableNo" type="uint32" pass="in" description="Number of the variable (0-7)." />
 			<param name="Value" type="uint32" pass="return" description="Value to return." />
@@ -1061,7 +1190,7 @@ Custom implementation
 			<param name="Value" type="int32" pass="return" description="Internal Value of that signal." />
 		</method>	
 
-		<method name="StopExecution" description="Stops the execution of the current list immediately.">
+		<method name="StopExecution" description="Stops the execution of the current list immediately. A microvector download session that is still active is aborted as by AbortMicrovectorStreaming, and a list change armed for the last segment of a list-switched layer is consumed.">
 		</method>	
 
 		<method name="DrawHatchesOIE" description="Writes a list of hatches into the open list with OIE Enabled.">
@@ -1177,6 +1306,12 @@ Custom implementation
 			<param name="LaserOut1" type="bool" pass="in" description="Value for Laser Out Pin 1" />
 			<param name="LaserOut2" type="bool" pass="in" description="Value for Laser Out Pin 2" />
 		</method>
+
+		<method name="LaserSignalOff" description="Switches the laser control signals (LASERON, LASER1, LASER2) off immediately. Control command (laser_signal_off); the card does not execute it while a list is running.">
+		</method>
+
+		<method name="AddLaserSignalOffToList" description="Adds laser_signal_off_list to the current open list: the laser control signals are switched off when the list reaches the command.">
+		</method>
 				
 		<method name="AddWriteDigitalIOList" description="Adds the change of all 16 digital IO Ports to the current open list.">
 			<param name="DigitalOutput" type="uint32" pass="in" description="Value for the digital IO. MUST be between 0 and 65535." />
@@ -1185,6 +1320,15 @@ Custom implementation
 		<method name="AddWriteMaskedDigitalIOList" description="Adds the change a subset of 16 digital IO Ports to the current open list.">
 			<param name="DigitalOutput" type="uint32" pass="in" description="Value for the digital IO. MUST be between 0 and 65535." />
 			<param name="OutputMask" type="uint32" pass="in" description="Mask of the digital IO. Only the bits with value 1 are changed in the output state. MUST be between 0 and 65535." />
+		</method>
+
+		<method name="ReadDigitalInputs" description="Reads the current state of the 16-bit digital input port (DIGITAL IN0...DIGITAL IN15) on the EXTENSION 1 socket connector immediately.">
+			<param name="DigitalInput" type="uint32" pass="return" description="Current state of the 16 digital inputs. Bit 0 corresponds to DIGITAL IN0, bit 15 to DIGITAL IN15." />
+		</method>
+
+		<method name="ReadDigitalInputBit" description="Reads the current state of a single bit of the 16-bit digital input port on the EXTENSION 1 socket connector immediately.">
+			<param name="BitIndex" type="uint32" pass="in" description="Index of the digital input bit to read. MUST be between 0 and 15." />
+			<param name="Value" type="bool" pass="return" description="Current state of the requested digital input bit." />
 		</method>
 
 		<method name="EnableOIE" description="Writes an OIE enabling command block to the open list.">
@@ -1404,6 +1548,41 @@ Custom implementation
 			<param name="LaserPowerInPercent" type="double" pass="return" description="Laser Power in Percent" />
 		</method>
 
+		<method name="SetLaserPowerPolicy" description="Sets how toolpath laser powers outside of the calibrated laser power range are handled when adding layers. Strict fails the layer, Clamp limits the power to the calibrated range. Default is Clamp.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="in" description="Laser power policy." />
+		</method>
+
+		<method name="GetLaserPowerPolicy" description="Returns how toolpath laser powers outside of the calibrated laser power range are handled when adding layers.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="return" description="Laser power policy." />
+		</method>
+
+		<method name="CheckBuildLaserPowerRange" description="Checks if the laser powers of a build fit into the calibrated laser power range of the context. Only reads the toolpath profiles and their modifiers, not the layers, and only profiles of the laser index of the context. Loads the toolpath of the build into memory if necessary.">
+			<param name="Build" type="class" class="LibMCEnv:Build" pass="in" description="Build to check." />
+			<param name="MinPowerInWatts" type="double" pass="out" description="Minimal laser power that the build requests from the context. 0 if no profile of the laser index has a laser power." />
+			<param name="MaxPowerInWatts" type="double" pass="out" description="Maximal laser power that the build requests from the context. 0 if no profile of the laser index has a laser power." />
+			<param name="IsInRange" type="bool" pass="return" description="Returns true if all requested laser powers are in the calibrated range." />
+		</method>
+
+		<method name="SetPiecewiseLinearDefocusCorrectionByPower" description="Sets a piecewise linear defocus correction table that maps laser power (in watts) to a defocus offset (in mm). This compensates for focus shift caused by thermal lensing at different power levels. The correction is automatically added to the Z defocus value during marking operations.">
+			<param name="CalibrationPoints" type="structarray" class="DefocusCorrectionPoint" pass="in" description="Defocus correction points that map laser power to defocus offset. Power values MUST be non-negative and strictly increasing in the array. Array MUST NOT be empty." />
+		</method>
+
+		<method name="DisableDefocusCorrectionByPower" description="Disables the defocus correction by laser power. After calling this, no power-dependent defocus adjustment will be applied.">
+		</method>
+
+		<method name="DefocusCorrectionByPowerIsEnabled" description="Returns whether defocus correction by laser power is currently enabled.">
+			<param name="IsEnabled" type="bool" pass="return" description="True if defocus correction by power is enabled." />
+		</method>
+
+		<method name="GetDefocusCorrectionByPower" description="Returns the current defocus correction table. Fails if defocus correction is not enabled.">
+			<param name="CalibrationPoints" type="structarray" class="DefocusCorrectionPoint" pass="out" description="Defocus Correction Points" />
+		</method>
+
+		<method name="MapDefocusCorrectionFromPower" description="Looks up the defocus correction offset for a given laser power. Fails if defocus correction is not enabled.">
+			<param name="LaserPowerInWatts" type="double" pass="in" description="Laser Power in Watts" />
+			<param name="DefocusOffsetInMM" type="double" pass="return" description="Defocus offset in millimeters" />
+		</method>
+
 		<method name="EnableSpatialLaserPowerModulation" description="Enables a spatial laser power modulation via callback.">
 			<param name="ModulationCallback" type="functiontype" class="SpatialPowerModulationCallback" pass="in" description="Callback to call for modulating the laser power."/>			
 			<param name="UserData" type="pointer" pass="in" description="Userdata that is passed to the callback function"/>
@@ -1417,6 +1596,32 @@ Custom implementation
 		</method>
 		
 		<method name="DisableLineSubdivision" description="Disables the subdivision of mark lines.">
+		</method>
+
+		<method name="SetMinimumJumpDistance" description="Sets the minimum jump distance. Jumps shorter than this distance, measured from the current scan position, are not written to the list, so the following mark starts at the current scan position and no skywriting is added for the jump. Jumps to the current scan position are never written. Default is 0. A segment profile can override it for the jumps of that segment with the value minimumdistance (in mm) or minimumdistance_bits (in RTC bits) in the namespace http://schemas.scanlab.com/jump/2026/10.">
+			<param name="MinimumJumpDistanceInMM" type="double" pass="in" description="Minimum jump distance in mm. 0 disables the check. MUST be between 0 and 1 mm." />
+		</method>
+
+		<method name="GetMinimumJumpDistance" description="Returns the minimum jump distance.">
+			<param name="MinimumJumpDistanceInMM" type="double" pass="return" description="Minimum jump distance in mm. 0 if disabled." />
+		</method>
+
+		<method name="SetPowerRampStepLength" description="Sets the length of the mark steps that are used for laser power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.">
+			<param name="StepLengthInMM" type="double" pass="in" description="Step length in mm. MUST be positive." />
+		</method>
+
+		<method name="GetPowerRampStepLength" description="Returns the length of the mark steps that are used for laser power ramps along hatches.">
+			<param name="StepLengthInMM" type="double" pass="return" description="Step length in mm." />
+		</method>
+
+		<method name="SetPowerRampSubdivision" description="Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.">
+			<param name="Subdivision" type="enum" class="PowerRampSubdivision" pass="in" description="Subdivision mode." />
+			<param name="ToleranceInWatts" type="double" pass="in" description="Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive." />
+		</method>
+
+		<method name="GetPowerRampSubdivision" description="Returns which parts of a laser power ramp are split into steps.">
+			<param name="Subdivision" type="enum" class="PowerRampSubdivision" pass="out" description="Subdivision mode." />
+			<param name="ToleranceInWatts" type="double" pass="out" description="Laser power tolerance in watts." />
 		</method>
 		
 		<method name="ReadMultiMCBSP" description="Reads a multi MCBSP register from the RTC Card. Should be used only for debugging purposes.">
@@ -1883,6 +2088,479 @@ Custom implementation
 
 		<method name="DisableTimelagCompensation" description="Disables timelag compensation.">
 			<param name="ScannerIndex" type="uint32" pass="in" description="Index of the scanner (0-based). MUST be smaller than ScannerCount" />
+		</method>
+
+	</class>
+
+
+	<class name="RTC4Context" parent="Base" description="Context of a ScanLAB RTC4 PCIe card. The RTC4 is driven through its circular list queue of 8000 entries, which is streamed while the board executes.">
+
+		<method name="GetSerialNumber" description="Returns the serial number of the board.">
+			<param name="SerialNumber" type="uint32" pass="return" description="Serial number of the board." />
+		</method>
+
+		<method name="GetBoardNumber" description="Returns the 1-based board number that the SDK uses for this board.">
+			<param name="BoardNumber" type="uint32" pass="return" description="Board number." />
+		</method>
+
+		<method name="GetLaserIndex" description="Returns the laser index that this board drives. Toolpath segments with a different laser index are skipped.">
+			<param name="LaserIndex" type="uint32" pass="return" description="Laser index." />
+		</method>
+
+		<method name="GetVersions" description="Returns the versions of the DLL, the program file and the board.">
+			<param name="DLLVersion" type="uint32" pass="out" description="Version of the RTC4 DLL." />
+			<param name="HexVersion" type="uint32" pass="out" description="Version of the loaded program file. 2400 to 2499 are 2D, 3400 to 3499 are 3D." />
+			<param name="RTCVersion" type="uint32" pass="out" description="Version and option bits of the board." />
+		</method>
+
+		<method name="Has3DOption" description="Returns if a 3D program file is loaded and the board supports 3D.">
+			<param name="Has3DOption" type="bool" pass="return" description="Flag if 3D commands are available." />
+		</method>
+
+		<method name="IsSimulated" description="Returns if the context is simulated. A simulated context accepts all commands without hardware.">
+			<param name="IsSimulated" type="bool" pass="return" description="Flag if the context is simulated." />
+		</method>
+
+		<method name="LoadCorrectionFile" description="Loads a correction file into a correction table of the board and selects the table for head A.">
+			<param name="CorrectionFile" type="basicarray" class="uint8" pass="in" description="Content of the correction file (.ctb)." />
+			<param name="TableNumber" type="uint32" pass="in" description="Correction table. MUST be 1 or 2. Only the 2D program file has two tables." />
+			<param name="ScaleX" type="double" pass="in" description="Scale of the X axis. Absolute value MUST be between 0.8 and 1.2. Negative values flip the axis." />
+			<param name="ScaleY" type="double" pass="in" description="Scale of the Y axis. Absolute value MUST be between 0.8 and 1.2. Negative values flip the axis." />
+			<param name="RotationInDegrees" type="double" pass="in" description="Rotation in degrees. MUST be within 10 degrees of a multiple of 90." />
+			<param name="OffsetX" type="double" pass="in" description="Offset of the X axis in bits. MUST be between -30000 and 30000." />
+			<param name="OffsetY" type="double" pass="in" description="Offset of the Y axis in bits. MUST be between -30000 and 30000." />
+		</method>
+
+		<method name="SelectCorrectionTable" description="Selects the correction tables of the scan heads. 0 means no correction.">
+			<param name="TableHeadA" type="uint32" pass="in" description="Correction table for head A. MUST be 0, 1 or 2." />
+			<param name="TableHeadB" type="uint32" pass="in" description="Correction table for head B. MUST be 0, 1 or 2." />
+		</method>
+
+		<method name="SetCalibrationFactor" description="Sets the calibration factor of the correction file.">
+			<param name="BitsPerMM" type="double" pass="in" description="Bits per mm. MUST be positive." />
+		</method>
+
+		<method name="GetCalibrationFactor" description="Returns the calibration factor of the correction file.">
+			<param name="BitsPerMM" type="double" pass="return" description="Bits per mm." />
+		</method>
+
+		<method name="SetDefocusFactor" description="Sets the factor that maps the toolpath focus to the Z coordinate of the 3D commands.">
+			<param name="BitsPerMM" type="double" pass="in" description="Z bits per mm of focus. MUST not be zero." />
+		</method>
+
+		<method name="GetDefocusFactor" description="Returns the factor that maps the toolpath focus to the Z coordinate of the 3D commands.">
+			<param name="BitsPerMM" type="double" pass="return" description="Z bits per mm of focus." />
+		</method>
+
+		<method name="SetLaserOrigin" description="Sets the origin of the laser in build plate coordinates.">
+			<param name="OriginX" type="double" pass="in" description="X coordinate of the origin in mm." />
+			<param name="OriginY" type="double" pass="in" description="Y coordinate of the origin in mm." />
+		</method>
+
+		<method name="GetLaserOrigin" description="Returns the origin of the laser in build plate coordinates.">
+			<param name="OriginX" type="double" pass="out" description="X coordinate of the origin in mm." />
+			<param name="OriginY" type="double" pass="out" description="Y coordinate of the origin in mm." />
+		</method>
+
+		<method name="SetFieldTransformation" description="Sets the transformation that is applied after subtracting the laser origin. Scaling first, then rotation, then the offset.">
+			<param name="RotationInDegrees" type="double" pass="in" description="Rotation in degrees." />
+			<param name="ScaleX" type="double" pass="in" description="Scale of the X axis. MUST not be zero." />
+			<param name="ScaleY" type="double" pass="in" description="Scale of the Y axis. MUST not be zero." />
+			<param name="OffsetX" type="double" pass="in" description="Offset of the X axis in mm." />
+			<param name="OffsetY" type="double" pass="in" description="Offset of the Y axis in mm." />
+		</method>
+
+		<method name="GetFieldTransformation" description="Returns the transformation that is applied after subtracting the laser origin.">
+			<param name="RotationInDegrees" type="double" pass="out" description="Rotation in degrees." />
+			<param name="ScaleX" type="double" pass="out" description="Scale of the X axis." />
+			<param name="ScaleY" type="double" pass="out" description="Scale of the Y axis." />
+			<param name="OffsetX" type="double" pass="out" description="Offset of the X axis in mm." />
+			<param name="OffsetY" type="double" pass="out" description="Offset of the Y axis in mm." />
+		</method>
+
+		<method name="SetLaserField" description="Sets the laser field in build plate coordinates. Points outside of the field make DrawLayer fail.">
+			<param name="MinX" type="double" pass="in" description="Minimum X coordinate in mm." />
+			<param name="MinY" type="double" pass="in" description="Minimum Y coordinate in mm." />
+			<param name="MaxX" type="double" pass="in" description="Maximum X coordinate in mm. MUST be larger than MinX." />
+			<param name="MaxY" type="double" pass="in" description="Maximum Y coordinate in mm. MUST be larger than MinY." />
+		</method>
+
+		<method name="ResetLaserField" description="Removes the laser field. Only the 16 bit range of the board is checked.">
+		</method>
+
+		<method name="GetLaserField" description="Returns the laser field in build plate coordinates.">
+			<param name="MinX" type="double" pass="out" description="Minimum X coordinate in mm." />
+			<param name="MinY" type="double" pass="out" description="Minimum Y coordinate in mm." />
+			<param name="MaxX" type="double" pass="out" description="Maximum X coordinate in mm." />
+			<param name="MaxY" type="double" pass="out" description="Maximum Y coordinate in mm." />
+			<param name="HasLaserField" type="bool" pass="return" description="Flag if a laser field is set." />
+		</method>
+
+		<method name="SetLaserMode" description="Sets the laser mode of the board.">
+			<param name="LaserMode" type="enum" class="LaserMode" pass="in" description="Laser mode. MUST be CO2, YAG1, YAG2 or YAG3." />
+		</method>
+
+		<method name="GetLaserMode" description="Returns the laser mode of the board.">
+			<param name="LaserMode" type="enum" class="LaserMode" pass="return" description="Laser mode." />
+		</method>
+
+		<method name="SetPowerOutput" description="Sets the output that is used to set the laser power.">
+			<param name="PowerOutput" type="enum" class="RTC4PowerOutput" pass="in" description="Power output." />
+		</method>
+
+		<method name="GetPowerOutput" description="Returns the output that is used to set the laser power.">
+			<param name="PowerOutput" type="enum" class="RTC4PowerOutput" pass="return" description="Power output." />
+		</method>
+
+		<method name="SetLaserSignalTiming" description="Sets the laser signal timing. Values are rounded to the 8 MHz time base of the board.">
+			<param name="HalfPeriodInMicroseconds" type="double" pass="in" description="Half period of the laser signal in microseconds." />
+			<param name="PulseWidth1InMicroseconds" type="double" pass="in" description="Pulse width of laser signal 1 in microseconds. Corresponds to 100 percent for the PulseWidth power output." />
+			<param name="PulseWidth2InMicroseconds" type="double" pass="in" description="Pulse width of laser signal 2 in microseconds." />
+		</method>
+
+		<method name="GetLaserSignalTiming" description="Returns the laser signal timing.">
+			<param name="HalfPeriodInMicroseconds" type="double" pass="out" description="Half period of the laser signal in microseconds." />
+			<param name="PulseWidth1InMicroseconds" type="double" pass="out" description="Pulse width of laser signal 1 in microseconds." />
+			<param name="PulseWidth2InMicroseconds" type="double" pass="out" description="Pulse width of laser signal 2 in microseconds." />
+		</method>
+
+		<method name="SetStandby" description="Sets the standby pulses of the laser signal. Values are in steps of 1/8 microseconds.">
+			<param name="HalfPeriodInMicroseconds" type="double" pass="in" description="Half period of the standby pulses in microseconds. 0 disables standby pulses." />
+			<param name="PulseWidthInMicroseconds" type="double" pass="in" description="Pulse width of the standby pulses in microseconds." />
+		</method>
+
+		<method name="SetFirstPulseKiller" description="Sets the first pulse killer length. Values are in steps of 1/8 microseconds.">
+			<param name="LengthInMicroseconds" type="double" pass="in" description="Length in microseconds. 0 disables the first pulse killer." />
+		</method>
+
+		<method name="SetDelays" description="Sets the laser and scanner delays.">
+			<param name="LaserOnDelayInMicroseconds" type="double" pass="in" description="Laser on delay in microseconds. MUST be between -8000 and 8000." />
+			<param name="LaserOffDelayInMicroseconds" type="double" pass="in" description="Laser off delay in microseconds. MUST be between 2 and 8000, and larger than the laser on delay." />
+			<param name="MarkDelayInMicroseconds" type="double" pass="in" description="Mark delay in microseconds. Rounded to 10 microseconds. MUST be between 0 and 327670." />
+			<param name="JumpDelayInMicroseconds" type="double" pass="in" description="Jump delay in microseconds. Rounded to 10 microseconds. MUST be between 0 and 327670." />
+			<param name="PolygonDelayInMicroseconds" type="double" pass="in" description="Polygon delay in microseconds. Rounded to 10 microseconds. MUST be between 0 and 327670." />
+		</method>
+
+		<method name="GetDelays" description="Returns the laser and scanner delays.">
+			<param name="LaserOnDelayInMicroseconds" type="double" pass="out" description="Laser on delay in microseconds." />
+			<param name="LaserOffDelayInMicroseconds" type="double" pass="out" description="Laser off delay in microseconds." />
+			<param name="MarkDelayInMicroseconds" type="double" pass="out" description="Mark delay in microseconds." />
+			<param name="JumpDelayInMicroseconds" type="double" pass="out" description="Jump delay in microseconds." />
+			<param name="PolygonDelayInMicroseconds" type="double" pass="out" description="Polygon delay in microseconds." />
+		</method>
+
+		<method name="SetVariablePolygonDelay" description="Enables or disables the variable polygon delay. If enabled, the polygon delay is scaled with the angle between two marks, so that collinear power ramp steps get no delay.">
+			<param name="Enable" type="bool" pass="in" description="Flag if the variable polygon delay is enabled." />
+		</method>
+
+		<method name="EnableLaser" description="Enables the laser control signals.">
+		</method>
+
+		<method name="DisableLaser" description="Disables the laser control signals.">
+		</method>
+
+		<method name="LaserPowerCalibrationIsLinear" description="Returns if the laser power calibration is affine linear.">
+			<param name="CalibrationIsLinear" type="bool" pass="return" description="Flag if the calibration is affine linear." />
+		</method>
+
+		<method name="GetLaserPowerCalibration" description="Returns the laser power calibration.">
+			<param name="LaserPowerAt0Percent" type="double" pass="out" description="Laser power at 0 percent in watts." />
+			<param name="LaserPowerAt100Percent" type="double" pass="out" description="Laser power at 100 percent in watts." />
+			<param name="CalibrationPoints" type="structarray" class="LaserCalibrationPoint" pass="out" description="Calibration points. Empty for a linear calibration." />
+		</method>
+
+		<method name="SetLinearLaserPowerCalibration" description="Sets an affine linear laser power calibration.">
+			<param name="LaserPowerAt0Percent" type="double" pass="in" description="Laser power at 0 percent in watts." />
+			<param name="LaserPowerAt100Percent" type="double" pass="in" description="Laser power at 100 percent in watts. MUST be larger than the laser power at 0 percent." />
+		</method>
+
+		<method name="SetPiecewiseLinearLaserPowerCalibration" description="Sets a piecewise linear laser power calibration. Same semantics as RTCContext.SetPiecewiseLinearLaserPowerCalibration.">
+			<param name="LaserPowerAt0Percent" type="double" pass="in" description="Laser power at 0 percent in watts." />
+			<param name="LaserPowerAt100Percent" type="double" pass="in" description="Laser power at 100 percent in watts. MUST be larger than the laser power at 0 percent." />
+			<param name="CalibrationPoints" type="structarray" class="LaserCalibrationPoint" pass="in" description="Calibration points. Percentages and powers MUST be increasing. MUST NOT be empty." />
+		</method>
+
+		<method name="MapPowerPercentageToWatts" description="Maps a laser power percentage to the laser power in watts.">
+			<param name="LaserPowerInPercent" type="double" pass="in" description="Laser power in percent." />
+			<param name="LaserPowerInWatts" type="double" pass="return" description="Laser power in watts." />
+		</method>
+
+		<method name="SetLaserPowerPolicy" description="Sets the handling of toolpath laser powers outside of the calibrated range.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="in" description="Laser power policy." />
+		</method>
+
+		<method name="GetLaserPowerPolicy" description="Returns the handling of toolpath laser powers outside of the calibrated range.">
+			<param name="Policy" type="enum" class="LaserPowerPolicy" pass="return" description="Laser power policy." />
+		</method>
+
+		<method name="MapLaserPowerToPercent" description="Maps a laser power in watts to the percentage that is sent to the board.">
+			<param name="LaserPowerInWatts" type="double" pass="in" description="Laser power in watts." />
+			<param name="LaserPowerInPercent" type="double" pass="return" description="Laser power in percent." />
+		</method>
+
+		<method name="SetPowerRampStepLength" description="Sets the length of the mark steps that are used for power ramps along hatches. Default is 0.1 mm. A hatch is split into at most 1024 steps. A segment profile can override it with the value steplength (in mm) in the namespace http://schemas.scanlab.com/powerramp/2026/12.">
+			<param name="StepLengthInMM" type="double" pass="in" description="Step length in mm. MUST be positive." />
+		</method>
+
+		<method name="GetPowerRampStepLength" description="Returns the length of the mark steps that are used for power ramps along hatches.">
+			<param name="StepLengthInMM" type="double" pass="return" description="Step length in mm." />
+		</method>
+
+		<method name="SetPowerRampSubdivision" description="Sets which parts of a laser power ramp are split into steps. Default is OnPowerChange with a tolerance of 0.001 W. A segment profile can override them with the values subdivision (0 = OnPowerChange, 1 = Always) and tolerance (in W) in the namespace http://schemas.scanlab.com/powerramp/2026/12.">
+			<param name="Subdivision" type="enum" class="PowerRampSubdivision" pass="in" description="Subdivision mode." />
+			<param name="ToleranceInWatts" type="double" pass="in" description="Laser power differences up to this value count as constant power. Only used by OnPowerChange. MUST be 0 or positive." />
+		</method>
+
+		<method name="GetPowerRampSubdivision" description="Returns which parts of a laser power ramp are split into steps.">
+			<param name="Subdivision" type="enum" class="PowerRampSubdivision" pass="out" description="Subdivision mode." />
+			<param name="ToleranceInWatts" type="double" pass="out" description="Laser power tolerance in watts." />
+		</method>
+
+		<method name="SetQueueTimeout" description="Sets the time that the list queue may make no progress before DrawLayer fails.">
+			<param name="TimeoutInMilliseconds" type="uint32" pass="in" description="Timeout in milliseconds. MUST be positive." />
+		</method>
+
+		<method name="GetQueueTimeout" description="Returns the time that the list queue may make no progress before DrawLayer fails.">
+			<param name="TimeoutInMilliseconds" type="uint32" pass="return" description="Timeout in milliseconds." />
+		</method>
+
+		<method name="GotoXY" description="Moves the scanner immediately to a position. Fails while a list is executing.">
+			<param name="X" type="double" pass="in" description="X coordinate in mm." />
+			<param name="Y" type="double" pass="in" description="Y coordinate in mm." />
+		</method>
+
+		<method name="WriteAnalogOut" description="Writes an analog output immediately.">
+			<param name="Port" type="uint32" pass="in" description="Analog port. MUST be 1 or 2." />
+			<param name="Value" type="double" pass="in" description="Value between 0 and 1." />
+		</method>
+
+		<method name="WriteDigitalOut" description="Writes the 16 bit digital output port immediately.">
+			<param name="Value" type="uint32" pass="in" description="Value of the port. MUST be smaller than 65536." />
+		</method>
+
+		<method name="ReadDigitalIn" description="Reads the 16 bit digital input port.">
+			<param name="Value" type="uint32" pass="return" description="Value of the port." />
+		</method>
+
+		<method name="GetStatus" description="Returns the execution status of the list queue.">
+			<param name="Busy" type="bool" pass="out" description="Flag if the list is executing." />
+			<param name="Position" type="uint32" pass="out" description="Position in the list queue." />
+		</method>
+
+		<method name="GetListSpace" description="Returns the free entries of the list queue.">
+			<param name="ListSpace" type="uint32" pass="return" description="Free entries." />
+		</method>
+
+		<method name="GetHeadStatus" description="Returns the status of a scan head.">
+			<param name="Head" type="uint32" pass="in" description="Scan head. MUST be 1 or 2." />
+			<param name="PositionXOK" type="bool" pass="out" description="Flag if the X axis has reached its position." />
+			<param name="PositionYOK" type="bool" pass="out" description="Flag if the Y axis has reached its position." />
+			<param name="TemperatureOK" type="bool" pass="out" description="Flag if the temperature is OK." />
+			<param name="PowerOK" type="bool" pass="out" description="Flag if the power supply is OK." />
+		</method>
+
+		<method name="GetXYPosition" description="Returns the current position of the scanner in bits.">
+			<param name="X" type="int32" pass="out" description="X coordinate in bits." />
+			<param name="Y" type="int32" pass="out" description="Y coordinate in bits." />
+		</method>
+
+		<method name="GetStartStopInfo" description="Returns the start and stop bits of the board. The bits are reset by reading.">
+			<param name="Value" type="uint32" pass="return" description="Start and stop bits. See get_startstop_info in the RTC4 manual." />
+		</method>
+
+		<method name="BeginList" description="Starts a list of low level commands. Coordinates are in build plate mm and are mapped like toolpath coordinates.">
+		</method>
+
+		<method name="AddJump" description="Adds a jump to the list.">
+			<param name="X" type="double" pass="in" description="X coordinate in mm." />
+			<param name="Y" type="double" pass="in" description="Y coordinate in mm." />
+		</method>
+
+		<method name="AddMark" description="Adds a mark to the list.">
+			<param name="X" type="double" pass="in" description="X coordinate in mm." />
+			<param name="Y" type="double" pass="in" description="Y coordinate in mm." />
+		</method>
+
+		<method name="AddSetPower" description="Adds a laser power change to the list.">
+			<param name="LaserPowerInWatts" type="double" pass="in" description="Laser power in watts." />
+		</method>
+
+		<method name="AddSetJumpSpeed" description="Adds a jump speed change to the list.">
+			<param name="JumpSpeedInMMPerSecond" type="double" pass="in" description="Jump speed in mm per second." />
+		</method>
+
+		<method name="AddSetMarkSpeed" description="Adds a mark speed change to the list.">
+			<param name="MarkSpeedInMMPerSecond" type="double" pass="in" description="Mark speed in mm per second." />
+		</method>
+
+		<method name="AddSetFocus" description="Adds a focus change to the list. Non-zero values need the 3D option.">
+			<param name="FocusInMM" type="double" pass="in" description="Focus in mm." />
+		</method>
+
+		<method name="AddDelay" description="Adds a delay to the list. The delay is rounded to 10 microseconds.">
+			<param name="DelayInMicroseconds" type="double" pass="in" description="Delay in microseconds." />
+		</method>
+
+		<method name="AddSetDigitalOut" description="Adds a change of the 16 bit digital output port to the list.">
+			<param name="Value" type="uint32" pass="in" description="Value of the port. MUST be smaller than 65536." />
+		</method>
+
+		<method name="AddSetAnalogOut" description="Adds a change of an analog output to the list.">
+			<param name="Port" type="uint32" pass="in" description="Analog port. MUST be 1 or 2." />
+			<param name="Value" type="double" pass="in" description="Value between 0 and 1." />
+		</method>
+
+		<method name="GetListCommandCount" description="Returns the number of commands in the open list.">
+			<param name="CommandCount" type="uint32" pass="return" description="Number of commands." />
+		</method>
+
+		<method name="ExecuteListAndWait" description="Streams the open list to the board, waits until it has been executed and closes the list.">
+		</method>
+
+		<method name="Stop" description="Stops the execution of the list and disables the laser. Can be called from another thread while a layer is drawn.">
+		</method>
+
+		<method name="EnableLayerRecording" description="Records two signals for each subsequent layer. The board records 32768 samples per channel.">
+			<param name="Signal1" type="enum" class="RTC4RecordingSignal" pass="in" description="Signal of channel 1." />
+			<param name="Signal2" type="enum" class="RTC4RecordingSignal" pass="in" description="Signal of channel 2." />
+			<param name="SamplePeriodInMicroseconds" type="uint32" pass="in" description="Sample period in microseconds. MUST be a multiple of 10 up to 655350. 0 chooses the period from the estimated layer duration." />
+		</method>
+
+		<method name="DisableLayerRecording" description="Stops recording subsequent layers.">
+		</method>
+
+		<method name="HasRecording" description="Returns if a recording of the last layer is available.">
+			<param name="HasRecording" type="bool" pass="return" description="Flag if a recording is available." />
+		</method>
+
+		<method name="GetRecordingSamplePeriod" description="Returns the sample period of the last recording.">
+			<param name="SamplePeriodInMicroseconds" type="uint32" pass="return" description="Sample period in microseconds." />
+		</method>
+
+		<method name="GetRecordedSamples" description="Returns the samples of a channel of the last recording.">
+			<param name="Channel" type="uint32" pass="in" description="Channel. MUST be 1 or 2." />
+			<param name="Samples" type="basicarray" class="int32" pass="out" description="Recorded samples." />
+		</method>
+
+		<method name="AddRecordingToDataTable" description="Adds the samples of a channel of the last recording as column to a data table.">
+			<param name="Channel" type="uint32" pass="in" description="Channel. MUST be 1 or 2." />
+			<param name="DataTable" type="class" class="LibMCEnv:DataTable" pass="in" description="Data table." />
+			<param name="ColumnIdentifier" type="string" pass="in" description="Identifier of the column." />
+			<param name="ColumnDescription" type="string" pass="in" description="Description of the column." />
+		</method>
+
+		<method name="GetLastLayerStatistics" description="Returns statistics of the last layer or list.">
+			<param name="CommandCount" type="uint32" pass="out" description="Number of list commands." />
+			<param name="EstimatedDurationInMilliseconds" type="double" pass="out" description="Estimated duration of the execution." />
+			<param name="DurationInMilliseconds" type="double" pass="out" description="Measured duration of streaming and execution." />
+		</method>
+
+	</class>
+
+
+	<class name="Driver_ScanLab_RTC4" parent="Driver" description="A LaserScanner Driver for a single laser ScanLAB RTC4 PCIe card. Derives from Driver and not from Driver_ScanLab, because the members of Driver_ScanLab are bound to the RTC6 SDK.">
+
+		<method name="SetToSimulationMode" description="Turns the driver into a simulation mode. MUST be called before Initialise.">
+		</method>
+
+		<method name="IsSimulationMode" description="Returns if the driver is in simulation mode.">
+			<param name="SimulationModeEnabled" type="bool" pass="return" description="Flag if driver is in simulation mode." />
+		</method>
+
+		<method name="IsInitialized" description="Returns if the driver is initialized.">
+			<param name="IsInitialized" type="bool" pass="return" description="Flag if driver is initialized." />
+		</method>
+
+		<method name="LoadSDK" description="Loads the RTC4 SDK from the driver resources.">
+			<param name="ResourceName" type="string" pass="in" description="Resource name of the RTC4 DLL." />
+		</method>
+
+		<method name="LoadCustomSDK" description="Loads the RTC4 SDK from an external source.">
+			<param name="ScanlabDLL" type="basicarray" class="uint8" pass="in" description="Byte array of the RTC4 DLL." />
+		</method>
+
+		<method name="EnableJournaling" description="Enables journaling of the SDK. MUST be called before LoadSDK or LoadCustomSDK.">
+		</method>
+
+		<method name="SetProgramFile" description="Sets the program file from the driver resources. Initialise loads it onto the board.">
+			<param name="ResourceName" type="string" pass="in" description="Resource name of the program file (RTC4D2.hex or RTC4D3.hex)." />
+		</method>
+
+		<method name="SetCustomProgramFile" description="Sets the program file from a binary array. Initialise loads it onto the board.">
+			<param name="ProgramFile" type="basicarray" class="uint8" pass="in" description="Content of the program file." />
+		</method>
+
+		<method name="Initialise" description="Finds the board with the given serial number, loads the program file and enables the circular list queue.">
+			<param name="SerialNumber" type="uint32" pass="in" description="Serial number of the board. 0 takes the first board." />
+			<param name="LaserIndex" type="uint32" pass="in" description="Laser index of the toolpath segments that this board draws." />
+		</method>
+
+		<method name="GetSerialNumber" description="Returns the serial number of the board. Fails if driver has not been initialized.">
+			<param name="SerialNumber" type="uint32" pass="return" description="Serial number." />
+		</method>
+
+		<method name="GetLaserIndex" description="Returns the laser index. Fails if driver has not been initialized.">
+			<param name="LaserIndex" type="uint32" pass="return" description="Laser index." />
+		</method>
+
+		<method name="GetContext" description="Returns the context of the board. Fails if driver has not been initialized.">
+			<param name="Instance" type="class" class="RTC4Context" pass="return" description="RTC4 context." />
+		</method>
+
+		<method name="SetCorrectionFile" description="Loads a correction file without scaling, rotation or offset and sets the calibration factor.">
+			<param name="CorrectionFile" type="basicarray" class="uint8" pass="in" description="Content of the correction file (.ctb)." />
+			<param name="TableNumber" type="uint32" pass="in" description="Correction table. MUST be 1 or 2." />
+			<param name="CalibrationFactor" type="double" pass="in" description="Bits per mm. MUST be positive." />
+		</method>
+
+		<method name="ConfigureLaserMode" description="Configures the laser mode, the power output and a linear power calibration.">
+			<param name="LaserMode" type="enum" class="LaserMode" pass="in" description="Laser mode. MUST be CO2, YAG1, YAG2 or YAG3." />
+			<param name="PowerOutput" type="enum" class="RTC4PowerOutput" pass="in" description="Power output." />
+			<param name="MaxLaserPowerInWatts" type="double" pass="in" description="Laser power at 100 percent in watts. MUST be positive." />
+		</method>
+
+		<method name="SetLaserSignalTiming" description="Sets the laser signal timing.">
+			<param name="HalfPeriodInMicroseconds" type="double" pass="in" description="Half period of the laser signal in microseconds." />
+			<param name="PulseWidth1InMicroseconds" type="double" pass="in" description="Pulse width of laser signal 1 in microseconds." />
+			<param name="PulseWidth2InMicroseconds" type="double" pass="in" description="Pulse width of laser signal 2 in microseconds." />
+		</method>
+
+		<method name="SetStandby" description="Sets the standby pulses of the laser signal.">
+			<param name="HalfPeriodInMicroseconds" type="double" pass="in" description="Half period of the standby pulses in microseconds. 0 disables standby pulses." />
+			<param name="PulseWidthInMicroseconds" type="double" pass="in" description="Pulse width of the standby pulses in microseconds." />
+		</method>
+
+		<method name="ConfigureDelays" description="Sets the laser and scanner delays.">
+			<param name="LaserOnDelayInMicroseconds" type="double" pass="in" description="Laser on delay in microseconds." />
+			<param name="LaserOffDelayInMicroseconds" type="double" pass="in" description="Laser off delay in microseconds." />
+			<param name="MarkDelayInMicroseconds" type="double" pass="in" description="Mark delay in microseconds." />
+			<param name="JumpDelayInMicroseconds" type="double" pass="in" description="Jump delay in microseconds." />
+			<param name="PolygonDelayInMicroseconds" type="double" pass="in" description="Polygon delay in microseconds." />
+		</method>
+
+		<method name="EnableAttributeFilter" description="Only draws toolpath segments with a specific integer attribute value.">
+			<param name="AttributeNameSpace" type="string" pass="in" description="Namespace of the segment attribute." />
+			<param name="AttributeName" type="string" pass="in" description="Name of the segment attribute." />
+			<param name="AttributeValue" type="int64" pass="in" description="Value of the segment attribute." />
+		</method>
+
+		<method name="DisableAttributeFilter" description="Draws all toolpath segments of the laser index.">
+		</method>
+
+		<method name="DrawLayer" description="Draws a layer of a build stream and waits until it has been executed.">
+			<param name="StreamUUID" type="string" pass="in" description="UUID of the build stream. Must have been loaded in memory by the system." />
+			<param name="LayerIndex" type="uint32" pass="in" description="Layer index of the build file." />
+		</method>
+
+		<method name="Stop" description="Stops the execution of the current layer. Can be called from another thread.">
+		</method>
+
+		<method name="SetQueueTimeout" description="Sets the time that the list queue may make no progress before DrawLayer fails.">
+			<param name="TimeoutInMilliseconds" type="uint32" pass="in" description="Timeout in milliseconds. MUST be positive." />
+		</method>
+
+		<method name="GetQueueTimeout" description="Returns the time that the list queue may make no progress before DrawLayer fails.">
+			<param name="TimeoutInMilliseconds" type="uint32" pass="return" description="Timeout in milliseconds." />
 		</method>
 
 	</class>

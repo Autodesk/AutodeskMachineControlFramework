@@ -38,8 +38,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <mutex>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "common_chrono.hpp"
+#include "libmcdata_dynamic.hpp"
 
 namespace AMC {
 
@@ -48,7 +50,13 @@ namespace AMC {
 	amcDeclareDependingClass(CAPISessionHandler, PAPISessionHandler);
 	amcDeclareDependingClass(CParameterHandler, PParameterHandler);
 	amcDeclareDependingClass(CUIFrontendDefinition, PUIFrontendDefinition);
+	amcDeclareDependingClass(CUIClientAction, PUIClientAction);
 	
+	class CAPIUserSessionInfo {
+	public:
+		std::string m_sSessionUUID;
+		uint64_t m_nLastActivityMicroseconds;
+	};
 
 	class CAPISessionHandler {
 	private:
@@ -56,12 +64,18 @@ namespace AMC {
 		std::mutex m_Mutex;
 
 		std::map <std::string, PAPISession> m_SessionMap;
+
+		AMCCommon::PChrono m_pGlobalChrono;
+		LibMCData::PDataModel m_pDataModel;
+
+		uint64_t m_nSessionTimeoutSeconds;
+		uint64_t m_nUnauthSessionTimeoutSeconds;
 			
 	protected:
 			
 	public:
 
-		CAPISessionHandler();
+		CAPISessionHandler(AMCCommon::PChrono pGlobalChrono, LibMCData::PDataModel pDataModel);
 		virtual ~CAPISessionHandler();
 
 		PAPIAuth createAuthentication(const std::string& sAuthorizationJSON, AMCCommon::PChrono pGlobalChrono);
@@ -79,6 +93,37 @@ namespace AMC {
 		std::string getSessionToken(const std::string& sSessionUUID);
 
 		bool sessionIsAuthenticated(const std::string& sSessionUUID);
+
+		void setSessionTimeout(uint64_t nAuthSeconds, uint64_t nUnauthSeconds);
+
+		void deactivateSession(const std::string& sSessionUUID);
+
+		// Ends all sessions of a user, including pending logins. Returns the number of ended sessions.
+		uint32_t deactivateSessionsOfUser(const std::string& sUserUUID, const std::string& sExceptSessionUUID);
+
+		// Returns the authenticated sessions of a user.
+		std::vector<CAPIUserSessionInfo> getSessionsOfUser(const std::string& sUserUUID);
+
+		// Returns the authenticated sessions of all users, keyed by user UUID.
+		std::map<std::string, std::vector<CAPIUserSessionInfo>> getSessionsOfAllUsers();
+
+		void cleanupExpiredSessions();
+
+		// Marks the session as active without a request, e.g. while it has an open event stream.
+		// Returns false if the session does not exist anymore.
+		bool refreshSessionActivity(const std::string& sSessionUUID);
+
+		// Returns false if the session does not exist or is not authenticated. sUserUUID receives its user.
+		bool getAuthorizedUserForSession(const std::string& sSessionUUID, std::string& sUserUUID);
+
+		// Queues a client action for the browser tabs of a session. sStreamUUID tags a download action with its
+		// stream, so that a cancelled download can drop it. Returns false if the session does not exist.
+		bool enqueueClientActionForSession(const std::string& sSessionUUID, PUIClientAction pAction, const std::string& sStreamUUID);
+
+		// Drops the unclaimed actions of a stream from all sessions.
+		void removeClientActionsOfStream(const std::string& sStreamUUID);
+
+		bool hasUnclaimedClientActionsOfStream(const std::string& sStreamUUID);
 
 	};
 

@@ -78,6 +78,14 @@ public:
 
 	INLightDriverBoard* GetNLightDriverBoard() override;
 
+	IRaylaseIOCycle* CreateIOCycle(const LibMCDriver_Raylase_uint32 nCycleID) override;
+
+	bool IOCycleExists(const LibMCDriver_Raylase_uint32 nCycleID) override;
+
+	IRaylaseIOCycle* GetIOCycle(const LibMCDriver_Raylase_uint32 nCycleID) override;
+
+	void RemoveIOCycle(const LibMCDriver_Raylase_uint32 nCycleID) override;
+
 	IRaylaseCommandLog* RetrieveLatestLog() override;
 
 	void LaserOn() override;
@@ -101,6 +109,12 @@ public:
 	void AddPartSuppression(const std::string& sPartUUID, const LibMCDriver_Raylase::ePartSuppressionMode eSuppressionMode) override;
 
 	void ClearAllPartSuppressions() override;
+
+	void SetLaserPowerPolicy(const LibMCDriver_Raylase::eLaserPowerPolicy ePolicy) override;
+
+	LibMCDriver_Raylase::eLaserPowerPolicy GetLaserPowerPolicy() override;
+
+	bool CheckBuildLaserPowerRange(LibMCEnv::PBuild pBuild, LibMCDriver_Raylase_double & dMinPowerInWatts, LibMCDriver_Raylase_double & dMaxPowerInWatts) override;
 
 	void RemovePartSuppression(const std::string& sPartUUID) override;
 

@@ -42,6 +42,11 @@ Abstract: This is a stub class definition of CMachineConfigurationType
 #include "libmcdata_machineconfigurationversion.hpp"
 #include "libmcdata_machineconfigurationversioniterator.hpp"
 #include "libmcdata_machineconfigurationtypeiterator.hpp"
+#include "libmcdata_machineconfigurationasset.hpp"
+#include "libmcdata_machineconfigurationassetiterator.hpp"
+
+#include <memory>
+#include <cstdint>
 
 using namespace LibMCData::Impl;
 
@@ -228,7 +233,36 @@ IMachineConfigurationXSD* CMachineConfigurationType::FindXSDByUUID(const std::st
 
 IMachineConfigurationXSD* CMachineConfigurationType::FindXSDByNumericVersion(const LibMCData_uint32 nXSDNumericVersion)
 {
-	return CMachineConfigurationXSD::findXSDByNumericVersion(m_pSQLHandler, nXSDNumericVersion);
+	return CMachineConfigurationXSD::findXSDByNumericVersion(m_pSQLHandler, m_sUUID, nXSDNumericVersion);
+}
+
+IMachineConfigurationXSD* CMachineConfigurationType::RegisterXSDVersion(const std::string& sXSDString, const LibMCData_uint32 nXSDVersion)
+{
+	return CMachineConfigurationXSD::registerXSDVersionForType(m_pSQLHandler, m_sUUID, sXSDString, nXSDVersion);
+}
+
+bool CMachineConfigurationType::HasXSDVersion(const LibMCData_uint32 nXSDVersion)
+{
+	auto pStatement = m_pSQLHandler->prepareStatement("SELECT uuid FROM machineconfiguration_xsds WHERE typeuuid = ? AND schemaversionnumber = ?");
+	pStatement->setString(1, m_sUUID);
+	pStatement->setInt(2, nXSDVersion);
+	return pStatement->nextRow();
+}
+
+std::string CMachineConfigurationType::GetLatestEditedVersionUUID(const LibMCData_uint32 nReaderSchemaVersion)
+{
+	auto pStatement = m_pSQLHandler->prepareStatement(
+		"SELECT versions.uuid FROM machineconfiguration_versions AS versions "
+		"INNER JOIN machineconfiguration_xsds AS xsds ON versions.xsduuid = xsds.uuid "
+		"WHERE xsds.typeuuid = ? AND xsds.schemaversionnumber <= ? "
+		"AND versions.parentversionuuid IS NOT NULL AND versions.parentversionuuid <> '' AND versions.parentversionuuid <> '00000000-0000-0000-0000-000000000000' "
+		"ORDER BY versions.configurationversionnumber DESC LIMIT 1");
+	pStatement->setString(1, m_sUUID);
+	pStatement->setInt(2, nReaderSchemaVersion);
+	if (!pStatement->nextRow())
+		return "";
+
+	return AMCCommon::CUtils::normalizeUUIDString(pStatement->getColumnString(1));
 }
 
 IMachineConfigurationXSD* CMachineConfigurationType::RegisterNewXSD(const std::string & sXSDString, const LibMCData_uint32 nXSDVersion)
@@ -296,7 +330,11 @@ IMachineConfigurationVersion* CMachineConfigurationType::GetActiveConfigurationV
 
 IMachineConfigurationVersion* CMachineConfigurationType::GetLatestConfigurationVersion()
 {
-	auto pLatestXSD = CMachineConfigurationXSD::getLatestXSDForType(m_pSQLHandler, m_sUUID);
+	// Wrap the returned raw pointer to avoid leaking it and to guard against a
+	// type that has been registered but has no XSD version yet (returns null).
+	std::unique_ptr<IMachineConfigurationXSD> pLatestXSD(CMachineConfigurationXSD::getLatestXSDForType(m_pSQLHandler, m_sUUID));
+	if (pLatestXSD.get() == nullptr)
+		return nullptr;
 
 	return CMachineConfigurationVersion::getLatestConfigurationVersionForXSD(m_pSQLHandler, pLatestXSD->GetUUID());
 }
@@ -331,4 +369,131 @@ void CMachineConfigurationType::SetActiveConfigurationVersion(const std::string&
 	pStatement->setString(1, sNormalizedUUID);
 	pStatement->setString(2, m_sUUID);
 	pStatement->execute();
+}
+
+IMachineConfigurationAsset* CMachineConfigurationType::CreateAsset(const std::string& sStreamUUID, const std::string& sSHA256, const std::string& sAssetClass, const std::string& sFileName, const std::string& sMimeType, const LibMCData_uint64 nSize, const std::string& sDescription, const std::string& sOrigin, const std::string& sUserUUID)
+{
+	if (m_pSQLHandler.get() == nullptr)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
+
+	std::string sNormalizedStreamUUID = AMCCommon::CUtils::normalizeUUIDString(sStreamUUID);
+	std::string sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
+	std::string sNormalizedSHA256;
+	try {
+		sNormalizedSHA256 = AMCCommon::CUtils::normalizeSHA256String(sSHA256);
+	}
+	catch (...) {
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET, "invalid SHA256: " + sSHA256);
+	}
+	if (sAssetClass.empty() || (sAssetClass.length() > 256))
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET, "invalid asset class");
+	if (sFileName.empty() || (sFileName.length() > 256))
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET, "invalid file name");
+	if (sMimeType.empty() || (sMimeType.length() > 256))
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET, "invalid mime type");
+	if ((sDescription.length() > 1024) || (sOrigin.length() > 256))
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET, "description or origin too long");
+	if (nSize > (LibMCData_uint64)INT64_MAX)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET, "invalid size");
+
+	auto pStreamStatement = m_pSQLHandler->prepareStatement("SELECT uuid FROM storage_streams WHERE uuid = ?");
+	pStreamStatement->setString(1, sNormalizedStreamUUID);
+	if (!pStreamStatement->nextRow())
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDMACHINECONFIGURATIONASSET, "storage stream not found: " + sNormalizedStreamUUID);
+	pStreamStatement = nullptr;
+
+	if (CMachineConfigurationAsset::findBySHA256(m_pSQLHandler, m_sUUID, sNormalizedSHA256).get() != nullptr)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_MACHINECONFIGURATIONASSETALREADYEXISTS, sNormalizedSHA256);
+
+	std::string sNewUUID = AMCCommon::CUtils::createUUID();
+	AMCCommon::CChrono chrono;
+	std::string sTimestamp = chrono.getUTCTimeInISO8601();
+
+	auto pInsert = m_pSQLHandler->prepareStatement(
+		"INSERT INTO machineconfiguration_assets (uuid, typeuuid, streamuuid, sha256, assetclass, filename, mimetype, size, description, origin, useruuid, timestamp) "
+		"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+	pInsert->setString(1, sNewUUID);
+	pInsert->setString(2, m_sUUID);
+	pInsert->setString(3, sNormalizedStreamUUID);
+	pInsert->setString(4, sNormalizedSHA256);
+	pInsert->setString(5, sAssetClass);
+	pInsert->setString(6, sFileName);
+	pInsert->setString(7, sMimeType);
+	pInsert->setInt64(8, (int64_t)nSize);
+	pInsert->setString(9, sDescription);
+	pInsert->setString(10, sOrigin);
+	pInsert->setString(11, sNormalizedUserUUID);
+	pInsert->setString(12, sTimestamp);
+	pInsert->execute();
+
+	return new CMachineConfigurationAsset(sNewUUID, m_sUUID, sNormalizedStreamUUID, sNormalizedSHA256, sAssetClass, sFileName, sMimeType, nSize, sDescription, sOrigin, sNormalizedUserUUID, sTimestamp);
+}
+
+IMachineConfigurationAsset* CMachineConfigurationType::FindAssetByUUID(const std::string& sAssetUUID)
+{
+	auto pAsset = CMachineConfigurationAsset::findByUUID(m_pSQLHandler, m_sUUID, sAssetUUID);
+	if (pAsset.get() == nullptr)
+		return nullptr;
+
+	return CMachineConfigurationAsset::makeFrom(pAsset.get());
+}
+
+IMachineConfigurationAsset* CMachineConfigurationType::FindAssetBySHA256(const std::string& sSHA256)
+{
+	auto pAsset = CMachineConfigurationAsset::findBySHA256(m_pSQLHandler, m_sUUID, sSHA256);
+	if (pAsset.get() == nullptr)
+		return nullptr;
+
+	return CMachineConfigurationAsset::makeFrom(pAsset.get());
+}
+
+IMachineConfigurationAssetIterator* CMachineConfigurationType::ListAssets(const std::string& sAssetClass)
+{
+	if (m_pSQLHandler.get() == nullptr)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
+
+	std::string sQuery = "SELECT " + CMachineConfigurationAsset::getSelectColumns() + " FROM machineconfiguration_assets WHERE typeuuid = ?";
+	if (!sAssetClass.empty())
+		sQuery += " AND assetclass = ?";
+	sQuery += " ORDER BY timestamp DESC";
+
+	auto pStatement = m_pSQLHandler->prepareStatement(sQuery);
+	pStatement->setString(1, m_sUUID);
+	if (!sAssetClass.empty())
+		pStatement->setString(2, sAssetClass);
+
+	auto pIterator = std::make_unique<CMachineConfigurationAssetIterator>();
+	while (pStatement->nextRow())
+		pIterator->AddAsset(CMachineConfigurationAsset::makeFromStatement(pStatement.get()));
+
+	return pIterator.release();
+}
+
+IMachineConfigurationVersionIterator* CMachineConfigurationType::ListVersionsReferencingAsset(const std::string& sAssetUUID)
+{
+	if (m_pSQLHandler.get() == nullptr)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDPARAM);
+
+	auto pAsset = CMachineConfigurationAsset::findByUUID(m_pSQLHandler, m_sUUID, sAssetUUID);
+	if (pAsset.get() == nullptr)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONASSET, sAssetUUID);
+
+	auto pStatement = m_pSQLHandler->prepareStatement(
+		"SELECT DISTINCT v.uuid, v.xsduuid, v.configurationversionnumber, v.parentversionuuid, v.configurationxmlstring, v.useruuid, v.timestamp, v.name "
+		"FROM machineconfiguration_assetreferences r "
+		"JOIN machineconfiguration_versions v ON v.uuid = r.versionuuid "
+		"WHERE r.assetuuid = ? "
+		"ORDER BY v.timestamp ASC, v.configurationversionnumber ASC");
+	pStatement->setString(1, pAsset->GetUUID());
+
+	auto pIterator = std::make_unique<CMachineConfigurationVersionIterator>();
+	while (pStatement->nextRow()) {
+		auto pVersion = std::make_shared<CMachineConfigurationVersion>(m_pSQLHandler,
+			pStatement->getColumnString(1), pStatement->getColumnString(2), (LibMCData_uint32)pStatement->getColumnInt(3),
+			pStatement->getColumnString(4), pStatement->getColumnString(5), pStatement->getColumnString(6),
+			pStatement->getColumnString(7), pStatement->getColumnString(8));
+		pIterator->AddVersion(pVersion);
+	}
+
+	return pIterator.release();
 }

@@ -46,6 +46,8 @@ Abstract: This is the class declaration of CMachineConfigurationHandler
 
 // Include custom headers here.
 #include "libmcdata_dynamic.hpp"
+#include "amc_statemachinedata.hpp"
+#include "amc_resourcepackage.hpp"
 
 namespace LibMCEnv {
 namespace Impl {
@@ -59,10 +61,12 @@ class CMachineConfigurationHandler : public virtual IMachineConfigurationHandler
 private:
 
 	LibMCData::PDataModel m_pDataModel;
+	AMC::PStateMachineData m_pStateMachineData;
+	AMC::PResourcePackage m_pResourcePackage;
 
 public:
 
-    CMachineConfigurationHandler (LibMCData::PDataModel pDataModel);
+    CMachineConfigurationHandler (LibMCData::PDataModel pDataModel, AMC::PStateMachineData pStateMachineData, AMC::PResourcePackage pResourcePackage = nullptr);
 
     virtual ~CMachineConfigurationHandler();
 

@@ -76,6 +76,10 @@ class IScatterPlotDataChannel;
 class IScatterPlotDataChannelIterator;
 class IDataTableScatterPlotOptions;
 class IDataTable;
+class IDataCaptureOptions;
+class IDataCaptureChunk;
+class IDataCapture;
+class IDataTableReader;
 class IDataSeries;
 class IDateTimeDifference;
 class IDateTime;
@@ -92,6 +96,7 @@ class IToolpathLayer;
 class IToolpathAccessor;
 class IBuildExecution;
 class IBuildExecutionIterator;
+class IBuildIterator;
 class IBuild;
 class IWorkingFileProcess;
 class IWorkingFile;
@@ -116,6 +121,8 @@ class ISignalHandler;
 class IBaseTempStreamWriter;
 class ITempStreamWriter;
 class IZIPStreamWriter;
+class IZIPEntryExtractor;
+class IZIPStreamReader;
 class IStreamReader;
 class IUniformJournalSampling;
 class IJournalVariable;
@@ -123,15 +130,54 @@ class IAlert;
 class IAlertIterator;
 class ILogEntryList;
 class IJournalHandler;
+class ITelemetryInterval;
+class ITelemetryIntervalIterator;
+class ITelemetryChannelStatistics;
+class ITelemetryHandler;
 class IUserDetailList;
 class IUserManagementHandler;
+class IScalarFunction;
+class IEnumeration;
+class IUUIDList;
+class IMachineConfigurationAsset;
+class IMachineConfigurationAssetIterator;
 class IMachineConfigurationXSD;
 class IMachineConfigurationXSDIterator;
 class IMachineConfigurationVersion;
 class IMachineConfigurationVersionIterator;
+class IMachineConfiguration;
 class IMachineConfigurationType;
 class IMachineConfigurationTypeIterator;
 class IMachineConfigurationHandler;
+class ILibraryGroup;
+class ILibraryGroupIterator;
+class ILibraryEntryVersion;
+class ILibraryEntryVersionIterator;
+class ILibraryEntryWorkingCopy;
+class ILibraryEntry;
+class ILibraryEntryIterator;
+class ILibraryKind;
+class ILibraryKindIterator;
+class ILibraryHandler;
+class ITelemetryMarkerScope;
+class ITelemetryChannel;
+class IFormula;
+class IOperationParameterDefinition;
+class IOperationParameterDefinitionIterator;
+class IOperationParameterContainer;
+class IOperationItemListDefinition;
+class IOperationItemListDefinitionIterator;
+class IOperationTypeDefinition;
+class IOperationTypeDefinitionIterator;
+class IOperationItem;
+class IOperation;
+class IOperationIterator;
+class IOperationSequence;
+class IOperationSequenceIterator;
+class IOperationSequenceValidationResult;
+class IOperationSequenceHandler;
+class IDispatchedOperation;
+class IOperationSequenceExecution;
 class IStateEnvironment;
 class IUIItem;
 class IUIEnvironment;
@@ -239,6 +285,31 @@ template <class T1, class T2, class T3, class T4, class T5> class ParameterCache
 			param3 = m_param3;
 			param4 = m_param4;
 			param5 = m_param5;
+		}
+};
+
+template <class T1, class T2, class T3, class T4, class T5, class T6> class ParameterCache_6 : public ParameterCache {
+	private:
+		T1 m_param1;
+		T2 m_param2;
+		T3 m_param3;
+		T4 m_param4;
+		T5 m_param5;
+		T6 m_param6;
+	public:
+		ParameterCache_6 (const T1 & param1, const T2 & param2, const T3 & param3, const T4 & param4, const T5 & param5, const T6 & param6)
+			: m_param1 (param1), m_param2 (param2), m_param3 (param3), m_param4 (param4), m_param5 (param5), m_param6 (param6)
+		{
+		}
+
+		void retrieveData (T1 & param1, T2 & param2, T3 & param3, T4 & param4, T5 & param5, T6 & param6)
+		{
+			param1 = m_param1;
+			param2 = m_param2;
+			param3 = m_param3;
+			param4 = m_param4;
+			param5 = m_param5;
+			param6 = m_param6;
 		}
 };
 
@@ -788,9 +859,29 @@ public:
 	* @param[in] dDPIValueX - DPI Value in X. MUST be positive.
 	* @param[in] dDPIValueY - DPI Value in Y. MUST be positive.
 	* @param[in] ePixelFormat - Pixel format to use. Might lose color and alpha information.
-	* @return Image instance containing the PNG image.
+	* @return Image instance containing the JPEG image.
 	*/
 	virtual IImageData * LoadJPEGImage(const LibMCEnv_uint64 nJPEGDataBufferSize, const LibMCEnv_uint8 * pJPEGDataBuffer, const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY, const LibMCEnv::eImagePixelFormat ePixelFormat) = 0;
+
+	/**
+	* IImageLoader::LoadPNGImageFromResource - creates an image object from a machine PNG resource data.
+	* @param[in] sResourceName - PNG Data Resource Name. Fails if image cannot be loaded.
+	* @param[in] dDPIValueX - DPI Value in X. MUST be positive.
+	* @param[in] dDPIValueY - DPI Value in Y. MUST be positive.
+	* @param[in] ePixelFormat - Pixel format to use. Might lose color and alpha information.
+	* @return Image instance containing the PNG image.
+	*/
+	virtual IImageData * LoadPNGImageFromResource(const std::string & sResourceName, const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY, const LibMCEnv::eImagePixelFormat ePixelFormat) = 0;
+
+	/**
+	* IImageLoader::LoadJPEGImageFromResource - creates an image object from a machine JPEG resource data.
+	* @param[in] sResourceName - JPEG Data Resource Name. Fails if image cannot be loaded.
+	* @param[in] dDPIValueX - DPI Value in X. MUST be positive.
+	* @param[in] dDPIValueY - DPI Value in Y. MUST be positive.
+	* @param[in] ePixelFormat - Pixel format to use. Might lose color and alpha information.
+	* @return Image instance containing the JPEG image.
+	*/
+	virtual IImageData * LoadJPEGImageFromResource(const std::string & sResourceName, const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY, const LibMCEnv::eImagePixelFormat ePixelFormat) = 0;
 
 	/**
 	* IImageLoader::CreateImageFromRawRGB24Data - creates an image object from raw RGB24 Data. (3 bytes per pixel)
@@ -1439,6 +1530,12 @@ public:
 	virtual LibMCEnv_uint32 GetRowCount() = 0;
 
 	/**
+	* IDataTable::GetRowCount64 - Returns the current row count as 64 bit value. GetRowCount is kept for ABI compatibility and truncates large row counts.
+	* @return Number of rows.
+	*/
+	virtual LibMCEnv_uint64 GetRowCount64() = 0;
+
+	/**
 	* IDataTable::GetColumnCount - Returns the current column count.
 	* @return Number of columns.
 	*/
@@ -1519,6 +1616,33 @@ public:
 	virtual void GetUint64ColumnValues(const std::string & sIdentifier, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_uint64 * pValuesBuffer) = 0;
 
 	/**
+	* IDataTable::GetFloatColumnValues - Returns the values of a float (32 bit) column. Will fail if column does not exist or type is not float.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[out] pValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pValuesBuffer - single buffer of Value array of a column.
+	*/
+	virtual void GetFloatColumnValues(const std::string & sIdentifier, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_single * pValuesBuffer) = 0;
+
+	/**
+	* IDataTable::GetBoolColumnValues - Returns the values of a bool column as bytes (0 = false, 1 = true). Will fail if column does not exist or type is not bool.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[out] pValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pValuesBuffer - uint8 buffer of Value array of a column. Each entry is 0 or 1.
+	*/
+	virtual void GetBoolColumnValues(const std::string & sIdentifier, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_uint8 * pValuesBuffer) = 0;
+
+	/**
+	* IDataTable::GetTimestampColumnValues - Returns the values of a timestamp column in microseconds. Will fail if column does not exist or type is not timestamp.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[out] pValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pValuesBuffer - uint64 buffer of Value array of a column. Timestamps in microseconds.
+	*/
+	virtual void GetTimestampColumnValues(const std::string & sIdentifier, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_uint64 * pValuesBuffer) = 0;
+
+	/**
 	* IDataTable::SetDoubleColumnValues - Sets the values of a double column. Will fail if column does not exist or type is not double.
 	* @param[in] sIdentifier - Identifier of the column.
 	* @param[in] nValuesBufferSize - Number of elements in buffer
@@ -1557,6 +1681,30 @@ public:
 	* @param[in] pValuesBuffer - New Value array of a column. Array length should match RowCount. Values will be filled up with 0, if length is less than RowCount. RowCount will be extended if length is larger than RowCount.
 	*/
 	virtual void SetUint64ColumnValues(const std::string & sIdentifier, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint64 * pValuesBuffer) = 0;
+
+	/**
+	* IDataTable::SetFloatColumnValues - Sets the values of a float (32 bit) column. Will fail if column does not exist or type is not float.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - New Value array of a column. Array length should match RowCount. Values will be filled up with 0, if length is less than RowCount. RowCount will be extended if length is larger than RowCount.
+	*/
+	virtual void SetFloatColumnValues(const std::string & sIdentifier, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_single * pValuesBuffer) = 0;
+
+	/**
+	* IDataTable::SetBoolColumnValues - Sets the values of a bool column from bytes (0 = false, nonzero = true). Will fail if column does not exist or type is not bool.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - New Value array of a column. Array length should match RowCount. Values will be filled up with 0, if length is less than RowCount. RowCount will be extended if length is larger than RowCount.
+	*/
+	virtual void SetBoolColumnValues(const std::string & sIdentifier, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint8 * pValuesBuffer) = 0;
+
+	/**
+	* IDataTable::SetTimestampColumnValues - Sets the values of a timestamp column in microseconds. Will fail if column does not exist or type is not timestamp.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - New Value array of a column. Array length should match RowCount. Values will be filled up with 0, if length is less than RowCount. RowCount will be extended if length is larger than RowCount.
+	*/
+	virtual void SetTimestampColumnValues(const std::string & sIdentifier, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint64 * pValuesBuffer) = 0;
 
 	/**
 	* IDataTable::CreateWriteOptions - Creates a Write Option.
@@ -1606,6 +1754,511 @@ public:
 };
 
 typedef IBaseSharedPtr<IDataTable> PIDataTable;
+
+
+/*************************************************************************************************************************
+ Class interface for DataCaptureOptions 
+**************************************************************************************************************************/
+
+class IDataCaptureOptions : public virtual IBase {
+public:
+	/**
+	* IDataCaptureOptions::SetChunkRowCount - Sets the number of rows a chunk can hold. Default is 65536.
+	* @param[in] nChunkRowCount - Rows per chunk. MUST be between 1 and 16777216.
+	*/
+	virtual void SetChunkRowCount(const LibMCEnv_uint32 nChunkRowCount) = 0;
+
+	/**
+	* IDataCaptureOptions::GetChunkRowCount - Returns the number of rows a chunk can hold.
+	* @return Rows per chunk.
+	*/
+	virtual LibMCEnv_uint32 GetChunkRowCount() = 0;
+
+	/**
+	* IDataCaptureOptions::SetSegmentSizeInBytes - Sets the size at which the capture rolls over into a new segment stream. Default is 1 GB.
+	* @param[in] nSegmentSizeInBytes - Maximum segment size in bytes. 0 means the capture never rolls over. A segment always holds at least one chunk.
+	*/
+	virtual void SetSegmentSizeInBytes(const LibMCEnv_uint64 nSegmentSizeInBytes) = 0;
+
+	/**
+	* IDataCaptureOptions::GetSegmentSizeInBytes - Returns the size at which the capture rolls over into a new segment stream.
+	* @return Maximum segment size in bytes. 0 means the capture never rolls over.
+	*/
+	virtual LibMCEnv_uint64 GetSegmentSizeInBytes() = 0;
+
+	/**
+	* IDataCaptureOptions::SetMaxQueuedChunks - Sets the maximum number of committed chunks that may wait for the writer thread. Default is 16.
+	* @param[in] nMaxQueuedChunks - Queue depth. MUST be between 1 and 1024.
+	*/
+	virtual void SetMaxQueuedChunks(const LibMCEnv_uint32 nMaxQueuedChunks) = 0;
+
+	/**
+	* IDataCaptureOptions::GetMaxQueuedChunks - Returns the maximum number of committed chunks that may wait for the writer thread.
+	* @return Queue depth.
+	*/
+	virtual LibMCEnv_uint32 GetMaxQueuedChunks() = 0;
+
+	/**
+	* IDataCaptureOptions::SetBackpressureMode - Sets what happens when the producer is faster than the disk. Default is Block.
+	* @param[in] eBackpressureMode - Block waits for the writer, DropOldest discards the oldest queued chunk, Fail raises an error.
+	*/
+	virtual void SetBackpressureMode(const LibMCEnv::eDataCaptureBackpressureMode eBackpressureMode) = 0;
+
+	/**
+	* IDataCaptureOptions::GetBackpressureMode - Returns what happens when the producer is faster than the disk.
+	* @return Backpressure mode.
+	*/
+	virtual LibMCEnv::eDataCaptureBackpressureMode GetBackpressureMode() = 0;
+
+	/**
+	* IDataCaptureOptions::SetStorageLimitInBytes - Sets the retention limit for all data capture segments stored on this machine. When it is exceeded after a segment has been finalized, the oldest stored segments are deleted first. Default is 0.
+	* @param[in] nStorageLimitInBytes - Total size limit in bytes. 0 disables retention.
+	*/
+	virtual void SetStorageLimitInBytes(const LibMCEnv_uint64 nStorageLimitInBytes) = 0;
+
+	/**
+	* IDataCaptureOptions::GetStorageLimitInBytes - Returns the retention limit for all data capture segments stored on this machine.
+	* @return Total size limit in bytes. 0 means retention is disabled.
+	*/
+	virtual LibMCEnv_uint64 GetStorageLimitInBytes() = 0;
+
+	/**
+	* IDataCaptureOptions::SetCompression - Sets the codec the pages of the capture are compressed with. Default is LZ4. A page is stored uncompressed if the codec does not make it smaller.
+	* @param[in] eCompression - None, LZ4 or Deflate. Deflate is meant for cold data, it costs considerably more processing time than LZ4.
+	*/
+	virtual void SetCompression(const LibMCEnv::eDataCaptureCompression eCompression) = 0;
+
+	/**
+	* IDataCaptureOptions::GetCompression - Returns the codec the pages of the capture are compressed with.
+	* @return Compression codec.
+	*/
+	virtual LibMCEnv::eDataCaptureCompression GetCompression() = 0;
+
+	/**
+	* IDataCaptureOptions::SetColumnEncoding - Sets the encoding of a column. Default is Automatic, which uses Delta for integer and timestamp columns, BitPack for bool columns and Plain for float and double columns. The column MUST exist when the capture starts recording and the encoding MUST fit its type.
+	* @param[in] sColumnIdentifier - Identifier of the column.
+	* @param[in] eEncoding - Automatic, Plain, Delta or BitPack.
+	*/
+	virtual void SetColumnEncoding(const std::string & sColumnIdentifier, const LibMCEnv::eDataCaptureEncoding eEncoding) = 0;
+
+	/**
+	* IDataCaptureOptions::SetDoubleQuantization - Opts a double column into lossy storage: values are stored as integer multiples of the step with Delta encoding. Columns that are not quantised stay bit-exact. The step is recorded in the capture and the column MUST be a double column.
+	* @param[in] sColumnIdentifier - Identifier of the column.
+	* @param[in] dStep - Quantisation step. MUST be positive. 0 removes the quantisation.
+	*/
+	virtual void SetDoubleQuantization(const std::string & sColumnIdentifier, const LibMCEnv_double dStep) = 0;
+
+};
+
+typedef IBaseSharedPtr<IDataCaptureOptions> PIDataCaptureOptions;
+
+
+/*************************************************************************************************************************
+ Class interface for DataCaptureChunk 
+**************************************************************************************************************************/
+
+class IDataCaptureChunk : public virtual IBase {
+public:
+	/**
+	* IDataCaptureChunk::GetCapacity - Returns the number of rows the chunk can hold.
+	* @return Number of rows.
+	*/
+	virtual LibMCEnv_uint32 GetCapacity() = 0;
+
+	/**
+	* IDataCaptureChunk::GetRowCount - Returns the number of rows in the chunk. This is the row count of the longest column.
+	* @return Number of rows.
+	*/
+	virtual LibMCEnv_uint32 GetRowCount() = 0;
+
+	/**
+	* IDataCaptureChunk::IsFull - Returns if the chunk has reached its capacity.
+	* @return Returns true if no more rows fit into the chunk.
+	*/
+	virtual bool IsFull() = 0;
+
+	/**
+	* IDataCaptureChunk::SetDoubleColumnValues - Sets all rows of a double column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - Values of the column. All columns of a chunk MUST have the same length on commit.
+	*/
+	virtual void SetDoubleColumnValues(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_double * pValuesBuffer) = 0;
+
+	/**
+	* IDataCaptureChunk::SetInt32ColumnValues - Sets all rows of an int32 column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - Values of the column. All columns of a chunk MUST have the same length on commit.
+	*/
+	virtual void SetInt32ColumnValues(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_int32 * pValuesBuffer) = 0;
+
+	/**
+	* IDataCaptureChunk::SetUint32ColumnValues - Sets all rows of an uint32 column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - Values of the column. All columns of a chunk MUST have the same length on commit.
+	*/
+	virtual void SetUint32ColumnValues(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint32 * pValuesBuffer) = 0;
+
+	/**
+	* IDataCaptureChunk::SetInt64ColumnValues - Sets all rows of an int64 column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - Values of the column. All columns of a chunk MUST have the same length on commit.
+	*/
+	virtual void SetInt64ColumnValues(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_int64 * pValuesBuffer) = 0;
+
+	/**
+	* IDataCaptureChunk::SetUint64ColumnValues - Sets all rows of an uint64 column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - Values of the column. All columns of a chunk MUST have the same length on commit.
+	*/
+	virtual void SetUint64ColumnValues(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint64 * pValuesBuffer) = 0;
+
+	/**
+	* IDataCaptureChunk::SetFloatColumnValues - Sets all rows of a float (32 bit) column in this chunk. Fails if the column type does not match or the capacity is exceeded.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - Values of the column. All columns of a chunk MUST have the same length on commit.
+	*/
+	virtual void SetFloatColumnValues(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_single * pValuesBuffer) = 0;
+
+	/**
+	* IDataCaptureChunk::SetBoolColumnValues - Sets all rows of a bool column in this chunk from bytes (0 = false, nonzero = true). Fails if the column type does not match or the capacity is exceeded.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - Values of the column. All columns of a chunk MUST have the same length on commit.
+	*/
+	virtual void SetBoolColumnValues(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint8 * pValuesBuffer) = 0;
+
+	/**
+	* IDataCaptureChunk::SetTimestampColumnValues - Sets all rows of a timestamp column in this chunk in microseconds. Fails if the column type does not match or the capacity is exceeded.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[in] pValuesBuffer - Values of the column. All columns of a chunk MUST have the same length on commit.
+	*/
+	virtual void SetTimestampColumnValues(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_uint64 nValuesBufferSize, const LibMCEnv_uint64 * pValuesBuffer) = 0;
+
+	/**
+	* IDataCaptureChunk::BeginRow - Starts a new row at the end of the chunk. This is the convenience path for low-rate producers. Fails if the chunk is full, a row is open or the columns have different row counts.
+	*/
+	virtual void BeginRow() = 0;
+
+	/**
+	* IDataCaptureChunk::SetRowDoubleValue - Sets a value of the open row. The column MUST be of type double or float.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] dValue - Value to set.
+	*/
+	virtual void SetRowDoubleValue(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_double dValue) = 0;
+
+	/**
+	* IDataCaptureChunk::SetRowIntegerValue - Sets a value of the open row. The column MUST be of an integer, bool or timestamp type and the value MUST be in its range.
+	* @param[in] nColumnIndex - Index of the column. 0-based.
+	* @param[in] nValue - Value to set.
+	*/
+	virtual void SetRowIntegerValue(const LibMCEnv_uint32 nColumnIndex, const LibMCEnv_int64 nValue) = 0;
+
+	/**
+	* IDataCaptureChunk::EndRow - Finishes the open row. Columns that have not been set in this row are zero.
+	*/
+	virtual void EndRow() = 0;
+
+};
+
+typedef IBaseSharedPtr<IDataCaptureChunk> PIDataCaptureChunk;
+
+
+/*************************************************************************************************************************
+ Class interface for DataCapture 
+**************************************************************************************************************************/
+
+class IDataCapture : public virtual IBase {
+public:
+	/**
+	* IDataCapture::GetUUID - Returns the UUID of the capture.
+	* @return UUID of the capture.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IDataCapture::GetIdentifier - Returns the identifier of the capture. It is unique within the build execution.
+	* @return Identifier of the capture.
+	*/
+	virtual std::string GetIdentifier() = 0;
+
+	/**
+	* IDataCapture::GetName - Returns the human readable name of the capture.
+	* @return Name of the capture.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IDataCapture::GetStatus - Returns the status of the capture.
+	* @return Status of the capture.
+	*/
+	virtual LibMCEnv::eDataCaptureStatus GetStatus() = 0;
+
+	/**
+	* IDataCapture::AddColumn - Adds a column to the capture. The schema is frozen with the first call to BeginChunk.
+	* @param[in] sIdentifier - Identifier of the column. MUST be unique, alphanumeric and not empty.
+	* @param[in] sDescription - Description of the column.
+	* @param[in] eColumnType - Data type of the column.
+	*/
+	virtual void AddColumn(const std::string & sIdentifier, const std::string & sDescription, const LibMCEnv::eDataTableColumnType eColumnType) = 0;
+
+	/**
+	* IDataCapture::GetColumnCount - Returns the number of columns of the capture.
+	* @return Number of columns.
+	*/
+	virtual LibMCEnv_uint32 GetColumnCount() = 0;
+
+	/**
+	* IDataCapture::BeginChunk - Borrows an empty chunk from the chunk pool. Freezes the schema on the first call. If no chunk is free, the backpressure mode of the capture applies.
+	* @return Chunk to fill.
+	*/
+	virtual IDataCaptureChunk * BeginChunk() = 0;
+
+	/**
+	* IDataCapture::CommitChunk - Hands a filled chunk over to the writer thread and returns immediately. All columns MUST have the same row count. The chunk instance MUST NOT be used afterwards.
+	* @param[in] pChunkInstance - Chunk that has been returned by BeginChunk.
+	*/
+	virtual void CommitChunk(IDataCaptureChunk* pChunkInstance) = 0;
+
+	/**
+	* IDataCapture::Flush - Blocks until all committed chunks have been written to storage.
+	*/
+	virtual void Flush() = 0;
+
+	/**
+	* IDataCapture::GetCapturedRowCount - Returns the number of rows that have been committed and not dropped.
+	* @return Number of rows.
+	*/
+	virtual LibMCEnv_uint64 GetCapturedRowCount() = 0;
+
+	/**
+	* IDataCapture::GetStorageSizeInBytes - Returns the number of bytes that have been written to storage so far.
+	* @return Size in bytes.
+	*/
+	virtual LibMCEnv_uint64 GetStorageSizeInBytes() = 0;
+
+	/**
+	* IDataCapture::GetSegmentCount - Returns the number of segment streams that have been opened so far.
+	* @return Number of segments.
+	*/
+	virtual LibMCEnv_uint32 GetSegmentCount() = 0;
+
+	/**
+	* IDataCapture::GetQueuedChunkCount - Returns the number of committed chunks that are waiting for the writer thread.
+	* @return Number of queued chunks.
+	*/
+	virtual LibMCEnv_uint32 GetQueuedChunkCount() = 0;
+
+	/**
+	* IDataCapture::GetDroppedRowCount - Returns the number of rows that have been discarded by the DropOldest backpressure mode.
+	* @return Number of dropped rows.
+	*/
+	virtual LibMCEnv_uint64 GetDroppedRowCount() = 0;
+
+	/**
+	* IDataCapture::Finish - Writes all committed chunks, closes the last segment and marks the capture as finished. Fails if a chunk is uncommitted.
+	* @return UUID of the capture.
+	*/
+	virtual std::string Finish() = 0;
+
+	/**
+	* IDataCapture::Abort - Stops the capture and deletes all its segments.
+	*/
+	virtual void Abort() = 0;
+
+	/**
+	* IDataCapture::AddColumnsFromDataTable - Adds one column to the capture for every column of a data table, with the same identifier, description and type and in the same order. Fails if the schema is frozen or an identifier already exists.
+	* @param[in] pDataTable - Data table whose columns describe the schema. Its rows are not read.
+	*/
+	virtual void AddColumnsFromDataTable(IDataTable* pDataTable) = 0;
+
+	/**
+	* IDataCapture::AppendDataTable - Appends all rows of a data table to the capture and splits them into chunks. Every column of the capture MUST exist in the table with the same identifier and type, and these columns MUST have the same row count. Further columns of the table are ignored. Freezes the schema on the first call. If no chunk is free, the backpressure mode of the capture applies. Fails if a chunk is uncommitted.
+	* @param[in] pDataTable - Data table that holds the rows to append.
+	* @return Number of rows that have been appended.
+	*/
+	virtual LibMCEnv_uint64 AppendDataTable(IDataTable* pDataTable) = 0;
+
+};
+
+typedef IBaseSharedPtr<IDataCapture> PIDataCapture;
+
+
+/*************************************************************************************************************************
+ Class interface for DataTableReader 
+**************************************************************************************************************************/
+
+class IDataTableReader : public virtual IBase {
+public:
+	/**
+	* IDataTableReader::GetRowCount - Returns the number of rows of the capture, including rows in segments that have been deleted by retention.
+	* @return Number of rows.
+	*/
+	virtual LibMCEnv_uint64 GetRowCount() = 0;
+
+	/**
+	* IDataTableReader::GetFirstAvailableRow - Returns the index of the first row that is still stored. Rows before it have been deleted by retention.
+	* @return Row index. Equal to the row count if nothing is stored.
+	*/
+	virtual LibMCEnv_uint64 GetFirstAvailableRow() = 0;
+
+	/**
+	* IDataTableReader::GetColumnCount - Returns the number of columns.
+	* @return Number of columns.
+	*/
+	virtual LibMCEnv_uint32 GetColumnCount() = 0;
+
+	/**
+	* IDataTableReader::HasColumn - Returns if a column exists.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @return Returns if the column exists.
+	*/
+	virtual bool HasColumn(const std::string & sIdentifier) = 0;
+
+	/**
+	* IDataTableReader::GetColumnInformation - Returns the schema information of a column. Fails if the index is out of bounds.
+	* @param[in] nColumnIndex - Index of column. 0-based.
+	* @param[out] sIdentifier - Identifier of the column.
+	* @param[out] sDescription - Description of the column.
+	* @param[out] eColumnType - Data type of the column.
+	*/
+	virtual void GetColumnInformation(const LibMCEnv_uint32 nColumnIndex, std::string & sIdentifier, std::string & sDescription, LibMCEnv::eDataTableColumnType & eColumnType) = 0;
+
+	/**
+	* IDataTableReader::GetColumnQuantization - Returns the quantisation step of a column. Values of a quantised column are exact to half a step.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @return Quantisation step. 0 if the column is not quantised.
+	*/
+	virtual LibMCEnv_double GetColumnQuantization(const std::string & sIdentifier) = 0;
+
+	/**
+	* IDataTableReader::GetSegmentCount - Returns the number of segments of the capture, including deleted ones.
+	* @return Number of segments.
+	*/
+	virtual LibMCEnv_uint32 GetSegmentCount() = 0;
+
+	/**
+	* IDataTableReader::GetSegmentInformation - Returns the row range and the size of a segment. Fails if the index is out of bounds.
+	* @param[in] nSegmentIndex - Index of the segment. 0-based.
+	* @param[out] nFirstRow - Index of the first row of the segment.
+	* @param[out] nRowCount - Number of rows in the segment.
+	* @param[out] nSizeInBytes - Size of the segment stream in bytes.
+	* @param[out] bIsAvailable - Returns false if the segment has been deleted by retention.
+	*/
+	virtual void GetSegmentInformation(const LibMCEnv_uint32 nSegmentIndex, LibMCEnv_uint64 & nFirstRow, LibMCEnv_uint64 & nRowCount, LibMCEnv_uint64 & nSizeInBytes, bool & bIsAvailable) = 0;
+
+	/**
+	* IDataTableReader::GetChunkCount - Returns the number of chunks of the capture, including chunks in deleted segments.
+	* @return Number of chunks.
+	*/
+	virtual LibMCEnv_uint64 GetChunkCount() = 0;
+
+	/**
+	* IDataTableReader::GetChunkInformation - Returns the position of a chunk. Fails if the index is out of bounds.
+	* @param[in] nChunkIndex - Index of the chunk. 0-based.
+	* @param[out] nSegmentIndex - Index of the segment that holds the chunk.
+	* @param[out] nFirstRow - Index of the first row of the chunk. For a chunk in a deleted segment this is the first row of the segment.
+	* @param[out] nRowCount - Number of rows in the chunk. 0 for a chunk in a deleted segment.
+	* @param[out] bIsAvailable - Returns false if the chunk has been deleted by retention.
+	*/
+	virtual void GetChunkInformation(const LibMCEnv_uint64 nChunkIndex, LibMCEnv_uint32 & nSegmentIndex, LibMCEnv_uint64 & nFirstRow, LibMCEnv_uint64 & nRowCount, bool & bIsAvailable) = 0;
+
+	/**
+	* IDataTableReader::GetChunkStatistics - Returns the minimum and maximum of a column in a chunk from the page directory, without reading the chunk.
+	* @param[in] nChunkIndex - Index of the chunk. 0-based.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[out] dMinValue - Minimum value of the column in the chunk.
+	* @param[out] dMaxValue - Maximum value of the column in the chunk.
+	* @return Returns false if the chunk has been deleted or holds no comparable value.
+	*/
+	virtual bool GetChunkStatistics(const LibMCEnv_uint64 nChunkIndex, const std::string & sIdentifier, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue) = 0;
+
+	/**
+	* IDataTableReader::ReadDoubleColumnRange - Reads a row range of a column as doubles. Works for every column type. Only the pages that overlap the range are read.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nFromRow - Index of the first row to read.
+	* @param[in] nRowCount - Number of rows to read.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[out] pValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pValuesBuffer - double buffer of Values of the row range.
+	*/
+	virtual void ReadDoubleColumnRange(const std::string & sIdentifier, const LibMCEnv_uint64 nFromRow, const LibMCEnv_uint64 nRowCount, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_double * pValuesBuffer) = 0;
+
+	/**
+	* IDataTableReader::ReadFloatColumnRange - Reads a row range of a float or double column as floats.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nFromRow - Index of the first row to read.
+	* @param[in] nRowCount - Number of rows to read.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[out] pValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pValuesBuffer - single buffer of Values of the row range.
+	*/
+	virtual void ReadFloatColumnRange(const std::string & sIdentifier, const LibMCEnv_uint64 nFromRow, const LibMCEnv_uint64 nRowCount, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_single * pValuesBuffer) = 0;
+
+	/**
+	* IDataTableReader::ReadInt64ColumnRange - Reads a row range of an integer, bool or timestamp column as 64 bit integers.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nFromRow - Index of the first row to read.
+	* @param[in] nRowCount - Number of rows to read.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[out] pValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pValuesBuffer - int64 buffer of Values of the row range.
+	*/
+	virtual void ReadInt64ColumnRange(const std::string & sIdentifier, const LibMCEnv_uint64 nFromRow, const LibMCEnv_uint64 nRowCount, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_int64 * pValuesBuffer) = 0;
+
+	/**
+	* IDataTableReader::ReadBoolColumnRange - Reads a row range of a bool column as bytes (0 = false, 1 = true).
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nFromRow - Index of the first row to read.
+	* @param[in] nRowCount - Number of rows to read.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[out] pValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pValuesBuffer - uint8 buffer of Values of the row range.
+	*/
+	virtual void ReadBoolColumnRange(const std::string & sIdentifier, const LibMCEnv_uint64 nFromRow, const LibMCEnv_uint64 nRowCount, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_uint8 * pValuesBuffer) = 0;
+
+	/**
+	* IDataTableReader::ReadColumnDownsampled - Reduces a row range of a column to at most TargetPoints buckets without materialising the range. Stride returns the first value of each bucket, Average the mean and MinMax the minimum followed by the maximum of each bucket, which preserves the envelope of the signal.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] nFromRow - Index of the first row of the range.
+	* @param[in] nRowCount - Number of rows of the range.
+	* @param[in] nTargetPoints - Maximum number of buckets. MUST be positive.
+	* @param[in] eMode - Stride, MinMax or Average.
+	* @param[in] nValuesBufferSize - Number of elements in buffer
+	* @param[out] pValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pValuesBuffer - double buffer of One value per bucket, or two values per bucket in MinMax mode. The number of buckets is the smaller of TargetPoints and RowCount.
+	*/
+	virtual void ReadColumnDownsampled(const std::string & sIdentifier, const LibMCEnv_uint64 nFromRow, const LibMCEnv_uint64 nRowCount, const LibMCEnv_uint32 nTargetPoints, const LibMCEnv::eDataTableDownsampleMode eMode, LibMCEnv_uint64 nValuesBufferSize, LibMCEnv_uint64* pValuesNeededCount, LibMCEnv_double * pValuesBuffer) = 0;
+
+	/**
+	* IDataTableReader::FindChunksInValueRange - Finds the chunks whose value range of a column overlaps a given range. Only the page directory is used, no chunk is read.
+	* @param[in] sIdentifier - Identifier of the column.
+	* @param[in] dMinValue - Lower bound of the value range.
+	* @param[in] dMaxValue - Upper bound of the value range.
+	* @param[in] nChunkIndicesBufferSize - Number of elements in buffer
+	* @param[out] pChunkIndicesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pChunkIndicesBuffer - uint64 buffer of Indices of the chunks that may hold a value in the range.
+	*/
+	virtual void FindChunksInValueRange(const std::string & sIdentifier, const LibMCEnv_double dMinValue, const LibMCEnv_double dMaxValue, LibMCEnv_uint64 nChunkIndicesBufferSize, LibMCEnv_uint64* pChunkIndicesNeededCount, LibMCEnv_uint64 * pChunkIndicesBuffer) = 0;
+
+	/**
+	* IDataTableReader::ExtractDataTable - Materialises a row range as an ordinary in-memory data table.
+	* @param[in] nFromRow - Index of the first row of the range.
+	* @param[in] nRowCount - Number of rows of the range.
+	* @param[in] sColumnIdentifiers - Comma separated identifiers of the columns to extract. An empty string extracts all columns.
+	* @return Data table instance.
+	*/
+	virtual IDataTable * ExtractDataTable(const LibMCEnv_uint64 nFromRow, const LibMCEnv_uint64 nRowCount, const std::string & sColumnIdentifiers) = 0;
+
+};
+
+typedef IBaseSharedPtr<IDataTableReader> PIDataTableReader;
 
 
 /*************************************************************************************************************************
@@ -2613,6 +3266,24 @@ public:
 	virtual std::string GetUUID() = 0;
 
 	/**
+	* IToolpathPart::GetPartNumber - Returns the part number of the build item.
+	* @return Returns the part number. Empty if not set.
+	*/
+	virtual std::string GetPartNumber() = 0;
+
+	/**
+	* IToolpathPart::GetMeshUUID - Returns the UUID of the part's mesh object.
+	* @return Returns the mesh object uuid.
+	*/
+	virtual std::string GetMeshUUID() = 0;
+
+	/**
+	* IToolpathPart::IsDisabled - Returns if the part has been disabled with Build.DisablePart. Layers loaded through a toolpath accessor do not contain segments of disabled parts.
+	* @return Returns true if the part is disabled.
+	*/
+	virtual bool IsDisabled() = 0;
+
+	/**
 	* IToolpathPart::GetRootComponent - Returns the Root Component of the part.
 	* @return Returns root component instance.
 	*/
@@ -2860,6 +3531,34 @@ public:
 	virtual LibMCEnv::eToolpathProfileModificationType GetSegmentProfileTypedModificationType(const LibMCEnv_uint32 nSegmentIndex, const LibMCEnv::eToolpathProfileValueType eValueType) = 0;
 
 	/**
+	* IToolpathLayer::GetSegmentProfileModifierCount - Retrieves the number of modifiers of the profile assigned to a segment.
+	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+	* @return Number of modifiers of the profile.
+	*/
+	virtual LibMCEnv_uint32 GetSegmentProfileModifierCount(const LibMCEnv_uint32 nSegmentIndex) = 0;
+
+	/**
+	* IToolpathLayer::GetSegmentProfileModifierInfo - Retrieves a modifier of the profile assigned to a segment.
+	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+	* @param[in] nModifierIndex - Index of the modifier. Must be between 0 and ModifierCount - 1.
+	* @param[out] sNamespace - Namespace of the modified profile value. Empty for standard values.
+	* @param[out] sValueName - Name of the modified profile value.
+	* @param[out] eModificationType - Modification type.
+	* @param[out] eModificationFactor - Factor that the layer data uses for this modifier.
+	* @param[out] dMinValue - Value for a factor of 0.
+	* @param[out] dMaxValue - Value for a factor of 1.
+	*/
+	virtual void GetSegmentProfileModifierInfo(const LibMCEnv_uint32 nSegmentIndex, const LibMCEnv_uint32 nModifierIndex, std::string & sNamespace, std::string & sValueName, LibMCEnv::eToolpathProfileModificationType & eModificationType, LibMCEnv::eToolpathProfileModificationFactor & eModificationFactor, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue) = 0;
+
+	/**
+	* IToolpathLayer::SegmentHasModificationFactors - Returns if the layer data of a segment carries factors of the given type. Segments without factors are evaluated with the nominal profile value.
+	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+	* @param[in] eModificationFactor - Modification factor to check.
+	* @return Returns true if the segment carries factors of the given type.
+	*/
+	virtual bool SegmentHasModificationFactors(const LibMCEnv_uint32 nSegmentIndex, const LibMCEnv::eToolpathProfileModificationFactor eModificationFactor) = 0;
+
+	/**
 	* IToolpathLayer::GetSegmentPartUUID - Retrieves the assigned segment part uuid.
 	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
 	* @return Segment Part UUID
@@ -2910,7 +3609,7 @@ public:
 	virtual void GetSegmentHatchDataInMM(const LibMCEnv_uint32 nSegmentIndex, LibMCEnv_uint64 nHatchDataBufferSize, LibMCEnv_uint64* pHatchDataNeededCount, LibMCEnv::sFloatHatch2D * pHatchDataBuffer) = 0;
 
 	/**
-	* IToolpathLayer::EvaluateTypedHatchProfileModifier - Evaluates a typed profile value with its modifier factors. Fails if segment type is not hatch.
+	* IToolpathLayer::EvaluateTypedHatchProfileModifier - Evaluates a typed profile value with its modifier factors. Segments without factors of the modifier return the nominal profile value. Fails if segment type is not hatch.
 	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
 	* @param[in] eValueType - Enum to query for. MUST NOT be custom. Fails if value type does not exist.
 	* @param[in] nEvaluationData1BufferSize - Number of elements in buffer
@@ -2934,6 +3633,24 @@ public:
 	* @param[out] pEvaluationDataBuffer - Hatch2DSubInterpolationData buffer of Evaluated data on evaluation points for the full segment, in hatch order. Will contain the sum of CountArray elements.
 	*/
 	virtual void EvaluateTypedHatchProfileInterpolation(const LibMCEnv_uint32 nSegmentIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_uint64 nCountArrayBufferSize, LibMCEnv_uint64* pCountArrayNeededCount, LibMCEnv_uint32 * pCountArrayBuffer, LibMCEnv_uint64 nEvaluationDataBufferSize, LibMCEnv_uint64* pEvaluationDataNeededCount, LibMCEnv::sHatch2DSubInterpolationData * pEvaluationDataBuffer) = 0;
+
+	/**
+	* IToolpathLayer::EvaluateTypedPolylineProfileModifier - Evaluates a typed profile value with its modifier factors for each line of a polyline or loop segment. A line takes the factor of the point it ends in; the closing line of a loop takes the factor of the first point. Segments without factors of the modifier return the nominal profile value. Fails if segment type is not polyline.
+	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+	* @param[in] eValueType - Enum to query for. MUST NOT be custom. Fails if value type does not exist.
+	* @param[in] nEvaluationDataBufferSize - Number of elements in buffer
+	* @param[out] pEvaluationDataNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pEvaluationDataBuffer - double buffer of Evaluated value of each line. Will return PointCount - 1 elements.
+	*/
+	virtual void EvaluateTypedPolylineProfileModifier(const LibMCEnv_uint32 nSegmentIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_uint64 nEvaluationDataBufferSize, LibMCEnv_uint64* pEvaluationDataNeededCount, LibMCEnv_double * pEvaluationDataBuffer) = 0;
+
+	/**
+	* IToolpathLayer::GetSegmentWaitTimes - Retrieves the additional wait times before and after a segment, as defined by the profile values prewaittime and postwaittime. If modified, the pre wait time takes the value of the first point and the post wait time takes the value of the last point of the segment. The last point of a loop is its closing point. Profiles without these values fall back to the deprecated values predelay and postdelay. Negative values are clamped to 0.
+	* @param[in] nSegmentIndex - Index. Must be between 0 and Count - 1.
+	* @param[out] dPreWaitTime - Wait time before the segment in microseconds. 0 if not given.
+	* @param[out] dPostWaitTime - Wait time after the segment in microseconds. 0 if not given.
+	*/
+	virtual void GetSegmentWaitTimes(const LibMCEnv_uint32 nSegmentIndex, LibMCEnv_double & dPreWaitTime, LibMCEnv_double & dPostWaitTime) = 0;
 
 	/**
 	* IToolpathLayer::GetZValue - Retrieves the layers Z Value in units.
@@ -3053,6 +3770,15 @@ public:
 	virtual IToolpathLayer * LoadLayer(const LibMCEnv_uint32 nLayerIndex) = 0;
 
 	/**
+	* IToolpathAccessor::FindNonEmptyLayer - Searches a layer range for the first layer that contains at least one segment. Segments of parts disabled with Build.DisablePart still count, so a layer that only contains disabled parts is not empty, even though LoadLayer returns it without segments. The emptiness of each layer is cached for as long as the toolpath is loaded, so repeated searches are cheap. Fails with NONONEMPTYLAYERFOUND if all layers in the range are empty.
+	* @param[in] nMinLayerIndex - Lower border of the search range (inclusive).
+	* @param[in] nMaxLayerIndex - Upper border of the search range (inclusive). Clamped to LayerCount - 1. MUST NOT be smaller than MinLayerIndex.
+	* @param[in] bFromMinToMax - If true, the search starts at MinLayerIndex and moves upwards, otherwise it starts at MaxLayerIndex and moves downwards.
+	* @return Index of the first non-empty layer in search direction.
+	*/
+	virtual LibMCEnv_uint32 FindNonEmptyLayer(const LibMCEnv_uint32 nMinLayerIndex, const LibMCEnv_uint32 nMaxLayerIndex, const bool bFromMinToMax) = 0;
+
+	/**
 	* IToolpathAccessor::GetUnits - Retrieves the toolpath units in mm.
 	* @return Toolpath units.
 	*/
@@ -3077,6 +3803,69 @@ public:
 	* @return Part Instance. Returns null if part does not exist.
 	*/
 	virtual IToolpathPart * FindPartByUUID(const std::string & sPartUUID) = 0;
+
+	/**
+	* IToolpathAccessor::GetProfileCount - Retrieves the number of toolpath profiles.
+	* @return Number of profiles.
+	*/
+	virtual LibMCEnv_uint32 GetProfileCount() = 0;
+
+	/**
+	* IToolpathAccessor::GetProfileInfo - Retrieves the UUID and name of a toolpath profile.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[out] sUUID - UUID of the profile.
+	* @param[out] sName - Name of the profile.
+	*/
+	virtual void GetProfileInfo(const LibMCEnv_uint32 nProfileIndex, std::string & sUUID, std::string & sName) = 0;
+
+	/**
+	* IToolpathAccessor::GetProfileModifierCount - Retrieves the number of modifiers of a toolpath profile.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @return Number of modifiers of the profile.
+	*/
+	virtual LibMCEnv_uint32 GetProfileModifierCount(const LibMCEnv_uint32 nProfileIndex) = 0;
+
+	/**
+	* IToolpathAccessor::GetProfileModifierInfo - Retrieves a modifier of a toolpath profile. Allows checking all modifiers of a build before it starts.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] nModifierIndex - Index of the modifier. MUST be between 0 and ModifierCount - 1.
+	* @param[out] sNamespace - Namespace of the modified profile value. Empty for standard values.
+	* @param[out] sValueName - Name of the modified profile value.
+	* @param[out] eModificationType - Modification type.
+	* @param[out] eModificationFactor - Factor that the layer data uses for this modifier.
+	* @param[out] dMinValue - Value for a factor of 0.
+	* @param[out] dMaxValue - Value for a factor of 1.
+	*/
+	virtual void GetProfileModifierInfo(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv_uint32 nModifierIndex, std::string & sNamespace, std::string & sValueName, LibMCEnv::eToolpathProfileModificationType & eModificationType, LibMCEnv::eToolpathProfileModificationFactor & eModificationFactor, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue) = 0;
+
+	/**
+	* IToolpathAccessor::ProfileHasValue - Returns if a toolpath profile defines a value.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] sNamespace - Namespace of the value. Empty for standard values.
+	* @param[in] sValueName - Name of the value.
+	* @return Returns true if the profile defines the value.
+	*/
+	virtual bool ProfileHasValue(const LibMCEnv_uint32 nProfileIndex, const std::string & sNamespace, const std::string & sValueName) = 0;
+
+	/**
+	* IToolpathAccessor::GetProfileDoubleValueDef - Retrieves a double value of a toolpath profile. Fails if the value exists but is not a double value.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] sNamespace - Namespace of the value. Empty for standard values.
+	* @param[in] sValueName - Name of the value.
+	* @param[in] dDefaultValue - Value to return if the profile does not define the value.
+	* @return Value of the profile.
+	*/
+	virtual LibMCEnv_double GetProfileDoubleValueDef(const LibMCEnv_uint32 nProfileIndex, const std::string & sNamespace, const std::string & sValueName, const LibMCEnv_double dDefaultValue) = 0;
+
+	/**
+	* IToolpathAccessor::GetProfileTypedValueRange - Retrieves the range that a profile value of a standard type can take in the layers, from its nominal value and the values of its modifiers for a factor of 0 and 1. Does not read any layer, so it allows checking a build against the limits of a machine before it starts.
+	* @param[in] nProfileIndex - Index of the profile. MUST be between 0 and ProfileCount - 1.
+	* @param[in] eValueType - Value type to query for. MUST NOT be custom.
+	* @param[out] dMinValue - Minimal value. 0 if the profile neither defines nor modifies the value.
+	* @param[out] dMaxValue - Maximal value. 0 if the profile neither defines nor modifies the value.
+	* @return Returns false if the profile neither defines nor modifies the value.
+	*/
+	virtual bool GetProfileTypedValueRange(const LibMCEnv_uint32 nProfileIndex, const LibMCEnv::eToolpathProfileValueType eValueType, LibMCEnv_double & dMinValue, LibMCEnv_double & dMaxValue) = 0;
 
 	/**
 	* IToolpathAccessor::GetBuildHeightInUnits - Retrieves the build height in units.
@@ -3475,6 +4264,58 @@ public:
 	*/
 	virtual IJournalHandler * LoadAttachedJournal(const LibMCEnv_uint32 nCacheMemoryQuotaInMegabytes) = 0;
 
+	/**
+	* IBuildExecution::CreateDataCaptureOptions - Creates an options object for a data capture with default values.
+	* @return Data capture options instance.
+	*/
+	virtual IDataCaptureOptions * CreateDataCaptureOptions() = 0;
+
+	/**
+	* IBuildExecution::CreateDataCapture - Creates a streaming data capture in this build execution. The execution MUST be in process.
+	* @param[in] sIdentifier - Unique identifier of the capture in this execution. Fails if the identifier already exists or is invalid.
+	* @param[in] sName - Human readable name of the capture.
+	* @param[in] pOptions - Data capture options. Defaults are used if not given.
+	* @param[in] sUserUUID - User UUID of the user that this data comes from. Empty string means no user attached.
+	* @return Data capture instance.
+	*/
+	virtual IDataCapture * CreateDataCapture(const std::string & sIdentifier, const std::string & sName, IDataCaptureOptions* pOptions, const std::string & sUserUUID) = 0;
+
+	/**
+	* IBuildExecution::HasDataCapture - Returns if the execution has a data capture with a certain identifier.
+	* @param[in] sIdentifier - Identifier of the capture.
+	* @return Returns true if the capture exists.
+	*/
+	virtual bool HasDataCapture(const std::string & sIdentifier) = 0;
+
+	/**
+	* IBuildExecution::GetDataCaptureRowCount - Returns the number of rows in all registered segments of a data capture, including segments purged by the storage limit. Fails if the capture does not exist.
+	* @param[in] sIdentifier - Identifier of the capture.
+	* @return Number of rows.
+	*/
+	virtual LibMCEnv_uint64 GetDataCaptureRowCount(const std::string & sIdentifier) = 0;
+
+	/**
+	* IBuildExecution::GetDataCaptureSegmentCount - Returns the number of registered segments of a data capture, including segments purged by the storage limit. Fails if the capture does not exist.
+	* @param[in] sIdentifier - Identifier of the capture.
+	* @return Number of segments.
+	*/
+	virtual LibMCEnv_uint32 GetDataCaptureSegmentCount(const std::string & sIdentifier) = 0;
+
+	/**
+	* IBuildExecution::LoadDataCaptureSegment - Loads one segment of a data capture as in-memory data table. Fails if the capture or the segment does not exist or the segment has been deleted by retention.
+	* @param[in] sIdentifier - Identifier of the capture.
+	* @param[in] nSegmentIndex - Index of the segment. 0-based.
+	* @return Loaded data table instance.
+	*/
+	virtual IDataTable * LoadDataCaptureSegment(const std::string & sIdentifier, const LibMCEnv_uint32 nSegmentIndex) = 0;
+
+	/**
+	* IBuildExecution::OpenDataCaptureReader - Opens a reader on the stored segments of a data capture. Fails if the capture does not exist.
+	* @param[in] sIdentifier - Identifier of the capture.
+	* @return Reader instance.
+	*/
+	virtual IDataTableReader * OpenDataCaptureReader(const std::string & sIdentifier) = 0;
+
 };
 
 typedef IBaseSharedPtr<IBuildExecution> PIBuildExecution;
@@ -3498,6 +4339,23 @@ typedef IBaseSharedPtr<IBuildExecutionIterator> PIBuildExecutionIterator;
 
 
 /*************************************************************************************************************************
+ Class interface for BuildIterator 
+**************************************************************************************************************************/
+
+class IBuildIterator : public virtual IIterator {
+public:
+	/**
+	* IBuildIterator::GetCurrentBuild - Returns the build the iterator points at.
+	* @return returns the Build instance.
+	*/
+	virtual IBuild * GetCurrentBuild() = 0;
+
+};
+
+typedef IBaseSharedPtr<IBuildIterator> PIBuildIterator;
+
+
+/*************************************************************************************************************************
  Class interface for Build 
 **************************************************************************************************************************/
 
@@ -3514,6 +4372,18 @@ public:
 	* @return UUID of the build.
 	*/
 	virtual std::string GetBuildUUID() = 0;
+
+	/**
+	* IBuild::GetCreatedTimestamp - Returns creation timestamp of the build in ISO-8601 format.
+	* @return Creation timestamp in ISO-8601 format (e.g., 2025-10-23T14:30:00.000Z).
+	*/
+	virtual std::string GetCreatedTimestamp() = 0;
+
+	/**
+	* IBuild::GetLastExecutionTimestamp - Returns the most recent execution timestamp in ISO-8601 format. Returns empty string if build has never been executed.
+	* @return Most recent execution timestamp in ISO-8601 format. Empty string if never executed.
+	*/
+	virtual std::string GetLastExecutionTimestamp() = 0;
 
 	/**
 	* IBuild::GetStorageUUID - Returns storage uuid of the build stream.
@@ -3572,6 +4442,24 @@ public:
 	* @return Toolpath instance.
 	*/
 	virtual IToolpathAccessor * CreateToolpathAccessor() = 0;
+
+	/**
+	* IBuild::DisablePart - Disables a part of the build. From then on, layers loaded through a toolpath accessor do not contain any segments of this part, so it is no longer exposed. Layer emptiness (ToolpathAccessor.FindNonEmptyLayer) is not affected. The state is kept in memory until EnableAllParts is called or the server restarts. Toolpath MUST have been loaded with LoadToolpath before.
+	* @param[in] sPartUUID - Build item UUID of the part. Fails with TOOLPATHPARTNOTFOUND if the part does not exist.
+	*/
+	virtual void DisablePart(const std::string & sPartUUID) = 0;
+
+	/**
+	* IBuild::PartIsDisabled - Returns if a part of the build has been disabled.
+	* @param[in] sPartUUID - Build item UUID of the part.
+	* @return Returns true if the part is disabled.
+	*/
+	virtual bool PartIsDisabled(const std::string & sPartUUID) = 0;
+
+	/**
+	* IBuild::EnableAllParts - Re-enables all disabled parts of the build.
+	*/
+	virtual void EnableAllParts() = 0;
 
 	/**
 	* IBuild::HasAttachment - Returns if the Build has an attached data with a certain UUID
@@ -5390,6 +6278,14 @@ public:
 	*/
 	virtual bool GetBoolParameter(const std::string & sParameterName) = 0;
 
+	/**
+	* IDriverStatusUpdateSession::FindTelemetryChannel - Returns a telemetry channel from the current state machine.
+	* @param[in] sChannelIdentifier - Channel Identifier to return. Must be a alphanumerical path string.
+	* @param[in] bFailIfNotExisting - If true, the call will fail if the channel identifier does not exist. If false, the call will return NULL if the channel identifier does not exist..
+	* @return Channel instance. NULL if Channel does not exist.
+	*/
+	virtual ITelemetryChannel * FindTelemetryChannel(const std::string & sChannelIdentifier, const bool bFailIfNotExisting) = 0;
+
 };
 
 typedef IBaseSharedPtr<IDriverStatusUpdateSession> PIDriverStatusUpdateSession;
@@ -5657,6 +6553,23 @@ public:
 	virtual void LogInfo(const std::string & sLogString) = 0;
 
 	/**
+	* IDriverEnvironment::RegisterTelemetryChannel - Registers a telemetry channel for the current state machine. Fails if identifier already exists.
+	* @param[in] sChannelIdentifier - Channel Identifier. Must be a alphanumerical path string.
+	* @param[in] sChannelDescription - Description of Channel. MUST NOT be empty.
+	* @param[in] eChannelType - Type of Channel.
+	* @return Channel instance.
+	*/
+	virtual ITelemetryChannel * RegisterTelemetryChannel(const std::string & sChannelIdentifier, const std::string & sChannelDescription, const LibMCEnv::eTelemetryChannelType eChannelType) = 0;
+
+	/**
+	* IDriverEnvironment::FindTelemetryChannel - Returns a telemetry channel from the current state machine.
+	* @param[in] sChannelIdentifier - Channel Identifier to return. Must be a alphanumerical path string.
+	* @param[in] bFailIfNotExisting - If true, the call will fail if the channel identifier does not exist. If false, the call will return NULL if the channel identifier does not exist..
+	* @return Channel instance. NULL if Channel does not exist.
+	*/
+	virtual ITelemetryChannel * FindTelemetryChannel(const std::string & sChannelIdentifier, const bool bFailIfNotExisting) = 0;
+
+	/**
 	* IDriverEnvironment::CreateEmptyImage - creates an empty image object.
 	* @param[in] nPixelSizeX - Pixel size in X. MUST be positive.
 	* @param[in] nPixelSizeY - Pixel size in Y. MUST be positive.
@@ -5672,6 +6585,24 @@ public:
 	* @return Image loader instance.
 	*/
 	virtual IImageLoader * CreateImageLoader() = 0;
+
+	/**
+	* IDriverEnvironment::CreateVideoStream - creates a video stream object for MJPEG streaming.
+	* @param[in] nPixelSizeX - Width of the video stream in pixels. MUST be positive.
+	* @param[in] nPixelSizeY - Height of the video stream in pixels. MUST be positive.
+	* @param[in] nDesiredFrameDurationInMicroseconds - Duration of a frame in microseconds. MUST be between 10000 and 60000000.
+	* @param[in] nPauseToleranceInMicroseconds - How many microseconds can pass without new frames until the stream becomes inactive. MUST exceed frame duration.
+	* @param[in] nFrameCacheDurationInMicroseconds - How long frames will be cached. MUST not be smaller than DesiredFrameDuration or exceed 100 times DesiredFrameDuration.
+	* @return Video stream instance.
+	*/
+	virtual IVideoStream * CreateVideoStream(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, const LibMCEnv_uint32 nPauseToleranceInMicroseconds, const LibMCEnv_uint32 nFrameCacheDurationInMicroseconds) = 0;
+
+	/**
+	* IDriverEnvironment::FindVideoStream - Finds a video stream by UUID. Returns null if the stream does not exist.
+	* @param[in] sStreamUUID - UUID of the video stream to find.
+	* @return Video stream instance, or null if not found.
+	*/
+	virtual IVideoStream * FindVideoStream(const std::string & sStreamUUID) = 0;
 
 	/**
 	* IDriverEnvironment::CreateDiscreteField2D - Creates an empty discrete field.
@@ -6168,9 +7099,126 @@ public:
 	*/
 	virtual void CreateZIPEntryFromStream(const std::string & sFileName, IStreamReader* pStreamReader) = 0;
 
+	/**
+	* IZIPStreamWriter::Discard - Discards the unfinished ZIP stream. The file on disk and the stream entry are deleted. Fails if the stream has been finished already. A ZIP writer that is released without Finish is discarded automatically.
+	*/
+	virtual void Discard() = 0;
+
 };
 
 typedef IBaseSharedPtr<IZIPStreamWriter> PIZIPStreamWriter;
+
+
+/*************************************************************************************************************************
+ Class interface for ZIPEntryExtractor 
+**************************************************************************************************************************/
+
+class IZIPEntryExtractor : public virtual IBase {
+public:
+	/**
+	* IZIPEntryExtractor::ExtractChunk - Extracts the next piece of the entry. Checks size and CRC when the entry is complete. On failure the partial file is deleted.
+	* @param[in] nMaxBytes - Maximum number of uncompressed bytes to extract in this call. MUST be larger than 0.
+	* @return True if the entry has been extracted completely.
+	*/
+	virtual bool ExtractChunk(const LibMCEnv_uint64 nMaxBytes) = 0;
+
+	/**
+	* IZIPEntryExtractor::GetExtractedBytes - Returns the number of uncompressed bytes extracted so far.
+	* @return Extracted bytes.
+	*/
+	virtual LibMCEnv_uint64 GetExtractedBytes() = 0;
+
+	/**
+	* IZIPEntryExtractor::GetEntrySize - Returns the uncompressed size of the entry.
+	* @return Uncompressed size in bytes.
+	*/
+	virtual LibMCEnv_uint64 GetEntrySize() = 0;
+
+	/**
+	* IZIPEntryExtractor::IsFinished - Returns if the entry has been extracted completely.
+	* @return True if the entry has been extracted completely.
+	*/
+	virtual bool IsFinished() = 0;
+
+	/**
+	* IZIPEntryExtractor::GetWorkingFile - Returns the extracted file. Fails before the extraction is complete.
+	* @return Working file instance.
+	*/
+	virtual IWorkingFile * GetWorkingFile() = 0;
+
+};
+
+typedef IBaseSharedPtr<IZIPEntryExtractor> PIZIPEntryExtractor;
+
+
+/*************************************************************************************************************************
+ Class interface for ZIPStreamReader 
+**************************************************************************************************************************/
+
+class IZIPStreamReader : public virtual IBase {
+public:
+	/**
+	* IZIPStreamReader::GetEntryCount - Returns the number of entries of the ZIP file.
+	* @return Number of entries.
+	*/
+	virtual LibMCEnv_uint64 GetEntryCount() = 0;
+
+	/**
+	* IZIPStreamReader::GetEntryName - Returns the name of an entry.
+	* @param[in] nIndex - Index of the entry. 0-based.
+	* @return Name of the entry as stored in the ZIP file.
+	*/
+	virtual std::string GetEntryName(const LibMCEnv_uint64 nIndex) = 0;
+
+	/**
+	* IZIPStreamReader::GetEntrySize - Returns the uncompressed size of an entry.
+	* @param[in] nIndex - Index of the entry. 0-based.
+	* @return Uncompressed size in bytes.
+	*/
+	virtual LibMCEnv_uint64 GetEntrySize(const LibMCEnv_uint64 nIndex) = 0;
+
+	/**
+	* IZIPStreamReader::HasEntry - Returns if an entry with the given name exists.
+	* @param[in] sName - Name of the entry.
+	* @return True if the entry exists.
+	*/
+	virtual bool HasEntry(const std::string & sName) = 0;
+
+	/**
+	* IZIPStreamReader::GetEntrySizeByName - Returns the uncompressed size of an entry. Fails if the entry does not exist.
+	* @param[in] sName - Name of the entry.
+	* @return Uncompressed size in bytes.
+	*/
+	virtual LibMCEnv_uint64 GetEntrySizeByName(const std::string & sName) = 0;
+
+	/**
+	* IZIPStreamReader::ReadEntryAsString - Reads an entry completely and checks its CRC. Fails if the entry is larger than MaxSize or if its compression method is not supported.
+	* @param[in] sName - Name of the entry.
+	* @param[in] nMaxSize - Maximum uncompressed size in bytes.
+	* @return Content of the entry.
+	*/
+	virtual std::string ReadEntryAsString(const std::string & sName, const LibMCEnv_uint64 nMaxSize) = 0;
+
+	/**
+	* IZIPStreamReader::ReadEntryHead - Returns at most MaxBytes from the beginning of the uncompressed entry, the whole entry if it is shorter. No CRC check. Used to look at the first line of a large entry without extracting it. Fails if the compression method of the entry is not supported.
+	* @param[in] sName - Name of the entry.
+	* @param[in] nMaxBytes - Maximum number of bytes to read. MUST NOT be larger than 16 MiB.
+	* @return Beginning of the entry.
+	*/
+	virtual std::string ReadEntryHead(const std::string & sName, const LibMCEnv_uint64 nMaxBytes) = 0;
+
+	/**
+	* IZIPStreamReader::CreateEntryExtractor - Prepares the extraction of an entry into a managed file of a working directory. The file name is given by the caller, entry paths are never used as file paths. Fails if the compression method of the entry is not supported.
+	* @param[in] sName - Name of the entry.
+	* @param[in] pWorkingDirectory - Working directory that receives the file.
+	* @param[in] sFileName - File name in the working directory. Can not include any path delimiters or ..
+	* @return Extractor instance.
+	*/
+	virtual IZIPEntryExtractor * CreateEntryExtractor(const std::string & sName, IWorkingDirectory* pWorkingDirectory, const std::string & sFileName) = 0;
+
+};
+
+typedef IBaseSharedPtr<IZIPStreamReader> PIZIPStreamReader;
 
 
 /*************************************************************************************************************************
@@ -6283,6 +7331,14 @@ public:
 	*/
 	virtual void GetAllSamples(LibMCEnv_uint64 nSamplesBufferSize, LibMCEnv_uint64* pSamplesNeededCount, LibMCEnv::sTimeStreamEntry * pSamplesBuffer) = 0;
 
+	/**
+	* IUniformJournalSampling::GetAllSamplesWithBounds - Returns all timestamps together with the min/max/average/last value of each bucket of the sampling. Enables faithful multi-scale visualisation of large journals.
+	* @param[in] nSamplesBufferSize - Number of elements in buffer
+	* @param[out] pSamplesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pSamplesBuffer - TimeStreamEnvelopeEntry buffer of Array of Timestream envelope entries, in increasing order.
+	*/
+	virtual void GetAllSamplesWithBounds(LibMCEnv_uint64 nSamplesBufferSize, LibMCEnv_uint64* pSamplesNeededCount, LibMCEnv::sTimeStreamEnvelopeEntry * pSamplesBuffer) = 0;
+
 };
 
 typedef IBaseSharedPtr<IUniformJournalSampling> PIUniformJournalSampling;
@@ -6313,6 +7369,15 @@ public:
 	* @return Value of the variable at the time step in integer.
 	*/
 	virtual LibMCEnv_int64 ComputeIntegerSample(const LibMCEnv_uint64 nTimeInMicroSeconds) = 0;
+
+	/**
+	* IJournalVariable::SampleUniform - Downsamples the variable's history over a time range into a fixed number of min/max/average/last buckets. Used for multi-scale visualisation of large journals.
+	* @param[in] nStartTimeStamp - Start time stamp to sample in microseconds. MUST be smaller than end time stamp.
+	* @param[in] nEndTimeStamp - End time stamp to sample in microseconds. MUST be larger than start time stamp.
+	* @param[in] nNumberOfSamples - Number of buckets to generate. MUST be greater than 0.
+	* @return Resulting uniform sampling instance.
+	*/
+	virtual IUniformJournalSampling * SampleUniform(const LibMCEnv_uint64 nStartTimeStamp, const LibMCEnv_uint64 nEndTimeStamp, const LibMCEnv_uint32 nNumberOfSamples) = 0;
 
 };
 
@@ -6469,6 +7534,21 @@ public:
 	virtual IJournalVariable * RetrieveJournalVariable(const std::string & sVariableName) = 0;
 
 	/**
+	* IJournalHandler::GetVariableCount - Returns the number of recorded variables in the journal.
+	* @return Number of recorded variables.
+	*/
+	virtual LibMCEnv_uint32 GetVariableCount() = 0;
+
+	/**
+	* IJournalHandler::GetVariableInformation - Returns metadata of a recorded variable by index.
+	* @param[in] nIndex - Index of the variable. 0-based. MUST be smaller than the variable count.
+	* @param[out] sName - Name (parameter path) of the variable.
+	* @param[out] eDataType - Data type of the variable.
+	* @param[out] dUnits - Quantization units of the variable (0 for non-double variables).
+	*/
+	virtual void GetVariableInformation(const LibMCEnv_uint32 nIndex, std::string & sName, LibMCEnv::eParameterDataType & eDataType, LibMCEnv_double & dUnits) = 0;
+
+	/**
 	* IJournalHandler::GetStartTime - Retrieves the reference start time of the journal.
 	* @return DateTime Instance
 	*/
@@ -6518,9 +7598,220 @@ public:
 	*/
 	virtual IAlertIterator * RetrieveAlertsFromTimeInterval(const LibMCEnv_uint64 nStartTimeInMicroseconds, const LibMCEnv_uint64 nEndTimeInMicroseconds) = 0;
 
+	/**
+	* IJournalHandler::LoadTelemetryHandler - Loads the telemetry handler for this journal.
+	* @return Telemetry handler instance.
+	*/
+	virtual ITelemetryHandler * LoadTelemetryHandler() = 0;
+
 };
 
 typedef IBaseSharedPtr<IJournalHandler> PIJournalHandler;
+
+
+/*************************************************************************************************************************
+ Class interface for TelemetryInterval 
+**************************************************************************************************************************/
+
+class ITelemetryInterval : public virtual IBase {
+public:
+	/**
+	* ITelemetryInterval::GetMarkerID - Returns the marker ID.
+	* @return Marker ID
+	*/
+	virtual LibMCEnv_uint64 GetMarkerID() = 0;
+
+	/**
+	* ITelemetryInterval::GetChannelIdentifier - Returns the channel identifier.
+	* @return Channel identifier
+	*/
+	virtual std::string GetChannelIdentifier() = 0;
+
+	/**
+	* ITelemetryInterval::GetStartTimestamp - Returns the start timestamp in microseconds.
+	* @return Start timestamp
+	*/
+	virtual LibMCEnv_uint64 GetStartTimestamp() = 0;
+
+	/**
+	* ITelemetryInterval::GetEndTimestamp - Returns the end timestamp in microseconds.
+	* @return End timestamp
+	*/
+	virtual LibMCEnv_uint64 GetEndTimestamp() = 0;
+
+	/**
+	* ITelemetryInterval::GetDuration - Returns the duration in microseconds.
+	* @return Duration
+	*/
+	virtual LibMCEnv_uint64 GetDuration() = 0;
+
+	/**
+	* ITelemetryInterval::GetContextData - Returns the context data.
+	* @return Context data
+	*/
+	virtual LibMCEnv_uint64 GetContextData() = 0;
+
+};
+
+typedef IBaseSharedPtr<ITelemetryInterval> PITelemetryInterval;
+
+
+/*************************************************************************************************************************
+ Class interface for TelemetryIntervalIterator 
+**************************************************************************************************************************/
+
+class ITelemetryIntervalIterator : public virtual IIterator {
+public:
+	/**
+	* ITelemetryIntervalIterator::GetCurrentInterval - Returns the current interval.
+	* @return Current interval
+	*/
+	virtual ITelemetryInterval * GetCurrentInterval() = 0;
+
+};
+
+typedef IBaseSharedPtr<ITelemetryIntervalIterator> PITelemetryIntervalIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for TelemetryChannelStatistics 
+**************************************************************************************************************************/
+
+class ITelemetryChannelStatistics : public virtual IBase {
+public:
+	/**
+	* ITelemetryChannelStatistics::GetChannelIdentifier - Returns the channel identifier.
+	* @return Channel identifier
+	*/
+	virtual std::string GetChannelIdentifier() = 0;
+
+	/**
+	* ITelemetryChannelStatistics::GetIntervalCount - Returns the number of completed intervals.
+	* @return Number of intervals
+	*/
+	virtual LibMCEnv_uint64 GetIntervalCount() = 0;
+
+	/**
+	* ITelemetryChannelStatistics::GetInstantMarkerCount - Returns the number of instant markers.
+	* @return Number of instant markers
+	*/
+	virtual LibMCEnv_uint64 GetInstantMarkerCount() = 0;
+
+	/**
+	* ITelemetryChannelStatistics::GetTotalDuration - Returns the total duration of all intervals.
+	* @return Total duration in microseconds
+	*/
+	virtual LibMCEnv_uint64 GetTotalDuration() = 0;
+
+	/**
+	* ITelemetryChannelStatistics::GetMinDuration - Returns the minimum interval duration.
+	* @return Min duration in microseconds
+	*/
+	virtual LibMCEnv_uint64 GetMinDuration() = 0;
+
+	/**
+	* ITelemetryChannelStatistics::GetMaxDuration - Returns the maximum interval duration.
+	* @return Max duration in microseconds
+	*/
+	virtual LibMCEnv_uint64 GetMaxDuration() = 0;
+
+	/**
+	* ITelemetryChannelStatistics::GetAverageDuration - Returns the average interval duration.
+	* @return Average duration in microseconds
+	*/
+	virtual LibMCEnv_uint64 GetAverageDuration() = 0;
+
+};
+
+typedef IBaseSharedPtr<ITelemetryChannelStatistics> PITelemetryChannelStatistics;
+
+
+/*************************************************************************************************************************
+ Class interface for TelemetryHandler 
+**************************************************************************************************************************/
+
+class ITelemetryHandler : public virtual IBase {
+public:
+	/**
+	* ITelemetryHandler::GetSessionUUID - Returns the session UUID.
+	* @return Session UUID
+	*/
+	virtual std::string GetSessionUUID() = 0;
+
+	/**
+	* ITelemetryHandler::GetStartTime - Returns the session start time.
+	* @return DateTime Instance
+	*/
+	virtual IDateTime * GetStartTime() = 0;
+
+	/**
+	* ITelemetryHandler::GetEndTime - Returns the session end time.
+	* @return DateTime Instance
+	*/
+	virtual IDateTime * GetEndTime() = 0;
+
+	/**
+	* ITelemetryHandler::GetLifeTimeInMicroseconds - Returns the session lifetime in microseconds.
+	* @return Lifetime
+	*/
+	virtual LibMCEnv_uint64 GetLifeTimeInMicroseconds() = 0;
+
+	/**
+	* ITelemetryHandler::GetChannelCount - Returns the number of telemetry channels.
+	* @return Number of channels
+	*/
+	virtual LibMCEnv_uint32 GetChannelCount() = 0;
+
+	/**
+	* ITelemetryHandler::GetChannelIdentifier - Returns the identifier for a channel by index.
+	* @param[in] nChannelIndex - Channel index (0-based)
+	* @return Channel identifier
+	*/
+	virtual std::string GetChannelIdentifier(const LibMCEnv_uint32 nChannelIndex) = 0;
+
+	/**
+	* ITelemetryHandler::HasChannel - Checks if a channel exists.
+	* @param[in] sIdentifier - Channel identifier
+	* @return True if channel exists
+	*/
+	virtual bool HasChannel(const std::string & sIdentifier) = 0;
+
+	/**
+	* ITelemetryHandler::GetChannelDescription - Returns the description of a channel.
+	* @param[in] sIdentifier - Channel identifier
+	* @return Channel description
+	*/
+	virtual std::string GetChannelDescription(const std::string & sIdentifier) = 0;
+
+	/**
+	* ITelemetryHandler::QueryIntervalsFromTimeDelta - Queries intervals from the last N microseconds.
+	* @param[in] sChannelIdentifier - Channel identifier. Empty string for all channels.
+	* @param[in] nTimeDeltaInMicroseconds - Time delta from the end of the session.
+	* @return Iterator over intervals
+	*/
+	virtual ITelemetryIntervalIterator * QueryIntervalsFromTimeDelta(const std::string & sChannelIdentifier, const LibMCEnv_uint64 nTimeDeltaInMicroseconds) = 0;
+
+	/**
+	* ITelemetryHandler::QueryIntervalsFromTimeRange - Queries intervals within a time range.
+	* @param[in] sChannelIdentifier - Channel identifier. Empty string for all channels.
+	* @param[in] nStartTimeInMicroseconds - Start time.
+	* @param[in] nEndTimeInMicroseconds - End time.
+	* @return Iterator over intervals
+	*/
+	virtual ITelemetryIntervalIterator * QueryIntervalsFromTimeRange(const std::string & sChannelIdentifier, const LibMCEnv_uint64 nStartTimeInMicroseconds, const LibMCEnv_uint64 nEndTimeInMicroseconds) = 0;
+
+	/**
+	* ITelemetryHandler::GetChannelStatistics - Gets aggregated statistics for a channel.
+	* @param[in] sChannelIdentifier - Channel identifier.
+	* @param[in] nStartTimeInMicroseconds - Start time (0 for beginning of session).
+	* @param[in] nEndTimeInMicroseconds - End time (0 for end of session).
+	* @return Statistics instance
+	*/
+	virtual ITelemetryChannelStatistics * GetChannelStatistics(const std::string & sChannelIdentifier, const LibMCEnv_uint64 nStartTimeInMicroseconds, const LibMCEnv_uint64 nEndTimeInMicroseconds) = 0;
+
+};
+
+typedef IBaseSharedPtr<ITelemetryHandler> PITelemetryHandler;
 
 
 /*************************************************************************************************************************
@@ -6763,6 +8054,337 @@ typedef IBaseSharedPtr<IUserManagementHandler> PIUserManagementHandler;
 
 
 /*************************************************************************************************************************
+ Class interface for ScalarFunction 
+**************************************************************************************************************************/
+
+class IScalarFunction : public virtual IBase {
+public:
+	/**
+	* IScalarFunction::GetPointCount - Returns the number of points.
+	* @return Number of points. Always at least 1.
+	*/
+	virtual LibMCEnv_uint32 GetPointCount() = 0;
+
+	/**
+	* IScalarFunction::GetPoint - Returns a point of the scalar function.
+	* @param[in] nIndex - Index of the point, 0-based. Fails if out of range.
+	* @param[out] dX - X value of the point.
+	* @param[out] dY - Y value of the point.
+	*/
+	virtual void GetPoint(const LibMCEnv_uint32 nIndex, LibMCEnv_double & dX, LibMCEnv_double & dY) = 0;
+
+	/**
+	* IScalarFunction::GetPoints - Returns all points of the scalar function.
+	* @param[in] nXValuesBufferSize - Number of elements in buffer
+	* @param[out] pXValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pXValuesBuffer - double buffer of X values in strictly increasing order.
+	* @param[in] nYValuesBufferSize - Number of elements in buffer
+	* @param[out] pYValuesNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pYValuesBuffer - double buffer of Y values, same cardinality as XValues.
+	*/
+	virtual void GetPoints(LibMCEnv_uint64 nXValuesBufferSize, LibMCEnv_uint64* pXValuesNeededCount, LibMCEnv_double * pXValuesBuffer, LibMCEnv_uint64 nYValuesBufferSize, LibMCEnv_uint64* pYValuesNeededCount, LibMCEnv_double * pYValuesBuffer) = 0;
+
+	/**
+	* IScalarFunction::GetDomain - Returns the x range covered by the points.
+	* @param[out] dMinX - X value of the first point.
+	* @param[out] dMaxX - X value of the last point.
+	*/
+	virtual void GetDomain(LibMCEnv_double & dMinX, LibMCEnv_double & dMaxX) = 0;
+
+	/**
+	* IScalarFunction::GetRange - Returns the y range covered by the points.
+	* @param[out] dMinY - Smallest y value.
+	* @param[out] dMaxY - Largest y value.
+	*/
+	virtual void GetRange(LibMCEnv_double & dMinY, LibMCEnv_double & dMaxY) = 0;
+
+	/**
+	* IScalarFunction::GetMonotonicity - Returns the declared monotonicity of the scalar function.
+	* @return Declared monotonicity. Scalar functions without a declaration return None.
+	*/
+	virtual LibMCEnv::eScalarFunctionMonotonicity GetMonotonicity() = 0;
+
+	/**
+	* IScalarFunction::GetInterpolation - Returns the interpolation between points.
+	* @return Interpolation mode.
+	*/
+	virtual LibMCEnv::eScalarFunctionInterpolation GetInterpolation() = 0;
+
+	/**
+	* IScalarFunction::GetExtrapolation - Returns the behaviour outside of the domain.
+	* @return Extrapolation mode.
+	*/
+	virtual LibMCEnv::eScalarFunctionExtrapolation GetExtrapolation() = 0;
+
+	/**
+	* IScalarFunction::Evaluate - Evaluates the scalar function with its interpolation and extrapolation.
+	* @param[in] dX - X value.
+	* @return Y value. Fails with SCALARFUNCTIONVALUEOUTOFDOMAIN if X is outside the domain and the extrapolation is Error.
+	*/
+	virtual LibMCEnv_double Evaluate(const LibMCEnv_double dX) = 0;
+
+	/**
+	* IScalarFunction::IsInvertible - Returns whether EvaluateInverse is available. True for scalar functions declared strictly increasing or strictly decreasing, and for undeclared scalar functions whose points are strictly monotonic.
+	* @return True if the inverse is unique.
+	*/
+	virtual bool IsInvertible() = 0;
+
+	/**
+	* IScalarFunction::EvaluateInverse - Returns the x value for a y value. Fails with SCALARFUNCTIONNOTINVERTIBLE if the scalar function is not invertible.
+	* @param[in] dY - Y value. Values outside the range follow the extrapolation of the scalar function.
+	* @return X value.
+	*/
+	virtual LibMCEnv_double EvaluateInverse(const LibMCEnv_double dY) = 0;
+
+	/**
+	* IScalarFunction::ToJSON - Returns the canonical JSON representation of the points as an array of x and y pairs.
+	* @return Canonical JSON array of x and y pairs.
+	*/
+	virtual std::string ToJSON() = 0;
+
+};
+
+typedef IBaseSharedPtr<IScalarFunction> PIScalarFunction;
+
+
+/*************************************************************************************************************************
+ Class interface for Enumeration 
+**************************************************************************************************************************/
+
+class IEnumeration : public virtual IBase {
+public:
+	/**
+	* IEnumeration::GetName - Returns the name of the enumeration.
+	* @return Name of the enumeration.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IEnumeration::GetDescription - Returns the description of the enumeration.
+	* @return Description of the enumeration.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IEnumeration::GetOptionCount - Returns the number of options, including deprecated and retired ones.
+	* @return Number of options.
+	*/
+	virtual LibMCEnv_uint32 GetOptionCount() = 0;
+
+	/**
+	* IEnumeration::GetOption - Returns an option in declaration order.
+	* @param[in] nIndex - Index of the option, 0-based. Fails with INVALIDENUMOPTIONINDEX if out of range.
+	* @param[out] sValue - Key of the option.
+	* @param[out] sCaption - Display text of the option.
+	* @param[out] eStatus - Status of the option.
+	*/
+	virtual void GetOption(const LibMCEnv_uint32 nIndex, std::string & sValue, std::string & sCaption, LibMCEnv::eEnumerationOptionStatus & eStatus) = 0;
+
+	/**
+	* IEnumeration::HasOption - Returns if a key is an option of the enumeration, in any status.
+	* @param[in] sValue - Key of the option.
+	* @return True if the key is an option.
+	*/
+	virtual bool HasOption(const std::string & sValue) = 0;
+
+	/**
+	* IEnumeration::GetOptionStatus - Returns the status of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Status of the option.
+	*/
+	virtual LibMCEnv::eEnumerationOptionStatus GetOptionStatus(const std::string & sValue) = 0;
+
+	/**
+	* IEnumeration::GetOptionCaption - Returns the display text of an option. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Display text of the option.
+	*/
+	virtual std::string GetOptionCaption(const std::string & sValue) = 0;
+
+	/**
+	* IEnumeration::ResolveValue - Maps a retired key to its replacement, following replacedby chains. Active and deprecated keys are returned unchanged. Fails with INVALIDENUMVALUE if the key is not an option.
+	* @param[in] sValue - Key of the option.
+	* @return Active or deprecated key.
+	*/
+	virtual std::string ResolveValue(const std::string & sValue) = 0;
+
+};
+
+typedef IBaseSharedPtr<IEnumeration> PIEnumeration;
+
+
+/*************************************************************************************************************************
+ Class interface for UUIDList 
+**************************************************************************************************************************/
+
+class IUUIDList : public virtual IBase {
+public:
+	/**
+	* IUUIDList::GetCount - Returns the number of UUIDs.
+	* @return Number of UUIDs.
+	*/
+	virtual LibMCEnv_uint32 GetCount() = 0;
+
+	/**
+	* IUUIDList::GetUUID - Returns a UUID of the list.
+	* @param[in] nIndex - Index of the UUID, 0-based. Fails with INVALIDUUIDLISTINDEX if out of range.
+	* @return UUID in canonical form.
+	*/
+	virtual std::string GetUUID(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IUUIDList::Contains - Returns if the list contains a UUID.
+	* @param[in] sUUID - UUID to look for.
+	* @return True if the UUID is in the list.
+	*/
+	virtual bool Contains(const std::string & sUUID) = 0;
+
+	/**
+	* IUUIDList::Add - Appends a UUID. Fails with INVALIDUUIDLIST if the UUID is invalid, nil, already in the list, or the list is full.
+	* @param[in] sUUID - UUID to add.
+	*/
+	virtual void Add(const std::string & sUUID) = 0;
+
+	/**
+	* IUUIDList::Remove - Removes a UUID. Does nothing if the UUID is not in the list.
+	* @param[in] sUUID - UUID to remove.
+	* @return True if the UUID was in the list.
+	*/
+	virtual bool Remove(const std::string & sUUID) = 0;
+
+	/**
+	* IUUIDList::Clear - Removes all UUIDs.
+	*/
+	virtual void Clear() = 0;
+
+	/**
+	* IUUIDList::ToJSON - Returns the list as JSON array of UUID strings.
+	* @return JSON array.
+	*/
+	virtual std::string ToJSON() = 0;
+
+};
+
+typedef IBaseSharedPtr<IUUIDList> PIUUIDList;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfigurationAsset 
+**************************************************************************************************************************/
+
+class IMachineConfigurationAsset : public virtual IBase {
+public:
+	/**
+	* IMachineConfigurationAsset::GetUUID - Returns the UUID of the asset.
+	* @return UUID of the asset.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetTypeUUID - Returns the UUID of the configuration type that owns the asset.
+	* @return UUID of the configuration type.
+	*/
+	virtual std::string GetTypeUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetAssetClass - Returns the logical asset class, e.g. scanlab.correction.
+	* @return Asset class.
+	*/
+	virtual std::string GetAssetClass() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetFileName - Returns the original file name.
+	* @return File name.
+	*/
+	virtual std::string GetFileName() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetMimeType - Returns the mime type.
+	* @return Mime type.
+	*/
+	virtual std::string GetMimeType() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetSize - Returns the content size in bytes.
+	* @return Size in bytes.
+	*/
+	virtual LibMCEnv_uint64 GetSize() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetSHA256 - Returns the SHA256 of the content.
+	* @return SHA256 checksum.
+	*/
+	virtual std::string GetSHA256() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetOrigin - Returns the origin of the asset: upload, or resource:name for packaged factory defaults.
+	* @return Origin.
+	*/
+	virtual std::string GetOrigin() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetUserUUID - Returns the UUID of the user who created the asset.
+	* @return User UUID.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetTimestamp - Returns the creation timestamp.
+	* @return UTC timestamp of creation.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IMachineConfigurationAsset::GetStreamUUID - Returns the UUID of the storage stream holding the content.
+	* @return UUID of the storage stream.
+	*/
+	virtual std::string GetStreamUUID() = 0;
+
+	/**
+	* IMachineConfigurationAsset::ReadData - Reads the content. Fails with MACHINECONFIGURATIONASSETCHECKSUMMISMATCH if the content does not match the SHA256 of the asset.
+	* @param[in] nBufferBufferSize - Number of elements in buffer
+	* @param[out] pBufferNeededCount - will be filled with the count of the written structs, or needed buffer size.
+	* @param[out] pBufferBuffer - uint8 buffer of Content of the asset.
+	*/
+	virtual void ReadData(LibMCEnv_uint64 nBufferBufferSize, LibMCEnv_uint64* pBufferNeededCount, LibMCEnv_uint8 * pBufferBuffer) = 0;
+
+	/**
+	* IMachineConfigurationAsset::WriteToWorkingDirectory - Writes the content into a working directory, for SDKs that only accept file paths. Verifies the SHA256 like ReadData.
+	* @param[in] pWorkingDirectory - Working directory to write to.
+	* @param[in] sFileName - File name to store to. An empty string uses the original file name. Can not include any path delimiters or ..
+	* @return Written working file.
+	*/
+	virtual IWorkingFile * WriteToWorkingDirectory(IWorkingDirectory* pWorkingDirectory, const std::string & sFileName) = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfigurationAsset> PIMachineConfigurationAsset;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfigurationAssetIterator 
+**************************************************************************************************************************/
+
+class IMachineConfigurationAssetIterator : public virtual IIterator {
+public:
+	/**
+	* IMachineConfigurationAssetIterator::GetCurrent - Returns the current MachineConfigurationAsset instance.
+	* @return Currently selected asset instance.
+	*/
+	virtual IMachineConfigurationAsset * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfigurationAssetIterator> PIMachineConfigurationAssetIterator;
+
+
+/*************************************************************************************************************************
  Class interface for MachineConfigurationXSD 
 **************************************************************************************************************************/
 
@@ -6851,10 +8473,22 @@ public:
 	virtual std::string GetParentUUID() = 0;
 
 	/**
+	* IMachineConfigurationVersion::GetName - Returns the name of the configuration version.
+	* @return Name of the configuration version. Default configurations are named 'Default configuration'. Versions created before names were introduced return an empty string.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
 	* IMachineConfigurationVersion::GetConfigurationXMLString - Returns the configuration XML content as string.
 	* @return XML String.
 	*/
 	virtual std::string GetConfigurationXMLString() = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetConfigurationXML - Returns the configuration XML instance.
+	* @return XML Document.
+	*/
+	virtual IXMLDocument * GetConfigurationXML() = 0;
 
 	/**
 	* IMachineConfigurationVersion::GetUserUUID - Returns the User UUID.
@@ -6872,18 +8506,32 @@ public:
 	* IMachineConfigurationVersion::CreateNewVersion - Creates a new configuration version from this one with the same XSD.
 	* @param[in] sXMLString - New XML Configuration String. MUST conform to current XSD.
 	* @param[in] sUserUUID - User UUID for logging the user who initiated the change.
+	* @param[in] sName - Name of the new version, shown in the configuration history. Leading and trailing whitespace is removed. Fails with INVALIDCONFIGURATIONVERSIONNAME if the name is empty or longer than 256 characters.
 	* @return Returns the newly created MachineConfigurationVersion instance.
 	*/
-	virtual IMachineConfigurationVersion * CreateNewVersion(const std::string & sXMLString, const std::string & sUserUUID) = 0;
+	virtual IMachineConfigurationVersion * CreateNewVersion(const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName) = 0;
 
 	/**
 	* IMachineConfigurationVersion::MigrateToNewXSD - Creates a new configuration version from this one but with a different XSD.
 	* @param[in] pNewXSD - New XSD to use. MUST be of the same type as the current. MUST have an increased version number.
 	* @param[in] sXMLString - New XML Configuration String. MUST conform to new XSD.
 	* @param[in] sUserUUID - User UUID for logging the user who initiated the change.
+	* @param[in] sName - Name of the new version, shown in the configuration history. Fails with INVALIDCONFIGURATIONVERSIONNAME if the name is empty or longer than 256 characters.
 	* @return Returns the newly created MachineConfigurationVersion instance.
 	*/
-	virtual IMachineConfigurationVersion * MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID) = 0;
+	virtual IMachineConfigurationVersion * MigrateToNewXSD(IMachineConfigurationXSD* pNewXSD, const std::string & sXMLString, const std::string & sUserUUID, const std::string & sName) = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetSchemaVersion - Returns the schema version (XSD version) this configuration version was written with.
+	* @return Schema version.
+	*/
+	virtual LibMCEnv_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* IMachineConfigurationVersion::GetRestoredFromUUID - Returns the version this version restores.
+	* @return UUID of the restored version, or an empty string.
+	*/
+	virtual std::string GetRestoredFromUUID() = 0;
 
 };
 
@@ -6905,6 +8553,229 @@ public:
 };
 
 typedef IBaseSharedPtr<IMachineConfigurationVersionIterator> PIMachineConfigurationVersionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for MachineConfiguration 
+**************************************************************************************************************************/
+
+class IMachineConfiguration : public virtual IBase {
+public:
+	/**
+	* IMachineConfiguration::GetVersionUUID - Returns the UUID of the underlying configuration version this working copy was created from.
+	* @return UUID of the configuration version.
+	*/
+	virtual std::string GetVersionUUID() = 0;
+
+	/**
+	* IMachineConfiguration::GetNumericVersion - Returns the numeric version of the underlying configuration version.
+	* @return Returns the configuration numeric version.
+	*/
+	virtual LibMCEnv_uint32 GetNumericVersion() = 0;
+
+	/**
+	* IMachineConfiguration::GetXSDUUID - Returns the UUID of the XSD used by this configuration.
+	* @return UUID of the configuration XSD.
+	*/
+	virtual std::string GetXSDUUID() = 0;
+
+	/**
+	* IMachineConfiguration::GetXMLDocument - Returns the current in-memory configuration as an XML document instance for advanced access. The returned document reflects any uncommitted changes.
+	* @return XML Document.
+	*/
+	virtual IXMLDocument * GetXMLDocument() = 0;
+
+	/**
+	* IMachineConfiguration::HasParameter - Returns whether a parameter exists at the given path.
+	* @param[in] sPath - Slash-separated element path beneath the root, e.g. 'PLCConfig/IPAddress'.
+	* @return True if the parameter node and its value attribute exist.
+	*/
+	virtual bool HasParameter(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetStringParameter - Returns the string value of a parameter. Fails if the parameter does not exist.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return Parameter value.
+	*/
+	virtual std::string GetStringParameter(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetIntegerParameter - Returns the integer value of a parameter. Fails if the parameter does not exist or is not an integer in range.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] nMinValue - Minimum allowed value.
+	* @param[in] nMaxValue - Maximum allowed value.
+	* @return Parameter value.
+	*/
+	virtual LibMCEnv_int64 GetIntegerParameter(const std::string & sPath, const LibMCEnv_int64 nMinValue, const LibMCEnv_int64 nMaxValue) = 0;
+
+	/**
+	* IMachineConfiguration::GetDoubleParameter - Returns the double value of a parameter. Fails if the parameter does not exist or is not a double in range.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] dMinValue - Minimum allowed value.
+	* @param[in] dMaxValue - Maximum allowed value.
+	* @return Parameter value.
+	*/
+	virtual LibMCEnv_double GetDoubleParameter(const std::string & sPath, const LibMCEnv_double dMinValue, const LibMCEnv_double dMaxValue) = 0;
+
+	/**
+	* IMachineConfiguration::GetBoolParameter - Returns the boolean value of a parameter. Fails if the parameter does not exist or is not a boolean.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return Parameter value.
+	*/
+	virtual bool GetBoolParameter(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetStringParameterDef - Returns the string value of a parameter. Returns the default value if the parameter does not exist.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] sDefaultValue - Default value.
+	* @return Parameter value.
+	*/
+	virtual std::string GetStringParameterDef(const std::string & sPath, const std::string & sDefaultValue) = 0;
+
+	/**
+	* IMachineConfiguration::GetIntegerParameterDef - Returns the integer value of a parameter. Returns the default value if the parameter does not exist or is not a valid integer in range.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] nMinValue - Minimum allowed value.
+	* @param[in] nMaxValue - Maximum allowed value.
+	* @param[in] nDefaultValue - Default value. MUST be in valid range.
+	* @return Parameter value.
+	*/
+	virtual LibMCEnv_int64 GetIntegerParameterDef(const std::string & sPath, const LibMCEnv_int64 nMinValue, const LibMCEnv_int64 nMaxValue, const LibMCEnv_int64 nDefaultValue) = 0;
+
+	/**
+	* IMachineConfiguration::GetDoubleParameterDef - Returns the double value of a parameter. Returns the default value if the parameter does not exist or is not a valid double in range.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] dMinValue - Minimum allowed value.
+	* @param[in] dMaxValue - Maximum allowed value.
+	* @param[in] dDefaultValue - Default value. MUST be in valid range.
+	* @return Parameter value.
+	*/
+	virtual LibMCEnv_double GetDoubleParameterDef(const std::string & sPath, const LibMCEnv_double dMinValue, const LibMCEnv_double dMaxValue, const LibMCEnv_double dDefaultValue) = 0;
+
+	/**
+	* IMachineConfiguration::GetBoolParameterDef - Returns the boolean value of a parameter. Returns the default value if the parameter does not exist or is not a valid boolean.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] bDefaultValue - Default value.
+	* @return Parameter value.
+	*/
+	virtual bool GetBoolParameterDef(const std::string & sPath, const bool bDefaultValue) = 0;
+
+	/**
+	* IMachineConfiguration::SetStringParameter - Sets the string value of a parameter, creating missing intermediate nodes and the value attribute as needed. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] sValue - Value to set.
+	*/
+	virtual void SetStringParameter(const std::string & sPath, const std::string & sValue) = 0;
+
+	/**
+	* IMachineConfiguration::SetIntegerParameter - Sets the integer value of a parameter, creating missing intermediate nodes and the value attribute as needed. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] nValue - Value to set.
+	*/
+	virtual void SetIntegerParameter(const std::string & sPath, const LibMCEnv_int64 nValue) = 0;
+
+	/**
+	* IMachineConfiguration::SetDoubleParameter - Sets the double value of a parameter, creating missing intermediate nodes and the value attribute as needed. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] dValue - Value to set.
+	*/
+	virtual void SetDoubleParameter(const std::string & sPath, const LibMCEnv_double dValue) = 0;
+
+	/**
+	* IMachineConfiguration::SetBoolParameter - Sets the boolean value of a parameter, creating missing intermediate nodes and the value attribute as needed. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] bValue - Value to set.
+	*/
+	virtual void SetBoolParameter(const std::string & sPath, const bool bValue) = 0;
+
+	/**
+	* IMachineConfiguration::HasScalarFunction - Returns whether a scalar function exists at the given path.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the node exists and has at least one Point child.
+	*/
+	virtual bool HasScalarFunction(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetScalarFunction - Returns the scalar function stored at the given path. If the path is mapped to a scalar function parameter, the scalar function carries and is validated against that declaration. Fails if the scalar function does not exist or is invalid.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return Scalar function instance.
+	*/
+	virtual IScalarFunction * GetScalarFunction(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::SetScalarFunction - Stores a scalar function at the given path, replacing all Point children. If the path is mapped to a scalar function parameter, the scalar function is validated against that declaration first. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] pScalarFunctionInstance - Scalar function to store.
+	*/
+	virtual void SetScalarFunction(const std::string & sPath, IScalarFunction* pScalarFunctionInstance) = 0;
+
+	/**
+	* IMachineConfiguration::HasAsset - Returns whether an asset is referenced at the given path.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the node exists and references an asset.
+	*/
+	virtual bool HasAsset(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetAsset - Returns the asset referenced at the given path. Fails if no asset is referenced, the asset does not exist, or its checksum differs from the reference.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return Referenced asset.
+	*/
+	virtual IMachineConfigurationAsset * GetAsset(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::SetAsset - References an asset at the given path. The asset MUST belong to the configuration type. If the path is mapped to an asset parameter, the asset class MUST match its declaration. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] sAssetUUID - UUID of the asset.
+	*/
+	virtual void SetAsset(const std::string & sPath, const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfiguration::HasUUIDList - Returns if a UUID list is stored at the given path. An empty list counts as stored.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return True if the path exists and holds no value attribute.
+	*/
+	virtual bool HasUUIDList(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::GetUUIDList - Reads the UUID list at the given path. If the path is mapped to a UUID list parameter, the list is validated against its declaration.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @return UUID list.
+	*/
+	virtual IUUIDList * GetUUIDList(const std::string & sPath) = 0;
+
+	/**
+	* IMachineConfiguration::SetUUIDList - Writes a UUID list at the given path. If the path is mapped to a UUID list parameter, the list MUST satisfy its declaration. Change is held in memory until committed.
+	* @param[in] sPath - Slash-separated element path beneath the root.
+	* @param[in] pUUIDListInstance - UUID list to store.
+	*/
+	virtual void SetUUIDList(const std::string & sPath, IUUIDList* pUUIDListInstance) = 0;
+
+	/**
+	* IMachineConfiguration::HasChanges - Returns whether the in-memory working copy has uncommitted changes.
+	* @return True if there are uncommitted changes.
+	*/
+	virtual bool HasChanges() = 0;
+
+	/**
+	* IMachineConfiguration::Commit - Commits the current in-memory state as a new configuration version (child of the version this working copy is based on). Does not change the active version. After committing, the working copy is rebased on the new version.
+	* @param[in] sUserUUID - User UUID for logging who initiated the change.
+	* @param[in] sName - Name of the new version, shown in the configuration history. Leading and trailing whitespace is removed. Fails with INVALIDCONFIGURATIONVERSIONNAME if the name is empty or longer than 256 characters.
+	* @return Returns the newly created configuration version.
+	*/
+	virtual IMachineConfigurationVersion * Commit(const std::string & sUserUUID, const std::string & sName) = 0;
+
+	/**
+	* IMachineConfiguration::CommitAndActivate - Commits the current in-memory state as a new configuration version and sets it as the active version for the type. After committing, the working copy is rebased on the new version.
+	* @param[in] sUserUUID - User UUID for logging who initiated the change.
+	* @param[in] sName - Name of the new version, shown in the configuration history. Leading and trailing whitespace is removed. Fails with INVALIDCONFIGURATIONVERSIONNAME if the name is empty or longer than 256 characters.
+	* @return Returns the newly created and now active configuration version.
+	*/
+	virtual IMachineConfigurationVersion * CommitAndActivate(const std::string & sUserUUID, const std::string & sName) = 0;
+
+};
+
+typedef IBaseSharedPtr<IMachineConfiguration> PIMachineConfiguration;
 
 
 /*************************************************************************************************************************
@@ -6964,6 +8835,16 @@ public:
 	virtual IMachineConfigurationXSD * RegisterNewXSD(const std::string & sXSDString, const LibMCEnv_uint32 nXSDVersion) = 0;
 
 	/**
+	* IMachineConfigurationType::RegisterXSDFromResource - Registers a XSD from a resource file including its default configuration.
+	* @param[in] sXSDResourceName - XSD Resource Name. Resource MUST exist.
+	* @param[in] sDefaultXMLResourceName - Default XML Resource Name. Resource MUST exist.
+	* @param[in] nXSDVersion - New Version to add. MUST be larger than GetLatestXSDVersion if FailIfExisting is true.
+	* @param[in] bFailIfExisting - If true, the call will fail if XSDVersion is not larger than GetLatestXSDVersion. If false, the call will return the new XSDInstance, if XSDVersion is larger than GetLatestXSDVersion, null otherwise. 
+	* @return Returns the new XSD of the configuration type, if it has been newly registered.
+	*/
+	virtual IMachineConfigurationXSD * RegisterXSDFromResource(const std::string & sXSDResourceName, const std::string & sDefaultXMLResourceName, const LibMCEnv_uint32 nXSDVersion, const bool bFailIfExisting) = 0;
+
+	/**
 	* IMachineConfigurationType::FindXSDByNumericVersion - Finds a specific XSD of this type by its Numeric Version Number.
 	* @param[in] nXSDNumericVersion - Requested version number.
 	* @return XSD instance if exists.
@@ -7019,10 +8900,152 @@ public:
 	virtual IMachineConfigurationVersion * GetLatestConfigurationVersion() = 0;
 
 	/**
-	* IMachineConfigurationType::SetActiveConfigurationVersion - Sets the active configuration version for this type.
+	* IMachineConfigurationType::GetActiveConfigurationXML - Returns the currently active configuration XML for this type.
+	* @return XML Document.
+	*/
+	virtual IXMLDocument * GetActiveConfigurationXML() = 0;
+
+	/**
+	* IMachineConfigurationType::GetLatestConfigurationXML - Returns the most recently created configuration XML for this type.
+	* @return XML Document.
+	*/
+	virtual IXMLDocument * GetLatestConfigurationXML() = 0;
+
+	/**
+	* IMachineConfigurationType::SetActiveConfigurationVersion - Sets the active configuration version for this type. Once this software has registered its schema version, the newest version is always the active one: activating another version creates a new version with its content on top, like RestoreVersion.
 	* @param[in] sVersionUUID - UUID of the version to set as active.
 	*/
 	virtual void SetActiveConfigurationVersion(const std::string & sVersionUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::GetActiveConfiguration - Returns an ergonomic, typed working copy of the currently active configuration version. Fails if no version is active.
+	* @return Working copy of the active configuration.
+	*/
+	virtual IMachineConfiguration * GetActiveConfiguration() = 0;
+
+	/**
+	* IMachineConfigurationType::EnsureActiveConfiguration - Returns an ergonomic, typed working copy of the active configuration, activating the latest version first if none is currently active. Fails if no configuration version exists at all.
+	* @return Working copy of the active configuration.
+	*/
+	virtual IMachineConfiguration * EnsureActiveConfiguration() = 0;
+
+	/**
+	* IMachineConfigurationType::EnsureXSDVersion - Registers a new XSD version together with its default configuration, but only if the given version is newer than the latest registered XSD. Returns null if the given version is not newer (no-op). Collapses the common bootstrap pattern of RegisterNewXSD + CreateDefaultConfiguration.
+	* @param[in] sXSDString - XSD String of the version. MUST be a valid schema of this type.
+	* @param[in] nXSDVersion - Version to add. Registered only if larger than GetLatestXSDNumericVersion.
+	* @param[in] sDefaultXML - Default configuration XML string conforming to the given XSD.
+	* @return The newly registered XSD, or null if the version was not newer than the latest.
+	*/
+	virtual IMachineConfigurationXSD * EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nXSDVersion, const std::string & sDefaultXML) = 0;
+
+	/**
+	* IMachineConfigurationType::EnsureXSDVersionFromParameterDefaults - Registers a new XSD version and generates its default configuration from state-machine parameters mapped to this configuration schema. Returns null if the given version is not newer.
+	* @param[in] sXSDString - XSD String of the version. MUST be a valid schema of this type.
+	* @param[in] nXSDVersion - Version to add. Registered only if larger than GetLatestXSDNumericVersion.
+	* @return The newly registered XSD, or null if the version was not newer than the latest.
+	*/
+	virtual IMachineConfigurationXSD * EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nXSDVersion) = 0;
+
+	/**
+	* IMachineConfigurationType::SynchronizeParameters - Applies every parameter of the active configuration to the state-machine parameters mapped to this configuration schema. All values are validated before any runtime parameter is changed.
+	* @return Number of mapped runtime parameters that have been synchronized.
+	*/
+	virtual LibMCEnv_uint32 SynchronizeParameters() = 0;
+
+	/**
+	* IMachineConfigurationType::ResetToParameterDefaults - Creates and activates a new auditable configuration version from the mapped state-machine parameter defaults, then synchronizes the runtime parameters. Existing configuration history is preserved.
+	* @param[in] sUserUUID - UUID of the user requesting the reset.
+	* @param[in] sName - Name of the new factory-reset configuration version.
+	* @return The newly created and active factory-reset configuration version.
+	*/
+	virtual IMachineConfigurationVersion * ResetToParameterDefaults(const std::string & sUserUUID, const std::string & sName) = 0;
+
+	/**
+	* IMachineConfigurationType::GetSynchronizedVersionUUID - Returns the configuration version that SynchronizeParameters last applied to the runtime parameters since the server started.
+	* @return UUID of the applied version, or 00000000-0000-0000-0000-000000000000 if the type has not been synchronized yet.
+	*/
+	virtual std::string GetSynchronizedVersionUUID() = 0;
+
+	/**
+	* IMachineConfigurationType::ImportAssetFromBuffer - Imports a file as an asset of this type. Imports are idempotent: if an asset with the same content exists, it is returned instead. Fails if that asset has a different asset class.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sFileName - Original file name. MUST NOT be empty.
+	* @param[in] sMimeType - Mime type. An empty string uses application/octet-stream.
+	* @param[in] nBufferBufferSize - Number of elements in buffer
+	* @param[in] pBufferBuffer - File content. MUST NOT be empty.
+	* @param[in] sUserUUID - UUID of the user importing the file.
+	* @return Imported or existing asset.
+	*/
+	virtual IMachineConfigurationAsset * ImportAssetFromBuffer(const std::string & sAssetClass, const std::string & sFileName, const std::string & sMimeType, const LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint8 * pBufferBuffer, const std::string & sUserUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::ImportAssetFromStream - Imports a finished storage stream (for example an upload) as an asset of this type. Idempotent like ImportAssetFromBuffer.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sStreamUUID - UUID of the storage stream. MUST be finished.
+	* @param[in] sUserUUID - UUID of the user importing the file.
+	* @return Imported or existing asset.
+	*/
+	virtual IMachineConfigurationAsset * ImportAssetFromStream(const std::string & sAssetClass, const std::string & sStreamUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::ImportAssetFromResource - Imports an entry of the machine resource package as an asset of this type, with origin resource:name. Idempotent like ImportAssetFromBuffer.
+	* @param[in] sAssetClass - Logical asset class. MUST NOT be empty.
+	* @param[in] sResourceName - Resource name. MUST exist.
+	* @return Imported or existing asset.
+	*/
+	virtual IMachineConfigurationAsset * ImportAssetFromResource(const std::string & sAssetClass, const std::string & sResourceName) = 0;
+
+	/**
+	* IMachineConfigurationType::FindAssetByUUID - Finds an asset of this type.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Asset, or null if it does not exist for this type.
+	*/
+	virtual IMachineConfigurationAsset * FindAssetByUUID(const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::ListAssets - Lists the assets of this type, newest first.
+	* @param[in] sAssetClass - Asset class to filter by. An empty string lists all assets.
+	* @return List of assets.
+	*/
+	virtual IMachineConfigurationAssetIterator * ListAssets(const std::string & sAssetClass) = 0;
+
+	/**
+	* IMachineConfigurationType::ListVersionsReferencingAsset - Lists all configuration versions of this type that reference an asset.
+	* @param[in] sAssetUUID - UUID of the asset.
+	* @return Versions referencing the asset.
+	*/
+	virtual IMachineConfigurationVersionIterator * ListVersionsReferencingAsset(const std::string & sAssetUUID) = 0;
+
+	/**
+	* IMachineConfigurationType::GetRuntimeSchemaVersion - Returns the schema version this software writes, as passed to EnsureXSDVersion or EnsureXSDVersionFromParameterDefaults since the server started.
+	* @return Schema version, or 0 if it has not been registered yet.
+	*/
+	virtual LibMCEnv_uint32 GetRuntimeSchemaVersion() = 0;
+
+	/**
+	* IMachineConfigurationType::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+	* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
+	* @param[in] sFromPath - Slash-separated path in the older schema.
+	* @param[in] sToPath - Slash-separated path in the target schema.
+	*/
+	virtual void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sFromPath, const std::string & sToPath) = 0;
+
+	/**
+	* IMachineConfigurationType::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer. MUST be called before EnsureXSDVersion.
+	* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
+	* @param[in] sPath - Slash-separated path, after preceding move steps have been applied.
+	* @param[in] dFactor - Factor.
+	* @param[in] dOffset - Offset.
+	*/
+	virtual void AddLinearConversionMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sPath, const LibMCEnv_double dFactor, const LibMCEnv_double dOffset) = 0;
+
+	/**
+	* IMachineConfigurationType::RestoreVersion - Creates a new version on top of the current version with the content of an earlier version, and activates it. A version of an older schema is migrated. History is never rewritten.
+	* @param[in] sVersionUUID - UUID of the version to restore.
+	* @param[in] sUserUUID - UUID of the user restoring the version.
+	* @return The new, active version.
+	*/
+	virtual IMachineConfigurationVersion * RestoreVersion(const std::string & sVersionUUID, const std::string & sUserUUID) = 0;
 
 };
 
@@ -7093,6 +9116,2055 @@ typedef IBaseSharedPtr<IMachineConfigurationHandler> PIMachineConfigurationHandl
 
 
 /*************************************************************************************************************************
+ Class interface for LibraryGroup 
+**************************************************************************************************************************/
+
+class ILibraryGroup : public virtual IBase {
+public:
+	/**
+	* ILibraryGroup::GetUUID - Returns the UUID of the group.
+	* @return UUID of the group.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryGroup::GetName - Returns the name of the group.
+	* @return Name of the group.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryGroup::GetSortOrder - Returns the sort order of the group.
+	* @return Sort order. Groups are listed ascending.
+	*/
+	virtual LibMCEnv_int64 GetSortOrder() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryGroup> PILibraryGroup;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryGroupIterator 
+**************************************************************************************************************************/
+
+class ILibraryGroupIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryGroupIterator::GetCurrent - Returns the current group.
+	* @return Current group.
+	*/
+	virtual ILibraryGroup * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryGroupIterator> PILibraryGroupIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryVersion 
+**************************************************************************************************************************/
+
+class ILibraryEntryVersion : public virtual IBase {
+public:
+	/**
+	* ILibraryEntryVersion::GetUUID - Returns the UUID of the version.
+	* @return UUID of the version.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetEntryUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetEntryUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetVersionNumber - Returns the version number. Unique within the entry, increasing with creation.
+	* @return Version number.
+	*/
+	virtual LibMCEnv_uint32 GetVersionNumber() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSchemaVersion - Returns the schema version the version was written with.
+	* @return Schema version.
+	*/
+	virtual LibMCEnv_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetParentUUID - Returns the parent version.
+	* @return UUID of the parent version, or an empty string for the first version.
+	*/
+	virtual std::string GetParentUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetRestoredFromUUID - Returns the version this version restores.
+	* @return UUID of the restored version, or an empty string.
+	*/
+	virtual std::string GetRestoredFromUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetName - Returns the name of the version.
+	* @return Name of the version.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSettingsXML - Returns the settings document (declared parameters and custom parameters).
+	* @return Settings XML.
+	*/
+	virtual std::string GetSettingsXML() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetSequencesXML - Returns the sequences document (one operation sequence per slot).
+	* @return Sequences XML.
+	*/
+	virtual std::string GetSequencesXML() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetUserUUID - Returns the user who created the version.
+	* @return UUID of the user.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* ILibraryEntryVersion::GetTimestamp - Returns the creation timestamp.
+	* @return ISO 8601 UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryVersion> PILibraryEntryVersion;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryVersionIterator 
+**************************************************************************************************************************/
+
+class ILibraryEntryVersionIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryEntryVersionIterator::GetCurrent - Returns the current version.
+	* @return Current version.
+	*/
+	virtual ILibraryEntryVersion * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryVersionIterator> PILibraryEntryVersionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryWorkingCopy 
+**************************************************************************************************************************/
+
+class ILibraryEntryWorkingCopy : public virtual IBase {
+public:
+	/**
+	* ILibraryEntryWorkingCopy::GetEntryUUID - Returns the UUID of the entry.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetEntryUUID() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetBaseVersionUUID - Returns the version this working copy is based on.
+	* @return UUID of the base version.
+	*/
+	virtual std::string GetBaseVersionUUID() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetSchemaVersion - Returns the schema version of the working copy.
+	* @return Schema version.
+	*/
+	virtual LibMCEnv_uint32 GetSchemaVersion() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::HasParameter - Returns if a declared parameter exists.
+	* @param[in] sPath - Slash-separated path beneath the root, e.g. Parameters/Warmup/Temperature.
+	* @return True if the parameter exists.
+	*/
+	virtual bool HasParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetStringParameter - Returns the value of a declared parameter.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @return Value.
+	*/
+	virtual std::string GetStringParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetDoubleParameter - Returns the value of a declared parameter as double.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @return Value.
+	*/
+	virtual LibMCEnv_double GetDoubleParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetIntegerParameter - Returns the value of a declared parameter as integer.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @return Value.
+	*/
+	virtual LibMCEnv_int64 GetIntegerParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetBoolParameter - Returns the value of a declared parameter as bool.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @return Value.
+	*/
+	virtual bool GetBoolParameter(const std::string & sPath) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetStringParameter - Sets the value of a declared parameter. The parameter MUST exist.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @param[in] sValue - Value.
+	*/
+	virtual void SetStringParameter(const std::string & sPath, const std::string & sValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetDoubleParameter - Sets the value of a declared parameter. The parameter MUST exist.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @param[in] dValue - Value.
+	*/
+	virtual void SetDoubleParameter(const std::string & sPath, const LibMCEnv_double dValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetIntegerParameter - Sets the value of a declared parameter. The parameter MUST exist.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @param[in] nValue - Value.
+	*/
+	virtual void SetIntegerParameter(const std::string & sPath, const LibMCEnv_int64 nValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetBoolParameter - Sets the value of a declared parameter. The parameter MUST exist.
+	* @param[in] sPath - Slash-separated path beneath the root.
+	* @param[in] bValue - Value.
+	*/
+	virtual void SetBoolParameter(const std::string & sPath, const bool bValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetCustomParameterCount - Returns the number of custom parameters. Custom parameters are free key/value pairs that operation sequences of the slots can reference by name with a leading dollar sign.
+	* @return Number of custom parameters.
+	*/
+	virtual LibMCEnv_uint32 GetCustomParameterCount() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetCustomParameterName - Returns the name of a custom parameter.
+	* @param[in] nIndex - Index, 0-based.
+	* @return Name.
+	*/
+	virtual std::string GetCustomParameterName(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::HasCustomParameter - Returns if a custom parameter exists.
+	* @param[in] sName - Name.
+	* @return True if it exists.
+	*/
+	virtual bool HasCustomParameter(const std::string & sName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetCustomParameter - Returns the value of a custom parameter. Fails if it does not exist.
+	* @param[in] sName - Name.
+	* @return Value.
+	*/
+	virtual std::string GetCustomParameter(const std::string & sName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetCustomParameter - Adds or changes a custom parameter.
+	* @param[in] sName - Name. MUST be alphanumeric.
+	* @param[in] sValue - Value.
+	*/
+	virtual void SetCustomParameter(const std::string & sName, const std::string & sValue) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::RemoveCustomParameter - Removes a custom parameter, if it exists.
+	* @param[in] sName - Name.
+	*/
+	virtual void RemoveCustomParameter(const std::string & sName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::HasSlotSequence - Returns if the entry carries a sequence for a slot.
+	* @param[in] sSlotName - Slot name.
+	* @return True if a sequence exists.
+	*/
+	virtual bool HasSlotSequence(const std::string & sSlotName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetSlotSequenceXML - Returns the operation sequence XML of a slot. Fails if there is none.
+	* @param[in] sSlotName - Slot name.
+	* @return Operation sequence XML.
+	*/
+	virtual std::string GetSlotSequenceXML(const std::string & sSlotName) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::SetSlotSequenceXML - Sets the operation sequence of a slot. The slot MUST be registered.
+	* @param[in] sSlotName - Slot name.
+	* @param[in] sSequenceXML - Operation sequence XML. MUST parse.
+	*/
+	virtual void SetSlotSequenceXML(const std::string & sSlotName, const std::string & sSequenceXML) = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetSettingsXML - Returns the current settings document.
+	* @return Settings XML.
+	*/
+	virtual std::string GetSettingsXML() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::GetSequencesXML - Returns the current sequences document.
+	* @return Sequences XML.
+	*/
+	virtual std::string GetSequencesXML() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::HasChanges - Returns if there are uncommitted changes.
+	* @return True if there are uncommitted changes.
+	*/
+	virtual bool HasChanges() = 0;
+
+	/**
+	* ILibraryEntryWorkingCopy::Commit - Commits the working copy as a new version on top of the current version. Fails with CONFIGURATIONVERSIONCONFLICT if a newer version has been saved since the working copy was created. The working copy is rebased on the new version.
+	* @param[in] sUserUUID - UUID of the user.
+	* @param[in] sName - Name of the new version. MUST NOT be empty or longer than 256 characters.
+	* @return The new version.
+	*/
+	virtual ILibraryEntryVersion * Commit(const std::string & sUserUUID, const std::string & sName) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryWorkingCopy> PILibraryEntryWorkingCopy;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntry 
+**************************************************************************************************************************/
+
+class ILibraryEntry : public virtual IBase {
+public:
+	/**
+	* ILibraryEntry::GetUUID - Returns the UUID of the entry. The UUID is kept on export and import.
+	* @return UUID of the entry.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryEntry::GetName - Returns the name of the entry.
+	* @return Name of the entry.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryEntry::GetDescription - Returns the description of the entry.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* ILibraryEntry::GetGroupUUID - Returns the group of the entry.
+	* @return UUID of the group, or an empty string.
+	*/
+	virtual std::string GetGroupUUID() = 0;
+
+	/**
+	* ILibraryEntry::IsArchived - Returns if the entry is archived. Archived entries can not be selected.
+	* @return True if archived.
+	*/
+	virtual bool IsArchived() = 0;
+
+	/**
+	* ILibraryEntry::GetTimestamp - Returns the creation timestamp.
+	* @return ISO 8601 UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* ILibraryEntry::Update - Changes the metadata of the entry. Metadata is not versioned.
+	* @param[in] sName - Name. MUST NOT be empty or longer than 256 characters.
+	* @param[in] sDescription - Description. MUST NOT be longer than 1024 characters.
+	* @param[in] sGroupUUID - UUID of the group, or an empty string.
+	* @param[in] bArchived - Archived flag.
+	*/
+	virtual void Update(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const bool bArchived) = 0;
+
+	/**
+	* ILibraryEntry::CreateWorkingCopy - Returns a working copy of the current version. A version of an older schema is migrated in memory and stored on commit.
+	* @return Working copy.
+	*/
+	virtual ILibraryEntryWorkingCopy * CreateWorkingCopy() = 0;
+
+	/**
+	* ILibraryEntry::ListVersions - Lists all versions, ascending by version number.
+	* @return Versions.
+	*/
+	virtual ILibraryEntryVersionIterator * ListVersions() = 0;
+
+	/**
+	* ILibraryEntry::FindVersion - Finds a version of the entry.
+	* @param[in] sVersionUUID - UUID of the version.
+	* @return Version, or null.
+	*/
+	virtual ILibraryEntryVersion * FindVersion(const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryEntry::GetCurrentVersionUUID - Returns the current version: the newest version whose schema this software can read.
+	* @return UUID of the current version, or an empty string if there is none.
+	*/
+	virtual std::string GetCurrentVersionUUID() = 0;
+
+	/**
+	* ILibraryEntry::RestoreVersion - Creates a new version on top of the current version with the content of an earlier version. A version of an older schema is migrated. History is never rewritten.
+	* @param[in] sVersionUUID - UUID of the version to restore. MUST NOT have a newer schema than this software.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return The new version.
+	*/
+	virtual ILibraryEntryVersion * RestoreVersion(const std::string & sVersionUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryEntry::Export - Exports a version as a self-contained package (settings, sequences and entry metadata). Importing keeps the entry UUID.
+	* @param[in] sVersionUUID - UUID of the version. An empty string exports the current version.
+	* @return Package XML.
+	*/
+	virtual std::string Export(const std::string & sVersionUUID) = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntry> PILibraryEntry;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryEntryIterator 
+**************************************************************************************************************************/
+
+class ILibraryEntryIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryEntryIterator::GetCurrent - Returns the current entry.
+	* @return Current entry.
+	*/
+	virtual ILibraryEntry * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryEntryIterator> PILibraryEntryIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryKind 
+**************************************************************************************************************************/
+
+class ILibraryKind : public virtual IBase {
+public:
+	/**
+	* ILibraryKind::GetUUID - Returns the UUID of the kind.
+	* @return UUID of the kind.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* ILibraryKind::GetSchemaType - Returns the schema type of the kind.
+	* @return Schema type.
+	*/
+	virtual std::string GetSchemaType() = 0;
+
+	/**
+	* ILibraryKind::GetName - Returns the display name of the kind.
+	* @return Display name.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* ILibraryKind::EnsureXSDVersion - Registers the schema version this software writes, together with its default settings. Registers the XSD if it is not known yet.
+	* @param[in] sXSDString - XSD of the settings document.
+	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
+	* @param[in] sDefaultSettingsXML - Default settings document of the schema version.
+	* @return True if the XSD was registered by this call.
+	*/
+	virtual bool EnsureXSDVersion(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion, const std::string & sDefaultSettingsXML) = 0;
+
+	/**
+	* ILibraryKind::EnsureXSDVersionFromParameterDefaults - Like EnsureXSDVersion, but generates the default settings from the state machine parameters mapped to this schema type (configschema/configpath).
+	* @param[in] sXSDString - XSD of the settings document.
+	* @param[in] nSchemaVersion - Schema version. MUST be larger than 0.
+	* @return True if the XSD was registered by this call.
+	*/
+	virtual bool EnsureXSDVersionFromParameterDefaults(const std::string & sXSDString, const LibMCEnv_uint32 nSchemaVersion) = 0;
+
+	/**
+	* ILibraryKind::GetRuntimeSchemaVersion - Returns the schema version this software writes.
+	* @return Schema version, or 0 if EnsureXSDVersion has not been called yet.
+	*/
+	virtual LibMCEnv_uint32 GetRuntimeSchemaVersion() = 0;
+
+	/**
+	* ILibraryKind::AddMoveMigrationStep - Registers a migration step that moves a setting when a version of an older schema is migrated to TargetSchemaVersion or newer.
+	* @param[in] nTargetSchemaVersion - First schema version with the new path. MUST be at least 2.
+	* @param[in] sFromPath - Slash-separated path in the older schema.
+	* @param[in] sToPath - Slash-separated path in the target schema.
+	*/
+	virtual void AddMoveMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sFromPath, const std::string & sToPath) = 0;
+
+	/**
+	* ILibraryKind::AddLinearConversionMigrationStep - Registers a migration step that converts a numeric setting to the old value times Factor plus Offset when a version of an older schema is migrated to TargetSchemaVersion or newer.
+	* @param[in] nTargetSchemaVersion - First schema version with the new unit. MUST be at least 2.
+	* @param[in] sPath - Slash-separated path, after preceding move steps have been applied.
+	* @param[in] dFactor - Factor.
+	* @param[in] dOffset - Offset.
+	*/
+	virtual void AddLinearConversionMigrationStep(const LibMCEnv_uint32 nTargetSchemaVersion, const std::string & sPath, const LibMCEnv_double dFactor, const LibMCEnv_double dOffset) = 0;
+
+	/**
+	* ILibraryKind::RegisterSlot - Registers a slot for an operation sequence. When an entry is loaded, its slot sequences are pinned into the operation sequence registry of the state machine under the slot name.
+	* @param[in] sSlotName - Slot name, also the sequence name in the state machine. MUST be alphanumeric.
+	* @param[in] sStateMachine - State machine instance that executes the sequence.
+	* @param[in] bRequired - If true, entries without a sequence for this slot can not be loaded.
+	* @param[in] sDefaultResourceName - Resource with the sequence of new entries. May be empty.
+	*/
+	virtual void RegisterSlot(const std::string & sSlotName, const std::string & sStateMachine, const bool bRequired, const std::string & sDefaultResourceName) = 0;
+
+	/**
+	* ILibraryKind::GetSlotCount - Returns the number of registered slots.
+	* @return Number of slots.
+	*/
+	virtual LibMCEnv_uint32 GetSlotCount() = 0;
+
+	/**
+	* ILibraryKind::GetSlotName - Returns the name of a slot.
+	* @param[in] nIndex - Index, 0-based.
+	* @return Slot name.
+	*/
+	virtual std::string GetSlotName(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* ILibraryKind::GetSlotStateMachine - Returns the state machine of a slot.
+	* @param[in] sSlotName - Slot name.
+	* @return State machine instance.
+	*/
+	virtual std::string GetSlotStateMachine(const std::string & sSlotName) = 0;
+
+	/**
+	* ILibraryKind::CreateGroup - Creates a group.
+	* @param[in] sName - Name.
+	* @param[in] nSortOrder - Sort order.
+	* @return UUID of the new group.
+	*/
+	virtual std::string CreateGroup(const std::string & sName, const LibMCEnv_int64 nSortOrder) = 0;
+
+	/**
+	* ILibraryKind::UpdateGroup - Renames or reorders a group.
+	* @param[in] sGroupUUID - UUID of the group.
+	* @param[in] sName - Name.
+	* @param[in] nSortOrder - Sort order.
+	*/
+	virtual void UpdateGroup(const std::string & sGroupUUID, const std::string & sName, const LibMCEnv_int64 nSortOrder) = 0;
+
+	/**
+	* ILibraryKind::DeleteGroup - Deletes an empty group.
+	* @param[in] sGroupUUID - UUID of the group.
+	*/
+	virtual void DeleteGroup(const std::string & sGroupUUID) = 0;
+
+	/**
+	* ILibraryKind::ListGroups - Lists the groups.
+	* @return Groups.
+	*/
+	virtual ILibraryGroupIterator * ListGroups() = 0;
+
+	/**
+	* ILibraryKind::CreateEntry - Creates an entry with a first version from the default settings and the default slot sequences.
+	* @param[in] sName - Name.
+	* @param[in] sDescription - Description.
+	* @param[in] sGroupUUID - UUID of the group, or an empty string.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return New entry.
+	*/
+	virtual ILibraryEntry * CreateEntry(const std::string & sName, const std::string & sDescription, const std::string & sGroupUUID, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::DuplicateEntry - Creates an entry with a first version that copies the current version of another entry.
+	* @param[in] sSourceEntryUUID - UUID of the entry to copy.
+	* @param[in] sName - Name of the new entry.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return New entry.
+	*/
+	virtual ILibraryEntry * DuplicateEntry(const std::string & sSourceEntryUUID, const std::string & sName, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::FindEntry - Finds an entry of this kind.
+	* @param[in] sEntryUUID - UUID of the entry.
+	* @return Entry, or null.
+	*/
+	virtual ILibraryEntry * FindEntry(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::ListEntries - Lists the entries, sorted by name.
+	* @param[in] bIncludeArchived - If true, archived entries are listed too.
+	* @return Entries.
+	*/
+	virtual ILibraryEntryIterator * ListEntries(const bool bIncludeArchived) = 0;
+
+	/**
+	* ILibraryKind::ImportEntry - Imports an export package. If the entry exists, the package becomes a new version on top of its current version; otherwise the entry is created with the UUID of the package.
+	* @param[in] sPackageXML - Package XML created by LibraryEntry.Export.
+	* @param[in] sUserUUID - UUID of the user.
+	* @return Imported entry.
+	*/
+	virtual ILibraryEntry * ImportEntry(const std::string & sPackageXML, const std::string & sUserUUID) = 0;
+
+	/**
+	* ILibraryKind::GetSelectedEntryUUID - Returns the selected entry. The selection is persistent.
+	* @return UUID of the selected entry, or an empty string.
+	*/
+	virtual std::string GetSelectedEntryUUID() = 0;
+
+	/**
+	* ILibraryKind::SelectEntry - Persists the selection of an entry. Does not load it.
+	* @param[in] sEntryUUID - UUID of the entry, or an empty string to clear the selection. MUST NOT be archived.
+	*/
+	virtual void SelectEntry(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::LoadEntry - Loads the current version of an entry: applies the declared parameters to the mapped state machine parameters, pins the slot sequences and sets the custom parameters. A version of an older schema is migrated in memory.
+	* @param[in] sEntryUUID - UUID of the entry.
+	*/
+	virtual void LoadEntry(const std::string & sEntryUUID) = 0;
+
+	/**
+	* ILibraryKind::LoadSelectedEntry - Loads the selected entry like LoadEntry.
+	* @return False if no entry is selected.
+	*/
+	virtual bool LoadSelectedEntry() = 0;
+
+	/**
+	* ILibraryKind::LoadEntryVersion - Loads a specific version of an entry. A version of an older schema is migrated in memory only. Fails if the version has a newer schema than this software.
+	* @param[in] sEntryUUID - UUID of the entry.
+	* @param[in] sVersionUUID - UUID of the version.
+	*/
+	virtual void LoadEntryVersion(const std::string & sEntryUUID, const std::string & sVersionUUID) = 0;
+
+	/**
+	* ILibraryKind::UnloadEntry - Unpins the slot sequences and clears the custom parameters. Declared parameters keep their values.
+	*/
+	virtual void UnloadEntry() = 0;
+
+	/**
+	* ILibraryKind::IsEntryLoaded - Returns if an entry is loaded.
+	* @return True if an entry is loaded.
+	*/
+	virtual bool IsEntryLoaded() = 0;
+
+	/**
+	* ILibraryKind::GetLoadedEntryUUID - Returns the loaded entry.
+	* @return UUID of the loaded entry, or an empty string.
+	*/
+	virtual std::string GetLoadedEntryUUID() = 0;
+
+	/**
+	* ILibraryKind::GetLoadedVersionUUID - Returns the loaded version.
+	* @return UUID of the loaded version, or an empty string.
+	*/
+	virtual std::string GetLoadedVersionUUID() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryKind> PILibraryKind;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryKindIterator 
+**************************************************************************************************************************/
+
+class ILibraryKindIterator : public virtual IIterator {
+public:
+	/**
+	* ILibraryKindIterator::GetCurrent - Returns the current kind.
+	* @return Current kind.
+	*/
+	virtual ILibraryKind * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryKindIterator> PILibraryKindIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for LibraryHandler 
+**************************************************************************************************************************/
+
+class ILibraryHandler : public virtual IBase {
+public:
+	/**
+	* ILibraryHandler::RegisterKind - Registers a kind or returns the existing one.
+	* @param[in] sSchemaType - Schema type, e.g. com.autodesk.visios.material.
+	* @param[in] sName - Display name.
+	* @return Kind.
+	*/
+	virtual ILibraryKind * RegisterKind(const std::string & sSchemaType, const std::string & sName) = 0;
+
+	/**
+	* ILibraryHandler::FindKind - Finds a kind.
+	* @param[in] sSchemaType - Schema type.
+	* @return Kind, or null.
+	*/
+	virtual ILibraryKind * FindKind(const std::string & sSchemaType) = 0;
+
+	/**
+	* ILibraryHandler::ListKinds - Lists the kinds.
+	* @return Kinds.
+	*/
+	virtual ILibraryKindIterator * ListKinds() = 0;
+
+	/**
+	* ILibraryHandler::CreateConfigurationSnapshot - Returns a JSON document with the active version of every machine configuration type and the loaded entry of every library kind. Store it with the build execution to make the build traceable.
+	* @return Snapshot JSON.
+	*/
+	virtual std::string CreateConfigurationSnapshot() = 0;
+
+};
+
+typedef IBaseSharedPtr<ILibraryHandler> PILibraryHandler;
+
+
+/*************************************************************************************************************************
+ Class interface for TelemetryMarkerScope 
+**************************************************************************************************************************/
+
+class ITelemetryMarkerScope : public virtual IBase {
+public:
+	/**
+	* ITelemetryMarkerScope::GetMarkerID - Returns the global marker ID
+	* @return Global marker id.
+	*/
+	virtual LibMCEnv_uint64 GetMarkerID() = 0;
+
+	/**
+	* ITelemetryMarkerScope::GetParent - Returns the Identifier of the Parent (State machine or Driver) of the channel.
+	* @return Parent Identifier
+	*/
+	virtual std::string GetParent() = 0;
+
+	/**
+	* ITelemetryMarkerScope::GetIdentifier - Returns the Identifier of the Channel.
+	* @return Channel Identifier. Will be a alphanumerical path string.
+	*/
+	virtual std::string GetIdentifier() = 0;
+
+	/**
+	* ITelemetryMarkerScope::GetGlobalIdentifier - Returns the global Identifier of the Channel, which is ParentIdentifier.ChannelIdentifier
+	* @return Global Identifier. Will be a alphanumerical path string.
+	*/
+	virtual std::string GetGlobalIdentifier() = 0;
+
+	/**
+	* ITelemetryMarkerScope::GetStartTimestamp - Returns start timestamp of the marker
+	* @return Start timestamp.
+	*/
+	virtual LibMCEnv_uint64 GetStartTimestamp() = 0;
+
+};
+
+typedef IBaseSharedPtr<ITelemetryMarkerScope> PITelemetryMarkerScope;
+
+
+/*************************************************************************************************************************
+ Class interface for TelemetryChannel 
+**************************************************************************************************************************/
+
+class ITelemetryChannel : public virtual IBase {
+public:
+	/**
+	* ITelemetryChannel::GetParent - Returns the Identifier of the Parent (State machine or Driver) of the channel.
+	* @return Parent Identifier
+	*/
+	virtual std::string GetParent() = 0;
+
+	/**
+	* ITelemetryChannel::GetIdentifier - Returns the Identifier of the Channel.
+	* @return Channel Identifier. Will be a alphanumerical path string.
+	*/
+	virtual std::string GetIdentifier() = 0;
+
+	/**
+	* ITelemetryChannel::GetGlobalIdentifier - Returns the global Identifier of the Channel, which is ParentIdentifier.ChannelIdentifier
+	* @return Global Identifier. Will be a alphanumerical path string.
+	*/
+	virtual std::string GetGlobalIdentifier() = 0;
+
+	/**
+	* ITelemetryChannel::StartMarkerScope - Starts a marker scope object.
+	* @param[in] nUserContextData - User data to be stored with the marker.
+	* @return Marker scope instance. Will finish when freed.
+	*/
+	virtual ITelemetryMarkerScope * StartMarkerScope(const LibMCEnv_uint64 nUserContextData) = 0;
+
+	/**
+	* ITelemetryChannel::CreateInstantMarker - Creates a marker of length 0.
+	* @param[in] nUserContextData - User data to be stored with the marker.
+	* @return Global marker ID.
+	*/
+	virtual LibMCEnv_uint64 CreateInstantMarker(const LibMCEnv_uint64 nUserContextData) = 0;
+
+};
+
+typedef IBaseSharedPtr<ITelemetryChannel> PITelemetryChannel;
+
+
+/*************************************************************************************************************************
+ Class interface for Formula 
+**************************************************************************************************************************/
+
+class IFormula : public virtual IBase {
+public:
+	/**
+	* IFormula::GetFormula - Returns the formula text.
+	* @return Formula text.
+	*/
+	virtual std::string GetFormula() = 0;
+
+	/**
+	* IFormula::GetReferenceCount - Returns the number of distinct references of the formula.
+	* @return Number of distinct references.
+	*/
+	virtual LibMCEnv_uint32 GetReferenceCount() = 0;
+
+	/**
+	* IFormula::GetReference - Returns a reference of the formula, in order of first appearance.
+	* @param[in] nIndex - Index of the reference, 0-based. Fails if larger or equal to the reference count.
+	* @return Reference as written in the formula, for example main.jobinfo.currentlayer or session.name.
+	*/
+	virtual std::string GetReference(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IFormula::HasSessionReferences - Returns if the formula references session or user values.
+	* @return True, if the formula contains a session or user reference.
+	*/
+	virtual bool HasSessionReferences() = 0;
+
+	/**
+	* IFormula::Evaluate - Evaluates the formula and returns the result as string. Booleans are returned as 1 and 0. Fails with FORMULAEVALUATIONFAILED on runtime errors like a division by zero or an unknown parameter.
+	* @return Result of the formula.
+	*/
+	virtual std::string Evaluate() = 0;
+
+	/**
+	* IFormula::EvaluateAsDouble - Evaluates the formula and returns the result as double. An empty result is 0. Fails if the result is a text that is not a number.
+	* @return Result of the formula.
+	*/
+	virtual LibMCEnv_double EvaluateAsDouble() = 0;
+
+	/**
+	* IFormula::EvaluateAsInteger - Evaluates the formula and returns the result as integer. Doubles are rounded to the nearest integer. An empty result is 0. Fails if the result is a text that is not a number.
+	* @return Result of the formula.
+	*/
+	virtual LibMCEnv_int64 EvaluateAsInteger() = 0;
+
+	/**
+	* IFormula::EvaluateAsBool - Evaluates the formula and returns the result as bool. Numbers are true unless zero; strings are true unless empty, 0 or false.
+	* @return Result of the formula.
+	*/
+	virtual bool EvaluateAsBool() = 0;
+
+};
+
+typedef IBaseSharedPtr<IFormula> PIFormula;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationParameterDefinition 
+**************************************************************************************************************************/
+
+class IOperationParameterDefinition : public virtual IBase {
+public:
+	/**
+	* IOperationParameterDefinition::GetName - Returns the parameter name, which is also the XML attribute name.
+	* @return Parameter name.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IOperationParameterDefinition::GetDisplayName - Returns the display name.
+	* @return Display name.
+	*/
+	virtual std::string GetDisplayName() = 0;
+
+	/**
+	* IOperationParameterDefinition::SetDisplayName - Sets the display name.
+	* @param[in] sDisplayName - Display name.
+	*/
+	virtual void SetDisplayName(const std::string & sDisplayName) = 0;
+
+	/**
+	* IOperationParameterDefinition::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IOperationParameterDefinition::SetDescription - Sets the description.
+	* @param[in] sDescription - Description.
+	*/
+	virtual void SetDescription(const std::string & sDescription) = 0;
+
+	/**
+	* IOperationParameterDefinition::GetParameterType - Returns the data type.
+	* @return Data type.
+	*/
+	virtual LibMCEnv::eOperationParameterType GetParameterType() = 0;
+
+	/**
+	* IOperationParameterDefinition::GetDefaultValue - Returns the default value as string.
+	* @return Default value.
+	*/
+	virtual std::string GetDefaultValue() = 0;
+
+	/**
+	* IOperationParameterDefinition::GetUnit - Returns the display unit. Informational only.
+	* @return Unit, e.g. um/s. May be empty.
+	*/
+	virtual std::string GetUnit() = 0;
+
+	/**
+	* IOperationParameterDefinition::SetUnit - Sets the display unit. Informational only.
+	* @param[in] sUnit - Unit, e.g. um/s.
+	*/
+	virtual void SetUnit(const std::string & sUnit) = 0;
+
+	/**
+	* IOperationParameterDefinition::HasRange - Returns if resolved values are clamped to a range. Only numeric parameters have ranges.
+	* @return True if a range is defined.
+	*/
+	virtual bool HasRange() = 0;
+
+	/**
+	* IOperationParameterDefinition::GetRange - Returns the range. Fails if no range is defined.
+	* @param[out] dMinimum - Minimum value.
+	* @param[out] dMaximum - Maximum value.
+	*/
+	virtual void GetRange(LibMCEnv_double & dMinimum, LibMCEnv_double & dMaximum) = 0;
+
+	/**
+	* IOperationParameterDefinition::GetExpressionMode - Returns which kinds of raw values are accepted.
+	* @return Expression mode.
+	*/
+	virtual LibMCEnv::eOperationExpressionMode GetExpressionMode() = 0;
+
+	/**
+	* IOperationParameterDefinition::SetExpressionMode - Restricts the kinds of raw values that are accepted. Formula is only allowed for numeric and bool parameters.
+	* @param[in] eExpressionMode - Expression mode.
+	*/
+	virtual void SetExpressionMode(const LibMCEnv::eOperationExpressionMode eExpressionMode) = 0;
+
+	/**
+	* IOperationParameterDefinition::IsRequired - Returns if the parameter must be set explicitly in a sequence.
+	* @return True if required.
+	*/
+	virtual bool IsRequired() = 0;
+
+	/**
+	* IOperationParameterDefinition::SetRequired - Sets if the parameter must be set explicitly in a sequence. Default is false.
+	* @param[in] bIsRequired - True if required.
+	*/
+	virtual void SetRequired(const bool bIsRequired) = 0;
+
+	/**
+	* IOperationParameterDefinition::AddEnumOption - Adds an option to an enum parameter. Fails for other types or if the value exists with a different display name.
+	* @param[in] sValue - Option value as written in the sequence.
+	* @param[in] sDisplayName - Display name of the option.
+	*/
+	virtual void AddEnumOption(const std::string & sValue, const std::string & sDisplayName) = 0;
+
+	/**
+	* IOperationParameterDefinition::GetEnumOptionCount - Returns the number of enum options.
+	* @return Number of options.
+	*/
+	virtual LibMCEnv_uint32 GetEnumOptionCount() = 0;
+
+	/**
+	* IOperationParameterDefinition::GetEnumOption - Returns an enum option.
+	* @param[in] nIndex - Index, 0-based.
+	* @param[out] sValue - Option value.
+	* @param[out] sDisplayName - Display name.
+	*/
+	virtual void GetEnumOption(const LibMCEnv_uint32 nIndex, std::string & sValue, std::string & sDisplayName) = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationParameterDefinition> PIOperationParameterDefinition;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationParameterDefinitionIterator 
+**************************************************************************************************************************/
+
+class IOperationParameterDefinitionIterator : public virtual IIterator {
+public:
+	/**
+	* IOperationParameterDefinitionIterator::GetCurrent - Returns the current parameter definition.
+	* @return Parameter definition.
+	*/
+	virtual IOperationParameterDefinition * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationParameterDefinitionIterator> PIOperationParameterDefinitionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationParameterContainer 
+**************************************************************************************************************************/
+
+class IOperationParameterContainer : public virtual IBase {
+public:
+	/**
+	* IOperationParameterContainer::AddStringParameter - Adds a string parameter. Default expression mode is LiteralOrReference.
+	* @param[in] sName - Parameter name.
+	* @param[in] sDisplayName - Display name.
+	* @param[in] sDefaultValue - Default value.
+	* @return Parameter definition.
+	*/
+	virtual IOperationParameterDefinition * AddStringParameter(const std::string & sName, const std::string & sDisplayName, const std::string & sDefaultValue) = 0;
+
+	/**
+	* IOperationParameterContainer::AddIntegerParameter - Adds an integer parameter. Resolved values are clamped to the range and rounded. If Maximum is smaller than Minimum, no range is applied.
+	* @param[in] sName - Parameter name.
+	* @param[in] sDisplayName - Display name.
+	* @param[in] nDefaultValue - Default value.
+	* @param[in] nMinimum - Minimum value.
+	* @param[in] nMaximum - Maximum value.
+	* @return Parameter definition.
+	*/
+	virtual IOperationParameterDefinition * AddIntegerParameter(const std::string & sName, const std::string & sDisplayName, const LibMCEnv_int64 nDefaultValue, const LibMCEnv_int64 nMinimum, const LibMCEnv_int64 nMaximum) = 0;
+
+	/**
+	* IOperationParameterContainer::AddDoubleParameter - Adds a double parameter. Resolved values are clamped to the range. If Maximum is smaller than Minimum, no range is applied.
+	* @param[in] sName - Parameter name.
+	* @param[in] sDisplayName - Display name.
+	* @param[in] dDefaultValue - Default value.
+	* @param[in] dMinimum - Minimum value.
+	* @param[in] dMaximum - Maximum value.
+	* @return Parameter definition.
+	*/
+	virtual IOperationParameterDefinition * AddDoubleParameter(const std::string & sName, const std::string & sDisplayName, const LibMCEnv_double dDefaultValue, const LibMCEnv_double dMinimum, const LibMCEnv_double dMaximum) = 0;
+
+	/**
+	* IOperationParameterContainer::AddBoolParameter - Adds a bool parameter.
+	* @param[in] sName - Parameter name.
+	* @param[in] sDisplayName - Display name.
+	* @param[in] bDefaultValue - Default value.
+	* @return Parameter definition.
+	*/
+	virtual IOperationParameterDefinition * AddBoolParameter(const std::string & sName, const std::string & sDisplayName, const bool bDefaultValue) = 0;
+
+	/**
+	* IOperationParameterContainer::AddEnumParameter - Adds an enum parameter. Options are added with AddEnumOption. The default MUST become a valid option before the first sequence is validated.
+	* @param[in] sName - Parameter name.
+	* @param[in] sDisplayName - Display name.
+	* @param[in] sDefaultValue - Default option value.
+	* @return Parameter definition.
+	*/
+	virtual IOperationParameterDefinition * AddEnumParameter(const std::string & sName, const std::string & sDisplayName, const std::string & sDefaultValue) = 0;
+
+	/**
+	* IOperationParameterContainer::HasParameter - Returns if a parameter exists.
+	* @param[in] sName - Parameter name.
+	* @return True if the parameter exists.
+	*/
+	virtual bool HasParameter(const std::string & sName) = 0;
+
+	/**
+	* IOperationParameterContainer::FindParameter - Returns a parameter definition.
+	* @param[in] sName - Parameter name.
+	* @param[in] bFailIfNotExisting - If true, fails with OPERATIONPARAMETERNOTFOUND; otherwise returns null.
+	* @return Parameter definition or null.
+	*/
+	virtual IOperationParameterDefinition * FindParameter(const std::string & sName, const bool bFailIfNotExisting) = 0;
+
+	/**
+	* IOperationParameterContainer::ListParameters - Lists all parameter definitions in registration order.
+	* @return Parameter definitions.
+	*/
+	virtual IOperationParameterDefinitionIterator * ListParameters() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationParameterContainer> PIOperationParameterContainer;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationItemListDefinition 
+**************************************************************************************************************************/
+
+class IOperationItemListDefinition : public virtual IOperationParameterContainer {
+public:
+	/**
+	* IOperationItemListDefinition::GetName - Returns the item list name, which is also the XML element name of its items.
+	* @return Item list name.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IOperationItemListDefinition::GetDisplayName - Returns the display name.
+	* @return Display name.
+	*/
+	virtual std::string GetDisplayName() = 0;
+
+	/**
+	* IOperationItemListDefinition::GetMaxItemCount - Returns the maximum number of items. Sequences with more items fail validation.
+	* @return Maximum item count.
+	*/
+	virtual LibMCEnv_uint32 GetMaxItemCount() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationItemListDefinition> PIOperationItemListDefinition;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationItemListDefinitionIterator 
+**************************************************************************************************************************/
+
+class IOperationItemListDefinitionIterator : public virtual IIterator {
+public:
+	/**
+	* IOperationItemListDefinitionIterator::GetCurrent - Returns the current item list definition.
+	* @return Item list definition.
+	*/
+	virtual IOperationItemListDefinition * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationItemListDefinitionIterator> PIOperationItemListDefinitionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationTypeDefinition 
+**************************************************************************************************************************/
+
+class IOperationTypeDefinition : public virtual IOperationParameterContainer {
+public:
+	/**
+	* IOperationTypeDefinition::GetName - Returns the type name as used in the type attribute of an operation.
+	* @return Type name.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IOperationTypeDefinition::GetTargetState - Returns the state that executes operations of this type.
+	* @return State name.
+	*/
+	virtual std::string GetTargetState() = 0;
+
+	/**
+	* IOperationTypeDefinition::GetDisplayName - Returns the display name.
+	* @return Display name.
+	*/
+	virtual std::string GetDisplayName() = 0;
+
+	/**
+	* IOperationTypeDefinition::SetDisplayName - Sets the display name. Defaults to the type name.
+	* @param[in] sDisplayName - Display name.
+	*/
+	virtual void SetDisplayName(const std::string & sDisplayName) = 0;
+
+	/**
+	* IOperationTypeDefinition::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IOperationTypeDefinition::SetDescription - Sets the description.
+	* @param[in] sDescription - Description.
+	*/
+	virtual void SetDescription(const std::string & sDescription) = 0;
+
+	/**
+	* IOperationTypeDefinition::GetCategory - Returns the palette category.
+	* @return Category.
+	*/
+	virtual std::string GetCategory() = 0;
+
+	/**
+	* IOperationTypeDefinition::SetCategory - Sets the palette category, e.g. Motion or Temperature.
+	* @param[in] sCategory - Category.
+	*/
+	virtual void SetCategory(const std::string & sCategory) = 0;
+
+	/**
+	* IOperationTypeDefinition::GetIconResource - Returns the icon resource name.
+	* @return Resource name. May be empty.
+	*/
+	virtual std::string GetIconResource() = 0;
+
+	/**
+	* IOperationTypeDefinition::SetIconResource - Sets an SVG or PNG resource of the plugin package as icon. Fails if the resource does not exist.
+	* @param[in] sResourceName - Resource name.
+	*/
+	virtual void SetIconResource(const std::string & sResourceName) = 0;
+
+	/**
+	* IOperationTypeDefinition::GetAllowedContexts - Returns the comma-separated sequence contexts this type may be used in.
+	* @return Contexts. Empty means all.
+	*/
+	virtual std::string GetAllowedContexts() = 0;
+
+	/**
+	* IOperationTypeDefinition::SetAllowedContexts - Restricts the type to sequences with one of the given contexts.
+	* @param[in] sContexts - Comma-separated contexts, e.g. build. Empty means all.
+	*/
+	virtual void SetAllowedContexts(const std::string & sContexts) = 0;
+
+	/**
+	* IOperationTypeDefinition::AddItemList - Adds an item list. Returns the existing one if identical.
+	* @param[in] sName - Item list name, also the XML element name.
+	* @param[in] sDisplayName - Display name.
+	* @param[in] nMaxItemCount - Maximum number of items. MUST be larger than 0.
+	* @return Item list definition.
+	*/
+	virtual IOperationItemListDefinition * AddItemList(const std::string & sName, const std::string & sDisplayName, const LibMCEnv_uint32 nMaxItemCount) = 0;
+
+	/**
+	* IOperationTypeDefinition::FindItemList - Returns an item list definition.
+	* @param[in] sName - Item list name.
+	* @param[in] bFailIfNotExisting - If true, fails with OPERATIONITEMLISTNOTFOUND; otherwise returns null.
+	* @return Item list definition or null.
+	*/
+	virtual IOperationItemListDefinition * FindItemList(const std::string & sName, const bool bFailIfNotExisting) = 0;
+
+	/**
+	* IOperationTypeDefinition::ListItemLists - Lists all item list definitions.
+	* @return Item list definitions.
+	*/
+	virtual IOperationItemListDefinitionIterator * ListItemLists() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationTypeDefinition> PIOperationTypeDefinition;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationTypeDefinitionIterator 
+**************************************************************************************************************************/
+
+class IOperationTypeDefinitionIterator : public virtual IIterator {
+public:
+	/**
+	* IOperationTypeDefinitionIterator::GetCurrent - Returns the current operation type.
+	* @return Operation type.
+	*/
+	virtual IOperationTypeDefinition * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationTypeDefinitionIterator> PIOperationTypeDefinitionIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationItem 
+**************************************************************************************************************************/
+
+class IOperationItem : public virtual IBase {
+public:
+	/**
+	* IOperationItem::GetIndex - Returns the index in the item list.
+	* @return Index, 0-based.
+	*/
+	virtual LibMCEnv_uint32 GetIndex() = 0;
+
+	/**
+	* IOperationItem::HasValue - Returns if a value is set explicitly.
+	* @param[in] sName - Parameter name.
+	* @return True if set.
+	*/
+	virtual bool HasValue(const std::string & sName) = 0;
+
+	/**
+	* IOperationItem::GetRawValue - Returns the raw value as written. Returns the default if not set.
+	* @param[in] sName - Parameter name.
+	* @return Raw value.
+	*/
+	virtual std::string GetRawValue(const std::string & sName) = 0;
+
+	/**
+	* IOperationItem::SetRawValue - Sets a raw value. Fails if the sequence is published or the parameter is not defined.
+	* @param[in] sName - Parameter name.
+	* @param[in] sValue - Literal, dollar-prefixed parameter reference or formula.
+	*/
+	virtual void SetRawValue(const std::string & sName, const std::string & sValue) = 0;
+
+	/**
+	* IOperationItem::ClearValue - Removes an explicit value, so the default applies. Fails if the sequence is published.
+	* @param[in] sName - Parameter name.
+	*/
+	virtual void ClearValue(const std::string & sName) = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationItem> PIOperationItem;
+
+
+/*************************************************************************************************************************
+ Class interface for Operation 
+**************************************************************************************************************************/
+
+class IOperation : public virtual IBase {
+public:
+	/**
+	* IOperation::GetUUID - Returns the stable UUID of the operation.
+	* @return UUID.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IOperation::GetIndex - Returns the position in the sequence.
+	* @return Index, 0-based.
+	*/
+	virtual LibMCEnv_uint32 GetIndex() = 0;
+
+	/**
+	* IOperation::GetTypeName - Returns the operation type name.
+	* @return Type name.
+	*/
+	virtual std::string GetTypeName() = 0;
+
+	/**
+	* IOperation::IsEnabled - Returns if the operation is executed. Disabled operations are skipped at dispatch.
+	* @return True if enabled.
+	*/
+	virtual bool IsEnabled() = 0;
+
+	/**
+	* IOperation::SetEnabled - Enables or disables the operation. Fails if the sequence is published.
+	* @param[in] bIsEnabled - True to enable.
+	*/
+	virtual void SetEnabled(const bool bIsEnabled) = 0;
+
+	/**
+	* IOperation::GetComment - Returns the comment.
+	* @return Comment.
+	*/
+	virtual std::string GetComment() = 0;
+
+	/**
+	* IOperation::SetComment - Sets the comment. Fails if the sequence is published.
+	* @param[in] sComment - Comment.
+	*/
+	virtual void SetComment(const std::string & sComment) = 0;
+
+	/**
+	* IOperation::HasValue - Returns if a parameter value is set explicitly.
+	* @param[in] sName - Parameter name.
+	* @return True if set.
+	*/
+	virtual bool HasValue(const std::string & sName) = 0;
+
+	/**
+	* IOperation::GetRawValue - Returns the raw value as written. Returns the default if not set.
+	* @param[in] sName - Parameter name.
+	* @return Raw value.
+	*/
+	virtual std::string GetRawValue(const std::string & sName) = 0;
+
+	/**
+	* IOperation::GetValueKind - Returns how a raw value will be resolved.
+	* @param[in] sName - Parameter name.
+	* @return Default, Literal, Reference or Formula.
+	*/
+	virtual LibMCEnv::eOperationValueKind GetValueKind(const std::string & sName) = 0;
+
+	/**
+	* IOperation::SetRawValue - Sets a raw value. Fails if the sequence is published or the parameter is not defined for the type.
+	* @param[in] sName - Parameter name.
+	* @param[in] sValue - Literal, dollar-prefixed parameter reference or formula.
+	*/
+	virtual void SetRawValue(const std::string & sName, const std::string & sValue) = 0;
+
+	/**
+	* IOperation::ClearValue - Removes an explicit value, so the default applies. Fails if the sequence is published.
+	* @param[in] sName - Parameter name.
+	*/
+	virtual void ClearValue(const std::string & sName) = 0;
+
+	/**
+	* IOperation::GetItemCount - Returns the number of items of an item list.
+	* @param[in] sListName - Item list name.
+	* @return Number of items.
+	*/
+	virtual LibMCEnv_uint32 GetItemCount(const std::string & sListName) = 0;
+
+	/**
+	* IOperation::GetItem - Returns an item of an item list.
+	* @param[in] sListName - Item list name.
+	* @param[in] nIndex - Index, 0-based.
+	* @return Item.
+	*/
+	virtual IOperationItem * GetItem(const std::string & sListName, const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IOperation::AddItem - Appends an item. Fails with OPERATIONITEMLISTFULL at the maximum count, or if the sequence is published.
+	* @param[in] sListName - Item list name.
+	* @return New item.
+	*/
+	virtual IOperationItem * AddItem(const std::string & sListName) = 0;
+
+	/**
+	* IOperation::RemoveItem - Removes an item. Fails if the sequence is published.
+	* @param[in] sListName - Item list name.
+	* @param[in] nIndex - Index, 0-based.
+	*/
+	virtual void RemoveItem(const std::string & sListName, const LibMCEnv_uint32 nIndex) = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperation> PIOperation;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationIterator 
+**************************************************************************************************************************/
+
+class IOperationIterator : public virtual IIterator {
+public:
+	/**
+	* IOperationIterator::GetCurrent - Returns the current operation.
+	* @return Operation.
+	*/
+	virtual IOperation * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationIterator> PIOperationIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationSequence 
+**************************************************************************************************************************/
+
+class IOperationSequence : public virtual IBase {
+public:
+	/**
+	* IOperationSequence::GetName - Returns the sequence name.
+	* @return Name.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IOperationSequence::GetDisplayName - Returns the display name.
+	* @return Display name.
+	*/
+	virtual std::string GetDisplayName() = 0;
+
+	/**
+	* IOperationSequence::SetDisplayName - Sets the display name. Fails if published.
+	* @param[in] sDisplayName - Display name.
+	*/
+	virtual void SetDisplayName(const std::string & sDisplayName) = 0;
+
+	/**
+	* IOperationSequence::GetDescription - Returns the description.
+	* @return Description.
+	*/
+	virtual std::string GetDescription() = 0;
+
+	/**
+	* IOperationSequence::SetDescription - Sets the description. Fails if published.
+	* @param[in] sDescription - Description.
+	*/
+	virtual void SetDescription(const std::string & sDescription) = 0;
+
+	/**
+	* IOperationSequence::GetContext - Returns the context, e.g. build or manual.
+	* @return Context. May be empty.
+	*/
+	virtual std::string GetContext() = 0;
+
+	/**
+	* IOperationSequence::SetContext - Sets the context. Fails if published.
+	* @param[in] sContext - Context.
+	*/
+	virtual void SetContext(const std::string & sContext) = 0;
+
+	/**
+	* IOperationSequence::GetBindingGroup - Returns the default parameter group for dollar-prefixed parameter references.
+	* @return Parameter group. May be empty.
+	*/
+	virtual std::string GetBindingGroup() = 0;
+
+	/**
+	* IOperationSequence::SetBindingGroup - Sets the default parameter group for dollar-prefixed parameter references. Fails if published.
+	* @param[in] sGroupName - Parameter group.
+	*/
+	virtual void SetBindingGroup(const std::string & sGroupName) = 0;
+
+	/**
+	* IOperationSequence::IsPublished - Returns if this is an immutable published revision.
+	* @return True if published.
+	*/
+	virtual bool IsPublished() = 0;
+
+	/**
+	* IOperationSequence::GetRevision - Returns the revision. For a working copy, returns the revision it was based on, or 0.
+	* @return Revision.
+	*/
+	virtual LibMCEnv_uint32 GetRevision() = 0;
+
+	/**
+	* IOperationSequence::GetRevisionUUID - Returns the UUID of the stored revision. Use it to reference the revision from build metadata.
+	* @return Revision UUID. Empty for working copies.
+	*/
+	virtual std::string GetRevisionUUID() = 0;
+
+	/**
+	* IOperationSequence::IsValid - Returns if the revision passed validation against the currently registered types. A stored revision can become invalid after a plugin update. Invalid revisions cannot be started.
+	* @return True if valid. Always true for revisions published in this session.
+	*/
+	virtual bool IsValid() = 0;
+
+	/**
+	* IOperationSequence::GetValidationResult - Returns the result of validating the revision against the currently registered types.
+	* @return Validation result.
+	*/
+	virtual IOperationSequenceValidationResult * GetValidationResult() = 0;
+
+	/**
+	* IOperationSequence::GetOrigin - Returns where the sequence came from.
+	* @return Origin.
+	*/
+	virtual LibMCEnv::eOperationSequenceOrigin GetOrigin() = 0;
+
+	/**
+	* IOperationSequence::GetTimestamp - Returns the publish timestamp. Empty for working copies.
+	* @return ISO 8601 UTC timestamp.
+	*/
+	virtual std::string GetTimestamp() = 0;
+
+	/**
+	* IOperationSequence::GetUserUUID - Returns the user that published the revision.
+	* @return User UUID. Empty for working copies.
+	*/
+	virtual std::string GetUserUUID() = 0;
+
+	/**
+	* IOperationSequence::GetOperationCount - Returns the number of operations, including disabled ones.
+	* @return Number of operations.
+	*/
+	virtual LibMCEnv_uint32 GetOperationCount() = 0;
+
+	/**
+	* IOperationSequence::GetOperation - Returns an operation by index.
+	* @param[in] nIndex - Index, 0-based.
+	* @return Operation.
+	*/
+	virtual IOperation * GetOperation(const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IOperationSequence::FindOperation - Returns an operation by UUID.
+	* @param[in] sUUID - Operation UUID.
+	* @param[in] bFailIfNotExisting - If true, fails with OPERATIONNOTFOUND; otherwise returns null.
+	* @return Operation or null.
+	*/
+	virtual IOperation * FindOperation(const std::string & sUUID, const bool bFailIfNotExisting) = 0;
+
+	/**
+	* IOperationSequence::ListOperations - Lists all operations in order.
+	* @return Operations.
+	*/
+	virtual IOperationIterator * ListOperations() = 0;
+
+	/**
+	* IOperationSequence::AddOperation - Appends an operation of a registered type with default values. Fails if published.
+	* @param[in] sTypeName - Operation type.
+	* @return New operation.
+	*/
+	virtual IOperation * AddOperation(const std::string & sTypeName) = 0;
+
+	/**
+	* IOperationSequence::InsertOperation - Inserts an operation before the given index. Fails if published.
+	* @param[in] nIndex - Index, 0-based. The operation count appends.
+	* @param[in] sTypeName - Operation type.
+	* @return New operation.
+	*/
+	virtual IOperation * InsertOperation(const LibMCEnv_uint32 nIndex, const std::string & sTypeName) = 0;
+
+	/**
+	* IOperationSequence::RemoveOperation - Removes an operation. Fails if published.
+	* @param[in] sUUID - Operation UUID.
+	*/
+	virtual void RemoveOperation(const std::string & sUUID) = 0;
+
+	/**
+	* IOperationSequence::MoveOperation - Moves an operation to a new index. Fails if published.
+	* @param[in] sUUID - Operation UUID.
+	* @param[in] nNewIndex - New index, 0-based.
+	*/
+	virtual void MoveOperation(const std::string & sUUID, const LibMCEnv_uint32 nNewIndex) = 0;
+
+	/**
+	* IOperationSequence::CreateWorkingCopy - Returns an editable deep copy, based on this revision. Operation UUIDs are kept.
+	* @return Working copy.
+	*/
+	virtual IOperationSequence * CreateWorkingCopy() = 0;
+
+	/**
+	* IOperationSequence::SerializeToXMLString - Serializes the sequence in the operationsequence/2026/11 format. Only explicitly set values are written.
+	* @return XML string.
+	*/
+	virtual std::string SerializeToXMLString() = 0;
+
+	/**
+	* IOperationSequence::SerializeToXMLDocument - Serializes the sequence into a new XML document.
+	* @return XML document.
+	*/
+	virtual IXMLDocument * SerializeToXMLDocument() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationSequence> PIOperationSequence;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationSequenceIterator 
+**************************************************************************************************************************/
+
+class IOperationSequenceIterator : public virtual IIterator {
+public:
+	/**
+	* IOperationSequenceIterator::GetCurrent - Returns the current sequence.
+	* @return Sequence.
+	*/
+	virtual IOperationSequence * GetCurrent() = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationSequenceIterator> PIOperationSequenceIterator;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationSequenceValidationResult 
+**************************************************************************************************************************/
+
+class IOperationSequenceValidationResult : public virtual IBase {
+public:
+	/**
+	* IOperationSequenceValidationResult::IsValid - Returns true if there are no errors. Warnings do not prevent publishing.
+	* @return True if valid.
+	*/
+	virtual bool IsValid() = 0;
+
+	/**
+	* IOperationSequenceValidationResult::GetIssueCount - Returns the number of errors and warnings.
+	* @return Number of issues.
+	*/
+	virtual LibMCEnv_uint32 GetIssueCount() = 0;
+
+	/**
+	* IOperationSequenceValidationResult::GetIssue - Returns an issue.
+	* @param[in] nIndex - Index, 0-based.
+	* @param[out] eSeverity - Severity.
+	* @param[out] sOperationUUID - Operation UUID, or empty for sequence-level issues.
+	* @param[out] sParameterName - Parameter or item list name. May be empty.
+	* @param[out] sMessage - Human readable message.
+	*/
+	virtual void GetIssue(const LibMCEnv_uint32 nIndex, LibMCEnv::eOperationSequenceIssueSeverity & eSeverity, std::string & sOperationUUID, std::string & sParameterName, std::string & sMessage) = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationSequenceValidationResult> PIOperationSequenceValidationResult;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationSequenceHandler 
+**************************************************************************************************************************/
+
+class IOperationSequenceHandler : public virtual IBase {
+public:
+	/**
+	* IOperationSequenceHandler::GetStateMachineInstance - Returns the state machine the registry belongs to.
+	* @return State machine instance name.
+	*/
+	virtual std::string GetStateMachineInstance() = 0;
+
+	/**
+	* IOperationSequenceHandler::RegisterOperationType - Registers an operation type, or returns the existing one if it has the same target state. Only allowed from the state environment of the owning state machine.
+	* @param[in] sTypeName - Type name. Case sensitive.
+	* @param[in] sTargetState - State that executes the operation. MUST exist.
+	* @return Operation type.
+	*/
+	virtual IOperationTypeDefinition * RegisterOperationType(const std::string & sTypeName, const std::string & sTargetState) = 0;
+
+	/**
+	* IOperationSequenceHandler::HasOperationType - Returns if a type is registered.
+	* @param[in] sTypeName - Type name.
+	* @return True if registered.
+	*/
+	virtual bool HasOperationType(const std::string & sTypeName) = 0;
+
+	/**
+	* IOperationSequenceHandler::FindOperationType - Returns a registered type.
+	* @param[in] sTypeName - Type name.
+	* @param[in] bFailIfNotExisting - If true, fails with OPERATIONTYPENOTFOUND; otherwise returns null.
+	* @return Operation type or null.
+	*/
+	virtual IOperationTypeDefinition * FindOperationType(const std::string & sTypeName, const bool bFailIfNotExisting) = 0;
+
+	/**
+	* IOperationSequenceHandler::ListOperationTypes - Lists all registered types.
+	* @return Operation types.
+	*/
+	virtual IOperationTypeDefinitionIterator * ListOperationTypes() = 0;
+
+	/**
+	* IOperationSequenceHandler::CreateSequence - Creates an empty working copy.
+	* @param[in] sSequenceName - Sequence name.
+	* @return Working copy.
+	*/
+	virtual IOperationSequence * CreateSequence(const std::string & sSequenceName) = 0;
+
+	/**
+	* IOperationSequenceHandler::ParseSequenceFromString - Parses a sequence XML string into a working copy. Accepts the operationsequence/2026/11 and processsequence/2025/03 formats. Does not validate.
+	* @param[in] sXMLString - XML string.
+	* @return Working copy.
+	*/
+	virtual IOperationSequence * ParseSequenceFromString(const std::string & sXMLString) = 0;
+
+	/**
+	* IOperationSequenceHandler::ParseSequenceFromResource - Parses a sequence resource of the plugin package into a working copy. Does not validate.
+	* @param[in] sResourceName - Resource name.
+	* @return Working copy.
+	*/
+	virtual IOperationSequence * ParseSequenceFromResource(const std::string & sResourceName) = 0;
+
+	/**
+	* IOperationSequenceHandler::ParseSequenceFromXMLDocument - Parses a sequence element of an XML document into a working copy. Does not validate.
+	* @param[in] pDocument - XML document.
+	* @param[in] sNodePath - Slash-separated path to the sequence element. Empty for the root.
+	* @return Working copy.
+	*/
+	virtual IOperationSequence * ParseSequenceFromXMLDocument(IXMLDocument* pDocument, const std::string & sNodePath) = 0;
+
+	/**
+	* IOperationSequenceHandler::ValidateSequence - Validates a sequence against the registered types and its default binding group.
+	* @param[in] pSequence - Sequence to validate.
+	* @return Validation result.
+	*/
+	virtual IOperationSequenceValidationResult * ValidateSequence(IOperationSequence* pSequence) = 0;
+
+	/**
+	* IOperationSequenceHandler::PublishSequence - Validates a working copy and publishes it as the next revision. Fails with OPERATIONSEQUENCEVALIDATIONFAILED or OPERATIONSEQUENCEREVISIONCONFLICT.
+	* @param[in] pWorkingCopy - Working copy.
+	* @param[in] sUserUUID - User that publishes the revision.
+	* @param[in] bOverwriteNewerRevision - If true, publishes even if a newer revision than the working copy's base exists.
+	* @return Published revision.
+	*/
+	virtual IOperationSequence * PublishSequence(IOperationSequence* pWorkingCopy, const std::string & sUserUUID, const bool bOverwriteNewerRevision) = 0;
+
+	/**
+	* IOperationSequenceHandler::EnsureSequenceFromResource - Returns the stored latest revision if it is valid. If nothing is stored, publishes the resource as revision 1. If the stored latest revision is invalid against the registered types, publishes the resource as a new revision and logs a warning. Fails with OPERATIONSEQUENCEVALIDATIONFAILED if the resource itself is invalid.
+	* @param[in] sSequenceName - Sequence name. Overrides the name in the file.
+	* @param[in] sResourceName - Resource name.
+	* @return Latest revision.
+	*/
+	virtual IOperationSequence * EnsureSequenceFromResource(const std::string & sSequenceName, const std::string & sResourceName) = 0;
+
+	/**
+	* IOperationSequenceHandler::HasSequence - Returns if a sequence is published.
+	* @param[in] sSequenceName - Sequence name.
+	* @return True if published.
+	*/
+	virtual bool HasSequence(const std::string & sSequenceName) = 0;
+
+	/**
+	* IOperationSequenceHandler::GetSequence - Returns the latest revision. Fails with OPERATIONSEQUENCENOTFOUND.
+	* @param[in] sSequenceName - Sequence name.
+	* @return Latest revision.
+	*/
+	virtual IOperationSequence * GetSequence(const std::string & sSequenceName) = 0;
+
+	/**
+	* IOperationSequenceHandler::GetSequenceRevision - Returns a specific revision. Fails with OPERATIONSEQUENCENOTFOUND.
+	* @param[in] sSequenceName - Sequence name.
+	* @param[in] nRevision - Revision, 1-based.
+	* @return Revision.
+	*/
+	virtual IOperationSequence * GetSequenceRevision(const std::string & sSequenceName, const LibMCEnv_uint32 nRevision) = 0;
+
+	/**
+	* IOperationSequenceHandler::ListSequences - Lists the latest revision of all sequences, sorted by name.
+	* @return Sequences.
+	*/
+	virtual IOperationSequenceIterator * ListSequences() = 0;
+
+	/**
+	* IOperationSequenceHandler::ListSequenceRevisions - Lists all stored revisions of a sequence, newest first. Fails with OPERATIONSEQUENCENOTFOUND.
+	* @param[in] sSequenceName - Sequence name.
+	* @return Revisions.
+	*/
+	virtual IOperationSequenceIterator * ListSequenceRevisions(const std::string & sSequenceName) = 0;
+
+	/**
+	* IOperationSequenceHandler::FindSequenceRevisionByUUID - Returns a stored revision by its revision UUID, e.g. from build metadata.
+	* @param[in] sRevisionUUID - Revision UUID.
+	* @param[in] bFailIfNotExisting - If true, fails with OPERATIONSEQUENCENOTFOUND; otherwise returns null.
+	* @return Revision or null.
+	*/
+	virtual IOperationSequence * FindSequenceRevisionByUUID(const std::string & sRevisionUUID, const bool bFailIfNotExisting) = 0;
+
+	/**
+	* IOperationSequenceHandler::ValidateDispatcherTransitions - Checks that the dispatcher state declares an outstate to the target state of every registered type, and that every target state declares an outstate back to the dispatcher. Fails with OPERATIONDISPATCHERTRANSITIONMISSING and lists all missing outstates. Only allowed from the state environment of the owning state machine.
+	* @param[in] sDispatcherState - Orchestrator state. MUST exist.
+	*/
+	virtual void ValidateDispatcherTransitions(const std::string & sDispatcherState) = 0;
+
+	/**
+	* IOperationSequenceHandler::SetStatusParameterGroup - Mirrors execution status and resolved values into a declared parameter group of the owning state machine. Only existing parameters are written.
+	* @param[in] sGroupName - Parameter group. Empty disables mirroring.
+	* @param[in] sValuePrefix - Prefix for the type and resolved values, e.g. op_.
+	*/
+	virtual void SetStatusParameterGroup(const std::string & sGroupName, const std::string & sValuePrefix) = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationSequenceHandler> PIOperationSequenceHandler;
+
+
+/*************************************************************************************************************************
+ Class interface for DispatchedOperation 
+**************************************************************************************************************************/
+
+class IDispatchedOperation : public virtual IBase {
+public:
+	/**
+	* IDispatchedOperation::GetUUID - Returns the operation UUID.
+	* @return UUID.
+	*/
+	virtual std::string GetUUID() = 0;
+
+	/**
+	* IDispatchedOperation::GetTypeName - Returns the operation type.
+	* @return Type name.
+	*/
+	virtual std::string GetTypeName() = 0;
+
+	/**
+	* IDispatchedOperation::GetIndex - Returns the index in the sequence.
+	* @return Index, 0-based.
+	*/
+	virtual LibMCEnv_uint32 GetIndex() = 0;
+
+	/**
+	* IDispatchedOperation::GetExecutionName - Returns the execution that dispatched the operation.
+	* @return Execution name.
+	*/
+	virtual std::string GetExecutionName() = 0;
+
+	/**
+	* IDispatchedOperation::GetSequenceName - Returns the sequence name.
+	* @return Sequence name.
+	*/
+	virtual std::string GetSequenceName() = 0;
+
+	/**
+	* IDispatchedOperation::GetRevision - Returns the sequence revision.
+	* @return Revision.
+	*/
+	virtual LibMCEnv_uint32 GetRevision() = 0;
+
+	/**
+	* IDispatchedOperation::GetComment - Returns the comment.
+	* @return Comment.
+	*/
+	virtual std::string GetComment() = 0;
+
+	/**
+	* IDispatchedOperation::GetTargetState - Returns the state that executes the operation.
+	* @return State name.
+	*/
+	virtual std::string GetTargetState() = 0;
+
+	/**
+	* IDispatchedOperation::GetReturnState - Returns the state to continue with when the operation is done.
+	* @return State name.
+	*/
+	virtual std::string GetReturnState() = 0;
+
+	/**
+	* IDispatchedOperation::HasExplicitValue - Returns if the sequence set the value explicitly, rather than using the default.
+	* @param[in] sName - Parameter name.
+	* @return True if set explicitly.
+	*/
+	virtual bool HasExplicitValue(const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::GetStringValue - Returns a resolved value as string. Works for all parameter types.
+	* @param[in] sName - Parameter name.
+	* @return Resolved value.
+	*/
+	virtual std::string GetStringValue(const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::GetIntegerValue - Returns a resolved numeric or bool value as integer. Doubles are rounded. Fails with OPERATIONVALUETYPEMISMATCH for string and enum parameters.
+	* @param[in] sName - Parameter name.
+	* @return Resolved value.
+	*/
+	virtual LibMCEnv_int64 GetIntegerValue(const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::GetDoubleValue - Returns a resolved numeric or bool value as double. Fails with OPERATIONVALUETYPEMISMATCH for string and enum parameters.
+	* @param[in] sName - Parameter name.
+	* @return Resolved value.
+	*/
+	virtual LibMCEnv_double GetDoubleValue(const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::GetBoolValue - Returns a resolved value as bool. Numbers are true unless zero.
+	* @param[in] sName - Parameter name.
+	* @return Resolved value.
+	*/
+	virtual bool GetBoolValue(const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::ReevaluateDoubleValue - Evaluates the raw value again against the current parameter values and clamps it.
+	* @param[in] sName - Parameter name.
+	* @return Current value.
+	*/
+	virtual LibMCEnv_double ReevaluateDoubleValue(const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::ReevaluateIntegerValue - Evaluates the raw value again against the current parameter values, clamps and rounds it.
+	* @param[in] sName - Parameter name.
+	* @return Current value.
+	*/
+	virtual LibMCEnv_int64 ReevaluateIntegerValue(const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::GetItemCount - Returns the number of items of an item list.
+	* @param[in] sListName - Item list name.
+	* @return Number of items.
+	*/
+	virtual LibMCEnv_uint32 GetItemCount(const std::string & sListName) = 0;
+
+	/**
+	* IDispatchedOperation::GetItemStringValue - Returns a resolved item value as string.
+	* @param[in] sListName - Item list name.
+	* @param[in] nIndex - Item index, 0-based.
+	* @param[in] sName - Parameter name.
+	* @return Resolved value.
+	*/
+	virtual std::string GetItemStringValue(const std::string & sListName, const LibMCEnv_uint32 nIndex, const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::GetItemIntegerValue - Returns a resolved item value as integer.
+	* @param[in] sListName - Item list name.
+	* @param[in] nIndex - Item index, 0-based.
+	* @param[in] sName - Parameter name.
+	* @return Resolved value.
+	*/
+	virtual LibMCEnv_int64 GetItemIntegerValue(const std::string & sListName, const LibMCEnv_uint32 nIndex, const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::GetItemDoubleValue - Returns a resolved item value as double.
+	* @param[in] sListName - Item list name.
+	* @param[in] nIndex - Item index, 0-based.
+	* @param[in] sName - Parameter name.
+	* @return Resolved value.
+	*/
+	virtual LibMCEnv_double GetItemDoubleValue(const std::string & sListName, const LibMCEnv_uint32 nIndex, const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::GetItemBoolValue - Returns a resolved item value as bool.
+	* @param[in] sListName - Item list name.
+	* @param[in] nIndex - Item index, 0-based.
+	* @param[in] sName - Parameter name.
+	* @return Resolved value.
+	*/
+	virtual bool GetItemBoolValue(const std::string & sListName, const LibMCEnv_uint32 nIndex, const std::string & sName) = 0;
+
+	/**
+	* IDispatchedOperation::MarkFailed - Marks the operation and its execution as failed, logs the message and updates the status mirror. The caller chooses the next state.
+	* @param[in] sMessage - Failure reason.
+	*/
+	virtual void MarkFailed(const std::string & sMessage) = 0;
+
+};
+
+typedef IBaseSharedPtr<IDispatchedOperation> PIDispatchedOperation;
+
+
+/*************************************************************************************************************************
+ Class interface for OperationSequenceExecution 
+**************************************************************************************************************************/
+
+class IOperationSequenceExecution : public virtual IBase {
+public:
+	/**
+	* IOperationSequenceExecution::GetName - Returns the execution name.
+	* @return Execution name.
+	*/
+	virtual std::string GetName() = 0;
+
+	/**
+	* IOperationSequenceExecution::GetSequence - Returns the pinned revision.
+	* @return Pinned revision.
+	*/
+	virtual IOperationSequence * GetSequence() = 0;
+
+	/**
+	* IOperationSequenceExecution::GetBindingGroup - Returns the parameter group used for dollar-prefixed parameter references.
+	* @return Parameter group.
+	*/
+	virtual std::string GetBindingGroup() = 0;
+
+	/**
+	* IOperationSequenceExecution::SetBindingGroup - Changes the parameter group for subsequent dispatches. MUST exist.
+	* @param[in] sGroupName - Parameter group.
+	*/
+	virtual void SetBindingGroup(const std::string & sGroupName) = 0;
+
+	/**
+	* IOperationSequenceExecution::GetReturnState - Returns the state that op states return to.
+	* @return State name.
+	*/
+	virtual std::string GetReturnState() = 0;
+
+	/**
+	* IOperationSequenceExecution::GetStatus - Returns the execution status.
+	* @return Status.
+	*/
+	virtual LibMCEnv::eOperationSequenceExecutionStatus GetStatus() = 0;
+
+	/**
+	* IOperationSequenceExecution::GetNextOperationIndex - Returns the index the next dispatch starts searching from.
+	* @return Index, 0-based.
+	*/
+	virtual LibMCEnv_uint32 GetNextOperationIndex() = 0;
+
+	/**
+	* IOperationSequenceExecution::GetIterationCount - Returns how often the execution has been restarted.
+	* @return Number of restarts.
+	*/
+	virtual LibMCEnv_uint32 GetIterationCount() = 0;
+
+	/**
+	* IOperationSequenceExecution::DispatchNextOperation - Skips disabled operations, resolves the next operation and makes it the dispatched operation of the state machine. Returns null and sets the status to Completed at the end. Fails with OPERATIONPARAMETEREVALUATIONFAILED and sets the status to Failed if a value cannot be resolved.
+	* @return Dispatched operation, or null at the end of the sequence.
+	*/
+	virtual IDispatchedOperation * DispatchNextOperation() = 0;
+
+	/**
+	* IOperationSequenceExecution::Restart - Starts again at the first operation of the pinned revision and increments the iteration count. Newer revisions are only used by the next StartOperationSequence.
+	*/
+	virtual void Restart() = 0;
+
+	/**
+	* IOperationSequenceExecution::Abort - Sets the status to Aborted, logs the reason and updates the status mirror.
+	* @param[in] sReason - Reason.
+	*/
+	virtual void Abort(const std::string & sReason) = 0;
+
+};
+
+typedef IBaseSharedPtr<IOperationSequenceExecution> PIOperationSequenceExecution;
+
+
+/*************************************************************************************************************************
  Class interface for StateEnvironment 
 **************************************************************************************************************************/
 
@@ -7120,36 +11192,58 @@ public:
 	virtual ISignalTrigger * PrepareSignal(const std::string & sMachineInstance, const std::string & sSignalName) = 0;
 
 	/**
-	* IStateEnvironment::WaitForSignal - Waits for a signal for a certain amount of time.
-	* @param[in] sSignalName - Name Of Signal
-	* @param[in] nTimeOut - Timeout in Milliseconds. 0 for Immediate return.
-	* @param[out] pHandlerInstance - Signal object. If Success is false, the Signal Handler Object will be null.
-	* @return Signal has been triggered
-	*/
-	virtual bool WaitForSignal(const std::string & sSignalName, const LibMCEnv_uint32 nTimeOut, ISignalHandler*& pHandlerInstance) = 0;
-
-	/**
-	* IStateEnvironment::GetUnhandledSignal - Retrieves an unhandled signal By signal type name. Only affects signals with Phase InQueue.
+	* IStateEnvironment::ClaimSignalFromQueue - Retrieves an InQueue signal by type and changes its phase to InProcess. Recommended to use as it is robust against signal timeouts...
 	* @param[in] sSignalTypeName - Name Of Signal to be returned
-	* @return Signal object. If no signal has been found the signal handler object will be null.
+	* @return Signal object. If no signal is InQueue the signal handler object will be null.
 	*/
-	virtual ISignalHandler * GetUnhandledSignal(const std::string & sSignalTypeName) = 0;
+	virtual ISignalHandler * ClaimSignalFromQueue(const std::string & sSignalTypeName) = 0;
 
 	/**
-	* IStateEnvironment::ClearUnhandledSignalsOfType - Clears all unhandled signals of a certain type and marks them as Cleared. Only affects signals with Phase InQueue.
+	* IStateEnvironment::SignalQueueIsEmpty - Returns if a signal queue is empty for a specific type... Equivalent to NOT QueueHasSignal.
+	* @param[in] sSignalTypeName - Name Of Signal to be returned
+	* @return Returns if the signal queue is empty. Please be aware that even a false return value does not guarantee that ClaimSignalFromQueue returns a non-null value.
+	*/
+	virtual bool SignalQueueIsEmpty(const std::string & sSignalTypeName) = 0;
+
+	/**
+	* IStateEnvironment::QueueHasSignal - Returns if a signal queue has a signal of a specific type. Equivalent to NOT SignalQueueIsEmpty ().
+	* @param[in] sSignalTypeName - Name Of Signal to be returned
+	* @return Returns if there is a signal in a signal queue. Please be aware that even a true return value does not guarantee that ClaimSignalFromQueue returns a non-null value.
+	*/
+	virtual bool QueueHasSignal(const std::string & sSignalTypeName) = 0;
+
+	/**
+	* IStateEnvironment::ClearUnhandledSignalsOfType - Clears all InQueue or InProcess signals of a certain type and marks them as Cleared. Handled, failed or timedout signals are unaffected
 	* @param[in] sSignalTypeName - Name Of Signal to be cleared.
 	*/
 	virtual void ClearUnhandledSignalsOfType(const std::string & sSignalTypeName) = 0;
 
 	/**
-	* IStateEnvironment::ClearAllUnhandledSignals - Clears all unhandled signals and marks them Cleared. Only affects signals in the specific queue (as well as with Phase InQueue.
+	* IStateEnvironment::ClearAllUnhandledSignals - Clears all InQueue or InProcess signals of this state machine and marks them Cleared. Handled, failed or timedout signals are unaffected
 	*/
 	virtual void ClearAllUnhandledSignals() = 0;
 
 	/**
-	* IStateEnvironment::GetUnhandledSignalByUUID - retrieves an unhandled signal from the current state machine by UUID.
+	* IStateEnvironment::RegisterTelemetryChannel - Registers a telemetry channel for the current state machine. Fails if identifier already exists.
+	* @param[in] sChannelIdentifier - Channel Identifier. Must be a alphanumerical path string.
+	* @param[in] sChannelDescription - Description of Channel. MUST NOT be empty.
+	* @param[in] eChannelType - Type of Channel.
+	* @return Channel instance.
+	*/
+	virtual ITelemetryChannel * RegisterTelemetryChannel(const std::string & sChannelIdentifier, const std::string & sChannelDescription, const LibMCEnv::eTelemetryChannelType eChannelType) = 0;
+
+	/**
+	* IStateEnvironment::FindTelemetryChannel - Returns a telemetry channel from the current state machine.
+	* @param[in] sChannelIdentifier - Channel Identifier to return. Must be a alphanumerical path string.
+	* @param[in] bFailIfNotExisting - If true, the call will fail if the channel identifier does not exist. If false, the call will return NULL if the channel identifier does not exist..
+	* @return Channel instance. NULL if Channel does not exist.
+	*/
+	virtual ITelemetryChannel * FindTelemetryChannel(const std::string & sChannelIdentifier, const bool bFailIfNotExisting) = 0;
+
+	/**
+	* IStateEnvironment::GetUnhandledSignalByUUID - Retrieves an InQueue or InProcess signal from the current state machine by UUID.
 	* @param[in] sUUID - Name
-	* @param[in] bMustExist - The call fails if MustExist is true and not signal with UUID does exist or a signal with UUID has been handled already.
+	* @param[in] bMustExist - The call fails if MustExist is true and not signal with UUID does exist or a signal with UUID has been handled, failed, cleared or timedout already.
 	* @return Signal handler instance. Returns null, if signal does not exist.
 	*/
 	virtual ISignalHandler * GetUnhandledSignalByUUID(const std::string & sUUID, const bool bMustExist) = 0;
@@ -7203,6 +11297,42 @@ public:
 	virtual void UnloadAllToolpathes() = 0;
 
 	/**
+	* IStateEnvironment::WaitForSignal - DEPRECIATED: Waits for an InQueue signal to exist for a certain amount of time. DOES NOT change signal phase to InProcess, and is not atomic. And so NOT robust against signal timeouts. USE claim signal instead.
+	* @param[in] sSignalName - Name Of Signal
+	* @param[in] nTimeOut - Timeout in Milliseconds. 0 for Immediate return.
+	* @param[out] pHandlerInstance - Signal object. If Success is false, the Signal Handler Object will be null.
+	* @return Signal has been triggered
+	*/
+	virtual bool WaitForSignal(const std::string & sSignalName, const LibMCEnv_uint32 nTimeOut, ISignalHandler*& pHandlerInstance) = 0;
+
+	/**
+	* IStateEnvironment::GetUnhandledSignal - DEPRECIATED: Retrieves am InQueue signal by type. DOES NOT change signal phase to InProcess, and is not atomic. And so NOT robust against signal timeouts. USE ClaimSignalFromQueue instead.
+	* @param[in] sSignalTypeName - Name Of Signal to be returned
+	* @return Signal object. If no signal has been found the signal handler object will be null.
+	*/
+	virtual ISignalHandler * GetUnhandledSignal(const std::string & sSignalTypeName) = 0;
+
+	/**
+	* IStateEnvironment::StoreSignal - DEPRECIATED: stores a signal handler in the current state machine
+	* @param[in] sName - Name
+	* @param[in] pHandler - Signal handler to store.
+	*/
+	virtual void StoreSignal(const std::string & sName, ISignalHandler* pHandler) = 0;
+
+	/**
+	* IStateEnvironment::RetrieveSignal - DEPRECIATED: retrieves a signal handler from the current state machine. Fails if value has not been stored before or signal has been already handled.
+	* @param[in] sName - Name
+	* @return Signal handler instance.
+	*/
+	virtual ISignalHandler * RetrieveSignal(const std::string & sName) = 0;
+
+	/**
+	* IStateEnvironment::ClearStoredValue - DEPRECIATED: deletes a value from the data store.
+	* @param[in] sName - Name
+	*/
+	virtual void ClearStoredValue(const std::string & sName) = 0;
+
+	/**
 	* IStateEnvironment::SetNextState - sets the next state
 	* @param[in] sStateName - Name of next state
 	*/
@@ -7237,26 +11367,6 @@ public:
 	* @return Returns if termination shall appear
 	*/
 	virtual bool CheckForTermination() = 0;
-
-	/**
-	* IStateEnvironment::StoreSignal - DEPRECIATED: stores a signal handler in the current state machine
-	* @param[in] sName - Name
-	* @param[in] pHandler - Signal handler to store.
-	*/
-	virtual void StoreSignal(const std::string & sName, ISignalHandler* pHandler) = 0;
-
-	/**
-	* IStateEnvironment::RetrieveSignal - DEPRECIATED: retrieves a signal handler from the current state machine. Fails if value has not been stored before or signal has been already handled.
-	* @param[in] sName - Name
-	* @return Signal handler instance.
-	*/
-	virtual ISignalHandler * RetrieveSignal(const std::string & sName) = 0;
-
-	/**
-	* IStateEnvironment::ClearStoredValue - DEPRECIATED: deletes a value from the data store.
-	* @param[in] sName - Name
-	*/
-	virtual void ClearStoredValue(const std::string & sName) = 0;
 
 	/**
 	* IStateEnvironment::SetStringParameter - sets a string parameter
@@ -7315,6 +11425,95 @@ public:
 	virtual std::string GetUUIDParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
 
 	/**
+	* IStateEnvironment::GetScalarFunctionParameter - returns the current value of a scalar function parameter, carrying its declaration. Fails with PARAMETERISNOTASCALARFUNCTION if the parameter is not of type scalar function.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Scalar function value
+	*/
+	virtual IScalarFunction * GetScalarFunctionParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::GetAssetParameter - returns the asset referenced by an asset parameter. Fails with PARAMETERISNOTANASSET if the parameter is not of type asset, and with MACHINECONFIGURATIONASSETNOTSET if no asset is assigned.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Referenced asset
+	*/
+	virtual IMachineConfigurationAsset * GetAssetParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::CreateScalarFunction - creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+	* @param[in] nXValuesBufferSize - Number of elements in buffer
+	* @param[in] pXValuesBuffer - X values. MUST be strictly increasing and MUST NOT be empty.
+	* @param[in] nYValuesBufferSize - Number of elements in buffer
+	* @param[in] pYValuesBuffer - Y values. MUST have the same cardinality as XValues.
+	* @return Scalar function instance
+	*/
+	virtual IScalarFunction * CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer) = 0;
+
+	/**
+	* IStateEnvironment::GetEnumParameter - returns the key of an enum parameter. The key is never a retired one. Fails with PARAMETERISNOTANENUM if the parameter is not of type enum.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Key of the current option.
+	*/
+	virtual std::string GetEnumParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::SetEnumParameter - sets an enum parameter. Fails with INVALIDENUMVALUE for unknown keys and with ENUMOPTIONRETIRED for retired keys. Deprecated keys are accepted, with one log warning per parameter.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sValue - Key of the option.
+	*/
+	virtual void SetEnumParameter(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sValue) = 0;
+
+	/**
+	* IStateEnvironment::EnumParameterIs - returns if an enum parameter has a given key. Fails with INVALIDENUMVALUE if the key is not an option and with ENUMOPTIONRETIRED if it is retired, so that misspelled or outdated keys are found.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sValue - Key of the option.
+	* @return True if the parameter has this key.
+	*/
+	virtual bool EnumParameterIs(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sValue) = 0;
+
+	/**
+	* IStateEnvironment::GetEnumeration - returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+	* @param[in] sEnumerationName - Name of the enumeration.
+	* @return Enumeration declaration
+	*/
+	virtual IEnumeration * GetEnumeration(const std::string & sEnumerationName) = 0;
+
+	/**
+	* IStateEnvironment::GetUUIDListParameter - returns the value of a UUID list parameter. Fails with PARAMETERISNOTAUUIDLIST if the parameter is not of type uuidlist.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return UUID list
+	*/
+	virtual IUUIDList * GetUUIDListParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::SetUUIDListParameter - sets a UUID list parameter. The list MUST satisfy the declaration of the parameter. Unordered lists are stored sorted.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] pUUIDListInstance - UUID list
+	*/
+	virtual void SetUUIDListParameter(const std::string & sParameterGroup, const std::string & sParameterName, IUUIDList* pUUIDListInstance) = 0;
+
+	/**
+	* IStateEnvironment::UUIDListParameterContains - returns if a UUID list parameter contains a UUID, without creating a list object.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @param[in] sUUID - UUID to look for.
+	* @return True if the UUID is in the list.
+	*/
+	virtual bool UUIDListParameterContains(const std::string & sParameterGroup, const std::string & sParameterName, const std::string & sUUID) = 0;
+
+	/**
+	* IStateEnvironment::CreateUUIDList - creates an empty UUID list.
+	* @return UUID list
+	*/
+	virtual IUUIDList * CreateUUIDList() = 0;
+
+	/**
 	* IStateEnvironment::GetDoubleParameter - returns a double parameter
 	* @param[in] sParameterGroup - Parameter Group
 	* @param[in] sParameterName - Parameter Name
@@ -7337,6 +11536,94 @@ public:
 	* @return Value to set
 	*/
 	virtual bool GetBoolParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::HasParameterGroup - checks if a parameter group exists.
+	* @param[in] sParameterGroup - Parameter Group
+	* @return returns true if the parameter group exists.
+	*/
+	virtual bool HasParameterGroup(const std::string & sParameterGroup) = 0;
+
+	/**
+	* IStateEnvironment::HasParameter - checks if a parameter exists within a given group.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return returns true if the parameter exists in the given group.
+	*/
+	virtual bool HasParameter(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::GetParameterGroupParameterCount - returns the number of parameters contained in a given parameter group.
+	* @param[in] sParameterGroup - Parameter Group
+	* @return Number of parameters in the group.
+	*/
+	virtual LibMCEnv_uint32 GetParameterGroupParameterCount(const std::string & sParameterGroup) = 0;
+
+	/**
+	* IStateEnvironment::GetParameterGroupParameterName - returns the name of a parameter in a given parameter group by index.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] nIndex - Index of the parameter (0-based). Fails if out of range.
+	* @return Name of the parameter.
+	*/
+	virtual std::string GetParameterGroupParameterName(const std::string & sParameterGroup, const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IStateEnvironment::GetParameterGroupParameterDescription - returns the description of a parameter in a given parameter group by index.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] nIndex - Index of the parameter (0-based). Fails if out of range.
+	* @return Description of the parameter.
+	*/
+	virtual std::string GetParameterGroupParameterDescription(const std::string & sParameterGroup, const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IStateEnvironment::GetParameterGroupParameterType - returns the data type of a parameter in a given parameter group by name.
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Data type of the parameter.
+	*/
+	virtual LibMCEnv::eParameterDataType GetParameterGroupParameterType(const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
+	* IStateEnvironment::HasSessionVariable - checks if a UI session variable is declared in the user interface configuration.
+	* @param[in] sVariableName - Session variable name.
+	* @return returns true if the session variable is declared.
+	*/
+	virtual bool HasSessionVariable(const std::string & sVariableName) = 0;
+
+	/**
+	* IStateEnvironment::SetSessionVariableForAllSessions - sets a string UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] sValue - New value.
+	*/
+	virtual void SetSessionVariableForAllSessions(const std::string & sVariableName, const std::string & sValue) = 0;
+
+	/**
+	* IStateEnvironment::SetSessionVariableForAllSessionsAsUUID - sets a uuid UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] sValue - New value. An empty string sets the null UUID.
+	*/
+	virtual void SetSessionVariableForAllSessionsAsUUID(const std::string & sVariableName, const std::string & sValue) = 0;
+
+	/**
+	* IStateEnvironment::SetSessionVariableForAllSessionsAsDouble - sets a double UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] dValue - New value.
+	*/
+	virtual void SetSessionVariableForAllSessionsAsDouble(const std::string & sVariableName, const LibMCEnv_double dValue) = 0;
+
+	/**
+	* IStateEnvironment::SetSessionVariableForAllSessionsAsInteger - sets an integer UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] nValue - New value.
+	*/
+	virtual void SetSessionVariableForAllSessionsAsInteger(const std::string & sVariableName, const LibMCEnv_int64 nValue) = 0;
+
+	/**
+	* IStateEnvironment::SetSessionVariableForAllSessionsAsBool - sets a bool UI session variable in all currently active client sessions. Sessions created afterwards start with the declared default value.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] bValue - New value.
+	*/
+	virtual void SetSessionVariableForAllSessionsAsBool(const std::string & sVariableName, const bool bValue) = 0;
 
 	/**
 	* IStateEnvironment::HasResourceData - retrieves if the machine resources has data with the given identifier.
@@ -7379,10 +11666,34 @@ public:
 	virtual IImageLoader * CreateImageLoader() = 0;
 
 	/**
+	* IStateEnvironment::CreateVideoStream - creates a video stream object for MJPEG streaming.
+	* @param[in] nPixelSizeX - Width of the video stream in pixels. MUST be positive.
+	* @param[in] nPixelSizeY - Height of the video stream in pixels. MUST be positive.
+	* @param[in] nDesiredFrameDurationInMicroseconds - Duration of a frame in microseconds. MUST be between 10000 and 60000000.
+	* @param[in] nPauseToleranceInMicroseconds - How many microseconds can pass without new frames until the stream becomes inactive. MUST exceed frame duration.
+	* @param[in] nFrameCacheDurationInMicroseconds - How long frames will be cached. MUST not be smaller than DesiredFrameDuration or exceed 100 times DesiredFrameDuration.
+	* @return Video stream instance.
+	*/
+	virtual IVideoStream * CreateVideoStream(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, const LibMCEnv_uint32 nPauseToleranceInMicroseconds, const LibMCEnv_uint32 nFrameCacheDurationInMicroseconds) = 0;
+
+	/**
+	* IStateEnvironment::FindVideoStream - Finds a video stream by UUID. Returns null if the stream does not exist.
+	* @param[in] sStreamUUID - UUID of the video stream to find.
+	* @return Video stream instance, or null if not found.
+	*/
+	virtual IVideoStream * FindVideoStream(const std::string & sStreamUUID) = 0;
+
+	/**
 	* IStateEnvironment::CreateMachineConfigurationHandler - creates a machine configuration handler, dealing with all persistent machine settings that the user will store in the local database.
 	* @return MachineConfigurationHandler instance.
 	*/
 	virtual IMachineConfigurationHandler * CreateMachineConfigurationHandler() = 0;
+
+	/**
+	* IStateEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
+	* @return LibraryHandler instance.
+	*/
+	virtual ILibraryHandler * CreateLibraryHandler() = 0;
 
 	/**
 	* IStateEnvironment::CreateDiscreteField2D - Creates an empty discrete field.
@@ -7665,6 +11976,138 @@ public:
 	*/
 	virtual IStreamReader * LoadStream(const std::string & sUUID, const bool bMustExist) = 0;
 
+	/**
+	* IStateEnvironment::CreateFormula - Compiles a formula over the parameters and states of all state machines. Fails with INVALIDFORMULA on syntax errors and with FORMULASESSIONREFERENCESNOTAVAILABLE if the formula references session or user values.
+	* @param[in] sFormula - Formula text, for example main.jobinfo.currentlayer + 1.
+	* @return Compiled formula.
+	*/
+	virtual IFormula * CreateFormula(const std::string & sFormula) = 0;
+
+	/**
+	* IStateEnvironment::EvaluateFormula - Compiles and evaluates a formula once. See CreateFormula and Formula.Evaluate.
+	* @param[in] sFormula - Formula text.
+	* @return Result of the formula.
+	*/
+	virtual std::string EvaluateFormula(const std::string & sFormula) = 0;
+
+	/**
+	* IStateEnvironment::EvaluateFormulaAsDouble - Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsDouble.
+	* @param[in] sFormula - Formula text.
+	* @return Result of the formula.
+	*/
+	virtual LibMCEnv_double EvaluateFormulaAsDouble(const std::string & sFormula) = 0;
+
+	/**
+	* IStateEnvironment::EvaluateFormulaAsInteger - Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsInteger.
+	* @param[in] sFormula - Formula text.
+	* @return Result of the formula.
+	*/
+	virtual LibMCEnv_int64 EvaluateFormulaAsInteger(const std::string & sFormula) = 0;
+
+	/**
+	* IStateEnvironment::EvaluateFormulaAsBool - Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsBool.
+	* @param[in] sFormula - Formula text.
+	* @return Result of the formula.
+	*/
+	virtual bool EvaluateFormulaAsBool(const std::string & sFormula) = 0;
+
+	/**
+	* IStateEnvironment::GetOperationSequenceHandler - Returns the operation sequence registry of this state machine.
+	* @return Registry of this state machine.
+	*/
+	virtual IOperationSequenceHandler * GetOperationSequenceHandler() = 0;
+
+	/**
+	* IStateEnvironment::StartOperationSequence - Starts an execution pinned to the latest revision of a sequence. An execution with the same name is aborted and replaced. Fails with OPERATIONSEQUENCEVALIDATIONFAILED if the latest revision is invalid.
+	* @param[in] sExecutionName - Execution name, e.g. process.
+	* @param[in] sSequenceName - Published sequence name.
+	* @param[in] sBindingGroup - Parameter group for dollar-prefixed parameter references. Empty uses the sequence's binding group. MUST exist.
+	* @param[in] sReturnState - State that op states return to. MUST exist.
+	* @return New execution.
+	*/
+	virtual IOperationSequenceExecution * StartOperationSequence(const std::string & sExecutionName, const std::string & sSequenceName, const std::string & sBindingGroup, const std::string & sReturnState) = 0;
+
+	/**
+	* IStateEnvironment::FindOperationSequenceExecution - Returns an execution of this state machine by name.
+	* @param[in] sExecutionName - Execution name.
+	* @param[in] bFailIfNotExisting - If true, fails with OPERATIONSEQUENCEEXECUTIONNOTFOUND; otherwise returns null.
+	* @return Execution or null.
+	*/
+	virtual IOperationSequenceExecution * FindOperationSequenceExecution(const std::string & sExecutionName, const bool bFailIfNotExisting) = 0;
+
+	/**
+	* IStateEnvironment::HasDispatchedOperation - Returns if an operation has been dispatched in this state machine.
+	* @return True if an operation has been dispatched.
+	*/
+	virtual bool HasDispatchedOperation() = 0;
+
+	/**
+	* IStateEnvironment::GetDispatchedOperation - Returns the operation dispatched most recently in this state machine. Fails with NOOPERATIONDISPATCHED.
+	* @return Dispatched operation.
+	*/
+	virtual IDispatchedOperation * GetDispatchedOperation() = 0;
+
+	/**
+	* IStateEnvironment::StartStreamDownloadForSession - Starts a stream download in the browser of a client session. Creates a download ticket for the user of the session and queues the download action for delivery to the session. Returns false if the session does not exist or is not authorized.
+	* @param[in] sSessionUUID - UUID of the client session.
+	* @param[in] sStreamUUID - Storage stream. Fails if the stream does not exist or is not finished.
+	* @param[in] sFileName - File name offered to the browser. Fails if empty.
+	* @return True if the download action was queued for the session.
+	*/
+	virtual bool StartStreamDownloadForSession(const std::string & sSessionUUID, const std::string & sStreamUUID, const std::string & sFileName) = 0;
+
+	/**
+	* IStateEnvironment::GetStreamDownloadProgress - Returns the delivery progress of all downloads of a storage stream.
+	* @param[in] sStreamUUID - Storage stream.
+	* @param[out] nActiveConnections - Connections that are sending the stream right now.
+	* @param[out] nDeliveredBytes - Bytes from the start of the stream that were sent without a gap.
+	* @param[out] nTotalBytes - Size of the stream.
+	* @param[out] bCompleted - The last byte was sent and its connection ended successfully.
+	* @param[out] nMillisecondsSinceActivity - Time since the last chunk was sent or since the download was handed over.
+	*/
+	virtual void GetStreamDownloadProgress(const std::string & sStreamUUID, LibMCEnv_uint32 & nActiveConnections, LibMCEnv_uint64 & nDeliveredBytes, LibMCEnv_uint64 & nTotalBytes, bool & bCompleted, LibMCEnv_uint64 & nMillisecondsSinceActivity) = 0;
+
+	/**
+	* IStateEnvironment::CancelStreamDownloads - Stops all running downloads of a storage stream, revokes its download tickets and drops its unclaimed download actions. Does nothing if the stream was already delivered completely.
+	* @param[in] sStreamUUID - Storage stream.
+	* @return False if the download had already completed and nothing was cancelled.
+	*/
+	virtual bool CancelStreamDownloads(const std::string & sStreamUUID) = 0;
+
+	/**
+	* IStateEnvironment::DeleteStorageStream - Deletes a finished storage stream from disk and database, including its download tickets. Fails if the stream does not exist, is still being written or is being downloaded right now.
+	* @param[in] sUUID - UUID of the storage stream.
+	*/
+	virtual void DeleteStorageStream(const std::string & sUUID) = 0;
+
+	/**
+	* IStateEnvironment::EnforceStreamRetention - Deletes all finished streams with the given name except the newest ones. Streams with running downloads or pending download actions are kept. Returns the number of deleted streams.
+	* @param[in] sName - Name of the streams.
+	* @param[in] nKeepCount - Number of newest streams to keep.
+	* @return Number of deleted streams.
+	*/
+	virtual LibMCEnv_uint32 EnforceStreamRetention(const std::string & sName, const LibMCEnv_uint32 nKeepCount) = 0;
+
+	/**
+	* IStateEnvironment::OpenZIPStream - Opens a ZIP file of the storage for reading. Fails if the stream does not exist, is not finished or is not a readable ZIP file.
+	* @param[in] sUUID - UUID of the storage stream.
+	* @return ZIP stream reader instance.
+	*/
+	virtual IZIPStreamReader * OpenZIPStream(const std::string & sUUID) = 0;
+
+	/**
+	* IStateEnvironment::CreateWorkingDirectory - Creates a temporary working directory below the temp base path of the server, like the working directories of the drivers. Driver and machine resource data can not be stored in it.
+	* @return Working directory instance.
+	*/
+	virtual IWorkingDirectory * CreateWorkingDirectory() = 0;
+
+	/**
+	* IStateEnvironment::DeleteBuildExecution - Deletes a build execution with all its data: attachments, metadata, data captures and their storage streams. The execution disappears from all lists. Fails with EXECUTIONHASACTIVEDOWNLOADS if one of its streams is being downloaded, with EXECUTIONHASRECORDINGCAPTURE if a data capture of the execution has the status recording and AbortRecordingCaptures is false, and with COULDNOTDELETEEXECUTION if a stream could not be deleted. May be called again after a failure: it deletes what is left. Does nothing if the execution does not exist. Only a state machine can delete an execution; BuildExecution objects of the deleted execution must not be used any more.
+	* @param[in] sExecutionUUID - UUID of the build execution.
+	* @param[in] bAbortRecordingCaptures - True aborts the data captures of the execution that still have the status recording. The caller guarantees that no DataCapture object of this execution is alive in this process, for example after a server restart or after it has aborted and released its own capture object.
+	*/
+	virtual void DeleteBuildExecution(const std::string & sExecutionUUID, const bool bAbortRecordingCaptures) = 0;
+
 };
 
 typedef IBaseSharedPtr<IStateEnvironment> PIStateEnvironment;
@@ -7772,6 +12215,14 @@ public:
 	virtual void HideHint() = 0;
 
 	/**
+	* IUIEnvironment::ShowNotification - Shows a notification in the user interface. Notifications are shown as toasts and kept in the notification history of the session.
+	* @param[in] eSeverity - Severity. Success and info disappear after a few seconds, warnings stay longer, errors stay until they are dismissed.
+	* @param[in] sTitle - Short title. May be empty.
+	* @param[in] sMessage - Message text. MUST NOT be empty.
+	*/
+	virtual void ShowNotification(const LibMCEnv::eNotificationSeverity eSeverity, const std::string & sTitle, const std::string & sMessage) = 0;
+
+	/**
 	* IUIEnvironment::StartStreamDownload - Starts a stream download on the client. Fails if stream does not exist.
 	* @param[in] sUUID - Stream UUID.
 	* @param[in] sFilename - Filename on disk. Fails if empty string.
@@ -7807,6 +12258,13 @@ public:
 	* @return Name of the sender uuid.
 	*/
 	virtual std::string RetrieveEventSenderUUID() = 0;
+
+	/**
+	* IUIEnvironment::SenderHasTag - checks whether the UI control that triggered the event declares a given tag in its space-separated tag list.
+	* @param[in] sTag - Tag to check for.
+	* @return True if the sender declares the given tag.
+	*/
+	virtual bool SenderHasTag(const std::string & sTag) = 0;
 
 	/**
 	* IUIEnvironment::PrepareSignal - prepares a signal object to trigger later.
@@ -7887,6 +12345,41 @@ public:
 	virtual bool GetMachineParameterAsBool(const std::string & sMachineInstance, const std::string & sParameterGroup, const std::string & sParameterName) = 0;
 
 	/**
+	* IUIEnvironment::GetMachineParameterGroupParameterCount - returns the number of parameters contained in a given parameter group of a state machine.
+	* @param[in] sMachineInstance - State machine instance name
+	* @param[in] sParameterGroup - Parameter Group
+	* @return Number of parameters in the group.
+	*/
+	virtual LibMCEnv_uint32 GetMachineParameterGroupParameterCount(const std::string & sMachineInstance, const std::string & sParameterGroup) = 0;
+
+	/**
+	* IUIEnvironment::GetMachineParameterGroupParameterName - returns the name of a parameter in a given parameter group of a state machine by index.
+	* @param[in] sMachineInstance - State machine instance name
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] nIndex - Index of the parameter (0-based). Fails if out of range.
+	* @return Name of the parameter.
+	*/
+	virtual std::string GetMachineParameterGroupParameterName(const std::string & sMachineInstance, const std::string & sParameterGroup, const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IUIEnvironment::GetMachineParameterGroupParameterDescription - returns the description of a parameter in a given parameter group of a state machine by index.
+	* @param[in] sMachineInstance - State machine instance name
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] nIndex - Index of the parameter (0-based). Fails if out of range.
+	* @return Description of the parameter.
+	*/
+	virtual std::string GetMachineParameterGroupParameterDescription(const std::string & sMachineInstance, const std::string & sParameterGroup, const LibMCEnv_uint32 nIndex) = 0;
+
+	/**
+	* IUIEnvironment::GetMachineParameterGroupParameterType - returns the data type of a parameter in a given parameter group of a state machine by name.
+	* @param[in] sMachineInstance - State machine instance name
+	* @param[in] sParameterGroup - Parameter Group
+	* @param[in] sParameterName - Parameter Name
+	* @return Data type of the parameter.
+	*/
+	virtual LibMCEnv::eParameterDataType GetMachineParameterGroupParameterType(const std::string & sMachineInstance, const std::string & sParameterGroup, const std::string & sParameterName) = 0;
+
+	/**
 	* IUIEnvironment::GetUIProperty - returns a string property of a UI element on the client
 	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
 	* @param[in] sPropertyName - Property name. Fails if property does not exist.
@@ -7901,6 +12394,53 @@ public:
 	* @return Current property Value
 	*/
 	virtual std::string GetUIPropertyAsUUID(const std::string & sElementPath, const std::string & sPropertyName) = 0;
+
+	/**
+	* IUIEnvironment::GetUIPropertyAsScalarFunction - returns the value of a scalar function form field. The posted value is validated against the scalar function parameter the field is declared with.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Posted scalar function, carrying the declaration of the field.
+	*/
+	virtual IScalarFunction * GetUIPropertyAsScalarFunction(const std::string & sElementPath, const std::string & sPropertyName) = 0;
+
+	/**
+	* IUIEnvironment::CreateScalarFunction - creates a scalar function from points, without a declaration (linear interpolation, clamped extrapolation).
+	* @param[in] nXValuesBufferSize - Number of elements in buffer
+	* @param[in] pXValuesBuffer - X values. MUST be strictly increasing and MUST NOT be empty.
+	* @param[in] nYValuesBufferSize - Number of elements in buffer
+	* @param[in] pYValuesBuffer - Y values. MUST have the same cardinality as XValues.
+	* @return Scalar function instance
+	*/
+	virtual IScalarFunction * CreateScalarFunction(const LibMCEnv_uint64 nXValuesBufferSize, const LibMCEnv_double * pXValuesBuffer, const LibMCEnv_uint64 nYValuesBufferSize, const LibMCEnv_double * pYValuesBuffer) = 0;
+
+	/**
+	* IUIEnvironment::GetUIPropertyAsEnum - returns the key posted by a combobox that is bound to an enum parameter. Fails for unknown and retired keys, and with ENUMOPTIONDEPRECATED if a deprecated key was newly chosen instead of kept.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Key of the chosen option.
+	*/
+	virtual std::string GetUIPropertyAsEnum(const std::string & sElementPath, const std::string & sPropertyName) = 0;
+
+	/**
+	* IUIEnvironment::GetUIPropertyAsUUIDList - returns the value of a UUID list form field, validated against the UUID list parameter the field is bound to.
+	* @param[in] sElementPath - Path of UI Element. Fails if element does not exist.
+	* @param[in] sPropertyName - Property name. Fails if property does not exist.
+	* @return Posted UUID list.
+	*/
+	virtual IUUIDList * GetUIPropertyAsUUIDList(const std::string & sElementPath, const std::string & sPropertyName) = 0;
+
+	/**
+	* IUIEnvironment::CreateUUIDList - creates an empty UUID list.
+	* @return UUID list
+	*/
+	virtual IUUIDList * CreateUUIDList() = 0;
+
+	/**
+	* IUIEnvironment::GetEnumeration - returns the declaration of an enumeration. Fails with ENUMERATIONNOTFOUND if the enumeration does not exist.
+	* @param[in] sEnumerationName - Name of the enumeration.
+	* @return Enumeration declaration
+	*/
+	virtual IEnumeration * GetEnumeration(const std::string & sEnumerationName) = 0;
 
 	/**
 	* IUIEnvironment::GetUIPropertyAsDouble - returns a double variable of a UI element on the client
@@ -7967,6 +12507,89 @@ public:
 	virtual void SetUIPropertyAsBool(const std::string & sElementPath, const std::string & sPropertyName, const bool bValue) = 0;
 
 	/**
+	* IUIEnvironment::GetSessionUUID - returns the UUID of the client session that triggered the event.
+	* @return Session UUID.
+	*/
+	virtual std::string GetSessionUUID() = 0;
+
+	/**
+	* IUIEnvironment::HasSessionVariable - checks if a session variable is declared in the user interface configuration.
+	* @param[in] sVariableName - Session variable name.
+	* @return returns true if the session variable is declared.
+	*/
+	virtual bool HasSessionVariable(const std::string & sVariableName) = 0;
+
+	/**
+	* IUIEnvironment::GetSessionVariable - returns a session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @return Current value.
+	*/
+	virtual std::string GetSessionVariable(const std::string & sVariableName) = 0;
+
+	/**
+	* IUIEnvironment::GetSessionVariableAsUUID - returns a uuid session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @return Current value.
+	*/
+	virtual std::string GetSessionVariableAsUUID(const std::string & sVariableName) = 0;
+
+	/**
+	* IUIEnvironment::GetSessionVariableAsDouble - returns a double session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @return Current value.
+	*/
+	virtual LibMCEnv_double GetSessionVariableAsDouble(const std::string & sVariableName) = 0;
+
+	/**
+	* IUIEnvironment::GetSessionVariableAsInteger - returns an integer session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @return Current value.
+	*/
+	virtual LibMCEnv_int64 GetSessionVariableAsInteger(const std::string & sVariableName) = 0;
+
+	/**
+	* IUIEnvironment::GetSessionVariableAsBool - returns a bool session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @return Current value.
+	*/
+	virtual bool GetSessionVariableAsBool(const std::string & sVariableName) = 0;
+
+	/**
+	* IUIEnvironment::SetSessionVariable - sets a session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] sValue - New value.
+	*/
+	virtual void SetSessionVariable(const std::string & sVariableName, const std::string & sValue) = 0;
+
+	/**
+	* IUIEnvironment::SetSessionVariableAsUUID - sets a uuid session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] sValue - New value. An empty string sets the null UUID.
+	*/
+	virtual void SetSessionVariableAsUUID(const std::string & sVariableName, const std::string & sValue) = 0;
+
+	/**
+	* IUIEnvironment::SetSessionVariableAsDouble - sets a double session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] dValue - New value.
+	*/
+	virtual void SetSessionVariableAsDouble(const std::string & sVariableName, const LibMCEnv_double dValue) = 0;
+
+	/**
+	* IUIEnvironment::SetSessionVariableAsInteger - sets an integer session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] nValue - New value.
+	*/
+	virtual void SetSessionVariableAsInteger(const std::string & sVariableName, const LibMCEnv_int64 nValue) = 0;
+
+	/**
+	* IUIEnvironment::SetSessionVariableAsBool - sets a bool session variable of the client session that triggered the event.
+	* @param[in] sVariableName - Session variable name. Fails if variable is not declared.
+	* @param[in] bValue - New value.
+	*/
+	virtual void SetSessionVariableAsBool(const std::string & sVariableName, const bool bValue) = 0;
+
+	/**
 	* IUIEnvironment::CreateEmptyImage - creates an empty image object.
 	* @param[in] nPixelSizeX - Pixel size in X. MUST be positive.
 	* @param[in] nPixelSizeY - Pixel size in Y. MUST be positive.
@@ -7982,6 +12605,24 @@ public:
 	* @return Image loader instance.
 	*/
 	virtual IImageLoader * CreateImageLoader() = 0;
+
+	/**
+	* IUIEnvironment::CreateVideoStream - creates a video stream object for MJPEG streaming.
+	* @param[in] nPixelSizeX - Width of the video stream in pixels. MUST be positive.
+	* @param[in] nPixelSizeY - Height of the video stream in pixels. MUST be positive.
+	* @param[in] nDesiredFrameDurationInMicroseconds - Duration of a frame in microseconds. MUST be between 10000 and 60000000.
+	* @param[in] nPauseToleranceInMicroseconds - How many microseconds can pass without new frames until the stream becomes inactive. MUST exceed frame duration.
+	* @param[in] nFrameCacheDurationInMicroseconds - How long frames will be cached. MUST not be smaller than DesiredFrameDuration or exceed 100 times DesiredFrameDuration.
+	* @return Video stream instance.
+	*/
+	virtual IVideoStream * CreateVideoStream(const LibMCEnv_uint32 nPixelSizeX, const LibMCEnv_uint32 nPixelSizeY, const LibMCEnv_uint32 nDesiredFrameDurationInMicroseconds, const LibMCEnv_uint32 nPauseToleranceInMicroseconds, const LibMCEnv_uint32 nFrameCacheDurationInMicroseconds) = 0;
+
+	/**
+	* IUIEnvironment::FindVideoStream - Finds a video stream by UUID. Returns null if the stream does not exist.
+	* @param[in] sStreamUUID - UUID of the video stream to find.
+	* @return Video stream instance, or null if not found.
+	*/
+	virtual IVideoStream * FindVideoStream(const std::string & sStreamUUID) = 0;
 
 	/**
 	* IUIEnvironment::GetGlobalTimerInMilliseconds - Returns the global timer in milliseconds.
@@ -8078,6 +12719,21 @@ public:
 	* @return Build execution instance
 	*/
 	virtual IBuildExecution * GetBuildExecution(const std::string & sExecutionUUID) = 0;
+
+	/**
+	* IUIEnvironment::GetRecentBuildJobs - Returns an iterator for recent build jobs, ordered by timestamp (newest first).
+	* @param[in] nMaxCount - Maximum number of jobs to return. Must be greater than 0.
+	* @return Iterator for build jobs, ordered newest first.
+	*/
+	virtual IBuildIterator * GetRecentBuildJobs(const LibMCEnv_uint32 nMaxCount) = 0;
+
+	/**
+	* IUIEnvironment::CreateBuildJobFromStorage - Creates a new build job from an existing storage stream. The storage stream must contain a valid 3MF file.
+	* @param[in] sStorageStreamUUID - UUID of the storage stream containing the 3MF file.
+	* @param[in] sBuildName - Display name for the build job. Must not be empty.
+	* @return UUID of the newly created build job.
+	*/
+	virtual std::string CreateBuildJobFromStorage(const std::string & sStorageStreamUUID, const std::string & sBuildName) = 0;
 
 	/**
 	* IUIEnvironment::CreateDiscreteField2D - Creates an empty discrete field.
@@ -8314,6 +12970,34 @@ public:
 	virtual void AddExternalEventResultValue(const std::string & sReturnValueName, const std::string & sReturnValue) = 0;
 
 	/**
+	* IUIEnvironment::SetStringResult - Sets a string result value for external event return (typed convenience wrapper).
+	* @param[in] sReturnValueName - The name of the return parameter. MUST be an alphanumeric ASCII string (with optional _ and -)
+	* @param[in] sReturnValue - Return value.
+	*/
+	virtual void SetStringResult(const std::string & sReturnValueName, const std::string & sReturnValue) = 0;
+
+	/**
+	* IUIEnvironment::SetIntegerResult - Sets an integer result value for external event return.
+	* @param[in] sReturnValueName - The name of the return parameter. MUST be an alphanumeric ASCII string (with optional _ and -)
+	* @param[in] nReturnValue - Return value.
+	*/
+	virtual void SetIntegerResult(const std::string & sReturnValueName, const LibMCEnv_int64 nReturnValue) = 0;
+
+	/**
+	* IUIEnvironment::SetBoolResult - Sets a boolean result value for external event return.
+	* @param[in] sReturnValueName - The name of the return parameter. MUST be an alphanumeric ASCII string (with optional _ and -)
+	* @param[in] bReturnValue - Return value.
+	*/
+	virtual void SetBoolResult(const std::string & sReturnValueName, const bool bReturnValue) = 0;
+
+	/**
+	* IUIEnvironment::SetDoubleResult - Sets a double result value for external event return.
+	* @param[in] sReturnValueName - The name of the return parameter. MUST be an alphanumeric ASCII string (with optional _ and -)
+	* @param[in] dReturnValue - Return value.
+	*/
+	virtual void SetDoubleResult(const std::string & sReturnValueName, const LibMCEnv_double dReturnValue) = 0;
+
+	/**
 	* IUIEnvironment::GetExternalEventParameters - Returns the external event parameters. This JSON Object was passed on from the external API.
 	* @return Parameter value.
 	*/
@@ -8330,6 +13014,54 @@ public:
 	* @return MachineConfigurationHandler instance.
 	*/
 	virtual IMachineConfigurationHandler * CreateMachineConfigurationHandler() = 0;
+
+	/**
+	* IUIEnvironment::CreateLibraryHandler - creates a library handler, dealing with library kinds and entries (for example materials) and configuration snapshots.
+	* @return LibraryHandler instance.
+	*/
+	virtual ILibraryHandler * CreateLibraryHandler() = 0;
+
+	/**
+	* IUIEnvironment::CreateFormula - Compiles a formula over the parameters and states of all state machines and the session and user values of the client session that triggered the event. Fails with INVALIDFORMULA on syntax errors.
+	* @param[in] sFormula - Formula text, for example session.formula_a + main.jobinfo.currentlayer.
+	* @return Compiled formula. Session and user references keep resolving to the session of this event.
+	*/
+	virtual IFormula * CreateFormula(const std::string & sFormula) = 0;
+
+	/**
+	* IUIEnvironment::EvaluateFormula - Compiles and evaluates a formula once. See CreateFormula and Formula.Evaluate.
+	* @param[in] sFormula - Formula text.
+	* @return Result of the formula.
+	*/
+	virtual std::string EvaluateFormula(const std::string & sFormula) = 0;
+
+	/**
+	* IUIEnvironment::EvaluateFormulaAsDouble - Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsDouble.
+	* @param[in] sFormula - Formula text.
+	* @return Result of the formula.
+	*/
+	virtual LibMCEnv_double EvaluateFormulaAsDouble(const std::string & sFormula) = 0;
+
+	/**
+	* IUIEnvironment::EvaluateFormulaAsInteger - Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsInteger.
+	* @param[in] sFormula - Formula text.
+	* @return Result of the formula.
+	*/
+	virtual LibMCEnv_int64 EvaluateFormulaAsInteger(const std::string & sFormula) = 0;
+
+	/**
+	* IUIEnvironment::EvaluateFormulaAsBool - Compiles and evaluates a formula once. See CreateFormula and Formula.EvaluateAsBool.
+	* @param[in] sFormula - Formula text.
+	* @return Result of the formula.
+	*/
+	virtual bool EvaluateFormulaAsBool(const std::string & sFormula) = 0;
+
+	/**
+	* IUIEnvironment::GetOperationSequenceHandler - Returns the operation sequence registry of a state machine. Operation types cannot be registered from the user interface.
+	* @param[in] sMachineInstance - State machine instance name.
+	* @return Registry of the state machine.
+	*/
+	virtual IOperationSequenceHandler * GetOperationSequenceHandler(const std::string & sMachineInstance) = 0;
 
 };
 

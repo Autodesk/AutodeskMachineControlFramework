@@ -71,6 +71,61 @@ namespace AMCData {
 			break;
 		}
 
+		case 22: {
+			pTransaction->executeStatement("ALTER TABLE `machineconfiguration_versions` ADD `name` varchar ( 256 ) NOT NULL DEFAULT ''");
+
+			// Version 0 of an XSD is always its default configuration.
+			pTransaction->executeStatement("UPDATE `machineconfiguration_versions` SET `name` = 'Default configuration' WHERE `configurationversionnumber` = 0");
+
+			break;
+		}
+
+		case 24: {
+			std::string sAssets = "CREATE TABLE `machineconfiguration_assets` (";
+			sAssets += "`uuid` varchar ( 64 ) UNIQUE NOT NULL,";
+			sAssets += "`typeuuid` varchar ( 64 ) NOT NULL,";
+			sAssets += "`streamuuid` varchar ( 64 ) NOT NULL,";
+			sAssets += "`sha256` varchar ( 64 ) NOT NULL,";
+			sAssets += "`assetclass` varchar ( 256 ) NOT NULL,";
+			sAssets += "`filename` varchar ( 256 ) NOT NULL,";
+			sAssets += "`mimetype` varchar ( 256 ) NOT NULL,";
+			sAssets += "`size` INTEGER NOT NULL,";
+			sAssets += "`description` varchar ( 1024 ) NOT NULL,";
+			sAssets += "`origin` varchar ( 256 ) NOT NULL,";
+			sAssets += "`useruuid` varchar ( 64 ) NOT NULL,";
+			sAssets += "`timestamp` varchar ( 64 ) NOT NULL,";
+			sAssets += "UNIQUE (`typeuuid`, `sha256`))";
+			pTransaction->executeStatement(sAssets);
+
+			std::string sReferences = "CREATE TABLE `machineconfiguration_assetreferences` (";
+			sReferences += "`versionuuid` varchar ( 64 ) NOT NULL,";
+			sReferences += "`path` varchar ( 1024 ) NOT NULL,";
+			sReferences += "`assetuuid` varchar ( 64 ) NOT NULL,";
+			sReferences += "UNIQUE (`versionuuid`, `path`))";
+			pTransaction->executeStatement(sReferences);
+
+			break;
+		}
+
+		case 28: {
+			// 0 means that only readers of the same schema version can read configurations of this XSD.
+			pTransaction->executeStatement("ALTER TABLE `machineconfiguration_xsds` ADD `minreaderversion` INTEGER NOT NULL DEFAULT 0");
+
+			pTransaction->executeStatement("ALTER TABLE `machineconfiguration_versions` ADD `restoredfromuuid` varchar ( 64 ) NOT NULL DEFAULT ''");
+			pTransaction->executeStatement("ALTER TABLE `machineconfiguration_versions` ADD `elevatedfromuuid` varchar ( 64 ) NOT NULL DEFAULT ''");
+
+			// Versions form a tree: every software build works on the branch of the schema version it writes.
+			std::string sBranches = "CREATE TABLE `machineconfiguration_branches` (";
+			sBranches += "`typeuuid` varchar ( 64 ) NOT NULL,";
+			sBranches += "`schemaversion` INTEGER NOT NULL,";
+			sBranches += "`headversionuuid` varchar ( 64 ) NOT NULL,";
+			sBranches += "`timestamp` varchar ( 64 ) NOT NULL,";
+			sBranches += "UNIQUE (`typeuuid`, `schemaversion`))";
+			pTransaction->executeStatement(sBranches);
+
+			break;
+		}
+
 		}
 	}
 

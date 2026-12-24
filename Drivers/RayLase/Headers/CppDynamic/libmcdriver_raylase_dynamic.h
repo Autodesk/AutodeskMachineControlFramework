@@ -313,6 +313,51 @@ typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseNLightDriverBoard_SetMod
 typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseNLightDriverBoard_GetModeChangeDelaysPtr) (LibMCDriver_Raylase_NLightDriverBoard pNLightDriverBoard, LibMCDriver_Raylase_uint32 * pModeChangeSignalDelayInMicroseconds, LibMCDriver_Raylase_uint32 * pModeChangeApplyDelayInMicroseconds);
 
 /*************************************************************************************************************************
+ Class definition for RaylaseIOCycle
+**************************************************************************************************************************/
+
+/**
+* Returns the cycle ID as Integer.
+*
+* @param[in] pRaylaseIOCycle - RaylaseIOCycle instance.
+* @param[out] pCycleID - Cycle ID. Will not be 0.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseIOCycle_GetCycleIDPtr) (LibMCDriver_Raylase_RaylaseIOCycle pRaylaseIOCycle, LibMCDriver_Raylase_uint32 * pCycleID);
+
+/**
+* Sets or clears a GPIO Output signal during the list cycle.
+*
+* @param[in] pRaylaseIOCycle - RaylaseIOCycle instance.
+* @param[in] eIOPort - IO Port to write out to. MUST be configured as output pin.
+* @param[in] nIOPin - IO Pin to write out to. MUST be configured as output pin.
+* @param[in] bHighNotLow - If true, sets the pin high. If false, sets the pin low.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseIOCycle_AddSignalOutPtr) (LibMCDriver_Raylase_RaylaseIOCycle pRaylaseIOCycle, LibMCDriver_Raylase::eIOPort eIOPort, LibMCDriver_Raylase_uint32 nIOPin, bool bHighNotLow);
+
+/**
+* Waits for an Input signal to be high or low during the list cycle.
+*
+* @param[in] pRaylaseIOCycle - RaylaseIOCycle instance.
+* @param[in] eIOPort - IO Port to read from. MUST be configured as input pin.
+* @param[in] nIOPin - IO Pin to read from. MUST be configured as input pin.
+* @param[in] bHighNotLow - If true, waits for the pin to be high. If false, waits for the pin to be low.
+* @param[in] nTimeoutInMicroseconds - Timeout in Microseconds.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseIOCycle_AddWaitForSignalPtr) (LibMCDriver_Raylase_RaylaseIOCycle pRaylaseIOCycle, LibMCDriver_Raylase::eIOPort eIOPort, LibMCDriver_Raylase_uint32 nIOPin, bool bHighNotLow, LibMCDriver_Raylase_uint32 nTimeoutInMicroseconds);
+
+/**
+* Adds a delay to the list cycle.
+*
+* @param[in] pRaylaseIOCycle - RaylaseIOCycle instance.
+* @param[in] nDelayInMicroseconds - Delay in Microseconds.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseIOCycle_AddDelayPtr) (LibMCDriver_Raylase_RaylaseIOCycle pRaylaseIOCycle, LibMCDriver_Raylase_uint32 nDelayInMicroseconds);
+
+/*************************************************************************************************************************
  Class definition for RaylaseCard
 **************************************************************************************************************************/
 
@@ -374,6 +419,45 @@ typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_LaserOnPtr) 
 * @return error code or 0 (success)
 */
 typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_GetNLightDriverBoardPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase_NLightDriverBoard * pDriverBoard);
+
+/**
+* Creates a new IO cycle with a certain ID. Fails if cycle ID is already existing..
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] nCycleID - Cycle ID to use. MUST NOT be 0.
+* @param[out] pIOCycle - IO Cycle Instance
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_CreateIOCyclePtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase_uint32 nCycleID, LibMCDriver_Raylase_RaylaseIOCycle * pIOCycle);
+
+/**
+* Returns if a IO cycle exists.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] nCycleID - Cycle ID to return.
+* @param[out] pIOCycleDoesExist - Returns true, if IO Cycle exists.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_IOCycleExistsPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase_uint32 nCycleID, bool * pIOCycleDoesExist);
+
+/**
+* Returns a new cycle. Fails if cycle ID does not exist..
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] nCycleID - Cycle ID to return.
+* @param[out] pIOCycle - IO Cycle Instance
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_GetIOCyclePtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase_uint32 nCycleID, LibMCDriver_Raylase_RaylaseIOCycle * pIOCycle);
+
+/**
+* Removes an IO Cycle of a certain ID. Does nothing if IO cycle does not exist..
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] nCycleID - Cycle ID to remove.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_RemoveIOCyclePtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase_uint32 nCycleID);
 
 /**
 * Turns the laser off.
@@ -475,6 +559,36 @@ typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_GetPartSuppr
 * @return error code or 0 (success)
 */
 typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_ClearAllPartSuppressionsPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard);
+
+/**
+* Sets how toolpath laser powers outside of the range between 0 and the maximum laser power are handled by lists that are created afterwards. Default is Clamp.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] ePolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_SetLaserPowerPolicyPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase::eLaserPowerPolicy ePolicy);
+
+/**
+* Returns how toolpath laser powers outside of the range between 0 and the maximum laser power are handled.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[out] pPolicy - Laser power policy.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_GetLaserPowerPolicyPtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCDriver_Raylase::eLaserPowerPolicy * pPolicy);
+
+/**
+* Checks if the laser powers of a build fit between 0 and the maximum laser power of the card, or of the nLight laser mode of a profile if automatic laser modes are enabled. Only reads the toolpath profiles and their modifiers, not the layers. With an assigned laser index other than 0, only profiles of that laser index are checked. Loads the toolpath of the build into memory if necessary.
+*
+* @param[in] pRaylaseCard - RaylaseCard instance.
+* @param[in] pBuild - Build to check.
+* @param[out] pMinPowerInWatts - Minimal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+* @param[out] pMaxPowerInWatts - Maximal laser power that the build requests from the card. 0 if no checked profile has a laser power.
+* @param[out] pIsInRange - Returns true if all requested laser powers are in range.
+* @return error code or 0 (success)
+*/
+typedef LibMCDriver_RaylaseResult (*PLibMCDriver_RaylaseRaylaseCard_CheckBuildLaserPowerRangePtr) (LibMCDriver_Raylase_RaylaseCard pRaylaseCard, LibMCEnv_Build pBuild, LibMCDriver_Raylase_double * pMinPowerInWatts, LibMCDriver_Raylase_double * pMaxPowerInWatts, bool * pIsInRange);
 
 /**
 * Removes a part suppression that was added before. Does nothing if part suppression does not exist.
@@ -760,6 +874,10 @@ typedef struct {
 	PLibMCDriver_RaylaseNLightDriverBoard_IsWaterFlowPtr m_NLightDriverBoard_IsWaterFlow;
 	PLibMCDriver_RaylaseNLightDriverBoard_SetModeChangeDelaysPtr m_NLightDriverBoard_SetModeChangeDelays;
 	PLibMCDriver_RaylaseNLightDriverBoard_GetModeChangeDelaysPtr m_NLightDriverBoard_GetModeChangeDelays;
+	PLibMCDriver_RaylaseRaylaseIOCycle_GetCycleIDPtr m_RaylaseIOCycle_GetCycleID;
+	PLibMCDriver_RaylaseRaylaseIOCycle_AddSignalOutPtr m_RaylaseIOCycle_AddSignalOut;
+	PLibMCDriver_RaylaseRaylaseIOCycle_AddWaitForSignalPtr m_RaylaseIOCycle_AddWaitForSignal;
+	PLibMCDriver_RaylaseRaylaseIOCycle_AddDelayPtr m_RaylaseIOCycle_AddDelay;
 	PLibMCDriver_RaylaseRaylaseCard_IsConnectedPtr m_RaylaseCard_IsConnected;
 	PLibMCDriver_RaylaseRaylaseCard_ResetToSystemDefaultsPtr m_RaylaseCard_ResetToSystemDefaults;
 	PLibMCDriver_RaylaseRaylaseCard_EnableCommandLoggingPtr m_RaylaseCard_EnableCommandLogging;
@@ -767,6 +885,10 @@ typedef struct {
 	PLibMCDriver_RaylaseRaylaseCard_RetrieveLatestLogPtr m_RaylaseCard_RetrieveLatestLog;
 	PLibMCDriver_RaylaseRaylaseCard_LaserOnPtr m_RaylaseCard_LaserOn;
 	PLibMCDriver_RaylaseRaylaseCard_GetNLightDriverBoardPtr m_RaylaseCard_GetNLightDriverBoard;
+	PLibMCDriver_RaylaseRaylaseCard_CreateIOCyclePtr m_RaylaseCard_CreateIOCycle;
+	PLibMCDriver_RaylaseRaylaseCard_IOCycleExistsPtr m_RaylaseCard_IOCycleExists;
+	PLibMCDriver_RaylaseRaylaseCard_GetIOCyclePtr m_RaylaseCard_GetIOCycle;
+	PLibMCDriver_RaylaseRaylaseCard_RemoveIOCyclePtr m_RaylaseCard_RemoveIOCycle;
 	PLibMCDriver_RaylaseRaylaseCard_LaserOffPtr m_RaylaseCard_LaserOff;
 	PLibMCDriver_RaylaseRaylaseCard_ArmLaserPtr m_RaylaseCard_ArmLaser;
 	PLibMCDriver_RaylaseRaylaseCard_IsLaserArmedPtr m_RaylaseCard_IsLaserArmed;
@@ -778,6 +900,9 @@ typedef struct {
 	PLibMCDriver_RaylaseRaylaseCard_AddPartSuppressionPtr m_RaylaseCard_AddPartSuppression;
 	PLibMCDriver_RaylaseRaylaseCard_GetPartSuppressionModePtr m_RaylaseCard_GetPartSuppressionMode;
 	PLibMCDriver_RaylaseRaylaseCard_ClearAllPartSuppressionsPtr m_RaylaseCard_ClearAllPartSuppressions;
+	PLibMCDriver_RaylaseRaylaseCard_SetLaserPowerPolicyPtr m_RaylaseCard_SetLaserPowerPolicy;
+	PLibMCDriver_RaylaseRaylaseCard_GetLaserPowerPolicyPtr m_RaylaseCard_GetLaserPowerPolicy;
+	PLibMCDriver_RaylaseRaylaseCard_CheckBuildLaserPowerRangePtr m_RaylaseCard_CheckBuildLaserPowerRange;
 	PLibMCDriver_RaylaseRaylaseCard_RemovePartSuppressionPtr m_RaylaseCard_RemovePartSuppression;
 	PLibMCDriver_RaylaseRaylaseCard_DrawLayerWithCallbackPtr m_RaylaseCard_DrawLayerWithCallback;
 	PLibMCDriver_RaylaseRaylaseCard_DrawLayerPtr m_RaylaseCard_DrawLayer;

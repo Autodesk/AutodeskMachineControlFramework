@@ -47,7 +47,7 @@ Abstract: This is the class declaration of CDriver_ScanLab
 #endif
 
 // Include custom headers here.
-#include "libmcdriver_scanlab_sdk.hpp"
+#include "libmcdriver_scanlab_rtc6sdk.hpp"
 
 
 

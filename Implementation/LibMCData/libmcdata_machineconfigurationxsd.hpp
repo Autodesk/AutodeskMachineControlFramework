@@ -101,7 +101,9 @@ public:
 
 	static CMachineConfigurationXSD* findXSDByUUID(AMCData::PSQLHandler pSQLHandler, const std::string& sXSDUUID);
 
-	static CMachineConfigurationXSD* findXSDByNumericVersion(AMCData::PSQLHandler pSQLHandler, LibMCData_uint32 nXSDNumericVersion);
+	static CMachineConfigurationXSD* findXSDByNumericVersion(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, LibMCData_uint32 nXSDNumericVersion);
+
+	static CMachineConfigurationXSD* registerXSDVersionForType(AMCData::PSQLHandler pSQLHandler, const std::string& sTypeUUID, const std::string& sXSDString, const LibMCData_uint32 nXSDVersion);
 
 	static IMachineConfigurationXSDIterator* listConfigurationXSDVersions(AMCData::PSQLHandler pSQLHandler, const std::string& sXSDUUID);
 
