@@ -66,6 +66,20 @@ namespace AMCUnitTest {
 		}
 
 		void initializeTests() override {
+			std::string sGitHash = __TOOLPATHWAITTIMES_STRINGIZE_VALUE_OF(__GITHASH);
+#ifdef _WIN32
+			std::string sLibraryName = sGitHash + "_core_lib3mf.dll";
+#else
+			std::string sLibraryName = sGitHash + "_core_lib3mf.so";
+#endif
+			// Unit tests run from the build directory or from its Output folder.
+			std::string sLibraryPath = "Output/" + sLibraryName;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sLibraryPath))
+				sLibraryPath = "./" + sLibraryName;
+			if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sLibraryPath))
+				throw std::runtime_error("lib3mf library not found: Output/" + sLibraryName + " or " + sLibraryPath);
+
+			m_pWrapper = Lib3MF::CWrapper::loadLibrary(sLibraryPath);
 		}
 
 	private:
@@ -80,33 +94,10 @@ namespace AMCUnitTest {
 			return std::abs(a - b) < epsilon;
 		}
 
-		Lib3MF::PWrapper getWrapper()
-		{
-			if (m_pWrapper.get() == nullptr) {
-				std::string sGitHash = __TOOLPATHWAITTIMES_STRINGIZE_VALUE_OF(__GITHASH);
-#ifdef _WIN32
-				std::string sLibraryName = sGitHash + "_core_lib3mf.dll";
-#else
-				std::string sLibraryName = sGitHash + "_core_lib3mf.so";
-#endif
-				// Unit tests run from the build directory or from its Output folder.
-				std::string sLibraryPath = "Output/" + sLibraryName;
-				if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sLibraryPath))
-					sLibraryPath = sLibraryName;
-				if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sLibraryPath))
-					throw std::runtime_error("lib3mf library not found: " + sLibraryName);
-
-				m_pWrapper = Lib3MF::CWrapper::loadLibrary(sLibraryPath);
-			}
-			return m_pWrapper;
-		}
-
 		// Writes a layer with one profile and the given segments, reads it back and returns the layer data.
 		AMC::PToolpathLayerData roundtrip(ProfileSetup setupProfile, SegmentWriter writeSegments)
 		{
-			auto pWrapper = getWrapper();
-
-			auto pModel = pWrapper->CreateModel();
+			auto pModel = m_pWrapper->CreateModel();
 			auto pWriter = pModel->QueryWriter("3mf");
 
 			std::vector<Lib3MF::sPosition> vertices(4);
@@ -122,7 +113,7 @@ namespace AMCUnitTest {
 
 			auto pMesh = pModel->AddMeshObject();
 			pMesh->SetGeometry(vertices, triangles);
-			auto pBuildItem = pModel->AddBuildItem(pMesh.get(), pWrapper->GetIdentityTransform());
+			auto pBuildItem = pModel->AddBuildItem(pMesh.get(), m_pWrapper->GetIdentityTransform());
 
 			auto pToolpath = pModel->AddToolpath(0.001);
 			auto pProfile = pToolpath->AddProfile("waittimes");
@@ -139,9 +130,11 @@ namespace AMCUnitTest {
 			std::vector<Lib3MF_uint8> buffer;
 			pWriter->WriteToBuffer(buffer);
 
-			auto pReadModel = pWrapper->CreateModel();
+			auto pReadModel = m_pWrapper->CreateModel();
 			auto pReader = pReadModel->QueryReader("3mf");
-			pReader->ReadFromBuffer(buffer);
+			// Toolpath layers are read lazily, after the model has been parsed.
+			auto pSource = pReadModel->CreatePersistentSourceFromBuffer(buffer);
+			pReader->ReadFromPersistentSource(pSource.get());
 
 			auto pIterator = pReadModel->GetToolpaths();
 			assertTrue(pIterator->MoveNext(), "model has a toolpath");
@@ -236,51 +229,57 @@ namespace AMCUnitTest {
 			assertWaitTimes(pMixedLayerData, 0, 300.0, 40.0, "prewaittime wins over predelay");
 		}
 
+		// The segment writers below supply one factor. lib3mf permits only one
+		// modifier per factor, so exercise each endpoint in its own profile.
+		static ProfileSetup modifiedProfile(const std::string& sValue, double dNominal, double dMin, double dMax)
+		{
+			return [=](Lib3MF::PToolpathProfile pProfile) {
+				pProfile->SetParameterDoubleValue("", "prewaittime", dNominal);
+				pProfile->SetParameterDoubleValue("", "postwaittime", dNominal);
+				pProfile->AddModifier("", sValue, Lib3MF::eToolpathProfileModificationType::LinearModification,
+					Lib3MF::eToolpathProfileModificationFactor::FactorF, dMin, dMax);
+			};
+		}
+
 		void testPolylineModifiers()
 		{
-			auto pLayerData = roundtrip([](Lib3MF::PToolpathProfile pProfile) {
-				pProfile->SetParameterDoubleValue("", "prewaittime", 200.0);
-				pProfile->SetParameterDoubleValue("", "postwaittime", 200.0);
-				pProfile->AddModifier("", "prewaittime", Lib3MF::eToolpathProfileModificationType::LinearModification, Lib3MF::eToolpathProfileModificationFactor::FactorF, 100.0, 300.0);
-				pProfile->AddModifier("", "postwaittime", Lib3MF::eToolpathProfileModificationType::LinearModification, Lib3MF::eToolpathProfileModificationFactor::FactorF, 0.0, 1000.0);
-			}, [](Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID) {
+			auto writeSegments = [](Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID) {
 				std::vector<double> factors = { 0.25, 0.5, 0.9 };
 				pLayer->WritePolylineInModelUnitsWithLinearFactors(nProfileID, nPartID, makePoints(), Lib3MF::eToolpathProfileModificationFactor::FactorF, factors, factors);
-			});
+			};
 
-			assertWaitTimes(pLayerData, 0, 150.0, 900.0, "polyline");
+			auto pPre = roundtrip(modifiedProfile("prewaittime", 200.0, 100.0, 300.0), writeSegments);
+			auto pPost = roundtrip(modifiedProfile("postwaittime", 200.0, 0.0, 1000.0), writeSegments);
+			assertWaitTimes(pPre, 0, 150.0, 200.0, "polyline pre");
+			assertWaitTimes(pPost, 0, 200.0, 900.0, "polyline post");
 		}
 
 		void testLoopModifiers()
 		{
-			auto pLayerData = roundtrip([](Lib3MF::PToolpathProfile pProfile) {
-				pProfile->SetParameterDoubleValue("", "prewaittime", 500.0);
-				pProfile->SetParameterDoubleValue("", "postwaittime", 500.0);
-				pProfile->AddModifier("", "prewaittime", Lib3MF::eToolpathProfileModificationType::LinearModification, Lib3MF::eToolpathProfileModificationFactor::FactorF, 0.0, 1000.0);
-				pProfile->AddModifier("", "postwaittime", Lib3MF::eToolpathProfileModificationType::LinearModification, Lib3MF::eToolpathProfileModificationFactor::FactorF, 0.0, 1000.0);
-			}, [](Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID) {
+			auto writeSegments = [](Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID) {
 				std::vector<double> factors = { 0.2, 0.4, 0.6 };
 				pLayer->WriteLoopInModelUnitsWithLinearFactors(nProfileID, nPartID, makePoints(), Lib3MF::eToolpathProfileModificationFactor::FactorF, factors, factors);
-			});
+			};
 
-			assertTrue(pLayerData->getSegmentPointCount(0) == 4, "loop stores its closing point");
-			assertWaitTimes(pLayerData, 0, 200.0, 200.0, "loop");
+			auto pPre = roundtrip(modifiedProfile("prewaittime", 500.0, 0.0, 1000.0), writeSegments);
+			auto pPost = roundtrip(modifiedProfile("postwaittime", 500.0, 0.0, 1000.0), writeSegments);
+			assertTrue(pPost->getSegmentPointCount(0) == 4, "loop stores its closing point");
+			assertWaitTimes(pPre, 0, 200.0, 500.0, "loop pre");
+			assertWaitTimes(pPost, 0, 500.0, 200.0, "loop post");
 		}
 
 		void testHatchModifiers()
 		{
-			auto pLayerData = roundtrip([](Lib3MF::PToolpathProfile pProfile) {
-				pProfile->SetParameterDoubleValue("", "prewaittime", 200.0);
-				pProfile->SetParameterDoubleValue("", "postwaittime", 200.0);
-				pProfile->AddModifier("", "prewaittime", Lib3MF::eToolpathProfileModificationType::LinearModification, Lib3MF::eToolpathProfileModificationFactor::FactorF, 100.0, 500.0);
-				pProfile->AddModifier("", "postwaittime", Lib3MF::eToolpathProfileModificationType::LinearModification, Lib3MF::eToolpathProfileModificationFactor::FactorF, 100.0, 500.0);
-			}, [](Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID) {
+			auto writeSegments = [](Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID) {
 				std::vector<double> startFactors = { 0.5, 0.1 };
 				std::vector<double> endFactors = { 0.0, 0.75 };
 				pLayer->WriteHatchDataInModelUnitsWithLinearFactors(nProfileID, nPartID, makeHatches(), startFactors, endFactors);
-			});
+			};
 
-			assertWaitTimes(pLayerData, 0, 300.0, 400.0, "hatch");
+			auto pPre = roundtrip(modifiedProfile("prewaittime", 200.0, 100.0, 500.0), writeSegments);
+			auto pPost = roundtrip(modifiedProfile("postwaittime", 200.0, 100.0, 500.0), writeSegments);
+			assertWaitTimes(pPre, 0, 300.0, 200.0, "hatch pre");
+			assertWaitTimes(pPost, 0, 200.0, 400.0, "hatch post");
 		}
 
 		void testModifierWithoutFactors()

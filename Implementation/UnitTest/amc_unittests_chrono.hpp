@@ -106,6 +106,9 @@ namespace AMCUnitTest {
 
             std::vector<std::string> testCases = {
                 "2025-01-01T00:00:00.000000Z",
+                "2025-01-01T00:00:00.000001Z",
+                "2025-01-01T00:00:00.001234Z",
+                "2025-01-01T00:00:00.099999Z",
                 "2025-06-15T12:30:45.123456Z",
                 "2025-12-31T23:59:59.999999Z",
                 "2025-10-01T15:24:29.729232Z", // original bug detected date
@@ -118,6 +121,9 @@ namespace AMCUnitTest {
 
                 assertTrue(original == converted, "Timestamp '" + original + "' should round-trip correctly, got '" + converted + "'");
             }
+
+            assertTrue(AMCCommon::CChrono::parseISO8601TimeUTC("1970-01-01T00:00:00.001Z") == 1000, "One millisecond");
+            assertTrue(AMCCommon::CChrono::parseISO8601TimeUTC("1970-01-01T00:00:00.00123456Z") == 1234, "Truncate sub-microsecond digits");
         }
 
 

@@ -115,6 +115,75 @@ cd build_<platform>
 cmake --build .
 ```
 
+## Running unit tests
+
+Run the suite from the build directory so it can find the matching lib3mf library in `Output`. For example, on Linux after the initial build, run
+
+```bash
+cd build_linux64
+cmake --build . --target amc_unittest
+./Output/amc_unittest --junit unit-tests.xml
+```
+
+On Windows, use `build_win64`, add `--config Release` to the build command and run `.\Output\amc_unittest.exe --junit unit-tests.xml`.
+
+The optional `--junit` flag writes a JUnit XML report. Mandatory failures, setup errors, an empty suite or a report write error produce a nonzero exit code. Optional failures appear as `OptionalFailure` in the report and do not block CI. GitHub Actions uploads the regular and instrumented results as `unit-tests` and `coverage-unit-tests`.
+
+To check the runner itself, build the separate `amc_unittest_runner_fixture` target and run `python3 ../Implementation/UnitTest/test_runner.py ./Output/amc_unittest_runner_fixture` from the Linux build directory. This uses synthetic cases to verify exit codes and diagnostics.
+
+### Finding and rerunning a test
+
+From the build directory, list cases without initializing fixtures, then run a group or a single case.
+
+```bash
+./Output/amc_unittest --list
+./Output/amc_unittest --group ToolpathWaitTimes
+./Output/amc_unittest --group ToolpathWaitTimes --test NominalValues --junit one-case.xml
+```
+
+Names are exact and case sensitive. Use the JUnit `classname` as the group and `name` as the test. A test name alone selects all matching groups. An empty selection or an unknown option fails. The XML records case durations in seconds, mandatory or optional status, and whether filters were active.
+
+### Measuring coverage on Linux
+
+Use a checkout with the full Git history, the Linux build dependencies, Python 3.10+ and LCOV 2.x with genhtml. From the repository root, run
+
+```bash
+./coverage_linux.sh
+COVERAGE_BASE=origin/develop ./coverage_linux.sh
+BUILD_DIR="$PWD/build_coverage/focused" ./coverage_linux.sh --group ToolpathWaitTimes
+```
+
+Coverage builds only the requested targets under `build_coverage/work/<commit>`. Change `BUILD_DIR` to isolate runs. Each run resets counters and writes its results directly under `BUILD_DIR`. The default is `build_coverage`. Old revision directories can be large.
+
+| Output | Contents |
+| --- | --- |
+| `coverage-summary.md`, `coverage-summary.json` | Production, test and combined line, function and branch totals, module breakdowns, source inventory, compiler flags, versions and comparison status |
+| `coverage.info`, `coverage_html/index.html` | Combined trace and annotated source including branch data |
+| `production.info`, `tests.info` | Separate traces for production and test code |
+| `unit-tests.xml`, `lcov.log` | Test names, timings, errors and capture diagnostics |
+
+Production covers measured files in `Implementation` and `Drivers` excluding the unit and system test runners. A missing file has unknown coverage. An absent branch denominator displays as N/A. Function counts include aliases to match genhtml. A missing compiled implementation source, a previously measured file that still exists but disappears from a comparable trace, or an empty production line or branch inventory fails the measurement.
+
+LCOV can encounter conflicting exception tags when merging C++ branch records. The summary counts these warnings and keeps branch coverage enabled. Other LCOV `mismatch` diagnostics fail the measurement. See `lcov.log` for details and compiler metadata warnings.
+
+For XML tests, use `DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml --build-target libmctest_signalloadtest`. Add `--unittest` for both runs. Integration results have separate counters and go under `integration/`. They are diagnostic only. The system runner still has limitations propagating failed instances.
+
+### Comparing runs
+
+The Build and Test workflow publishes the coverage table in the Actions summary. Pull request checks highlight missed changed lines. The denominator includes only added or modified production lines with LCOV line records since the merge base. Changed source files absent from the trace are listed separately. The PR workflow measures GitHub's checked-out merge result. Percentages are advisory.
+
+A matching successful push to the base revision supplies the `coverage-baseline` artifact. With no compatible baseline, the report omits deltas. Only complete, clean, unfiltered unit runs with passing tests are eligible. Failed tests still trigger diagnostic capture where possible and keep their original exit status. To compare locally, save the previous JSON outside the current output directory and set `COVERAGE_BASELINE` to that file. With `COVERAGE_BASE` set, the baseline revision must equal the merge base.
+
+Manually dispatch **Build and Test** to run coverage twice in independent build trees. The second run checks mandatory case IDs and measured file inventory and lists files whose counts varied. To reproduce locally from a clean checkout, run
+
+```bash
+./coverage_linux.sh
+BUILD_DIR="$PWD/build_coverage/repeat" COVERAGE_VERIFY_REPEAT=1 \
+  COVERAGE_BASELINE="$PWD/build_coverage/coverage-summary.json" ./coverage_linux.sh
+```
+
+Run `python3 -B DevTools/test_coverage_summary.py` to test the report calculations. To inspect an archived trace without claiming a new baseline, use `python3 DevTools/coverage_summary.py path/to/coverage.info --output build_coverage/archive`.
+
 ## Running the Server
 
 From the build output folder:

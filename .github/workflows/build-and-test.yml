@@ -1,6 +1,7 @@
 name: Build and Test
 
 on:
+  workflow_dispatch:
   push:
     branches: [ master, develop ]
   pull_request:
@@ -13,6 +14,8 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
     - name: Show current Git branch
       run: git branch --show-current
@@ -30,41 +33,110 @@ jobs:
       env:
         AMCF_CLIENT_ARTIFACT_URL: https://github.com/${{ github.repository }}/releases/download/client-artifacts
 
+    - name: Verify unit test runner exit codes and reporting
+      run: |
+        cmake --build build_linux64 --config Release --target amc_unittest_runner_fixture
+        python3 Implementation/UnitTest/test_runner.py build_linux64/Output/amc_unittest_runner_fixture
+
     - name: Run unit tests
-      run: ./build_linux64/Output/amc_unittest
+      id: unit_tests
+      working-directory: build_linux64
+      run: ./Output/amc_unittest --junit unit-tests.xml
+
+    - name: Upload unit test results
+      if: always() && steps.unit_tests.outcome != 'skipped'
+      uses: actions/upload-artifact@v4
+      with:
+        name: unit-tests
+        path: build_linux64/unit-tests.xml
+        if-no-files-found: error
 
   coverage:
     runs-on: ubuntu-latest
-    needs: build-and-test
-    if: ${{ success() }}
+    permissions:
+      contents: read
+      actions: read
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov
+        sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov python3
 
-    - name: Run pre-build script (hashes and baseline)
-      run: |
-        chmod +x ./build_clean_linux64.sh
-        ./build_clean_linux64.sh
-      shell: bash
+    - name: Check coverage reporting
+      run: python3 -B DevTools/test_coverage_summary.py
+
+    - name: Find a successful push baseline for the merge base
+      if: github.event_name != 'workflow_dispatch'
       env:
-        AMCF_CLIENT_ARTIFACT_URL: https://github.com/${{ github.repository }}/releases/download/client-artifacts
+        GH_TOKEN: ${{ github.token }}
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      run: |
+        if ! base=$(git merge-base HEAD "$BASE"); then
+          echo "::notice::No common merge base. Reporting absolute coverage only."
+          exit 0
+        fi
+        echo "COVERAGE_BASE=$base" >> "$GITHUB_ENV"
+        run=$(gh run list --workflow build-and-test.yml --event push --commit "$base" \
+          --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty') || run=""
+        if [[ -n "$run" ]] && gh run download "$run" --name coverage-baseline --dir "$RUNNER_TEMP/base"; then
+          echo "COVERAGE_BASELINE=$RUNNER_TEMP/base/coverage-summary.json" >> "$GITHUB_ENV"
+        else
+          echo "::notice::No matching baseline. Changed lines will still be reported."
+        fi
 
     - name: Run coverage (unit tests)
+      id: coverage_tests
+      run: ./coverage_linux.sh
+
+    - name: Verify repeatability in a second clean build
+      if: github.event_name == 'workflow_dispatch'
+      env:
+        BUILD_DIR: ${{ github.workspace }}/build_coverage/repeat
+        COVERAGE_BASELINE: ${{ github.workspace }}/build_coverage/coverage-summary.json
+        COVERAGE_VERIFY_REPEAT: '1'
+      run: ./coverage_linux.sh
+
+    - name: Publish coverage in the workflow summary
+      if: always() && steps.coverage_tests.outcome != 'skipped'
       run: |
-        chmod +x ./coverage_linux.sh
-        ./coverage_linux.sh
-      shell: bash
+        for report in build_coverage/coverage-summary.md build_coverage/repeat/coverage-summary.md; do
+          if [[ -f "$report" ]]; then
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        done
+
+    - name: Save coverage baseline
+      if: success() && github.event_name == 'push'
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-baseline
+        path: build_coverage/coverage-summary.json
+        if-no-files-found: error
+
+    - name: Upload instrumented unit test results
+      if: always() && steps.coverage_tests.outcome != 'skipped'
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-unit-tests
+        path: build_coverage/unit-tests.xml
+        if-no-files-found: error
 
     - name: Upload coverage report
+      if: always() && steps.coverage_tests.outcome != 'skipped'
       uses: actions/upload-artifact@v4
       with:
         name: coverage-report
         path: |
           build_coverage/coverage_html
-          build_coverage/coverage.info
+          build_coverage/*.info
+          build_coverage/coverage-summary.*
+          build_coverage/lcov.log
+          build_coverage/repeat/coverage-summary.*
+          build_coverage/repeat/unit-tests.xml
+          build_coverage/repeat/lcov.log

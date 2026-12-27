@@ -40,6 +40,19 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace AMCUnitTest {
 
+	struct sUnitTestResult {
+		uint32_t m_nAttempted = 0;
+		uint32_t m_nPassed = 0;
+		uint32_t m_nMandatoryFailed = 0;
+		uint32_t m_nOptionalFailed = 0;
+		uint32_t m_nSkipped = 0;
+		uint32_t m_nSetupErrors = 0;
+
+		bool successful() const
+		{
+			return m_nAttempted > 0 && m_nMandatoryFailed == 0 && m_nSetupErrors == 0;
+		}
+	};
 
 	class CUnitTestFramework : public CUnitTestOwner {
 	private:
@@ -55,9 +68,8 @@ namespace AMCUnitTest {
 
 		void registerTestGroup(PUnitTestGroup pTestGroup);
 
-		uint32_t runAllTests ();
-
-		uint32_t countTests();
+		sUnitTestResult runAllTests(const std::string& sJUnitFile = "", const std::string& sGroupFilter = "",
+			const std::string& sTestFilter = "", bool bListOnly = false);
 
 		void logTestWarning(const std::string& sMessage) override;
 

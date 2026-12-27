@@ -563,7 +563,7 @@ add_custom_target(copy_distribution_libraries ALL)
 
 add_custom_command(
 	TARGET copy_distribution_libraries POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E echo "creating output directory")
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_BINARY_DIR}/Output)
 
 add_custom_command(
 	TARGET copy_distribution_libraries POST_BUILD
@@ -749,11 +749,15 @@ endif(WIN32)
 ]]
 
 
-file(GLOB UNITTEST_SRC
+set(UNITTEST_RUNNER_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_framework.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_group.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_console.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_io.cpp
+)
+
+file(GLOB UNITTEST_SRC
+	${UNITTEST_RUNNER_SRC}
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/PugiXML/pugixml.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/zlib/*.c
@@ -777,6 +781,7 @@ file(GLOB UNITTEST_SRC
 )
 
 add_executable(amc_unittest ${UNITTEST_SRC})
+add_dependencies(amc_unittest copy_distribution_libraries)
 
 if (MSVC)
 	# amc_unittests.cpp includes every test group and exceeds the default section limit of an object file.
@@ -848,15 +853,25 @@ if(UNIX)
 endif()
 
 
-set_target_properties(amc_unittest
+# Exercise the real console with controlled failures, separate from the product suite.
+add_executable(amc_unittest_runner_fixture EXCLUDE_FROM_ALL
+	${UNITTEST_RUNNER_SRC}
+	Implementation/UnitTest/runner_fixture.cpp
+	Implementation/Common/common_utils.cpp
+	Libraries/PugiXML/pugixml.cpp
+	${LIBMC_SRC_DEP_CROSSGUID}
+)
+target_include_directories(amc_unittest_runner_fixture PRIVATE $<TARGET_PROPERTY:amc_unittest,INCLUDE_DIRECTORIES>)
+target_compile_definitions(amc_unittest_runner_fixture PRIVATE __GITHASH=${GLOBALGITHASH})
+target_link_libraries(amc_unittest_runner_fixture PRIVATE $<TARGET_PROPERTY:amc_unittest,LINK_LIBRARIES>)
+
+set_target_properties(amc_unittest amc_unittest_runner_fixture
     PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/Output"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${PROJECT_BINARY_DIR}/Output"
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${PROJECT_BINARY_DIR}/Output"
 	LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/Output"
 	
-	OUTPUT_NAME "amc_unittest"	
-
 	VS_DEBUGGER_WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/Output"	
     
 )

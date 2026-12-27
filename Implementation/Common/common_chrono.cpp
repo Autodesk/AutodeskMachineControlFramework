@@ -285,33 +285,14 @@ namespace AMCCommon {
 
 		if (nFoundSeparator == '.') {
 
-			// If given, parse Fractional seconds too
-			uint32_t nPostCommaNumber = 0;
-			pResidue = parseUInt32InISO8601String(pResidue, 'Z', 0, 99999999, nPostCommaNumber, nFoundSeparator);
-
-			if (nPostCommaNumber > 0) {
-				uint32_t nDigits = 0;
-				uint32_t nDummy = nPostCommaNumber;
-				while (nDummy > 0) {
-					nDigits++;
-					nDummy /= 10;
-				}
-
-				if (nDigits <= 6) {
-					// If post comma number is less than 6 digits, then multiply up to become microseconds
-					nMicrosecond = nPostCommaNumber;
-					for (uint32_t nIndex = nDigits; nIndex < 6; nIndex++)
-						nMicrosecond *= 10;
-				}
-				else if (nDigits > 6) {
-					// If post comma number is larger than 6 digits, then divide down to become microseconds
-					nMicrosecond = nPostCommaNumber;
-					for (uint32_t nIndex = 6; nIndex < nDigits; nIndex++)
-						nMicrosecond /= 10;
-
-				}
-
-			}
+			// Count the original digits, including leading zeros. The parser advances past 'Z'.
+			const char* pFraction = pResidue;
+			pResidue = parseUInt32InISO8601String(pFraction, 'Z', 0, 99999999, nMicrosecond, nFoundSeparator);
+			const size_t nDigits = pResidue - pFraction - 1;
+			for (size_t nIndex = nDigits; nIndex < 6; nIndex++)
+				nMicrosecond *= 10;
+			for (size_t nIndex = 6; nIndex < nDigits && nMicrosecond > 0; nIndex++)
+				nMicrosecond /= 10;
 		}
 
 		std::string sResidue(pResidue);

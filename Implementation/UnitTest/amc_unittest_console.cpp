@@ -32,14 +32,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string>
 #include <iostream>
 #include <memory>
-#include <vector>
 
 #include "amc_unittest_framework.hpp"
 #include "amc_unittest_io.hpp"
 #include "amc_unittest_group.hpp"
 #include "amc_unittests.hpp"
-
-#include "common_utils.hpp"
 
 #define __STRINGIZE(x) #x
 #define __STRINGIZE_VALUE_OF(x) __STRINGIZE(x)
@@ -54,24 +51,35 @@ int main(int argc, char* argv[])
 
 		std::string sGitHash = __STRINGIZE_VALUE_OF(__GITHASH);
 
-		std::vector<std::string> commandArguments;
-		for (int idx = 1; idx < argc; idx++)
-			commandArguments.push_back(argv[idx]);
-
-		for (size_t nIndex = 0; nIndex < commandArguments.size(); nIndex++) {
-			std::string sArgument = commandArguments[nIndex];
-
-
-			if (sArgument == "--githash") {
-				nIndex++;
-				if (nIndex >= commandArguments.size())
-					throw std::runtime_error("missing --githash value");
-
-				sGitHash = commandArguments[nIndex];				
+		std::string sJUnitFile;
+		std::string sGroup, sTest;
+		bool bListOnly = false;
+		for (int idx = 1; idx < argc; idx++) {
+			std::string sArgument = argv[idx];
+			if (sArgument == "--help") {
+				std::cout << "amc_unittest [--list] [--group NAME] [--test NAME] [--junit FILE] [--githash HASH]\n"
+					<< "Names are exact and case sensitive. Use --group with --test to select a single case.\n";
+				return 0;
 			}
-
-
+			if (sArgument == "--list") {
+				bListOnly = true;
+				continue;
+			}
+			if (sArgument != "--githash" && sArgument != "--junit" && sArgument != "--group" && sArgument != "--test")
+				throw std::runtime_error("unknown option: " + sArgument);
+			if (++idx >= argc || !argv[idx][0] || std::string(argv[idx]).find("--") == 0)
+				throw std::runtime_error("missing " + sArgument + " value");
+			if (sArgument == "--githash")
+				sGitHash = argv[idx];
+			else if (sArgument == "--junit")
+				sJUnitFile = argv[idx];
+			else if (sArgument == "--group")
+				sGroup = argv[idx];
+			else
+				sTest = argv[idx];
 		}
+		if (bListOnly && !sJUnitFile.empty())
+			throw std::runtime_error("--list cannot create a JUnit report");
 
 		auto pTestIO = std::make_shared <CUnitTestStdIO>();
 		pTestIO->logMessageString("----------------------------------------------------------------------------------");
@@ -80,10 +88,8 @@ int main(int argc, char* argv[])
 		pTestIO->logMessageString("Using core git hash " + sGitHash + "...");
 
 		CUnitTests unitTests (pTestIO);
-		unitTests.runAllTests();
-
-
-
+		const auto result = unitTests.runAllTests(sJUnitFile, sGroup, sTest, bListOnly);
+		return (bListOnly || result.successful()) ? 0 : 1;
 	}
 	catch (std::exception& E)
 	{
@@ -95,8 +101,4 @@ int main(int argc, char* argv[])
 		std::cout << "Unhandled fatal exception!" << std::endl;
 		return -1;
 	}
-	
-	return 0;
-
-	
 }
