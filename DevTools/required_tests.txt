@@ -47,13 +47,16 @@ manufacturing/manufacturing/SafeAbort
 manufacturing/manufacturing/SignalTimeout
 runner/Runner/BadArguments
 runner/Runner/EmptySuite
+runner/Runner/InvalidDiagnostics
 runner/Runner/ListWithoutSetup
 runner/Runner/MandatoryFailure
 runner/Runner/MandatoryWithoutReport
 runner/Runner/NoMatch
 runner/Runner/OptionalFailure
+runner/Runner/RepeatFailure
 runner/Runner/SelectCase
 runner/Runner/SetupError
+runner/Runner/ShuffleReplay
 runner/Runner/UnwritableReport
 runner/Runner/Watchdog
 sdk/manufacturing/DriverRecovery

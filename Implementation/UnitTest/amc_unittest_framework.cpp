@@ -31,7 +31,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "amc_unittest_framework.hpp"
 #include "pugixml.hpp"
-#include <chrono>
+#include <algorithm>
+#include <random>
 
 
 using namespace AMCUnitTest;
@@ -85,13 +86,22 @@ namespace {
 	}
 }
 
-sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile, const std::string& sGroupFilter,
-	const std::string& sTestFilter, bool bListOnly)
+void CUnitTestFramework::runTests(AMCTest::CTestReport& report, const sRunOptions& options, uint32_t iteration)
 {
-	AMCTest::CTestReport report("amc_unittest", !sGroupFilter.empty() || !sTestFilter.empty());
+	const auto& sGroupFilter = options.group;
+	const auto& sTestFilter = options.test;
+	const auto suffix = options.repeat > 1 ? " #" + std::to_string(iteration) : "";
+	auto addCase = [&](const std::string& group, const std::string& name) {
+		auto test = report.addCase(group, name + suffix);
+		if (options.repeat > 1)
+			test.append_attribute("iteration") = iteration;
+		if (options.seed)
+			test.append_attribute("seed") = options.seed;
+		return test;
+	};
 	auto& result = report.result;
 	uint32_t nTestCount = 0;
-	std::vector<std::pair<PUnitTestGroup, std::list<std::string>>> selection;
+	std::vector<std::pair<PUnitTestGroup, std::vector<std::string>>> selection;
 	for (const auto& group : m_TestGroupList) {
 		if (!sGroupFilter.empty() && group->getTestGroupName() != sGroupFilter)
 			continue;
@@ -100,21 +110,28 @@ sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile, c
 			names.remove_if([&](const std::string& sName) { return sName != sTestFilter; });
 		if (!names.empty()) {
 			nTestCount += static_cast<uint32_t>(names.size());
-			selection.emplace_back(group, std::move(names));
+			selection.emplace_back(group, std::vector<std::string>(names.begin(), names.end()));
 		}
 	}
-	if (bListOnly) {
+	if (options.seed) {
+		m_pIO->logMessageString("Shuffle seed: " + std::to_string(options.seed));
+		std::mt19937 engine(options.seed);
+		std::shuffle(selection.begin(), selection.end(), engine);
+		for (auto& group : selection)
+			std::shuffle(group.second.begin(), group.second.end(), engine);
+	}
+	if (options.listOnly) {
 		for (const auto& [group, names] : selection)
 			for (const auto& name : names)
-				m_pIO->logMessageString(group->getTestGroupName() + "/" + name);
+				m_pIO->logMessageString(group->getTestGroupName() + "/" + name + suffix);
 		if (selection.empty())
 			throw std::runtime_error("No tests matched the selection");
-		return result;
+		return;
 	}
 
 	auto setupError = [&](const std::string& sGroup, const std::string& sError) {
 		m_pIO->writeTestError(sGroup + " setup: " + sError);
-		report.error(report.addCase(sGroup, "setup"), sError);
+		report.error(addCase(sGroup, "setup"), sError);
 	};
 
 	if (nTestCount == 0)
@@ -130,7 +147,7 @@ sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile, c
 			setupError(sGroup, sError);
 
 		for (const auto& sName : selected.second) {
-			auto test = report.addCase(sGroup, sName);
+			auto test = addCase(sGroup, sName);
 			const bool bMandatory = pTestGroup->getTestCategory(sName) == eUnitTestCategory::utMandatoryPass;
 			test.append_attribute("category") = bMandatory ? "mandatory" : "optional";
 			if (!bReady) {
@@ -139,30 +156,22 @@ sUnitTestResult CUnitTestFramework::runAllTests(const std::string& sJUnitFile, c
 				continue;
 			}
 
+			if (options.seed || options.repeat > 1)
+				m_pIO->logMessageString("Running " + sGroup + "/" + sName + suffix);
 			const auto testStart = AMCTest::Clock::now();
 			const bool bPassed = tryRun([&]() { pTestGroup->runTest(sName); }, sError);
 			report.record(test, AMCTest::elapsedSeconds(testStart), bPassed, sError, bMandatory);
 			if (!bPassed) {
-				const auto message = sGroup + "/" + sName + ": " + sError;
+				const auto message = sGroup + "/" + sName + suffix + ": " + sError;
 				if (bMandatory)
 					m_pIO->writeTestError(message);
 				else
 					m_pIO->writeTestWarning(message);
 			}
 
-			m_pIO->writeTestResult(sGroup, sName, result.m_nAttempted + result.m_nSkipped, nTestCount, bPassed);
+			m_pIO->writeTestResult(sGroup, sName + suffix, result.m_nAttempted + result.m_nSkipped, nTestCount * options.repeat, bPassed);
 		}
 	}
-
-	m_pIO->logMessageString("Tests attempted: " + std::to_string(result.m_nAttempted)
-		+ ", passed: " + std::to_string(result.m_nPassed)
-		+ ", mandatory failures: " + std::to_string(result.m_nMandatoryFailed)
-		+ ", optional failures: " + std::to_string(result.m_nOptionalFailed)
-		+ ", skipped: " + std::to_string(result.m_nSkipped)
-		+ ", setup errors: " + std::to_string(result.m_nSetupErrors));
-
-	report.save(sJUnitFile);
-	return result;
 }
 
 void CUnitTestFramework::logTestWarning(const std::string& sMessage)

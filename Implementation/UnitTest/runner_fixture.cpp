@@ -29,6 +29,20 @@ namespace {
 
 		void registerTests() override
 		{
+			if (m_sScenario == "shuffle") {
+				for (int index = 0; index < 12; ++index)
+					registerTest("Case" + std::to_string(index), "Shuffle fixture", eUnitTestCategory::utMandatoryPass, []() {});
+				return;
+			}
+			if (m_sScenario == "firstFailure") {
+				registerTest("Intermittent", "Fail on the first attempt only", eUnitTestCategory::utMandatoryPass, []() {
+					if (!std::ifstream("attempt.txt")) {
+						std::ofstream("attempt.txt") << "first";
+						throw std::runtime_error("First attempt failed");
+					}
+				});
+				return;
+			}
 			const auto category = m_sScenario == "optional" ? eUnitTestCategory::utOptionalPass : eUnitTestCategory::utMandatoryPass;
 			registerTest("DeliberatelyFailingTestWithLongCaseName", "Check diagnostics", category, []() {
 				throw std::runtime_error("Expected <failure> & a complete diagnostic that exceeds the old console width");

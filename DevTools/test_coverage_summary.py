@@ -75,6 +75,25 @@ class CoverageTests(unittest.TestCase):
         self.assertNotIn("UnitTest", (self.root / "production.info").read_text())
         self.assertNotIn("Core/state.cpp", (self.root / "tests.info").read_text())
 
+    def test_genhtml_line_adjustments_leave_trends_unchanged(self):
+        (self.root / "lcov.log").write_text(
+            "  functions...: 66.7% (2 of 3 functions)\n"
+            'genhtml: WARNING: (inconsistent) "/repo/Implementation/Core/state.cpp":1: '
+            "function 'StateC2' is not hit but line 1 is: function marked 'hit'.\n"
+            "Overall coverage rate:\n  functions...: 100.0% (3 of 3 functions)\n")
+        result = coverage.summarize(self.args)
+        self.assertEqual(result["groups"]["Combined"]["functions"]["hit"], 2)
+        self.assertEqual(result["html_functions"], {"hit": 3, "total": 3})
+        self.assertEqual(result["html_function_adjustments"], [{"file": STATE, "line": 1}])
+        self.assertNotIn("html_function_warning", result)
+        self.assertIn("state.cpp:1", coverage.markdown(result))
+
+    def test_unexplained_html_difference_is_visible(self):
+        (self.root / "lcov.log").write_text(
+            "Overall coverage rate:\n  functions...: 75.0% (3 of 4 functions)\n")
+        result = coverage.summarize(self.args)
+        self.assertIn("does not fully explain", coverage.markdown(result))
+
     def test_exception_tag_mismatch_preserves_branches(self):
         (self.root / "lcov.log").write_text(
             'lcov: WARNING: (mismatch) "/repo/Implementation/LibMCEnv/libmcenv_librarykind.cpp":473: '
@@ -119,13 +138,15 @@ diff --git a/server b/server
         self.assertEqual(change["unmeasured"], ["Implementation/Server/start.cpp"])
 
     def test_diagnostic_only_runs(self):
-        for reason in ["failed", "filtered", "optional", "integration", "archive", "missing", "dirty"]:
+        for reason in ["failed", "filtered", "shuffled", "repeated", "optional", "integration", "archive", "missing", "dirty"]:
             with self.subTest(reason=reason):
                 self.args.exit_code = int(reason == "failed")
                 self.args.scope = reason if reason in {"integration", "archive"} else "unit"
                 self.args.build = None if reason == "archive" else self.root
                 self.junit.write_text({
                     "filtered": JUNIT.replace("false", "true"),
+                    "shuffled": JUNIT.replace("/>", ' seed="123"/>'),
+                    "repeated": JUNIT.replace("/>", ' iteration="1"/>'),
                     "missing": "",
                     "optional": JUNIT.replace("/>", '><failure type="OptionalFailure"/></testcase>'),
                 }.get(reason, JUNIT))

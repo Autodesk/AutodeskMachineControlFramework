@@ -41,7 +41,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 namespace AMCUnitTest {
 
-	using sUnitTestResult = AMCTest::sTestResult;
+	struct sRunOptions {
+		std::string group;
+		std::string test;
+		bool listOnly = false;
+		uint32_t seed = 0;
+		uint32_t repeat = 1;
+	};
 
 	class CUnitTestFramework : public CUnitTestOwner {
 	private:
@@ -57,8 +63,7 @@ namespace AMCUnitTest {
 
 		void registerTestGroup(PUnitTestGroup pTestGroup);
 
-		sUnitTestResult runAllTests(const std::string& sJUnitFile = "", const std::string& sGroupFilter = "",
-			const std::string& sTestFilter = "", bool bListOnly = false);
+		void runTests(AMCTest::CTestReport& report, const sRunOptions& options, uint32_t iteration);
 
 		void logTestWarning(const std::string& sMessage) override;
 

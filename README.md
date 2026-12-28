@@ -153,6 +153,26 @@ From the build directory, list cases without initializing fixtures, then run a g
 
 Names are exact and case sensitive. Use the JUnit `classname` as the group and `name` as the test. A test name alone selects all matching groups. An empty selection or an unknown option fails. The XML records case durations in seconds, mandatory or optional status, and whether filters were active.
 
+To check for order dependencies, run `./Output/amc_unittest --shuffle 5501 --repeat 3 --junit shuffled.xml`. Add `--list` in place of `--junit shuffled.xml` to preview the order. The default remains one pass in registration order.
+
+* `--shuffle` takes a seed from 1 to 4294967295. It shuffles groups and the cases within each group. Replay with the same build, filters and seed because C++ standard libraries can implement shuffling differently.
+* `--repeat` takes a count from 1 to 1000. Each pass creates fresh group fixtures in the same process. With shuffling enabled, each pass increments the seed, wrapping to 1. JUnit records the seed and distinguishes repeated cases by iteration. A later pass cannot erase a mandatory failure. To reproduce effects from earlier passes, replay the whole command.
+
+### Runtime diagnostics
+
+The [Runtime diagnostics workflow](.github/workflows/runtime-diagnostics.yml) checks `develop` daily at 02:23 UTC once the workflow is on the default branch. Manual runs use the selected revision. Supply a seed to replay a run or leave it blank to derive one from the Actions run ID. These jobs run independently of PR checks and coverage trends.
+
+| Linux job | Unit tests | Software simulations |
+|---|---|---|
+| `address` (ASan with leak detection) | Full shuffled suite | Manufacturing and signal delivery once each |
+| `undefined` (UBSan) | Full shuffled suite | Both once |
+| `thread` (TSan) | StateControl and OperationRevisions | Both once |
+| `stress` | Three shuffled passes | Ten manufacturing passes and three runs of 100,000 signal round trips |
+
+From the root of a full Linux checkout, run `bash DevTools/runtime_diagnostics.sh address 5501`. Substitute any job name above. Each mode builds in its own directory. For a custom build, set `-DAMCF_SANITIZER=address`, `undefined` or `thread` with GCC or Clang on Linux and keep `ENABLE_COVERAGE` off.
+
+Look in `build_coverage/diagnostics/<mode>/reports/` or the corresponding Actions artifact for the revision, seed, build logs, test output, JUnit and any per-process sanitizer logs. Check the last logged case if the process aborted before writing XML. A failed command, missing or empty JUnit file, or nonempty sanitizer log fails the job. The other jobs continue.
+
 ### Control, revision and user service tests
 
 The regular and instrumented PR jobs run these mandatory groups through `amc_unittest`. Each group creates isolated fixtures. Database tests use temporary SQLite files and the in-process LibMCData library. No machine plugin, external database or hardware is required.
@@ -250,7 +270,7 @@ Coverage builds only the requested targets under `build_coverage/work/<commit>`.
 | `production.info`, `tests.info` | Separate traces for production and test code |
 | `unit-tests.xml`, `lcov.log` | Test names, timings, errors and capture diagnostics |
 
-Production covers measured files in `Implementation` and `Drivers` excluding the unit and system test runners. A missing file has unknown coverage. An absent branch denominator displays as N/A. Function counts include aliases to match genhtml. A missing compiled implementation source, a previously measured file that still exists but disappears from a comparable trace, or an empty production line or branch inventory fails the measurement.
+Production covers measured files in `Implementation` and `Drivers` excluding the unit and system test runners. A missing file has unknown coverage. An absent branch denominator displays as N/A. Function trends use raw LCOV counters including aliases. When genhtml marks extra functions hit based on line activity, the summary shows both totals and the affected locations. A missing compiled implementation source, a previously measured file that still exists but disappears from a comparable trace, or an empty production line or branch inventory fails the measurement.
 
 LCOV can encounter conflicting exception tags when merging C++ branch records. The summary counts these warnings and keeps branch coverage enabled. Other LCOV `mismatch` diagnostics fail the measurement. See `lcov.log` for details and compiler metadata warnings.
 
@@ -297,7 +317,7 @@ CI runs the two client suites in separate Node 22 jobs. Run `npm --prefix Client
 
 The Build and Test workflow publishes the coverage table in the Actions summary. Pull request checks highlight missed changed lines. The denominator includes only added or modified production lines with LCOV line records since the merge base. Changed source files absent from the trace are listed separately. The PR workflow measures GitHub's checked-out merge result. Percentages are advisory.
 
-A matching successful push to the base revision supplies the `coverage-baseline` artifact. With no compatible baseline, the report omits deltas. Only complete, clean, unfiltered unit runs with passing tests are eligible. Failed tests still trigger diagnostic capture where possible and keep their original exit status. To compare locally, save the previous JSON outside the current output directory and set `COVERAGE_BASELINE` to that file. With `COVERAGE_BASE` set, the baseline revision must equal the merge base.
+After coverage capture, CI looks for the `coverage-baseline` artifact from a successful push of the exact merge base. A pending push or transient lookup failure gets up to four retries at 30-second intervals. With no compatible baseline, the report omits deltas and retains changed-line coverage. Only complete, clean, unfiltered unit runs with passing tests in the default order are eligible. Failed tests still trigger diagnostic capture where possible and keep their original exit status. To compare locally, save the previous JSON outside the current output directory and set `COVERAGE_BASELINE` to that file. With `COVERAGE_BASE` set, the baseline revision must equal the merge base.
 
 Manually dispatch **Build and Test** to run coverage twice in independent build trees. The second run checks mandatory case IDs and measured file inventory and lists files whose counts varied. To reproduce locally from a clean checkout, run
 

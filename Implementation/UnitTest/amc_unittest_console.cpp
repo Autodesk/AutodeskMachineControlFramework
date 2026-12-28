@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <string>
 #include <iostream>
+#include <charconv>
 #include <memory>
 
 #include "amc_unittest_framework.hpp"
@@ -43,6 +44,16 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 using namespace AMCUnitTest;
 
+static uint32_t positiveNumber(const std::string& option, const std::string& text, uint32_t maximum)
+{
+	uint32_t value = 0;
+	auto end = text.data() + text.size();
+	auto parsed = std::from_chars(text.data(), end, value);
+	if (parsed.ec != std::errc() || parsed.ptr != end || value == 0 || value > maximum)
+		throw std::runtime_error(option + " requires an integer from 1 to " + std::to_string(maximum));
+	return value;
+}
+
 int main(int argc, char* argv[])
 {
 
@@ -52,20 +63,20 @@ int main(int argc, char* argv[])
 		std::string sGitHash = __STRINGIZE_VALUE_OF(__GITHASH);
 
 		std::string sJUnitFile;
-		std::string sGroup, sTest;
-		bool bListOnly = false;
+		sRunOptions options;
 		for (int idx = 1; idx < argc; idx++) {
 			std::string sArgument = argv[idx];
 			if (sArgument == "--help") {
-				std::cout << "amc_unittest [--list] [--group NAME] [--test NAME] [--junit FILE] [--githash HASH]\n"
+				std::cout << "amc_unittest [--list] [--group NAME] [--test NAME] [--junit FILE] [--githash HASH]\n             [--shuffle SEED] [--repeat COUNT]\n"
 					<< "Names are exact and case sensitive. Use --group with --test to select a single case.\n";
 				return 0;
 			}
 			if (sArgument == "--list") {
-				bListOnly = true;
+				options.listOnly = true;
 				continue;
 			}
-			if (sArgument != "--githash" && sArgument != "--junit" && sArgument != "--group" && sArgument != "--test")
+			if (sArgument != "--githash" && sArgument != "--junit" && sArgument != "--group" && sArgument != "--test"
+				&& sArgument != "--shuffle" && sArgument != "--repeat")
 				throw std::runtime_error("unknown option: " + sArgument);
 			if (++idx >= argc || !argv[idx][0] || std::string(argv[idx]).find("--") == 0)
 				throw std::runtime_error("missing " + sArgument + " value");
@@ -74,11 +85,15 @@ int main(int argc, char* argv[])
 			else if (sArgument == "--junit")
 				sJUnitFile = argv[idx];
 			else if (sArgument == "--group")
-				sGroup = argv[idx];
+				options.group = argv[idx];
+			else if (sArgument == "--shuffle")
+				options.seed = positiveNumber(sArgument, argv[idx], UINT32_MAX);
+			else if (sArgument == "--repeat")
+				options.repeat = positiveNumber(sArgument, argv[idx], 1000);
 			else
-				sTest = argv[idx];
+				options.test = argv[idx];
 		}
-		if (bListOnly && !sJUnitFile.empty())
+		if (options.listOnly && !sJUnitFile.empty())
 			throw std::runtime_error("--list cannot create a JUnit report");
 
 		auto pTestIO = std::make_shared <CUnitTestStdIO>();
@@ -87,9 +102,26 @@ int main(int argc, char* argv[])
 		pTestIO->logMessageString("----------------------------------------------------------------------------------");
 		pTestIO->logMessageString("Using core git hash " + sGitHash + "...");
 
-		CUnitTests unitTests (pTestIO);
-		const auto result = unitTests.runAllTests(sJUnitFile, sGroup, sTest, bListOnly);
-		return (bListOnly || result.successful()) ? 0 : 1;
+		AMCTest::CTestReport report("amc_unittest", !options.group.empty() || !options.test.empty());
+		for (uint32_t iteration = 1; iteration <= options.repeat; ++iteration) {
+			// Recreate registrations and group fixtures while retaining every outcome.
+			CUnitTests unitTests(pTestIO);
+			unitTests.runTests(report, options, iteration);
+			if (options.seed)
+				options.seed = options.seed == UINT32_MAX ? 1 : options.seed + 1;
+		}
+		if (options.listOnly)
+			return 0;
+		const auto& result = report.result;
+		pTestIO->logMessageString("Tests attempted: " + std::to_string(result.m_nAttempted)
+			+ ", passed: " + std::to_string(result.m_nPassed)
+			+ ", mandatory failures: " + std::to_string(result.m_nMandatoryFailed)
+			+ ", optional failures: " + std::to_string(result.m_nOptionalFailed)
+			+ ", skipped: " + std::to_string(result.m_nSkipped)
+			+ ", setup errors: " + std::to_string(result.m_nSetupErrors));
+
+		report.save(sJUnitFile);
+		return result.successful() ? 0 : 1;
 	}
 	catch (std::exception& E)
 	{

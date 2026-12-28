@@ -50,6 +50,23 @@ option(INCLUDE_DRIVERS "Include the drivers in the build" ON)
 option(INCLUDE_TESTS "Include the test system in the build" OFF)
 option(INCLUDE_SDK_TESTS "Package the native test runner and signal example" OFF)
 option(ENABLE_COVERAGE "Enable coverage instrumentation (GCC/Clang)" OFF)
+set(AMCF_SANITIZER "" CACHE STRING "Linux runtime diagnostic: address, undefined or thread")
+set_property(CACHE AMCF_SANITIZER PROPERTY STRINGS "" address undefined thread)
+
+if(NOT AMCF_SANITIZER STREQUAL "")
+	if(ENABLE_COVERAGE OR NOT AMCF_SANITIZER MATCHES "^(address|undefined|thread)$")
+		message(FATAL_ERROR "Choose one AMCF_SANITIZER (address, undefined, thread) in a build without coverage")
+	endif()
+	if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$"
+			OR NOT CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang)$")
+		message(FATAL_ERROR "AMCF_SANITIZER requires Linux with GCC or Clang")
+	endif()
+	# Apply instrumentation before adding the test plugins. The supervisor,
+	# worker, loaded libraries and plugins need the same runtime.
+	add_compile_options(-g1 -O1 -fno-omit-frame-pointer -fno-sanitize-recover=all "-fsanitize=${AMCF_SANITIZER}")
+	set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fsanitize=${AMCF_SANITIZER}")
+	set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -fsanitize=${AMCF_SANITIZER}")
+endif()
 
 set(CMAKE_AMCF_PLUGINNAME Examples/RemoteLPBF)
 

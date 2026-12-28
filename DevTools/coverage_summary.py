@@ -155,6 +155,7 @@ def test_results(path):
     cases = suite.findall("testcase")
     return {
         "filtered": suite.get("filtered") == "true",
+        "diagnostic": any("seed" in case.attrib or "iteration" in case.attrib for case in cases),
         "total": len(cases),
         "complete": len(cases) == int(suite.get("tests", -1)) and all(
             case.get("name") and case.get("classname") and
@@ -220,6 +221,28 @@ def display(metric):
     return f"{pct:.1f}% ({metric['hit']:,}/{metric['total']:,})" if pct is not None else "N/A"
 
 
+def reconcile_html(report, rows):
+    # lcov and genhtml both print totals. Only the latter follows this heading.
+    output = "\n".join(rows)
+    _, heading, summary = output.rpartition("Overall coverage rate:")
+    if not heading:
+        return
+    counts = re.search(r"^\s*functions\.*:.*?\((\d+) of (\d+) functions\)", summary, re.M)
+    if not counts:
+        return
+    html = {"hit": int(counts[1]), "total": int(counts[2])}
+    raw = report["groups"]["Combined"]["functions"]
+    locations = []
+    for path, number in re.findall(
+            r"""^genhtml: .*?\(inconsistent\) "([^"]+)":(\d+): function .*?function marked 'hit'""",
+            output, re.M):
+        locations.append({"file": source_path(path), "line": int(number)})
+    report["html_functions"] = html
+    report["html_function_adjustments"] = locations
+    if html["total"] != raw["total"] or html["hit"] - raw["hit"] != len(locations):
+        report["html_function_warning"] = "The genhtml log does not fully explain the difference. See lcov.log."
+
+
 def markdown(report):
     status = "Eligible baseline" if report["eligible"] else "Diagnostic only"
     body = [f"## AMCF {report['scope']} coverage · {status}", "",
@@ -229,6 +252,19 @@ def markdown(report):
         body.append(f"\n**Measurement error** — {error}")
     if report.get("lcov_inconsistencies"):
         body.append(f"\nLCOV logged {report['lcov_inconsistencies']} inconsistencies. See `lcov.log` in the artifact.")
+    if "html_functions" in report:
+        raw = report["groups"]["Combined"]["functions"]
+        html = report["html_functions"]
+        adjustments = report["html_function_adjustments"]
+        if html != raw or adjustments:
+            body.append(f"\n**Combined functions** — raw trace {display(raw)}, genhtml {display(html)}. "
+                        "Trends use the raw trace.")
+            if adjustments:
+                body.append(f"\ngenhtml marked {len(adjustments)} functions hit because their source lines ran.")
+                for item in adjustments[:20]:
+                    body.append(f"- {item['file']}:{item['line']}")
+            if "html_function_warning" in report:
+                body.append("\n**Warning** — " + report["html_function_warning"])
     if report.get("lcov_exception_tag_mismatches"):
         body.append(f"\nLCOV exception tag mismatches: {report['lcov_exception_tag_mismatches']}. "
                     "Branch coverage remains enabled. See `lcov.log` in the artifact.")
@@ -278,6 +314,7 @@ def summarize(args):
     log = output / "lcov.log"
     if log.exists():
         rows = log.read_text(errors="replace").splitlines()
+        reconcile_html(report, rows)
         report["lcov_inconsistencies"] = sum("(inconsistent)" in row for row in rows)
         mismatches = [row for row in rows if "(mismatch)" in row]
         tags = sum("mismatched exception tag for id " in row for row in mismatches)
@@ -310,15 +347,21 @@ def summarize(args):
         report["changed"] = changed_lines(args.root, report["base"], lines)
 
     previous = json.loads(args.baseline.read_text(encoding="utf-8")) if args.baseline else None
+    return finish_report(report, previous, args.root, output, args.verify_repeat)
+
+
+def finish_report(report, previous, root, output, check_repeat=False):
+    """Apply the same comparison rules to local and late-arriving CI baselines."""
+    groups = report["groups"]
     tests = report.get("tests", {})
-    if (args.scope == "unit" and args.build and tests.get("mandatory")
-            and args.exit_code == 0 and not report["dirty"] and not tests["filtered"]
+    if (report["scope"] == "unit" and "dirty" in report and tests.get("mandatory")
+            and report["test_exit"] == 0 and not report["dirty"] and not tests["filtered"] and not tests.get("diagnostic")
             and not any(tests[key] for key in ("errors", "failures", "skipped"))):
-        report["comparison"] = compare(report, previous, args.root)
+        report["comparison"] = compare(report, previous, root)
         report["eligible"] = not report["errors"]
     else:
-        report["comparison"] = "Only clean, complete, passing, unfiltered unit runs enter trend comparisons."
-    if args.verify_repeat:
+        report["comparison"] = "Only clean, complete, passing unit runs in the default order and scope enter trends."
+    if check_repeat:
         verify_repeat(report, previous)
     if report["errors"]:
         report["eligible"] = False

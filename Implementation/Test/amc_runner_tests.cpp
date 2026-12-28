@@ -119,6 +119,35 @@ namespace {
 
 	void unitChecks(CTestReport& report)
 	{
+		check(report, "ShuffleReplay", [] {
+			auto order = [](const char* seed) {
+				Run run;
+				run.unit("shuffle", 0, {"--shuffle", seed});
+				Arguments names;
+				for (auto test : run.suite.children("testcase")) {
+					require(test.attribute("seed").value() == std::string(seed), "Missing replay seed");
+					names.emplace_back(test.attribute("name").value());
+				}
+				require(names.size() == 12, "Shuffling lost cases");
+				return names;
+			};
+			auto first = order("41");
+			require(first == order("41") && first != order("42"), "Shuffle did not respect seed");
+		});
+		check(report, "RepeatFailure", [] {
+			Run run;
+			run.unit("firstFailure", 1, {"--test", "Intermittent", "--repeat", "2", "--shuffle", "41"});
+			auto first = run.suite.find_child_by_attribute("testcase", "name", "Intermittent #1");
+			auto next = run.suite.find_child_by_attribute("testcase", "name", "Intermittent #2");
+			require(first.child("failure") && next && !next.child("failure") &&
+				next.attribute("seed").as_uint() == 42 && run.suite.attribute("tests").as_uint() == 2,
+				"Retry lost original failure or used wrong seed");
+		});
+		check(report, "InvalidDiagnostics", [] {
+			for (const Arguments& args : std::vector<Arguments>{{"--repeat", "0"}, {"--repeat", "1001"},
+				{"--repeat", "3x"}, {"--shuffle", "4294967296"}, {"--shuffle", "-1"}, {"--shuffle", "0"}})
+				Run().unit("mandatory", consoleError, args, false);
+		});
 		check(report, "SelectCase", [] {
 			Run run;
 			run.unit("mandatory", 0, {"--group", "RunnerFixtureWithLongGroupName", "--test", "LaterTest"});
