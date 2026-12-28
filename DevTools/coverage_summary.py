@@ -3,6 +3,7 @@
 
 import argparse
 import collections
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -266,6 +267,7 @@ def summarize(args):
         if len(mismatches) != tags:
             report["errors"].append("Unexpected LCOV mismatch. See lcov.log.")
     if args.build:
+        report["measured_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         report["revision"] = git(args.root, "rev-parse", "HEAD")
         report["dirty"] = bool(git(args.root, "status", "--porcelain", "--untracked-files=no"))
         report["toolchain"], expected = build_metadata(args.build)

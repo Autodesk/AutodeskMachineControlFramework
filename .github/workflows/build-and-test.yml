@@ -53,6 +53,8 @@ jobs:
 
   coverage:
     runs-on: ubuntu-latest
+    outputs:
+      publishable: ${{ steps.public.outputs.eligible }}
     permissions:
       contents: read
       actions: read
@@ -69,7 +71,9 @@ jobs:
         sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov python3
 
     - name: Check coverage reporting
-      run: python3 -B DevTools/test_coverage_summary.py
+      run: |
+        python3 -B DevTools/test_coverage_summary.py
+        python3 -B DevTools/test_coverage_site.py
 
     - name: Find a successful push baseline for the merge base
       if: github.event_name != 'workflow_dispatch'
@@ -140,3 +144,22 @@ jobs:
           build_coverage/repeat/coverage-summary.*
           build_coverage/repeat/unit-tests.xml
           build_coverage/repeat/lcov.log
+
+    - name: Validate the public report on eligible runs
+      id: public
+      run: |
+        eligible=$(jq -r '.eligible | if type == "boolean" then . else error("Invalid eligibility") end' build_coverage/coverage-summary.json)
+        if [[ "$eligible" == "true" ]]; then
+          python3 -B DevTools/coverage_site.py --input build_coverage --output "$RUNNER_TEMP/preview" \
+            --revision "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
+        fi
+
+  pages:
+    needs: [build-and-test, coverage]
+    if: github.ref == 'refs/heads/develop' && github.event_name != 'pull_request' && needs.coverage.outputs.publishable == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
