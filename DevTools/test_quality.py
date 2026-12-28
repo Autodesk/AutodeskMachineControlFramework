@@ -20,6 +20,7 @@ REPORTS = {
     "coverage": "coverage-unit-tests/unit-tests.xml",
     "runner": "unit-runner-tests/runner-tests.xml",
     "system": "integration-report/system-tests-1.xml",
+    "manufacturing": "integration-report/system-tests-2.xml",
     "controls": "integration-report/runner-tests.xml",
     "sdk": "sdk-tests/sdk-tests.xml",
     "core": "client-tests/client-tests.xml",

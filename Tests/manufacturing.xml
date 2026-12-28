@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testdefinition xmlns="http://schemas.autodesk.com/amc/testdefinitions/2020/02">
+	<statemachine name="controller" description="Build controller" initstate="startup" failedstate="fatalerror" successstate="success" library="manufacturing">
+		<parametergroup name="job" description="Controller checkpoint">
+			<parameter name="completed" description="Acknowledged layers" type="int" default="0" persistent="531d41f4-655a-4df3-854b-a55d8a82bc28"/>
+			<parameter name="mode" description="Scenario" type="string" default="normal"/>
+		</parametergroup>
+		<signaldefinition name="probe" reactiontimeout="20" archivetime="30000"/>
+		<state name="startup" repeatdelay="1">
+			<outstate target="build"/>
+		</state>
+		<state name="build" repeatdelay="1">
+			<outstate target="build"/>
+			<outstate target="recover"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="recover" repeatdelay="1">
+			<outstate target="build"/>
+		</state>
+		<state name="shutdown" repeatdelay="1">
+			<outstate target="success"/>
+		</state>
+		<state name="success" repeatdelay="10"><outstate target="success"/></state>
+		<state name="fatalerror" repeatdelay="10"><outstate target="fatalerror"/></state>
+	</statemachine>
+
+	<statemachine name="station" description="Simulated manufacturing station" initstate="startup" failedstate="fatalerror" successstate="success" library="manufacturing">
+		<parametergroup name="job" description="Station checkpoint">
+			<parameter name="completed" description="Deposited layers" type="int" default="0" persistent="402af9ae-9393-4f16-8a11-e07a5f85e48b"/>
+			<parameter name="mode" description="Drive fault" type="string" default="normal"/>
+		</parametergroup>
+		<signaldefinition name="command" reactiontimeout="5000" archivetime="30000">
+			<parameter name="action" type="string"/>
+			<parameter name="layer" type="int"/>
+			<result name="completed" type="int"/>
+		</signaldefinition>
+		<state name="startup" repeatdelay="1">
+			<outstate target="listen"/>
+		</state>
+		<state name="listen" repeatdelay="1">
+			<outstate target="listen"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="shutdown" repeatdelay="1">
+			<outstate target="success"/>
+		</state>
+		<state name="success" repeatdelay="10"><outstate target="success"/></state>
+		<state name="fatalerror" repeatdelay="10"><outstate target="fatalerror"/></state>
+	</statemachine>
+
+	<libraries>
+		<library name="manufacturing" dll="%githash%_test_manufacturingtest"/>
+	</libraries>
+
+	<test name="ProductionCycle" description="Connect, deposit three layers in order and shut down" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+	</test>
+	<test name="SignalTimeout" description="Discard a stale signal and continue with a valid build" timeout="15000">
+		<instance name="controller"/>
+		<instance name="station"/>
+		<override path="controller.job.mode" value="timeout"/>
+	</test>
+	<test name="DriverRecovery" description="Reconnect and retry the uncommitted layer exactly once" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recover"/>
+		<override path="station.job.mode" value="disconnect"/>
+	</test>
+	<test name="SafeAbort" description="Stop after a failed command without advancing either checkpoint" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="abort"/>
+		<override path="station.job.mode" value="disconnect"/>
+	</test>
+	<test name="ResumeJob" description="Restart after one layer and complete the remaining two from SQLite" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="pause"/>
+		<restart>
+			<override path="controller.job.mode" value="resume"/>
+			<override path="station.job.mode" value="resume"/>
+		</restart>
+	</test>
+</testdefinition>

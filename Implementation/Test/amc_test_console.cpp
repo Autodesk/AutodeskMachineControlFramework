@@ -89,7 +89,7 @@ namespace {
 	}
 
 	// Only the worker loads plugins. Its structured outcome is kept separate from plugin logs.
-	int worker(const std::string& hash, size_t index, uint32_t timeout)
+	int worker(const std::string& hash, size_t index, uint32_t timeout, bool restarting)
 	{
 		pugi::xml_document result;
 		auto outcome = result.append_child("outcome");
@@ -97,7 +97,9 @@ namespace {
 		try {
 			auto io = std::make_shared<CTestStdIO>();
 			CTest test(io, io->readConfigurationXMLString("case.xml"), hash);
-			test.executeBlocking(test.definitions().at(index), timeout);
+			if (restarting && !fs::is_regular_file("output.db"))
+				throw std::runtime_error("Missing database before restart");
+			test.executeBlocking(test.definitions().at(index), timeout, restarting);
 			if (!fs::is_regular_file("output.db"))
 				throw std::runtime_error("Missing simulation database");
 			code = 0;
@@ -115,13 +117,13 @@ namespace {
 			outcome.text().set(e.what());
 		}
 		outcome.append_attribute("exit") = code;
-		if (!result.save_file("outcome.xml"))
+		if (!result.save_file(restarting ? "restart-outcome.xml" : "outcome.xml"))
 			throw std::runtime_error("Could not save worker outcome");
 		return code;
 	}
 
 	void runCase(CTestReport& report, const Options& options, const std::string& group, const std::string& name,
-		const std::string& xml, size_t index, uint32_t timeout)
+		const std::string& xml, size_t index, uint32_t timeout, bool restart)
 	{
 		auto test = report.addCase(group, name);
 		test.append_attribute("category") = "mandatory";
@@ -136,28 +138,37 @@ namespace {
 			if (!input)
 				throw std::runtime_error("Could not stage test configuration");
 
-			auto child = runProcess(executablePath(), {"--worker", options.hash, std::to_string(index), std::to_string(timeout)},
-				sandbox.path(), std::chrono::milliseconds(timeout) + std::chrono::seconds(30));
-			diagnostics.swap(child.output);
-			std::cout << diagnostics << std::flush;
-			if (child.timedOut)
-				throw std::runtime_error("Worker exceeded deadline including setup and shutdown allowance");
 			pugi::xml_document result;
-			auto path = sandbox.path() / "outcome.xml";
-			if (!result.load_file(path.c_str()) || result.child("outcome").attribute("exit").as_int(-1) != child.exitCode)
-				throw std::runtime_error("Worker did not return a valid result, exit " + std::to_string(child.exitCode));
+			auto launch = [&](bool restarting) {
+				auto child = runProcess(executablePath(), {restarting ? "--restart-worker" : "--worker",
+					options.hash, std::to_string(index), std::to_string(timeout)},
+					sandbox.path(), std::chrono::milliseconds(timeout) + std::chrono::seconds(30));
+				diagnostics += child.output;
+				std::cout << child.output << std::flush;
+				if (child.timedOut)
+					throw std::runtime_error("Worker exceeded deadline including setup and shutdown allowance");
+				auto path = sandbox.path() / (restarting ? "restart-outcome.xml" : "outcome.xml");
+				if (!result.load_file(path.c_str()) || result.child("outcome").attribute("exit").as_int(-1) != child.exitCode)
+					throw std::runtime_error("Worker did not return a valid result, exit " + std::to_string(child.exitCode));
+				return child.exitCode;
+			};
+			auto exitCode = launch(false);
+			if (restart && exitCode == 0) {
+				std::cout << "Restarting with the same database" << std::endl;
+				exitCode = launch(true);
+			}
 
 			auto outcome = result.child("outcome");
 			const std::string message = outcome.child_value();
 			const auto type = outcome.attribute("type").value();
-			if (child.exitCode != 0)
+			if (exitCode != 0)
 				std::cerr << group << "/" << name << ": " << message << std::endl;
 			if (std::string(type) == "ExecutionError") {
 				test.append_attribute("time") = elapsedSeconds(start);
 				report.error(test, message, type);
 			}
 			else
-				report.record(test, elapsedSeconds(start), child.exitCode == 0, message, true, type);
+				report.record(test, elapsedSeconds(start), exitCode == 0, message, true, type);
 		}
 		catch (const std::exception& e) {
 			std::cerr << group << "/" << name << ": " << e.what() << std::endl;
@@ -194,7 +205,7 @@ namespace {
 						auto name = definition->name;
 						if (options.repeat > 1)
 							name += " #" + std::to_string(attempt);
-						runCase(report, options, group, name, xml, i, timeout);
+						runCase(report, options, group, name, xml, i, timeout, definition->restart);
 					}
 				}
 			}
@@ -221,8 +232,9 @@ namespace {
 int main(int argc, char** argv)
 {
 	try {
-		if (argc == 5 && std::string(argv[1]) == "--worker")
-			return worker(argv[2], std::stoul(argv[3]), parsePositive(argv[4], "worker timeout"));
+		if (argc == 5 && (std::string(argv[1]) == "--worker" || std::string(argv[1]) == "--restart-worker"))
+			return worker(argv[2], std::stoul(argv[3]), parsePositive(argv[4], "worker timeout"),
+				std::string(argv[1]) == "--restart-worker");
 		if (argc == 2 && std::string(argv[1]) == "--help") {
 			std::cout << "amc_test --testdefinition FILE ... [--list] [--group FILE_STEM] [--test NAME] "
 				"[--repeat COUNT] [--timeout-ms MS] [--junit FILE] [--githash HASH]\n";

@@ -138,6 +138,22 @@ CTest::CTest(PTestIO pTestIO, const std::string& sPackageConfigurationXML, const
 		if (std::string(testNode.attribute("isolation").as_string("process")) != "process")
 			throw std::runtime_error("Only process isolation is supported");
 
+		auto readOverrides = [](pugi::xml_node parent, std::map<std::string, std::string>& values) {
+			for (auto item : parent.children("override")) {
+				const std::string path = item.attribute("path").value();
+				auto value = item.attribute("value");
+				if (path.empty() || !value || !values.emplace(path, value.value()).second)
+					throw std::runtime_error("Missing or duplicate parameter override: " + path);
+			}
+		};
+		readOverrides(testNode, pTestDefinition->overrides);
+		if (auto restart = testNode.child("restart")) {
+			if (restart.next_sibling("restart"))
+				throw std::runtime_error("Only one restart is allowed per test");
+			pTestDefinition->restart = true;
+			readOverrides(restart, pTestDefinition->restartOverrides);
+		}
+
 		auto instanceNodes = testNode.children("instance");
 		for (auto instanceNode : instanceNodes) {
 			auto instanceNameAttrib = instanceNode.attribute("name");
@@ -189,7 +205,7 @@ void onLogMessage(const char* pLogMessage, const char* pSubSystem, LibMCData::eL
 	}
 }
 
-void CTest::executeBlocking(const PTestDefinition& pTestDefinition, uint32_t nTimeoutMS)
+void CTest::executeBlocking(const PTestDefinition& pTestDefinition, uint32_t nTimeoutMS, bool restarting)
 {
 	m_pContext = nullptr;
 	m_pWrapper = nullptr;
@@ -244,6 +260,9 @@ void CTest::executeBlocking(const PTestDefinition& pTestDefinition, uint32_t nTi
 
 	pContext->Log("Parsing package configuration", LibMC::eLogSubSystem::System, LibMC::eLogLevel::Message);
 	pContext->ParseConfiguration(m_sPackageConfigurationXML);
+	const auto& overrides = restarting ? pTestDefinition->restartOverrides : pTestDefinition->overrides;
+	for (const auto& entry : overrides)
+		pContext->SetParameterOverride(entry.first, entry.second);
 
 	{
 		auto sDescription = pTestDefinition->getDescription();

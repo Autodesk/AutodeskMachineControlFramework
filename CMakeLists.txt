@@ -86,6 +86,7 @@ if(INCLUDE_TESTS)
 	add_subdirectory(Tests)
 elseif(INCLUDE_SDK_TESTS)
 	add_subdirectory(Tests/SignalLoadTest)
+	add_subdirectory(Tests/ManufacturingTest)
 endif()
 
 set (CMAKE_CXX_STANDARD 17)
@@ -768,6 +769,8 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operations.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_images.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_journalreader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/PugiXML/pugixml.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/zlib/*.c
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_utils.cpp 
@@ -962,12 +965,15 @@ if(INCLUDE_SDK_TESTS OR INCLUDE_TESTS)
 		COMMAND ${CMAKE_COMMAND} -E copy_if_different
 			"$<TARGET_FILE:amc_test>"
 			"$<TARGET_FILE:libmctest_signalloadtest>"
+			"$<TARGET_FILE:libmctest_manufacturingtest>"
 			"${PROJECT_BINARY_DIR}/Output/${GLOBALGITHASH}_core.data"
 			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/signalloadtest.xml"
 			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/SignalLoadTest/mctest_signalloadtest.cpp"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/manufacturing.xml"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/ManufacturingTest/mctest_manufacturingtest.cpp"
 			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/SignalLoadTest/README.md"
 			"${SDK_TEST_DIR}"
-		DEPENDS amc_test libmctest_signalloadtest create_core_resources
+		DEPENDS amc_test libmctest_signalloadtest libmctest_manufacturingtest create_core_resources
 		VERBATIM
 	)
 endif()

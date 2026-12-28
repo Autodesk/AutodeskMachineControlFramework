@@ -1,6 +1,9 @@
+controls/Runner/DuplicateOverride
+controls/Runner/DuplicateRestart
 controls/Runner/EmptyDefinition
 controls/Runner/ExpectedFailure
 controls/Runner/FailedInstance
+controls/Runner/FailedRestart
 controls/Runner/InvalidExpectation
 controls/Runner/InvalidReference
 controls/Runner/InvalidTimeout
@@ -37,6 +40,11 @@ core/test/the gate opens after a failed request
 core/test/the gate opens after a reply
 core/test/the gate opens when a poll times out
 core/test/toasts hide after the severity duration, errors stay
+manufacturing/manufacturing/DriverRecovery
+manufacturing/manufacturing/ProductionCycle
+manufacturing/manufacturing/ResumeJob
+manufacturing/manufacturing/SafeAbort
+manufacturing/manufacturing/SignalTimeout
 runner/Runner/BadArguments
 runner/Runner/EmptySuite
 runner/Runner/ListWithoutSetup
@@ -48,6 +56,11 @@ runner/Runner/SelectCase
 runner/Runner/SetupError
 runner/Runner/UnwritableReport
 runner/Runner/Watchdog
+sdk/manufacturing/DriverRecovery
+sdk/manufacturing/ProductionCycle
+sdk/manufacturing/ResumeJob
+sdk/manufacturing/SafeAbort
+sdk/manufacturing/SignalTimeout
 sdk/signalloadtest/SignalDelivery
 svelte/test/a long list shows only the first page of entries
 svelte/test/a page past the end shows the last page, e.g. after entries were deleted
@@ -220,6 +233,19 @@ unit/FrontendSnapshot/ReadFrontendStatus
 unit/FrontendSnapshot/UnchangedProducesEmptyPatch
 unit/GeometryUtils/VectorAngles
 unit/GeometryUtils/VectorMath
+unit/ImageData/AlphaChannel
+unit/ImageData/GreyConversion
+unit/ImageData/InclusiveRange
+unit/ImageData/InvalidRegion
+unit/ImageData/MalformedPNG
+unit/ImageData/PNGColor
+unit/ImageData/PNGDepths
+unit/ImageData/PackedLevels
+unit/ImageData/PaddedRows
+unit/ImageData/PixelOrder
+unit/ImageData/RawInputSize
+unit/ImageData/RowConversion
+unit/ImageData/YUY2
 unit/JPEG/DecoderInvalidInput
 unit/JPEG/EncodeDecodeRGB
 unit/JPEG/EncodeGrayUnsupported
@@ -642,6 +668,14 @@ unit/StateControl/WorkerLifecycle
 unit/StateJournal/AliasAndStringErrors
 unit/StateJournal/BasicRecordAndSample
 unit/StateJournal/LifecycleErrors
+unit/StateJournalReader/BeforeFirstChunk
+unit/StateJournalReader/CacheQuota
+unit/StateJournalReader/EmptySession
+unit/StateJournalReader/Envelope
+unit/StateJournalReader/InterruptedWrite
+unit/StateJournalReader/OverlappingChunks
+unit/StateJournalReader/Reopen
+unit/StateJournalReader/SparseChunks
 unit/StreamDownload/IfRangeAndHTTPDate
 unit/StreamDownload/RangeLargeOffsets
 unit/StreamDownload/RangeValidation

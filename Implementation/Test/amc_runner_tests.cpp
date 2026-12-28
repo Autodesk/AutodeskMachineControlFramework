@@ -248,6 +248,34 @@ namespace {
 
 	void systemChecks(CTestReport& report, const char* file)
 	{
+		check(report, "DuplicateOverride", [=] {
+			Simulation s(file);
+			auto item = s.test.append_child("override");
+			item.append_attribute("path") = "pong.test.fault";
+			item.append_attribute("value") = "fail";
+			s.test.append_copy(item);
+			s.reject("SetupError", "duplicate parameter override");
+			s.noStart();
+		});
+		check(report, "DuplicateRestart", [=] {
+			Simulation s(file);
+			s.test.append_child("restart");
+			s.test.append_child("restart");
+			s.reject("SetupError", "Only one restart");
+			s.noStart();
+		});
+		check(report, "FailedRestart", [=] {
+			Simulation s(file);
+			s.removePing();
+			s.parameter("fault", "fail");
+			s.test.child("expect").attribute("state") = "fatalerror";
+			auto item = s.test.append_child("restart").append_child("override");
+			item.append_attribute("path") = "pong.invalid.fault";
+			item.append_attribute("value") = "fail";
+			s.reject("ExecutionError", "GROUP");
+			contains(s.output, "Restarting with the same database");
+			s.stopped("pong");
+		});
 		check(report, "EmptyDefinition", [=] {
 			Simulation s(file);
 			s.root.remove_child(s.test);
@@ -302,7 +330,9 @@ namespace {
 			Simulation s(file);
 			s.removePing();
 			s.parameter("fault", "invalid");
+			s.test.append_child("restart");
 			s.reject("InstanceFailure", "failed instance pong");
+			require(s.output.find("Restarting with the same database") == std::string::npos, "Restart masked a failed worker");
 			contains(s.suite.child("testcase").child_value("system-out"), "Unknown fault: invalid");
 		});
 		check(report, "InvalidExpectation", [=] {

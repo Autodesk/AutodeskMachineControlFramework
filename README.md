@@ -167,6 +167,13 @@ Use the group name to run a matrix locally. For example, from the build director
 
 Use `CManualClock` for single-threaded timing tests. Advancing it moves both elapsed and UTC time. Signal reaction timeouts fire at the deadline, while sessions expire only after the deadline. The worker lifecycle test uses the real clock and waits for a callback before joining the thread.
 
+### Image and journal regression tests
+
+Run `./Output/amc_unittest --group ImageData` or `./Output/amc_unittest --group StateJournalReader` from the build directory. Both groups are mandatory and require no hardware.
+
+* `ImageData` checks channel order, alpha preservation, row strides, cropped transfers, RGB and YUY2 conversion, inclusive rectangles, malformed buffers and PNG round trips. Packed grayscale cases use odd widths to exercise byte boundaries across rows.
+* `StateJournalReader` writes real journal chunks and reopens a temporary SQLite model. Tests cover typed samples, aliases, rounding, time buckets, cache eviction, empty sessions, overlapping timestamps and gaps. The interrupted-write case appends an unindexed partial record and verifies that the last committed sample remains readable.
+
 ### Pull request test quality
 
 Open **Build and Test → Test quality and reliability** for the decision, changed lines, missing cases and slowest tests. The job runs after the native, client, integration and coverage jobs, including when a dependency fails. The C++ runners still execute directly. The two client suites use Node's built-in JUnit reporter.
@@ -253,29 +260,32 @@ The integration maintainers own `ComponentBoundaries`. The group loads the core 
 
 The driver maintainers own `ScanLab_RTC4CommandBuffer/RecordedSequence` and `InterruptedSequence`. A recording sink checks command ordering, duplicate suppression, queue timeout and a simulated disconnect. Hosted jobs use software simulation only. Run hardware-dependent definitions separately in a supervised, isolated environment.
 
-From the repository root, run the signal pilot on Linux with
+The manufacturing simulation uses a controller and a station running in separate state machine threads. A software drive accepts ordered layers and can disconnect before a layer is committed. Five scenarios check normal completion, signal expiry, recovery, safe abort and resuming a paused job after a process restart.
+
+From the repository root, run the hardware-independent simulations on Linux with
 
 ```bash
-DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml
+DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml --testdefinition Tests/manufacturing.xml
 ```
 
 For both suites and a file comparison, use a clean checkout and run
 
 ```bash
-./coverage_linux.sh --testdefinition Tests/signalloadtest.xml
+./coverage_linux.sh --testdefinition Tests/signalloadtest.xml --testdefinition Tests/manufacturing.xml
 ```
 
 The native C++ runner executes the signal simulation twice. Each run checks 100,000 ordered round trips in a separate process with its own temporary directory and database. After coverage capture, the regression suite verifies failure reporting, cleanup, timeouts, missing and duplicated replies, expected terminal states and test selection. The tests run directly without CTest or Python. Linux coverage reporting still uses Python.
 
-The [state machine testing guide](Tests/SignalLoadTest/README.md) explains how to add scenarios, inject faults and set deadlines. The developer package includes the runner, a matching signal plugin, the example sources and the guide in `Testing/`. Shared C++ helpers are in `PluginCpp/amc_test_support.hpp`.
+The [state machine testing guide](Tests/SignalLoadTest/README.md) explains how to add scenarios, inject faults, configure restarts and set deadlines. The developer package includes the runner, both plugins, example sources and the guide in `Testing/`. Shared C++ helpers are in `PluginCpp/amc_test_support.hpp`.
 
 To run without LCOV, start with an existing build tree with the framework headers staged. On Windows, use
 
 ```powershell
 cmake -S . -B build_win64 -DINCLUDE_TESTS=ON
-cmake --build build_win64 --config Release --target amc_test libmctest_signalloadtest libmc libmcdata create_core_resources amc_runner_tests
+cmake --build build_win64 --config Release --target amc_test libmctest_signalloadtest libmctest_manufacturingtest libmc libmcdata create_core_resources amc_runner_tests
 ./build_win64/Output/amc_test.exe --testdefinition Tests/signalloadtest.xml --list
 ./build_win64/Output/amc_test.exe --testdefinition Tests/signalloadtest.xml --test SignalDelivery --repeat 2 --junit build_win64/system-tests.xml
+./build_win64/Output/amc_test.exe --testdefinition Tests/manufacturing.xml --junit build_win64/manufacturing-tests.xml
 ./build_win64/Output/amc_runner_tests.exe --system Tests/signalloadtest.xml --junit build_win64/system-runner-tests.xml
 ```
 

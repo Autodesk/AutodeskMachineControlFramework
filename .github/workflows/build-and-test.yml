@@ -50,10 +50,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov python3
       - name: Run isolated simulations and failure controls
-        run: DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml
+        run: DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml --testdefinition Tests/manufacturing.xml
       - name: Check that the plugin and framework were instrumented
         run: |
           jq -e '.files["Tests/SignalLoadTest/mctest_signalloadtest.cpp"].lines.hit > 0 and
+                 .files["Tests/ManufacturingTest/mctest_manufacturingtest.cpp"].lines.hit > 0 and
                  .files["Implementation/LibMC/libmc_mccontext.cpp"].lines.hit > 0' \
             build_coverage/integration/coverage-summary.json
       - name: Summarize integration coverage
@@ -152,7 +153,7 @@ jobs:
         unzip -q build_linux64/Artifacts/devpackage_linux64.zip -d build_linux64/sdk
         test -f build_linux64/sdk/PluginCpp/amc_test_support.hpp
         cd build_linux64/sdk/Testing
-        ./amc_test --testdefinition signalloadtest.xml --junit sdk-tests.xml
+        ./amc_test --testdefinition signalloadtest.xml --testdefinition manufacturing.xml --junit sdk-tests.xml
 
     - name: Upload SDK simulation results
       if: always() && hashFiles('build_linux64/sdk/Testing/sdk-tests.xml') != ''

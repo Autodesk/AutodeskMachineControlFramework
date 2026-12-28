@@ -49,6 +49,11 @@ namespace AMCUnitTest {
 		LibMCData::PWrapper m_Wrapper = loadLibMCDataInProcess();
 
 	public:
+		const std::filesystem::path& path() const
+		{
+			return m_Directory.path();
+		}
+
 		LibMCData::PDataModel open()
 		{
 			auto model = m_Wrapper->CreateDataModelInstance();

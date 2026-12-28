@@ -39,6 +39,8 @@ if [[ ${#TESTDEFS[@]} -gt 0 ]]; then
 	for def in "${TESTDEFS[@]}"; do
 		if [[ "$def" == "$ROOT_DIR/Tests/signalloadtest.xml" ]]; then
 			TARGETS+=(libmctest_signalloadtest amc_runner_tests)
+		elif [[ "$def" == "$ROOT_DIR/Tests/manufacturing.xml" ]]; then
+			TARGETS+=(libmctest_manufacturingtest)
 		fi
 	done
 fi

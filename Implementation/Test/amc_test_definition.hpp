@@ -56,6 +56,9 @@ namespace AMCTest {
 	public:
 		std::string name;
 		uint32_t timeoutMS = 180000;
+		std::map<std::string, std::string> overrides;
+		bool restart = false;
+		std::map<std::string, std::string> restartOverrides;
 
 		CTestDefinition(const std::string & sDescription);
 		virtual ~CTestDefinition();

@@ -75,7 +75,7 @@ namespace AMCTest {
 			virtual ~CTest();
 						
 			const std::vector<PTestDefinition>& definitions() const { return m_TestDefinitions; }
-			void executeBlocking(const PTestDefinition& definition, uint32_t nTimeoutMS);
+			void executeBlocking(const PTestDefinition& definition, uint32_t nTimeoutMS, bool restarting);
 			
 			void log (const std::string & sMessage);
 			
