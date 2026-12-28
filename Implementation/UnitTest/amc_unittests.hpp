@@ -40,6 +40,11 @@ namespace AMCUnitTest {
 
 
 	class CUnitTests : public CUnitTestFramework {
+	private:
+		void registerDataTests();
+		void registerControlTests();
+		void registerOperationTests();
+		void registerUserServiceTests();
 
 	public:
 

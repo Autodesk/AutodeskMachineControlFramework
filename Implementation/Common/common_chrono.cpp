@@ -149,11 +149,6 @@ namespace AMCCommon {
 #endif
 		}
 
-		uint64_t getAbsoluteMicroseconds()
-		{
-			return m_nStartTimeStampUTC + getElapsedMicroseconds();
-		}
-
 		uint64_t getStartTimeMicroseconds()
 		{
 			return m_nStartTimeStampUTC;
@@ -173,7 +168,7 @@ namespace AMCCommon {
 
 	uint64_t CChrono::getUTCTimeStampInMicrosecondsSince1970()
 	{
-		return m_pChronoImpl->getAbsoluteMicroseconds();
+		return getStartTimeStampInMicrosecondsSince1970() + getElapsedMicroseconds();
 	}
 
 	uint64_t CChrono::getStartTimeStampInMicrosecondsSince1970()

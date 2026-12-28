@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define __AMCTEST_UNITTEST_STATEJOURNAL
 
 #include "amc_unittests.hpp"
+#include "amc_unittests_manualclock.hpp"
 #include "amc_statejournal.hpp"
 #include "amc_statejournalstream.hpp"
 #include "common_utils.hpp"
@@ -72,7 +73,7 @@ namespace AMCUnitTest {
 			LibMCData::PWrapper m_pDataWrapper;
 			LibMCData::PDataModel m_pDataModel;
 			LibMCData::PJournalSession m_pJournalSession;
-			AMCCommon::PChrono m_pChrono;
+			std::shared_ptr<CManualClock> m_pChrono;
 			AMC::PStateJournalStream m_pStream;
 			AMC::PStateJournal m_pJournal;
 		} sStateJournalFixture;
@@ -95,7 +96,7 @@ namespace AMCUnitTest {
 			fixture.m_pDataModel->InitialiseDatabase(sBasePath, LibMCData::eDataBaseType::SqLite, sDatabaseFile);
 
 			fixture.m_pJournalSession = fixture.m_pDataModel->CreateJournalSession();
-			fixture.m_pChrono = std::make_shared<AMCCommon::CChrono>();
+			fixture.m_pChrono = std::make_shared<CManualClock>();
 			fixture.m_pStream = std::make_shared<AMC::CStateJournalStream>(fixture.m_pJournalSession, nullptr, false);
 			fixture.m_pJournal = std::make_shared<AMC::CStateJournal>(fixture.m_pStream, fixture.m_pChrono);
 
@@ -111,17 +112,17 @@ namespace AMCUnitTest {
 
 			fixture.m_pJournal->startRecording();
 
-			AMCCommon::CChrono::sleepMicroseconds(1000);
+			fixture.m_pChrono->advanceMicroseconds(1000);
 			fixture.m_pJournal->updateBoolValue(nBoolID, true);
 			uint64_t nBoolTime = fixture.m_pJournal->getLifeTimeInMicroseconds();
 			assertDoubleRange(fixture.m_pJournal->computeSample("enabled", nBoolTime), 1.0, 1.0, "Bool sample must be 1 after update");
 
-			AMCCommon::CChrono::sleepMicroseconds(1000);
+			fixture.m_pChrono->advanceMicroseconds(1000);
 			fixture.m_pJournal->updateIntegerValue(nIntegerID, 42);
 			uint64_t nIntTime = fixture.m_pJournal->getLifeTimeInMicroseconds();
 			assertDoubleRange(fixture.m_pJournal->computeSample("count", nIntTime), 42.0, 42.0, "Integer sample must match update");
 
-			AMCCommon::CChrono::sleepMicroseconds(1000);
+			fixture.m_pChrono->advanceMicroseconds(1000);
 			fixture.m_pJournal->updateDoubleValue(nDoubleID, 12.3);
 			uint64_t nDoubleTime = fixture.m_pJournal->getLifeTimeInMicroseconds();
 			double dSample = fixture.m_pJournal->computeSample("temperature", nDoubleTime);
@@ -139,7 +140,7 @@ namespace AMCUnitTest {
 
 			fixture.m_pJournal->startRecording();
 
-			AMCCommon::CChrono::sleepMicroseconds(1000);
+			fixture.m_pChrono->advanceMicroseconds(1000);
 			fixture.m_pJournal->updateIntegerValue(nSpeedID, 250);
 			uint64_t nSpeedTime = fixture.m_pJournal->getLifeTimeInMicroseconds();
 			assertDoubleRange(fixture.m_pJournal->computeSample("speed_alias", nSpeedTime), 250.0, 250.0, "Alias sampling must match source variable");

@@ -32,6 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #define __AMCTEST_UNITTEST_TELEMETRY
 
 #include "amc_unittests.hpp"
+#include "amc_unittests_manualclock.hpp"
 #include "amc_telemetry.hpp"
 #include "amc_unittests_libmcdata.hpp"
 #include "common_utils.hpp"
@@ -83,7 +84,7 @@ namespace AMCUnitTest {
 			LibMCData::PWrapper m_pDataWrapper;
 			LibMCData::PDataModel m_pDataModel;
 			LibMCData::PTelemetrySession m_pTelemetrySession;
-			AMCCommon::PChrono m_pChrono;
+			std::shared_ptr<CManualClock> m_pChrono;
 			AMC::PTelemetryWriter m_pWriter;
 			AMC::PTelemetryHandler m_pHandler;
 			std::string m_sBasePath;
@@ -115,7 +116,7 @@ namespace AMCUnitTest {
 			fixture.m_pTelemetrySession = fixture.m_pDataModel->CreateTelemetrySession();
 			fixture.m_sJournalUUID = fixture.m_pDataModel->CreateJournalSession()->GetSessionUUID();
 
-			fixture.m_pChrono = std::make_shared<AMCCommon::CChrono>();
+			fixture.m_pChrono = std::make_shared<CManualClock>();
 			fixture.m_pWriter = std::make_shared<AMC::CTelemetryWriter>(fixture.m_pTelemetrySession, fixture.m_pChrono, bTelemetryEnabled);
 			fixture.m_pHandler = std::make_shared<AMC::CTelemetryHandler>(fixture.m_pWriter);
 
@@ -227,11 +228,11 @@ namespace AMCUnitTest {
 			auto pChannel = createChannel(fixture, "channel5");
 
 			auto pMarker = pChannel->startIntervalMarker(17);
-			AMCCommon::CChrono::sleepMicroseconds(500);
+			fixture.m_pChrono->advanceMicroseconds(500);
 			pMarker->finishMarker();
 
 			assertTrue(pMarker->isFinished());
-			assertTrue(pMarker->getDuration() > 0);
+			assertTrue(pMarker->getDuration() == 500);
 			assertTrue(pChannel->getMaxDurationInMicroseconds() == pMarker->getDuration());
 		}
 
@@ -278,11 +279,12 @@ namespace AMCUnitTest {
 			{
 				auto scope = pChannel->startIntervalScope(99);
 				markerID = scope.getMarkerID();
+				fixture.m_pChrono->advanceMicroseconds(100);
 				assertTrue(markerID > 0);
 			}
 
 			assertTrue(pChannel->getTotalMarkersCreated() == 1);
-			assertTrue(pChannel->getMaxDurationInMicroseconds() > 0);
+			assertTrue(pChannel->getMaxDurationInMicroseconds() == 100);
 		}
 
 		void testScopeMoveConstructor()
@@ -319,11 +321,11 @@ namespace AMCUnitTest {
 			{
 				AMC::CTelemetryScope tempScope(std::move(movedScope));
 				// movedScope is now moved-from and should not finish anything
-				AMCCommon::CChrono::sleepMicroseconds(100);
+				fixture.m_pChrono->advanceMicroseconds(100);
 			}
 			// tempScope should have finished the marker, updating max duration
 			uint64_t maxDurationAfter = pChannel->getMaxDurationInMicroseconds();
-			assertTrue(maxDurationAfter >= maxDurationBefore, "Max duration should be updated when moved scope is destroyed");
+			assertTrue(maxDurationAfter == 100 && maxDurationBefore == 0, "Max duration should be updated when moved scope is destroyed");
 		}
 
 		void testScopeMoveAssignment()
@@ -368,11 +370,11 @@ namespace AMCUnitTest {
 				AMC::CTelemetryScope tempScope = pChannel->startIntervalScope(33333);
 				tempScope = std::move(scope2);
 				// scope2 is now moved-from and should not finish anything
-				AMCCommon::CChrono::sleepMicroseconds(100);
+				fixture.m_pChrono->advanceMicroseconds(100);
 			}
 			// tempScope should have finished the marker, updating max duration
 			uint64_t maxDurationAfter = pChannel->getMaxDurationInMicroseconds();
-			assertTrue(maxDurationAfter >= maxDurationBefore, "Max duration should be updated when moved scope is destroyed");
+			assertTrue(maxDurationAfter == 100 && maxDurationBefore == 0, "Max duration should be updated when moved scope is destroyed");
 		}
 
 		void testTypeMappingRoundTrip()
@@ -430,7 +432,7 @@ namespace AMCUnitTest {
 			auto pChannel = createChannel(fixture, "off_channel");
 			for (uint32_t nIndex = 0; nIndex < 32; nIndex++) {
 				auto scope = pChannel->startIntervalScope(nIndex);
-				AMCCommon::CChrono::sleepMicroseconds(10);
+				fixture.m_pChrono->advanceMicroseconds(10);
 			}
 			pChannel->createInstantMarker(7);
 			fixture.m_pHandler->archiveOldChunksToDB();
@@ -447,11 +449,11 @@ namespace AMCUnitTest {
 			auto pChannel = createChannel(fixture, "off_stats_channel");
 
 			auto pMarker = pChannel->startIntervalMarker(42);
-			AMCCommon::CChrono::sleepMicroseconds(500);
+			fixture.m_pChrono->advanceMicroseconds(500);
 			pMarker->finishMarker();
 
 			assertTrue(pMarker->isFinished(), "Marker should be finished with telemetry disabled");
-			assertTrue(pMarker->getDuration() > 0, "Marker duration should be recorded with telemetry disabled");
+			assertTrue(pMarker->getDuration() == 500, "Marker duration should be recorded with telemetry disabled");
 			assertTrue(pChannel->getMaxDurationInMicroseconds() == pMarker->getDuration(), "Channel max duration should track the marker with telemetry disabled");
 			assertTrue(pChannel->getTotalMarkersCreated() == 1, "Marker count should be tracked with telemetry disabled");
 		}
@@ -465,7 +467,7 @@ namespace AMCUnitTest {
 			try {
 				for (uint32_t nIndex = 0; nIndex < 16; nIndex++) {
 					auto scope = pChannel->startIntervalScope(nIndex);
-					AMCCommon::CChrono::sleepMicroseconds(10);
+					fixture.m_pChrono->advanceMicroseconds(10);
 				}
 			}
 			catch (...) {

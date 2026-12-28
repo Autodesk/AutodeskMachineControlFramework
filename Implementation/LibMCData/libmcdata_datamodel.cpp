@@ -157,6 +157,11 @@ void CDataModel::InitialiseDatabase(const std::string & sDataDirectory, const Li
     m_eDataBaseType = dataBaseType;
 
     auto sJournalBasePath = m_pStorageState->getJournalBasePath(m_sTimeFileName);
+    // A restart within the same second must not reopen an existing session's
+    // journal or reuse its data and telemetry chunks.
+    if (AMCCommon::CUtils::fileOrPathExistsOnDisk(sJournalBasePath + m_pStorageState->getJournalFileName(m_sTimeFileName)))
+        m_sTimeFileName += "_" + m_sSessionUUID;
+
     auto sJournalName = m_pStorageState->getJournalFileName(m_sTimeFileName);
     auto sJournalChunkBaseName = m_pStorageState->getJournalChunkBaseName(m_sTimeFileName);
     auto sTelemetryChunkBaseName = m_pStorageState->getTelemetryChunkBaseName(m_sTimeFileName);;

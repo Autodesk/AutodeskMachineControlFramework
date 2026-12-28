@@ -47,6 +47,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <thread>
 #include <future>
 
+namespace AMCUnitTest { class CStateMachineFixture; }
+
 namespace AMC {
 	
 	class CStateMachineInstance;
@@ -54,6 +56,8 @@ namespace AMC {
 
 
 	class CStateMachineInstance {
+		// Run synchronous test steps without exposing a second thread entry point.
+		friend class AMCUnitTest::CStateMachineFixture;
 	private:
 
 		// Functions in thread context

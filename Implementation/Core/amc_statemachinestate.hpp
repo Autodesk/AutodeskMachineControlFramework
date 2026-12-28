@@ -36,7 +36,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <vector>
 #include <string>
 #include <memory>
-#include <map>
+#include <set>
 #include "common_chrono.hpp"
 
 #include "libmcplugin_dynamic.hpp"
@@ -61,8 +61,9 @@ namespace AMC {
 	private:
 		std::string m_sName;
 		std::string m_sInstanceName;
-		std::map <std::string, PStateMachineState> m_OutStates;
-		std::vector <PStateMachineState> m_OutStateList;
+		// The instance owns states. Transition edges can form cycles, including self-loops.
+		std::set<std::string> m_OutStates;
+		std::vector<std::string> m_OutStateList;
 
 		AMCCommon::PChrono m_pGlobalChrono;
 		PTelemetryChannel m_pTelemetryExecutionChannel;

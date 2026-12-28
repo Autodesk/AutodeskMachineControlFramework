@@ -94,8 +94,7 @@ namespace AMC {
 		if (nIndex >= m_OutStateList.size())
 			throw ELibMCCustomException(LIBMC_ERROR_INVALIDINDEX, m_sName);
 
-		auto pOutState = m_OutStateList[nIndex];
-		return pOutState->getName();
+		return m_OutStateList[nIndex];
 	}
 
 
@@ -116,8 +115,8 @@ namespace AMC {
 			throw ELibMCCustomException(LIBMC_ERROR_DUPLICATEOUTSTATE, sName);
 
 
-		m_OutStates.insert(std::make_pair (sName, pState));
-		m_OutStateList.push_back(pState);
+		m_OutStates.insert(sName);
+		m_OutStateList.push_back(sName);
 	}
 
 	bool CStateMachineState::hasOutState(std::string sName)

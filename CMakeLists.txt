@@ -759,6 +759,10 @@ set(UNITTEST_RUNNER_SRC
 file(GLOB UNITTEST_SRC
 	${UNITTEST_RUNNER_SRC}
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_libmcdata.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_control.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operations.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/PugiXML/pugixml.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/zlib/*.c
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_utils.cpp 
@@ -784,7 +788,7 @@ add_executable(amc_unittest ${UNITTEST_SRC})
 add_dependencies(amc_unittest copy_distribution_libraries)
 
 if (MSVC)
-	# amc_unittests.cpp includes every test group and exceeds the default section limit of an object file.
+	# Large test groups can exceed the default section limit of an object file.
 	target_compile_options(amc_unittest PRIVATE /bigobj)
 endif()
 

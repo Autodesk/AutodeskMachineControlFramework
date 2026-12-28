@@ -143,6 +143,20 @@ From the build directory, list cases without initializing fixtures, then run a g
 
 Names are exact and case sensitive. Use the JUnit `classname` as the group and `name` as the test. A test name alone selects all matching groups. An empty selection or an unknown option fails. The XML records case durations in seconds, mandatory or optional status, and whether filters were active.
 
+### Control, revision and user service tests
+
+The regular and instrumented PR jobs run these mandatory groups through `amc_unittest`. Each group creates isolated fixtures. Database tests use temporary SQLite files and the in-process LibMCData library. No machine plugin, external database or hardware is required.
+
+| Group | Owner | Behavior under test | Example regression caught |
+| --- | --- | --- | --- |
+| `StateControl` | Control maintainers | State transitions, previous state, self-loops, worker shutdown, error logs, signal delivery and timeouts | `UndeclaredTransition` fails if the transition check is bypassed. `SignalDelivery` fails if a claim leaves the signal queued. |
+| `OperationRevisions` | Data maintainers | Field and UUID diagnostics, concurrent edits, explicit overwrite, immutable snapshots, storage conflicts, restart and factory recovery | `ConcurrentEdits` fails if both editors can publish from the same base. |
+| `UserService` | API maintainers | Role boundaries, self-service, minimum managers, the users endpoint, session activity and revocation | `MinimumManagers` fails if a change leaving exactly the required number is refused. `SessionExpiry` fails if cleanup expires a session at the timeout instead of one microsecond later. |
+
+Use the group name to run a matrix locally. For example, from the build directory, run `./Output/amc_unittest --group OperationRevisions`. To verify a rule change, run the corresponding case before and after the change. Check the persisted state or session activity as well as the reported error. The concurrent edit test accepts either writer as the winner and requires exactly one conflict.
+
+Use `CManualClock` for single-threaded timing tests. Advancing it moves both elapsed and UTC time. Signal reaction timeouts fire at the deadline, while sessions expire only after the deadline. The worker lifecycle test uses the real clock and waits for a callback before joining the thread.
+
 ### Measuring coverage on Linux
 
 Use a checkout with the full Git history, the Linux build dependencies, Python 3.10+ and LCOV 2.x with genhtml. From the repository root, run
