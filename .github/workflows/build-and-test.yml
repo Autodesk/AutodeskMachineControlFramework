@@ -26,6 +26,14 @@ jobs:
       # Both test scripts use Node's built-in runner and local sources only.
       - run: npm test
         working-directory: Client/${{ matrix.directory }}
+        env:
+          NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=client-tests.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-${{ matrix.directory }}
+          path: Client/${{ matrix.directory }}/client-tests.xml
+          if-no-files-found: error
 
   integration:
     name: Signal simulation and integration coverage
@@ -179,6 +187,7 @@ jobs:
       run: |
         python3 -B DevTools/test_coverage_summary.py
         python3 -B DevTools/test_coverage_site.py
+        python3 -B DevTools/test_quality_checks.py
 
     - name: Find a successful push baseline for the merge base
       if: github.event_name != 'workflow_dispatch'
@@ -260,11 +269,50 @@ jobs:
           echo "eligible=true" >> "$GITHUB_OUTPUT"
         fi
 
+  quality:
+    name: Test quality and reliability
+    outputs:
+      artifact: test-quality-${{ github.run_attempt }}
+    if: always() && !cancelled()
+    needs: [client, build-and-test, integration, coverage, coverage-reach]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/reports
+      - name: Assess test outcomes, coverage and first attempts
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUALITY_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          export QUALITY_STARTED=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          python3 -B DevTools/test_quality.py "$RUNNER_TEMP/reports" "$RUNNER_TEMP/quality" --github
+      - name: Summarize quality findings
+        if: always() && !cancelled()
+        run: cat "$RUNNER_TEMP/quality/quality.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: test-quality-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/quality
+          if-no-files-found: error
+
   pages:
-    needs: [build-and-test, coverage]
+    needs: [build-and-test, coverage, quality]
     if: github.ref == 'refs/heads/develop' && github.event_name != 'pull_request' && needs.coverage.outputs.publishable == 'true'
     permissions:
       contents: read
       pages: write
       id-token: write
     uses: ./.github/workflows/deploy.yml
+    with:
+      quality-artifact: ${{ needs.quality.outputs.artifact }}

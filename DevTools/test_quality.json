@@ -1,0 +1,18 @@
+{
+  "enforce": false,
+  "min_changed_lines": 10,
+  "changed_percent": 80,
+  "max_drop_pp": 0.2,
+  "slow_seconds": 5,
+  "critical_paths": [
+    "Implementation/Core/amc_statemachine*",
+    "Implementation/Core/amc_state*.cpp",
+    "Implementation/Core/amc_access*",
+    "Implementation/Core/amc_usermanagement*",
+    "Implementation/Core/amc_operationsequence*",
+    "Implementation/LibMCData/libmcdata_operationsequencestore.*",
+    "Implementation/API/amc_api_handler_users.*",
+    "Implementation/API/amc_api_usermanagementservice.*"
+  ],
+  "quarantines": []
+}

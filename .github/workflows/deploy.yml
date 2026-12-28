@@ -1,9 +1,13 @@
 name: Deploy website and public coverage
 
-# Build and Test calls this workflow only after both jobs pass on develop.
+# Build and Test calls this workflow only after the quality checks pass on develop.
 # To republish, manually run Build and Test on develop.
 on:
   workflow_call:
+    inputs:
+      quality-artifact:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -30,6 +34,11 @@ jobs:
         with:
           name: coverage-report
           path: build_coverage
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.quality-artifact }}
+          path: ${{ runner.temp }}/quality
 
       - id: pages
         uses: actions/configure-pages@v5
@@ -58,6 +67,7 @@ jobs:
             *) echo "::error::Failed to read coverage history (HTTP $status)" ; exit 1 ;;
           esac
           python3 -B DevTools/coverage_site.py --input build_coverage --output Documentation/Website/coverage \
+            --reliability "$RUNNER_TEMP/quality/reliability.json" \
             --history "$history" --revision "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"
 
       - uses: actions/upload-pages-artifact@v3

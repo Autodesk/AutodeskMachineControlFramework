@@ -2,7 +2,7 @@
 
 const $ = selector => document.querySelector(selector);
 const {view, root} = document.documentElement.dataset;
-const {history: runs, modules, repository, warnings} = JSON.parse($("#data").textContent);
+const {history: runs, modules, repository, warnings, samples} = JSON.parse($("#data").textContent);
 const latest = runs.at(-1);
 const repo = "https://github.com/" + repository;
 const labels = {lines: "Lines", functions: "Functions", branches: "Branches"};
@@ -36,7 +36,7 @@ function svgNode(parent, tag, attributes) {
   return node;
 }
 
-for (const key of [...metrics, "tests"]) {
+for (const key of view === "Reliability" ? [] : [...metrics, "tests"]) {
   const card = element("div", $("#metrics"), undefined, "metric");
   card.style.setProperty("--accent", accent(key));
   const copy = element("div", card);
@@ -220,5 +220,102 @@ function historyView() {
   draw();
 }
 
-if (view === "History") historyView();
+function reliabilityView() {
+  $("#heading").textContent = "Test reliability";
+  $("#filter").hidden = true;
+  $(".branch").textContent = "28 days";
+  $("#table-title").textContent = "First attempts";
+  $("#count").textContent = samples.length;
+  $("#alternate").href = "../history/index.html";
+  $("#alternate").textContent = "Coverage history →";
+  $("footer div").textContent = "Updated with eligible develop publications. Open a workflow run for individual test results.";
+  $("#note").textContent = samples.length
+    ? "Retries never replace the first result. Partial runs include only reported cases. Skips are excluded from the failure rate."
+    : "No first attempts available yet. Run Build and Test to collect reliability data.";
+  const sum = key => samples.reduce((n, row) => n + row[key], 0);
+  const tested = sum("executed"), failed = sum("failed"), recovered = sum("recovered");
+  const prs = samples.filter(row => row.pr && row.seconds !== null);
+  const durations = prs.map(row => row.seconds).sort((a, b) => a - b);
+  const time = seconds => seconds === null ? "N/A" : Math.floor(seconds/60) + "m " + (seconds%60) + "s";
+  const rate = (n, d) => d ? (100*n/d).toFixed(2) + "%" : "N/A";
+  for (const [label, value, note, key] of [
+    ["First-run failure rate", rate(failed, tested), fmt(failed) + " / " + fmt(tested) + " results", "lines"],
+    ["Recovered on retry", fmt(recovered), "Case failures followed by a pass", "functions"],
+    ["PR time · p95", time(durations[Math.ceil(.95*prs.length)-1] ?? null), fmt(prs.length) + " PRs to assessment", "branches"],
+    ["Runs observed", fmt(samples.length), fmt(samples.filter(row => !row.complete).length) + " partial runs", "tests"]
+  ]) {
+    const card = element("div", $("#metrics"), undefined, "metric");
+    card.style.setProperty("--accent", accent(key));
+    const copy = element("div", card);
+    element("div", copy, label, "label");
+    element("strong", copy, value);
+    element("small", copy, note);
+  }
+  const header = element("tr", $("thead"));
+  for (const label of ["Started (UTC)", "Run", "Results", "Failed", "Recovered", "To assessment"]) {
+    element("th", header, label).scope = "col";
+  }
+  const when = row => new Date(row.started).toISOString().slice(0, 16).replace("T", " ");
+  for (const item of [...samples].reverse()) {
+    const row = element("tr", $("tbody"));
+    element("td", row, when(item));
+    const title = item.run ? (item.pr ? "PR · " : "") + "#" + item.run : "Local replay";
+    const cell = element("td", row);
+    const label = title + (item.complete ? "" : " · partial");
+    if (item.run) element("a", cell, label).href = repo + "/actions/runs/" + item.run;
+    else cell.textContent = label;
+    element("td", row, fmt(item.executed));
+    element("td", row, fmt(item.failed), item.failed ? "failure" : "");
+    element("td", row, fmt(item.recovered));
+    element("td", row, time(item.seconds));
+  }
+  if (!samples.length) return;
+  $("#chart").hidden = false;
+  $("#chart h2").textContent = "Recent workflow runs";
+  let selected = "Failures";
+  function draw() {
+    const plot = $("#plot");
+    plot.replaceChildren();
+    for (const button of $(".tabs").children) button.setAttribute("aria-pressed", String(selected === button.value));
+    const timing = selected === "PR time";
+    const data = timing ? prs : samples;
+    if (!data.length) {
+      element("p", plot, "No timed pull requests in this window.");
+      return;
+    }
+    const width = Math.max(220, plot.clientWidth - 48);
+    const svg = svgNode(plot, "svg", {viewBox:"0 0 "+width+" 218", role:"img", "aria-label":selected+" by first attempt"});
+    const step = (width-54)/data.length;
+    const value = row => timing ? row.seconds/60 : row.failed;
+    const max = Math.max(1, Math.ceil(Math.max(...data.map(value))));
+    plot.style.setProperty("--accent", accent(timing ? "branches" : "lines"));
+    for (const tick of new Set([0, Math.ceil(max/2), max])) {
+      const y = 178-152*tick/max;
+      svgNode(svg, "line", {x1:42, x2:width-8, y1:y, y2:y});
+      svgNode(svg, "text", {x:36, y:y+4, "text-anchor":"end"}).textContent = tick;
+    }
+    data.forEach((item, index) => {
+      const height = Math.max(3, value(item)*152/max);
+      const bar = Math.min(42, step*.72);
+      const rect = svgNode(svg, "rect", {x:42+step*(index+.5)-bar/2, y:178-height,
+        width:bar, height, rx:2, class:!timing && item.failed ? "incident" : ""});
+      svgNode(rect, "title", {}).textContent = when(item) + " · " +
+        (timing ? time(item.seconds) : fmt(item.failed)+" failures");
+    });
+    svgNode(svg, "text", {x:42, y:204}).textContent = when(data[0]).slice(0,10);
+    if (data.length > 1) svgNode(svg, "text", {x:width-8, y:204, "text-anchor":"end"}).textContent = when(data.at(-1)).slice(0,10);
+    element("p", plot, timing ? "Minutes from PR workflow creation to the quality assessment." :
+      "Failed cases per first attempt. A teal mark indicates zero reported failures.");
+  }
+  for (const label of ["Failures", "PR time"]) {
+    const button = element("button", $(".tabs"), label);
+    button.value = label;
+    button.onclick = () => { selected = label; draw(); };
+  }
+  window.addEventListener("resize", draw);
+  draw();
+}
+
+if (view === "Reliability") reliabilityView();
+else if (view === "History") historyView();
 else overview();

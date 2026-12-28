@@ -122,7 +122,24 @@ def badge(label, value, color):
 </g></svg>"""
 
 
-def build(source, output, revision, repository, previous):
+def public_runs(rows):
+    """Keep case identities, logs and exception details out of the public site."""
+    result = []
+    seen = set()
+    for row in rows:
+        clean = {key: number(row[key]) for key in ("run", "executed", "failed", "recovered")}
+        require(clean["run"] not in seen and clean["recovered"] <= clean["failed"] <= clean["executed"],
+                "Inconsistent first-attempt counters")
+        seen.add(clean["run"])
+        start = datetime.fromisoformat(row["started"].replace("Z", "+00:00"))
+        require(start.tzinfo is not None, "Missing run timezone")
+        require(type(row["pr"]) is bool and type(row["complete"]) is bool, "Invalid run flags")
+        duration = number(row["seconds"]) if row["seconds"] is not None else None
+        result.append(dict(clean, started=start.isoformat(), pr=row["pr"], complete=row["complete"], seconds=duration))
+    return sorted(result, key=lambda row: row["started"])
+
+
+def build(source, output, revision, repository, previous, reliability=()):
     require(re.fullmatch(r"[\w.-]+/[\w.-]+", repository), "Invalid repository")
     report = json.loads((source / "coverage-summary.json").read_text(encoding="utf-8"))
     current = snapshot(report, revision)
@@ -147,9 +164,13 @@ def build(source, output, revision, repository, previous):
     for filename in ("dashboard.css", "dashboard.js"):
         shutil.copyfile(ASSETS / filename, output / filename)
     template = (ASSETS / "index.html").read_text(encoding="utf-8")
-    for view, folder, prefix in [("Overview", output, ""), ("History", output / "history", "../")]:
+    samples = public_runs(reliability)
+    for view, folder, prefix in [("Overview", output, ""), ("History", output / "history", "../"),
+                                 ("Reliability", output / "reliability", "../")]:
         folder.mkdir(exist_ok=True)
         payload = data if view == "Overview" else {"repository": repository, "history": history}
+        if view == "Reliability":
+            payload = {"repository": repository, "history": [current], "samples": samples}
         markup = template.replace("@VIEW@", view).replace("@ROOT@", prefix)
         markup = markup.replace("@DATA@", json.dumps(payload, separators=(",", ":")).replace("<", r"\u003c"))
         (folder / "index.html").write_text(markup, encoding="utf-8")
@@ -171,7 +192,9 @@ if __name__ == "__main__":
     parser.add_argument("--revision", required=True, help="Expected full commit SHA")
     parser.add_argument("--repository", required=True, help="GitHub owner/repository")
     parser.add_argument("--history", type=Path, help="Previously published history.json")
+    parser.add_argument("--reliability", type=Path, help="Aggregate first attempts from the quality job")
     args = parser.parse_args()
     previous = json.loads(args.history.read_text(encoding="utf-8")) if args.history else []
-    build(args.input, args.output, args.revision, args.repository, previous)
+    samples = json.loads(args.reliability.read_bytes()) if args.reliability else []
+    build(args.input, args.output, args.revision, args.repository, previous, samples)
     print(f"Built public coverage for {args.revision[:8]} in {args.output}")

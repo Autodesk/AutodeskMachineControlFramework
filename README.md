@@ -167,15 +167,56 @@ Use the group name to run a matrix locally. For example, from the build director
 
 Use `CManualClock` for single-threaded timing tests. Advancing it moves both elapsed and UTC time. Signal reaction timeouts fire at the deadline, while sessions expire only after the deadline. The worker lifecycle test uses the real clock and waits for a callback before joining the thread.
 
+### Pull request test quality
+
+Open **Build and Test → Test quality and reliability** for the decision, changed lines, missing cases and slowest tests. The job runs after the native, client, integration and coverage jobs, including when a dependency fails. The C++ runners still execute directly. The two client suites use Node's built-in JUnit reporter.
+
+| Check | Initial policy |
+| --- | --- |
+| Required job fails or is skipped, a report is missing or invalid, a case is skipped, or a required case fails, disappears or becomes optional | Block |
+| Regular and instrumented unit registrations differ, the PR diff is stale or mandatory instrumentation is missing | Block |
+| At least 10 measured executable production lines change | Flag coverage below 80% |
+| 1–9 measured lines change | Review the individual misses. Zero measured lines gives N/A |
+| Production line coverage drops more than 0.2 percentage points against a comparable successful baseline | Flag the drop. Without a comparable baseline the change is N/A |
+| A changed file falls outside the trace or a critical change lacks test evidence | Flag for review |
+
+For changes to state control, operation revisions or user access, include two distinct passing mandatory unit cases in the PR body before the run starts. Use exact names on separate lines, for example
+
+```text
+Positive test: StateControl/DeclaredTransition
+Negative test: StateControl/UndeclaredTransition
+```
+
+CI checks the names against the run. Reviewers verify that the assertions cover both outcomes of the changed rule. The path patterns and thresholds live in [test_quality.json](DevTools/test_quality.json). For the first four weeks, review the advisory findings weekly, including small diffs, false positives and the number of comparable PRs. After calibration, enable PR enforcement of the flagged checks by changing `enforce` to `true` in a reviewed change. There is no automatic switch. Requiring the job for merges is a separate branch protection setting.
+
+The [required inventory](DevTools/required_tests.txt) protects individual test identities. Compare it with `observed-tests.txt` from a complete passing run when adding or renaming tests. Update the inventory in the same PR and explain any removals. The instrumented unit suite must match the regular suite and needs no duplicate entries.
+
+### Test reliability
+
+Each `test-quality-N` artifact records attempt N in `sample.json`, with a readable `quality.md` and per-case statistics in `quality.json`. The [reliability dashboard](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/reliability/) publishes aggregate results on the next eligible `develop` deployment. Open the linked workflow run for case names and diagnostics.
+
+* The rolling 28-day window uses available artifacts from the latest 50 workflow runs, searching up to 600 recent artifacts. Older runs without samples cannot be reconstructed. Missing history produces a warning if retrieval fails.
+* First-attempt failure rates count failures and errors among executed cases. Partial runs contribute reported cases only. Regular and instrumented results are separate. A later pass in the same run counts as a recovery and preserves the original failure. A case with both failures and passes is marked intermittent for investigation.
+* The nearest-rank 95th percentile uses passing first attempts for case timings and workflow creation to the start of assessment for PR durations. Cases taking at least five seconds are flagged for weekly review.
+* Optional unit failures remain visible. A temporary quarantine tracks an existing optional case in `quarantines` using `case` (exact `unit/Group/Name`), `owner`, `issue` (e.g. `#123`), `start` and `expires` (UTC dates in YYYY-MM-DD). The expiry date is exclusive and at most 14 days after the start. Fix and remove the entry before expiry. Invalid or expired entries block CI. Quarantine never skips execution or excuses a mandatory failure.
+
+To replay downloaded reports locally, use a fresh directory and the revision recorded in `coverage-report/coverage-summary.json`. This offline check omits GitHub job status, PR metadata and historical lookups.
+
+```bash
+gh run download RUN_ID --dir build_coverage/reports
+python3 -B DevTools/test_quality.py build_coverage/reports build_coverage/quality --revision TESTED_SHA
+python3 -B -m unittest discover -s DevTools -p 'test_*.py'
+```
+
 ### Public unit test coverage
 
 The [dashboard](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/) shows the latest published `develop` revision, passing tests and production coverage. Search for a module or file to open its annotated source. The [full LCOV report](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/latest/) also includes test code, so its totals differ from the dashboard and badges.
 
 The [history](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/history/) starts with the first publication. Each successful publication reads the previous totals from `coverage/history.json` on Pages and replaces any entry for the same commit. The graph separates measurements when the toolchain or filters change. Only the latest report retains source pages.
 
-**Build and Test** validates eligible reports on pull requests and keeps their results in Actions artifacts. On `develop`, after both build and coverage jobs succeed, the workflow publishes the project website and coverage together if the tested commit is still current. Failed or ineligible runs leave the previous site in place. To republish, run **Build and Test** manually on `develop`. If restoring the history fails, check the deployed JSON before retrying.
+**Build and Test** validates eligible reports on pull requests and keeps their results in Actions artifacts. On `develop`, after all required jobs and quality checks succeed, the workflow publishes the project website and coverage together if the tested commit is still current. Failed or ineligible runs leave the previous site in place. To republish, run **Build and Test** manually on `develop`. If restoring the history fails, check the deployed JSON before retrying.
 
-To preview an eligible report from a clean checkout after running `./coverage_linux.sh`, choose a new output directory and open its `index.html`. The command reads the GitHub repository from `origin`. For other remote names, pass `--repository OWNER/REPO` directly. The optional `--history` argument accepts a previously published `history.json`.
+To preview an eligible report from a clean checkout after running `./coverage_linux.sh`, choose a new output directory and open its `index.html`. The command reads the GitHub repository from `origin`. For other remote names, pass `--repository OWNER/REPO` directly. The optional `--history` argument accepts a previously published `history.json`. Add `--reliability build_coverage/quality/reliability.json` to include replay results.
 
 ```bash
 repository=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#/$##; s#\.git$##')

@@ -126,4 +126,16 @@ footer a {white-space:nowrap; font-weight:600}
   .tabs {align-self:flex-start}
   #plot {padding:0 13px 15px}
 }
+[data-view="Reliability"] .metric {border-top:3px solid var(--accent)}
+[data-view="Reliability"] .metric strong {font-size:clamp(23px,3vw,32px)}
+[data-view="Reliability"] .failure {color:#b43f26;font-weight:650}
+[data-view="Reliability"] #plot rect {fill:var(--accent)}
+[data-view="Reliability"] #plot .incident {fill:#c3482d}
+[data-view="Reliability"] #plot rect:hover {opacity:.72}
+@media(max-width:480px) {
+  .bar {flex-wrap:wrap;gap:0}
+  .brand {margin-top:10px}
+  nav {width:100%;justify-content:space-between}
+  nav a {padding-block:10px}
+}
 @media(max-width:370px) {.metric svg {display:none}}

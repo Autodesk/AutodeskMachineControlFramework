@@ -49,10 +49,10 @@ class CoverageSiteTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    def build(self, previous=None, folder="public"):
+    def build(self, previous=None, folder="public", reliability=()):
         (self.root / "coverage-summary.json").write_text(json.dumps(self.report), encoding="utf-8")
         output = self.root / folder
-        site.build(self.root, output, self.revision, self.repo, [] if previous is None else previous)
+        site.build(self.root, output, self.revision, self.repo, [] if previous is None else previous, reliability)
         return json.loads((output / "history.json").read_text(encoding="utf-8"))
 
     def test_production_metrics_combined_source_and_badges(self):
@@ -72,6 +72,17 @@ class CoverageSiteTests(unittest.TestCase):
         for badge, value in [("lines", "50.0%"), ("branches", "50.0%"), ("tests", "2 passed")]:
             svg = ElementTree.parse(self.output / "badges" / (badge + ".svg"))
             self.assertIn(value, svg.getroot().get("aria-label"))
+
+    def test_reliability_page_includes_only_aggregate_results(self):
+        self.build(reliability=[dict(run=123, started="2026-12-28T17:00:00Z", seconds=90,
+                                     pr=True, complete=False, executed=25, failed=2, recovered=1,
+                                     cases=["PrivateCase"], logs="PrivateError")])
+        page = (self.output / "reliability/index.html").read_text(encoding="utf-8")
+        self.assertIn('../dashboard.js', page)
+        self.assertIn('"recovered":1', page)
+        self.assertIn('"complete":false', page)
+        self.assertNotIn("PrivateCase", page)
+        self.assertNotIn("PrivateError", page)
 
     def test_omit_unrelated_artifacts_and_normalize_legacy_paths(self):
         for name in ("cmd_line", "lcov.log", "tests.xml", "raw.info", "extra.js",
