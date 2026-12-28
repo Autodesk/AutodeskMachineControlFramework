@@ -1,12 +1,9 @@
-name: Deploy static site to GitHub Pages
+name: Deploy website and public coverage
 
+# Build and Test calls this workflow only after both jobs pass on develop.
+# To republish, manually run Build and Test on develop.
 on:
-  push:
-    branches: [ "develop" ]     # or "main" – pick your branch
-    paths:
-      - "Documentation/Website/**"
-      - ".github/workflows/deploy.yml"
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -14,23 +11,71 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: true
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/develop' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      # Upload your static site folder directly
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+          path: build_coverage
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Assemble one site with the previous measurement history
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          history="$RUNNER_TEMP/history.json"
+          read_public_file() {
+            curl --silent --show-error --retry 3 --max-time 30 --proto '=https' \
+              --output "$2" --write-out '%{http_code}' \
+              "${SITE_URL%/}/coverage/$1?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          }
+          status=$(read_public_file history.json "$history")
+          case "$status" in
+            200) jq -e 'type == "array" and length > 0' "$history" > /dev/null ;;
+            404)
+              if [[ "$(read_public_file index.html /dev/null)" != 404 ]]; then
+                echo "::error::Cannot restore history for the existing dashboard"
+                exit 1
+              fi
+              echo "First publication"
+              echo '[]' > "$history"
+              ;;
+            *) echo "::error::Failed to read coverage history (HTTP $status)" ; exit 1 ;;
+          esac
+          python3 -B DevTools/coverage_site.py --input build_coverage --output Documentation/Website/coverage \
+            --history "$history" --revision "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: Documentation/Website
 
-      # Publish to Pages
+      - name: Check that the tested revision is still the develop tip
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/branches/develop" --jq .commit.sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping superseded revision $GITHUB_SHA"
+          fi
+
       - id: deployment
+        if: steps.tip.outputs.current == 'true'
         uses: actions/deploy-pages@v4

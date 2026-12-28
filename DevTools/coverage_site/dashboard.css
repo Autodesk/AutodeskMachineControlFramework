@@ -1,0 +1,129 @@
+:root {
+  --ink:#142c43; --sub:#50677b; --border:#dce4ec; --track:#eaf0f5;
+  --lines:#00867e; --functions:#3274ce; --branches:#8059c2; --tests:#16814c;
+  --link:#125baf;
+  font:15px/1.5 "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  color:var(--ink); background:#f4f7fa; font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,h2 {margin:0}
+[hidden] {display:none!important}
+a {color:var(--link); text-decoration:none}
+a:hover {text-decoration:underline}
+button,input {font:inherit; color:inherit}
+button {border:0; background:none; padding:0; cursor:pointer}
+:focus-visible {outline:3px solid #65abf5; outline-offset:3px}
+svg {fill:none; stroke:currentColor; stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round}
+.wrap {width:min(1176px,92%); margin:auto}
+header {background:white; border-bottom:1px solid var(--border)}
+.bar,.brand,nav,.github,.meta,.branch,.title,.button,.toolbar,.metric,.measure,footer,.tabs {display:flex; align-items:center}
+.bar {gap:44px}
+.brand {color:var(--ink); font-size:21px; font-weight:750; letter-spacing:-.7px; gap:9px}
+.brand svg {stroke:none}
+.brand span {font-size:14px; letter-spacing:0; font-weight:500; color:var(--sub); margin-left:6px; border-left:1px solid #c9d4df; padding-left:15px}
+.brand:hover,nav a:hover,.button:hover {text-decoration:none}
+nav {margin-left:auto; gap:32px}
+nav a,.github {font-size:14px; font-weight:600; color:var(--sub)}
+nav a {padding:24px 2px 21px; border-bottom:3px solid transparent}
+nav a[aria-current] {color:var(--link); border-color:var(--link)}
+.github {border-left:1px solid var(--border); padding-left:28px; gap:6px}
+.title,footer,.toolbar {justify-content:space-between; gap:18px}
+.title {margin:34px 0 24px}
+h1 {font-size:clamp(28px,3vw,38px); line-height:1.2; letter-spacing:-1.3px; font-weight:700}
+.meta {margin-top:11px; gap:13px; font-size:13px; color:var(--sub); flex-wrap:wrap}
+.branch,#revision,td a.commit {font:13px/1.5 Consolas,monospace}
+.branch {color:#31506e; gap:6px; padding:2px 8px; background:#e2ebf4; border-radius:5px}
+.meta time {border-left:1px solid #cdd9e4; padding-left:13px}
+.button {background:#123a60; color:white; padding:11px 18px; border-radius:8px; font-size:14px; font-weight:600; gap:14px}
+.button:hover {background:#1b5082}
+.button span,.github span {font-size:18px; line-height:1}
+#metrics {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px}
+.metric,section {background:white; border:1px solid var(--border); border-radius:13px; box-shadow:0 2px 4px #0f375006}
+.metric {justify-content:space-between; padding:21px 22px; gap:8px}
+.metric .label {color:var(--sub); font-weight:600; font-size:14px}
+.metric strong {display:block; font-size:34px; letter-spacing:-1px; line-height:1.5}
+.metric small {display:block; color:var(--sub); font-size:13px}
+.metric svg {width:clamp(50px,5.3vw,71px); flex-shrink:0; stroke-width:6.5; color:var(--accent)}
+.metric svg circle:first-child {stroke:var(--track)}
+.metric svg circle+circle {stroke:currentColor}
+.metric svg path {stroke-width:4}
+section {margin-top:24px; overflow:hidden}
+.toolbar {padding:19px 24px; min-height:74px}
+h2 {display:inline; font-size:19px; letter-spacing:-.4px; font-weight:650}
+.count {display:inline-block; margin-left:9px; font-size:12px; font-weight:650; color:var(--sub); background:var(--track); border-radius:20px; padding:1px 9px; vertical-align:2px}
+#filter {position:relative; color:var(--sub)}
+#filter svg {position:absolute; left:12px; top:10px}
+input {display:block; border:1px solid #cfdbe6; background:#fbfcfe; border-radius:7px; padding:8px 10px 8px 39px; width:235px; line-height:20px; font-size:14px}
+input::placeholder {color:#63768a}
+.scroll {overflow:auto}
+table {border-collapse:collapse; text-align:left; width:100%; min-width:765px; white-space:nowrap; font-size:14px}
+th,td {padding:14px 22px; border-top:1px solid #e4ebf2}
+th {background:#f7f9fc; padding-block:10px; font-size:13px; font-weight:600; color:var(--sub)}
+th button:hover,th[aria-sort] {color:var(--link)}
+th button span {margin-left:7px; color:#7a8c9f}
+td:first-child {font-weight:600; min-width:175px}
+td:last-child,th:last-child {text-align:right}
+tr:hover td,tr.open td {background:#f6fafc}
+tr.file td {background:#f8fafc; font-size:13px; padding-block:10px}
+tr.file td:first-child {padding-left:45px; font-weight:400; white-space:normal; overflow-wrap:anywhere; max-width:295px}
+.module {display:flex; align-items:center; gap:13px; width:100%}
+.module::before {content:""; width:6px; height:6px; border:solid #698198; border-width:0 1.6px 1.6px 0; transform:rotate(-45deg)}
+.module[aria-expanded=true]::before {transform:rotate(45deg)}
+.module:hover {color:var(--link)}
+.measure {gap:11px; min-width:104px}
+.track {background:var(--track); width:clamp(53px,6.6vw,90px); height:7px; overflow:hidden; border-radius:9px}
+.track i {display:block; background:var(--accent); height:100%; border-radius:inherit}
+.measure b {font-weight:550; min-width:49px; text-align:right}
+.footnote,footer,#plot p {font-size:13px; color:var(--sub)}
+.footnote {border-top:1px solid var(--border); padding:14px 24px}
+footer {padding:18px 2px 32px; align-items:baseline}
+footer a {white-space:nowrap; font-weight:600}
+.tabs {background:var(--track); border-radius:9px; padding:3px; gap:2px}
+.tabs button {border-radius:6px; padding:5px 13px; font-size:13px; font-weight:600; color:var(--sub)}
+.tabs button[aria-pressed=true] {background:white; box-shadow:0 1px 4px #12375b20; color:var(--ink)}
+#plot {padding:0 24px 18px}
+#plot svg {width:100%; display:block; height:218px}
+#plot text {stroke:none; fill:var(--sub); font-size:12px}
+#plot p {margin:8px 0 0}
+#plot line {stroke:var(--border); stroke-width:1}
+#plot path {stroke:var(--accent); stroke-width:2.5}
+#plot circle {fill:var(--accent); stroke:white; stroke-width:2}
+@media(max-width:1020px) {
+  .metric {padding:17px 15px}
+  .metric strong {font-size:30px}
+  .metric small {font-size:12px}
+  #metrics {gap:10px}
+  .brand span {display:none}
+}
+@media(max-width:850px) {
+  #metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric {padding:15px 20px}
+  .metric svg {width:58px}
+  .bar,nav {gap:20px}
+  .github {padding-left:16px}
+  .title {margin:24px 0 18px}
+}
+@media(max-width:620px) {
+  .bar {gap:14px}
+  .github {display:none}
+  .brand {font-size:18px}
+  .brand svg {width:30px}
+  nav a {padding-block:18px 15px}
+  .title,.toolbar,footer {flex-direction:column; align-items:stretch; gap:12px}
+  .button {align-self:flex-start; font-size:13px; padding:9px 14px}
+  .meta {font-size:12px; gap:9px}
+  .meta time {padding-left:9px}
+  .metric {padding:13px; position:relative; display:block}
+  .metric svg {position:absolute; right:12px; top:40px; width:30px}
+  .metric strong {font-size:27px}
+  .metric .label {font-size:13px}
+  section {margin-top:16px}
+  .toolbar,.footnote {padding:15px}
+  input {width:100%}
+  th,td {padding:12px}
+  td:first-child {min-width:139px}
+  table {min-width:650px}
+  .tabs {align-self:flex-start}
+  #plot {padding:0 13px 15px}
+}
+@media(max-width:370px) {.metric svg {display:none}}

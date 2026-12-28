@@ -86,7 +86,7 @@ capture() {
 	lcov --capture --branch-coverage --directory "$objects" --base-directory "$ROOT_DIR" \
 		"${includes[@]}" --ignore-errors unused,inconsistent,mismatch --output-file "$out/coverage.info" \
 		2>&1 | tee "$out/lcov.log" || return 1
-	if genhtml "$out/coverage.info" --branch-coverage --ignore-errors inconsistent \
+	if genhtml "$out/coverage.info" --branch-coverage --prefix "$ROOT_DIR" --ignore-errors inconsistent \
 		--output-directory "$out/coverage_html" 2>&1 | tee -a "$out/lcov.log"; then
 		echo "Coverage report: $out/coverage_html/index.html"
 	else
