@@ -18,6 +18,11 @@ METRICS = ("lines", "functions", "branches")
 SOURCE_SUFFIXES = {".cpp", ".hpp", ".c", ".h", ".cc", ".cxx", ".inl"}
 # This translation unit contains only includes and a using directive.
 NO_CODE = {"Implementation/UI/amc_ui_utils.cpp"}
+# The old header now contains declarations and an alias. Its only executable
+# function, successful(), moved into the shared report used by both runners.
+MOVED_TEST_CODE = {
+    "Implementation/UnitTest/amc_unittest_framework.hpp": "Implementation/Test/Support/amc_test_report.hpp",
+}
 
 
 def git(root, *args):
@@ -176,7 +181,18 @@ def compare(report, previous, root):
     lost = sorted(previous["files"].keys() - report["files"].keys())
     report["removed"] = lost
     report["added"] = sorted(report["files"].keys() - previous["files"].keys())
-    missing = [path for path in lost if (root / path).is_file()]
+    # Keep both inventory changes visible. Accept a reviewed move only on the
+    # transition where the replacement first appears with executable code.
+    missing = []
+    for path in lost:
+        if not (root / path).is_file():
+            continue
+        replacement = MOVED_TEST_CODE.get(path)
+        if (replacement in report["added"] and report["files"][replacement]["functions"]["total"] > 0
+                and report["files"][replacement]["lines"]["total"] > 0):
+            report.setdefault("moved", {})[path] = replacement
+        else:
+            missing.append(path)
     if missing:
         report["errors"].append("Previously measured sources disappeared: " + ", ".join(missing))
     report["baseline_revision"] = previous["revision"]
@@ -236,6 +252,8 @@ def markdown(report):
         body.append("| " + " | ".join(cells) + " |")
     if "removed" in report:
         body.append(f"\nInventory change — {len(report['added'])} added, {len(report['removed'])} removed.")
+        for old, new in report.get("moved", {}).items():
+            body.append(f"\nTest code moved from `{old}` to `{new}`.")
     if "variance" in report:
         body.append(f"\nRepeat run — {len(report['variance'])} files with differing counts. "
                     "See `variance` in the JSON report for the full list.")

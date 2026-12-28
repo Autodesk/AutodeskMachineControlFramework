@@ -146,6 +146,39 @@ diff --git a/server b/server
         with patch.object(coverage, "git", side_effect=["abc", "", "different", ""]):
             self.assertFalse(coverage.summarize(self.args)["deltas"])
 
+    def test_shared_report_move_preserves_inventory_and_comparison(self):
+        old = "Implementation/UnitTest/amc_unittest_framework.hpp"
+        new = "Implementation/Test/Support/amc_test_report.hpp"
+        (self.root / old).parent.mkdir(parents=True)
+        (self.root / old).touch()
+        self.args.trace.write_text(TRACE.replace("Implementation/UnitTest/suite.cpp", old))
+        self.save_baseline()
+        self.args.trace.write_text(TRACE.replace("Implementation/UnitTest/suite.cpp", new))
+        result = coverage.summarize(self.args)
+        self.assertTrue(result["eligible"])
+        self.assertEqual(result["removed"], [old])
+        self.assertEqual(result["added"], [new])
+        self.assertEqual(result["moved"], {old: new})
+        self.assertIn(new, coverage.markdown(result))
+        self.assertEqual(result["deltas"]["Production"]["lines"], 0)
+
+        for trace in (TRACE, TRACE.replace("Implementation/UnitTest/suite.cpp", new).replace("FNDA:2,test", "")):
+            self.args.trace.write_text(trace)
+            result = coverage.summarize(self.args)
+            self.assertFalse(result["eligible"])
+            self.assertIn(old, result["errors"][0])
+
+    def test_preexisting_report_header_cannot_mask_later_inventory_loss(self):
+        old = "Implementation/UnitTest/amc_unittest_framework.hpp"
+        new = "Implementation/Test/Support/amc_test_report.hpp"
+        (self.root / old).parent.mkdir(parents=True)
+        (self.root / old).touch()
+        current = TRACE.replace("Implementation/UnitTest/suite.cpp", new)
+        self.args.trace.write_text(current + f"SF:/repo/{old}\nFNDA:1,method\nDA:2,1\nend_of_record\n")
+        self.save_baseline()
+        self.args.trace.write_text(current)
+        self.assertIn(old, coverage.summarize(self.args)["errors"][0])
+
     def test_unexpected_inventory_loss(self):
         self.save_baseline()
         (self.root / DRIVER).parent.mkdir(parents=True)
