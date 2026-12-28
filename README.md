@@ -1,9 +1,9 @@
 # Autodesk Machine Control Framework
 
-[![Build and Test](https://github.com/alexanderoster/AutodeskMachineControlFramework/actions/workflows/build-and-test.yml/badge.svg?branch=develop&event=push)](https://github.com/alexanderoster/AutodeskMachineControlFramework/actions/workflows/build-and-test.yml)
-[![Unit tests](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/badges/tests.svg)](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/)
-[![Production line coverage](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/badges/lines.svg)](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/)
-[![Production branch coverage](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/badges/branches.svg)](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/)
+[![Build and Test](https://github.com/Autodesk/AutodeskMachineControlFramework/actions/workflows/build-and-test.yml/badge.svg?branch=develop&event=push)](https://github.com/Autodesk/AutodeskMachineControlFramework/actions/workflows/build-and-test.yml)
+[![Unit tests](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/badges/tests.svg)](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/)
+[![Production line coverage](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/badges/lines.svg)](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/)
+[![Production branch coverage](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/badges/branches.svg)](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/)
 
 The Autodesk Machine Control Framework (AMCF) is an open, extensible machine controller platform designed for additive manufacturing and industrial automation. It provides a modern web-based interface, pluggable driver architecture, and comprehensive SDK support for building custom machine control solutions.
 
@@ -164,17 +164,18 @@ Use `CManualClock` for single-threaded timing tests. Advancing it moves both ela
 
 ### Public unit test coverage
 
-The [dashboard](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/) shows the latest published `develop` revision, passing tests and production coverage. Search for a module or file to open its annotated source. The [full LCOV report](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/latest/) also includes test code, so its totals differ from the dashboard and badges.
+The [dashboard](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/) shows the latest published `develop` revision, passing tests and production coverage. Search for a module or file to open its annotated source. The [full LCOV report](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/latest/) also includes test code, so its totals differ from the dashboard and badges.
 
-The [history](https://alexanderoster.github.io/AutodeskMachineControlFramework/coverage/history/) starts with the first publication. Each successful publication reads the previous totals from `coverage/history.json` on Pages and replaces any entry for the same commit. The graph separates measurements when the toolchain or filters change. Only the latest report retains source pages.
+The [history](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/history/) starts with the first publication. Each successful publication reads the previous totals from `coverage/history.json` on Pages and replaces any entry for the same commit. The graph separates measurements when the toolchain or filters change. Only the latest report retains source pages.
 
 **Build and Test** validates eligible reports on pull requests and keeps their results in Actions artifacts. On `develop`, after both build and coverage jobs succeed, the workflow publishes the project website and coverage together if the tested commit is still current. Failed or ineligible runs leave the previous site in place. To republish, run **Build and Test** manually on `develop`. If restoring the history fails, check the deployed JSON before retrying.
 
-To preview an eligible report from a clean checkout after running `./coverage_linux.sh`, choose a new output directory and open its `index.html`. The optional `--history` argument accepts a previously published `history.json`.
+To preview an eligible report from a clean checkout after running `./coverage_linux.sh`, choose a new output directory and open its `index.html`. The command reads the GitHub repository from `origin`. For other remote names, pass `--repository OWNER/REPO` directly. The optional `--history` argument accepts a previously published `history.json`.
 
 ```bash
+repository=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#/$##; s#\.git$##')
 python3 -B DevTools/coverage_site.py --input build_coverage --output build_coverage/preview/coverage \
-  --revision "$(git rev-parse HEAD)" --repository alexanderoster/AutodeskMachineControlFramework
+  --revision "$(git rev-parse HEAD)" --repository "$repository"
 ```
 
 ### Measuring coverage on Linux
