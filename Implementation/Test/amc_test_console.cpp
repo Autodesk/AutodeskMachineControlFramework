@@ -28,90 +28,213 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 */
 
-
-#include <string>
-#include <iostream>
-#include <memory>
-#include <vector>
-
 #include "amc_test.hpp"
-#include "common_utils.hpp"
+#include "Support/amc_test_directory.hpp"
+#include "Support/amc_test_process.hpp"
+#include "Support/amc_test_report.hpp"
 
-#define __STRINGIZE(x) #x
-#define __STRINGIZE_VALUE_OF(x) __STRINGIZE(x)
+#include <fstream>
+#include <iostream>
+
+#define AMC_STRINGIZE(x) #x
+#define AMC_STRINGIZE_VALUE(x) AMC_STRINGIZE(x)
 
 using namespace AMCTest;
+namespace fs = std::filesystem;
 
-int main(int argc, char* argv[])
+namespace {
+	struct Options {
+		std::string hash = AMC_STRINGIZE_VALUE(__GITHASH);
+		std::vector<fs::path> files;
+		std::string group, name, junit;
+		bool list = false;
+		uint32_t timeoutMS = 0;
+		uint32_t repeat = 1;
+	};
+
+	Options parseOptions(int argc, char** argv)
+	{
+		Options options;
+		for (int i = 1; i < argc; ++i) {
+			const std::string option = argv[i];
+			if (option == "--list") {
+				options.list = true;
+				continue;
+			}
+			if (++i >= argc || !argv[i][0] || std::string(argv[i]).find("--") == 0)
+				throw std::runtime_error("Missing value for " + option);
+			const std::string value = argv[i];
+			if (option == "--testdefinition")
+				options.files.push_back(fs::absolute(value));
+			else if (option == "--group")
+				options.group = value;
+			else if (option == "--test")
+				options.name = value;
+			else if (option == "--junit")
+				options.junit = value;
+			else if (option == "--githash")
+				options.hash = value;
+			else if (option == "--timeout-ms")
+				options.timeoutMS = parsePositive(value, option);
+			else if (option == "--repeat")
+				options.repeat = parsePositive(value, option);
+			else
+				throw std::runtime_error("Unknown option " + option);
+		}
+		if (options.files.empty())
+			throw std::runtime_error("Missing --testdefinition FILE");
+		if (options.list && !options.junit.empty())
+			throw std::runtime_error("--list cannot create a JUnit report");
+		return options;
+	}
+
+	// Only the worker loads plugins. Its structured outcome is kept separate from plugin logs.
+	int worker(const std::string& hash, size_t index, uint32_t timeout)
+	{
+		pugi::xml_document result;
+		auto outcome = result.append_child("outcome");
+		int code = 1;
+		try {
+			auto io = std::make_shared<CTestStdIO>();
+			CTest test(io, io->readConfigurationXMLString("case.xml"), hash);
+			test.executeBlocking(test.definitions().at(index), timeout);
+			if (!fs::is_regular_file("output.db"))
+				throw std::runtime_error("Missing simulation database");
+			code = 0;
+		}
+		catch (const CInstanceFailure& e) {
+			outcome.append_attribute("type") = "InstanceFailure";
+			outcome.text().set(e.what());
+		}
+		catch (const CTestTimeout& e) {
+			outcome.append_attribute("type") = "Timeout";
+			outcome.text().set(e.what());
+		}
+		catch (const std::exception& e) {
+			outcome.append_attribute("type") = "ExecutionError";
+			outcome.text().set(e.what());
+		}
+		outcome.append_attribute("exit") = code;
+		if (!result.save_file("outcome.xml"))
+			throw std::runtime_error("Could not save worker outcome");
+		return code;
+	}
+
+	void runCase(CTestReport& report, const Options& options, const std::string& group, const std::string& name,
+		const std::string& xml, size_t index, uint32_t timeout)
+	{
+		auto test = report.addCase(group, name);
+		test.append_attribute("category") = "mandatory";
+		const auto start = Clock::now();
+		std::cout << "Running " << group << "/" << name << std::endl;
+		std::string diagnostics;
+		try {
+			CTestDirectory sandbox;
+			std::ofstream input(sandbox.path() / "case.xml", std::ios::binary);
+			input << xml;
+			input.close();
+			if (!input)
+				throw std::runtime_error("Could not stage test configuration");
+
+			auto child = runProcess(executablePath(), {"--worker", options.hash, std::to_string(index), std::to_string(timeout)},
+				sandbox.path(), std::chrono::milliseconds(timeout) + std::chrono::seconds(30));
+			diagnostics.swap(child.output);
+			std::cout << diagnostics << std::flush;
+			if (child.timedOut)
+				throw std::runtime_error("Worker exceeded deadline including setup and shutdown allowance");
+			pugi::xml_document result;
+			auto path = sandbox.path() / "outcome.xml";
+			if (!result.load_file(path.c_str()) || result.child("outcome").attribute("exit").as_int(-1) != child.exitCode)
+				throw std::runtime_error("Worker did not return a valid result, exit " + std::to_string(child.exitCode));
+
+			auto outcome = result.child("outcome");
+			const std::string message = outcome.child_value();
+			const auto type = outcome.attribute("type").value();
+			if (child.exitCode != 0)
+				std::cerr << group << "/" << name << ": " << message << std::endl;
+			if (std::string(type) == "ExecutionError") {
+				test.append_attribute("time") = elapsedSeconds(start);
+				report.error(test, message, type);
+			}
+			else
+				report.record(test, elapsedSeconds(start), child.exitCode == 0, message, true, type);
+		}
+		catch (const std::exception& e) {
+			std::cerr << group << "/" << name << ": " << e.what() << std::endl;
+			test.append_attribute("time") = elapsedSeconds(start);
+			report.error(test, e.what(), "WorkerError");
+		}
+		if (!diagnostics.empty() && (test.child("error") || test.child("failure")))
+			test.append_child("system-out").text().set(diagnostics.c_str());
+	}
+
+	int run(const Options& options)
+	{
+		CTestReport report("amc_test", !options.group.empty() || !options.name.empty());
+		size_t matched = 0;
+		auto io = std::make_shared<CTestStdIO>();
+		for (const auto& file : options.files) {
+			const auto group = file.stem().string();
+			if (!options.group.empty() && options.group != group)
+				continue;
+			try {
+				const auto xml = io->readConfigurationXMLString(file.string());
+				CTest suite(io, xml, options.hash);
+				for (size_t i = 0; i < suite.definitions().size(); ++i) {
+					const auto& definition = suite.definitions()[i];
+					if (!options.name.empty() && options.name != definition->name)
+						continue;
+					++matched;
+					if (options.list) {
+						std::cout << group << "/" << definition->name << std::endl;
+						continue;
+					}
+					const auto timeout = options.timeoutMS ? options.timeoutMS : definition->timeoutMS;
+					for (uint32_t attempt = 1; attempt <= options.repeat; ++attempt) {
+						auto name = definition->name;
+						if (options.repeat > 1)
+							name += " #" + std::to_string(attempt);
+						runCase(report, options, group, name, xml, i, timeout);
+					}
+				}
+			}
+			catch (const std::exception& e) {
+				std::cerr << file << ": " << e.what() << std::endl;
+				report.error(report.addCase(group, "setup"), e.what());
+			}
+		}
+
+		const auto& result = report.result;
+		if (!matched && !result.m_nSetupErrors) {
+			std::cerr << "No tests matched the selection" << std::endl;
+			report.error(report.addCase("amc_test", "selection"), "No tests matched the selection");
+		}
+		if (options.list)
+			return result.m_nSetupErrors ? 1 : 0;
+		report.save(options.junit);
+		std::cout << "System tests passed: " << result.m_nPassed << ", failed: " << result.m_nMandatoryFailed
+			<< ", errors: " << result.m_nSetupErrors << std::endl;
+		return result.successful() ? 0 : 1;
+	}
+}
+
+int main(int argc, char** argv)
 {
-
-	try
-	{
-
-		std::string sGitHash = __STRINGIZE_VALUE_OF(__GITHASH);
-		std::vector<std::string> testDefinitions;
-
-		std::vector<std::string> commandArguments;
-		for (int idx = 1; idx < argc; idx++)
-			commandArguments.push_back(argv[idx]);
-
-		for (size_t nIndex = 0; nIndex < commandArguments.size(); nIndex++) {
-			std::string sArgument = commandArguments[nIndex];
-
-
-			if (sArgument == "--githash") {
-				nIndex++;
-				if (nIndex >= commandArguments.size())
-					throw std::runtime_error("missing --githash value");
-
-				sGitHash = commandArguments[nIndex];				
-			}
-
-			if (sArgument == "--testdefinition") {
-				nIndex++;
-				if (nIndex >= commandArguments.size())
-					throw std::runtime_error("missing --testdefinition path");
-
-				testDefinitions.push_back (commandArguments[nIndex]);
-			}
-
+	try {
+		if (argc == 5 && std::string(argv[1]) == "--worker")
+			return worker(argv[2], std::stoul(argv[3]), parsePositive(argv[4], "worker timeout"));
+		if (argc == 2 && std::string(argv[1]) == "--help") {
+			std::cout << "amc_test --testdefinition FILE ... [--list] [--group FILE_STEM] [--test NAME] "
+				"[--repeat COUNT] [--timeout-ms MS] [--junit FILE] [--githash HASH]\n";
+			return 0;
 		}
-
-		std::string sVersionString = std::to_string(LIBMC_VERSION_MAJOR) + "." + std::to_string(LIBMC_VERSION_MINOR) + "." + std::to_string(LIBMC_VERSION_MICRO);
-
-		auto pTestIO = std::make_shared <CTestStdIO>();
-		pTestIO->logMessageString("----------------------------------------------------------------------------------");
-		pTestIO->logMessageString("Autodesk Machine Control Testing Framework v" + sVersionString);
-		pTestIO->logMessageString("----------------------------------------------------------------------------------");
-		pTestIO->logMessageString("Using core git hash " + sGitHash + "...");
-
-		if (testDefinitions.empty ())
-			throw std::runtime_error("no testdefinitions given");
-
-		for (auto testDefinitionFile : testDefinitions) {
-			auto sFullPathName = AMCCommon::CUtils::getFullPathName(testDefinitionFile, true);
-			pTestIO->logMessageString("loading tests in " + sFullPathName + "...");
-
-			std::string sTestDefinitionXML = pTestIO->readConfigurationXMLString(sFullPathName);
-			
-			auto pTest = std::make_shared <CTest>(pTestIO, sTestDefinitionXML, sGitHash);
-			pTest->executeBlocking();
-		}
-
-
+		return run(parseOptions(argc, argv));
 	}
-	catch (std::exception& E)
-	{
-		std::cout << "Fatal error: " << E.what () << std::endl;
-		return -1;
+	catch (const std::exception& e) {
+		std::cerr << "Fatal error: " << e.what() << std::endl;
 	}
-	catch (...)
-	{
-		std::cout << "Unhandled fatal exception!" << std::endl;
-		return -1;
+	catch (...) {
+		std::cerr << "Unhandled fatal exception" << std::endl;
 	}
-	
-	return 0;
-
-	
+	return 2;
 }

@@ -35,24 +35,34 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <string>
 #include <memory>
 #include <map>
-#include <set>
+#include <vector>
+#include <stdexcept>
 
 #include "libmcdata_dynamic.hpp"
 
 
 namespace AMCTest {
+	uint32_t parsePositive(const std::string& value, const std::string& option);
+
+	struct CInstanceFailure : std::runtime_error { using std::runtime_error::runtime_error; };
+	struct CTestTimeout : std::runtime_error { using std::runtime_error::runtime_error; };
 	
 
 	class CTestDefinition {
 	private:
 		std::string m_sDescription;
 		std::vector<std::string> m_Instances;
+		std::map<std::string, bool> m_ExpectFailure;
 	public:
+		std::string name;
+		uint32_t timeoutMS = 180000;
 
 		CTestDefinition(const std::string & sDescription);
 		virtual ~CTestDefinition();
 
 		void addInstance(const std::string & sInstanceName);
+		void expect(const std::string& instance, bool failure);
+		bool expectsFailure(const std::string& instance) const;
 
 		bool hasInstances();
 

@@ -8,6 +8,83 @@ on:
     branches: [ master, develop ]
 
 jobs:
+  client:
+    name: Client tests (${{ matrix.directory }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [tests, svelte]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Both test scripts use Node's built-in runner and local sources only.
+      - run: npm test
+        working-directory: Client/${{ matrix.directory }}
+
+  integration:
+    name: Signal simulation and integration coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install build and coverage dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov python3
+      - name: Run isolated simulations and failure controls
+        run: DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml
+      - name: Check that the plugin and framework were instrumented
+        run: |
+          jq -e '.files["Tests/SignalLoadTest/mctest_signalloadtest.cpp"].lines.hit > 0 and
+                 .files["Implementation/LibMC/libmc_mccontext.cpp"].lines.hit > 0' \
+            build_coverage/integration/coverage-summary.json
+      - name: Summarize integration coverage
+        if: always() && hashFiles('build_coverage/integration/coverage-summary.md') != ''
+        run: cat build_coverage/integration/coverage-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-report
+          path: build_coverage/integration
+          if-no-files-found: error
+
+  coverage-reach:
+    name: Compare unit and integration coverage
+    needs: [coverage, integration]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+          path: build_coverage/unit
+      - uses: actions/download-artifact@v4
+        with:
+          name: integration-report
+          path: build_coverage/integration
+      - name: Identify production files unique to each suite
+        run: |
+          python3 -B DevTools/coverage_reach.py build_coverage/unit/coverage-summary.json \
+            build_coverage/integration/coverage-summary.json build_coverage/comparison
+          cat build_coverage/comparison/reach.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reach
+          path: build_coverage/comparison
+          if-no-files-found: error
+
   build-and-test:
     runs-on: ubuntu-latest
 
@@ -23,7 +100,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov
+        sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov unzip
 
     - name: Run pre-build script
       run: |
@@ -35,8 +112,15 @@ jobs:
 
     - name: Verify unit test runner exit codes and reporting
       run: |
-        cmake --build build_linux64 --config Release --target amc_unittest_runner_fixture
-        python3 Implementation/UnitTest/test_runner.py build_linux64/Output/amc_unittest_runner_fixture
+        cmake --build build_linux64 --config Release --target amc_unittest_runner_fixture amc_runner_tests
+        build_linux64/Output/amc_runner_tests --unit --junit build_linux64/runner-tests.xml
+
+    - name: Upload runner checks
+      if: always() && hashFiles('build_linux64/runner-tests.xml') != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: unit-runner-tests
+        path: build_linux64/runner-tests.xml
 
     - name: Run unit tests
       id: unit_tests
@@ -50,6 +134,24 @@ jobs:
         name: unit-tests
         path: build_linux64/unit-tests.xml
         if-no-files-found: error
+
+    - name: Check discovery without starting hardware and run the packaged simulation
+      shell: bash
+      run: |
+        definitions=()
+        for file in Tests/*.xml; do definitions+=(--testdefinition "$file"); done
+        build_linux64/Output/amc_test --list "${definitions[@]}"
+        unzip -q build_linux64/Artifacts/devpackage_linux64.zip -d build_linux64/sdk
+        test -f build_linux64/sdk/PluginCpp/amc_test_support.hpp
+        cd build_linux64/sdk/Testing
+        ./amc_test --testdefinition signalloadtest.xml --junit sdk-tests.xml
+
+    - name: Upload SDK simulation results
+      if: always() && hashFiles('build_linux64/sdk/Testing/sdk-tests.xml') != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: sdk-tests
+        path: build_linux64/sdk/Testing/sdk-tests.xml
 
   coverage:
     runs-on: ubuntu-latest
@@ -69,6 +171,9 @@ jobs:
       run: |
         sudo apt-get update
         sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov python3
+
+    - name: Check file reach comparison
+      run: python3 -B DevTools/test_coverage_reach.py
 
     - name: Check coverage reporting
       run: |

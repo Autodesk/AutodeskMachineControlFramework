@@ -157,6 +157,8 @@ int main(int argc, char* argv[])
 		addDirectory(zipWriter, sDevPackageDir, "HeadersDriver/CppDynamic/");
 		addDirectory(zipWriter, sDevPackageDir, "InterfacesDev/");
 		addDirectory(zipWriter, sDevPackageDir, "PluginCpp/");
+		if (std::filesystem::is_directory(sDevPackageDir + "Testing/"))
+			addDirectory(zipWriter, sDevPackageDir, "Testing/");
 		addDirectory(zipWriter, sDevPackageDir, "ClientSource/");
 
 		if (sSystemPrefix == "win64") {

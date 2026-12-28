@@ -1,7 +1,7 @@
-// Alternate registrations for the process-level runner tests in test_runner.py.
+// Alternate registrations for the native process-level runner tests.
 #include "amc_unittests.hpp"
 
-#include <cstdlib>
+#include <fstream>
 
 using namespace AMCUnitTest;
 
@@ -41,8 +41,8 @@ namespace {
 CUnitTests::CUnitTests(PUnitTestIO pIO)
 	: CUnitTestFramework(pIO)
 {
-	const char* pScenario = std::getenv("AMCF_RUNNER_FIXTURE");
-	const std::string sScenario = pScenario ? pScenario : "mandatory";
+	std::string sScenario = "mandatory";
+	std::ifstream("scenario.txt") >> sScenario;
 	if (sScenario != "empty")
 		registerTestGroup(std::make_shared<CRunnerFixture>(sScenario));
 }

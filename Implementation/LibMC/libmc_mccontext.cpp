@@ -328,7 +328,7 @@ void CMCContext::ParseConfiguration(const std::string & sXMLString)
     }
     catch (std::exception& E) {
         m_pSystemState->logger()->logMessage(std::string ("initialization error: ") + E.what(), LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::CriticalError);
-        throw E;
+        throw;
     }
 
 }

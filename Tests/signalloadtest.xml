@@ -27,6 +27,10 @@
 	</statemachine>
 
 	<statemachine name="pong" description="Signal Load Pong" initstate="init" failedstate="fatalerror" successstate="success" library="plugin_signalloadtest">
+		<parametergroup name="test" description="Simulation controls">
+			<parameter name="fault" description="Reply fault" type="string" default="none"/>
+			<parameter name="delayms" description="Startup delay in milliseconds" type="int" default="0"/>
+		</parametergroup>
 		<signaldefinition name="signal_ping" queuesize="1024" reactiontimeout="60000">
 			<parameter name="counter" type="int"/>
 		</signaldefinition>
@@ -36,6 +40,7 @@
 
 		<state name="init" repeatdelay="1">
 			<outstate target="run"/>
+			<outstate target="fatalerror"/>
 		</state>
 
 		<state name="run" repeatdelay="1">
@@ -57,9 +62,11 @@
 		<library name="plugin_signalloadtest" dll="%githash%_test_signalloadtest" />
 	</libraries>
 
-	<test description="Signal Load Ping/Pong Test">
+	<test name="SignalDelivery" description="Signal Load Ping/Pong Test" timeout="180000" isolation="process">
 		<instance name="ping" />
 		<instance name="pong" />
+		<expect instance="ping" state="success" />
+		<expect instance="pong" state="success" />
 	</test>
 
 </testdefinition>

@@ -138,4 +138,5 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerControlTests();
 	registerOperationTests();
 	registerUserServiceTests();
+	registerBoundaryTests();
 }

@@ -29,8 +29,19 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 #include "amc_test_definition.hpp"
+#include <algorithm>
 
 using namespace AMCTest;
+
+uint32_t AMCTest::parsePositive(const std::string& value, const std::string& option)
+{
+	if (value.empty() || value.size() > 10 || value.find_first_not_of("0123456789") != std::string::npos)
+		throw std::runtime_error("Invalid " + option + ": " + value);
+	auto number = std::stoull(value);
+	if (!number || number > UINT32_MAX - 30001)
+		throw std::runtime_error("Out of range " + option + ": " + value);
+	return static_cast<uint32_t>(number);
+}
 
 CTestDefinition::CTestDefinition(const std::string& sDescription)
 	: m_sDescription (sDescription)
@@ -45,7 +56,23 @@ CTestDefinition::~CTestDefinition()
 
 void CTestDefinition::addInstance(const std::string& sInstanceName)
 {
+	if (std::find(m_Instances.begin(), m_Instances.end(), sInstanceName) != m_Instances.end())
+		throw std::runtime_error("Duplicate instance " + sInstanceName);
 	m_Instances.push_back(sInstanceName);
+}
+
+void CTestDefinition::expect(const std::string& instance, bool failure)
+{
+	if (std::find(m_Instances.begin(), m_Instances.end(), instance) == m_Instances.end())
+		throw std::runtime_error("Expectation for unselected instance " + instance);
+	if (!m_ExpectFailure.emplace(instance, failure).second)
+		throw std::runtime_error("Duplicate expectation for " + instance);
+}
+
+bool CTestDefinition::expectsFailure(const std::string& instance) const
+{
+	auto it = m_ExpectFailure.find(instance);
+	return it != m_ExpectFailure.end() && it->second;
 }
 
 bool CTestDefinition::hasInstances()

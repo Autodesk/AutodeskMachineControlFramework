@@ -173,9 +173,10 @@ namespace AMC {
 
 	void CStateMachineInstance::setCurrentStateInternal(PStateMachineState pCurrentState)
 	{
-		m_pCurrentState = pCurrentState;
+		// The test runner polls this pointer concurrently with the state worker.
+		std::atomic_store(&m_pCurrentState, pCurrentState);
 		if (pCurrentState.get() != nullptr) {
-			m_pSystemState->stateMachineData()->setInstanceStateName(m_sName, m_pCurrentState->getName());
+			m_pSystemState->stateMachineData()->setInstanceStateName(m_sName, pCurrentState->getName());
 		}
 		else {
 			m_pSystemState->stateMachineData()->setInstanceStateName(m_sName, "");
@@ -294,30 +295,21 @@ namespace AMC {
 
 	std::string CStateMachineInstance::getCurrentStateName()
 	{
-		if (m_pCurrentState.get() != nullptr) {
-			return m_pCurrentState->getName();
-		}
-		else
-			return "";
+		auto current = std::atomic_load(&m_pCurrentState);
+		return current ? current->getName() : "";
 
 	}
 
 	bool CStateMachineInstance::currentStateIsSuccessState()
 	{
-		if (m_pCurrentState.get() != nullptr) {
-			if (m_pCurrentState.get() == m_pSuccessState.get())
-				return true;
-		}
-		return false;
+		auto current = std::atomic_load(&m_pCurrentState);
+		return current && current == m_pSuccessState;
 	}
 
 	bool CStateMachineInstance::currentStateIsFailureState()
 	{
-		if (m_pCurrentState.get() != nullptr) {
-			if (m_pCurrentState.get() == m_pFailedState.get())
-				return true;
-		}
-		return false;
+		auto current = std::atomic_load(&m_pCurrentState);
+		return current && current == m_pFailedState;
 	}
 
 

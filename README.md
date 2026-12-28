@@ -134,7 +134,12 @@ On Windows, use `build_win64`, add `--config Release` to the build command and r
 
 The optional `--junit` flag writes a JUnit XML report. Mandatory failures, setup errors, an empty suite or a report write error produce a nonzero exit code. Optional failures appear as `OptionalFailure` in the report and do not block CI. GitHub Actions uploads the regular and instrumented results as `unit-tests` and `coverage-unit-tests`.
 
-To check the runner itself, build the separate `amc_unittest_runner_fixture` target and run `python3 ../Implementation/UnitTest/test_runner.py ./Output/amc_unittest_runner_fixture` from the Linux build directory. This uses synthetic cases to verify exit codes and diagnostics.
+To check the runner itself from the Linux build directory, use the native regression suite. It verifies exit codes, filtering, diagnostics, JUnit contents and the process watchdog.
+
+```bash
+cmake --build . --target amc_unittest_runner_fixture amc_runner_tests
+./Output/amc_runner_tests --unit --junit runner-tests.xml
+```
 
 ### Finding and rerunning a test
 
@@ -201,7 +206,41 @@ Production covers measured files in `Implementation` and `Drivers` excluding the
 
 LCOV can encounter conflicting exception tags when merging C++ branch records. The summary counts these warnings and keeps branch coverage enabled. Other LCOV `mismatch` diagnostics fail the measurement. See `lcov.log` for details and compiler metadata warnings.
 
-For XML tests, use `DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml --build-target libmctest_signalloadtest`. Add `--unittest` for both runs. Integration results have separate counters and go under `integration/`. They are diagnostic only. The system runner still has limitations propagating failed instances.
+### Component and simulation tests
+
+The integration maintainers own `ComponentBoundaries`. The group loads the core resources, configures an in-process API over temporary SQLite storage and uploads a one-layer 3MF. It checks job listings, stored data, and a refused update. File uploads cover missing checksums and unsupported contexts. A parsed XML form exercises event handling, snapshot changes and repeated updates.
+
+The driver maintainers own `ScanLab_RTC4CommandBuffer/RecordedSequence` and `InterruptedSequence`. A recording sink checks command ordering, duplicate suppression, queue timeout and a simulated disconnect. Hosted jobs use software simulation only. Run hardware-dependent definitions separately in a supervised, isolated environment.
+
+From the repository root, run the signal pilot on Linux with
+
+```bash
+DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml
+```
+
+For both suites and a file comparison, use a clean checkout and run
+
+```bash
+./coverage_linux.sh --testdefinition Tests/signalloadtest.xml
+```
+
+The native C++ runner executes the signal simulation twice. Each run checks 100,000 ordered round trips in a separate process with its own temporary directory and database. After coverage capture, the regression suite verifies failure reporting, cleanup, timeouts, missing and duplicated replies, expected terminal states and test selection. The tests run directly without CTest or Python. Linux coverage reporting still uses Python.
+
+The [state machine testing guide](Tests/SignalLoadTest/README.md) explains how to add scenarios, inject faults and set deadlines. The developer package includes the runner, a matching signal plugin, the example sources and the guide in `Testing/`. Shared C++ helpers are in `PluginCpp/amc_test_support.hpp`.
+
+To run without LCOV, start with an existing build tree with the framework headers staged. On Windows, use
+
+```powershell
+cmake -S . -B build_win64 -DINCLUDE_TESTS=ON
+cmake --build build_win64 --config Release --target amc_test libmctest_signalloadtest libmc libmcdata create_core_resources amc_runner_tests
+./build_win64/Output/amc_test.exe --testdefinition Tests/signalloadtest.xml --list
+./build_win64/Output/amc_test.exe --testdefinition Tests/signalloadtest.xml --test SignalDelivery --repeat 2 --junit build_win64/system-tests.xml
+./build_win64/Output/amc_runner_tests.exe --system Tests/signalloadtest.xml --junit build_win64/system-runner-tests.xml
+```
+
+The `integration-report` artifact contains the simulation logs and separate LCOV and summary files. The `coverage-reach` artifact lists production files with at least one executed line in each suite, including files reached by just one. A missing file may be outside the other suite's build. The local equivalents are `build_coverage/integration/` and `build_coverage/comparison/`. Only unit coverage feeds the baseline.
+
+CI runs the two client suites in separate Node 22 jobs. Run `npm --prefix Client/tests test` and `npm --prefix Client/svelte test` locally. Client results stay separate from C++ coverage.
 
 ### Comparing runs
 

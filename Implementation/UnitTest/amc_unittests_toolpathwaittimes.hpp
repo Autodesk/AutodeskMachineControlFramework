@@ -34,7 +34,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 #include "amc_unittests.hpp"
-#include "amc_toolpathlayerdata.hpp"
+#include "amc_unittests_toolpathfixture.hpp"
 #include "common_utils.hpp"
 
 #include <cmath>
@@ -97,39 +97,7 @@ namespace AMCUnitTest {
 		// Writes a layer with one profile and the given segments, reads it back and returns the layer data.
 		AMC::PToolpathLayerData roundtrip(ProfileSetup setupProfile, SegmentWriter writeSegments)
 		{
-			auto pModel = m_pWrapper->CreateModel();
-			auto pWriter = pModel->QueryWriter("3mf");
-
-			std::vector<Lib3MF::sPosition> vertices(4);
-			vertices[0].m_Coordinates[0] = 0.0f; vertices[0].m_Coordinates[1] = 0.0f; vertices[0].m_Coordinates[2] = 0.0f;
-			vertices[1].m_Coordinates[0] = 10.0f; vertices[1].m_Coordinates[1] = 0.0f; vertices[1].m_Coordinates[2] = 0.0f;
-			vertices[2].m_Coordinates[0] = 0.0f; vertices[2].m_Coordinates[1] = 10.0f; vertices[2].m_Coordinates[2] = 0.0f;
-			vertices[3].m_Coordinates[0] = 0.0f; vertices[3].m_Coordinates[1] = 0.0f; vertices[3].m_Coordinates[2] = 10.0f;
-			std::vector<Lib3MF::sTriangle> triangles(4);
-			triangles[0].m_Indices[0] = 0; triangles[0].m_Indices[1] = 2; triangles[0].m_Indices[2] = 1;
-			triangles[1].m_Indices[0] = 0; triangles[1].m_Indices[1] = 1; triangles[1].m_Indices[2] = 3;
-			triangles[2].m_Indices[0] = 1; triangles[2].m_Indices[1] = 2; triangles[2].m_Indices[2] = 3;
-			triangles[3].m_Indices[0] = 2; triangles[3].m_Indices[1] = 0; triangles[3].m_Indices[2] = 3;
-
-			auto pMesh = pModel->AddMeshObject();
-			pMesh->SetGeometry(vertices, triangles);
-			auto pBuildItem = pModel->AddBuildItem(pMesh.get(), m_pWrapper->GetIdentityTransform());
-
-			auto pToolpath = pModel->AddToolpath(0.001);
-			auto pProfile = pToolpath->AddProfile("waittimes");
-			pProfile->SetParameterDoubleValue("", "laserpower", 100.0);
-			pProfile->SetParameterDoubleValue("", "laserspeed", 1000.0);
-			setupProfile(pProfile);
-
-			auto pLayer = pToolpath->AddLayer(1000, "/Toolpath/layer0.xml", pWriter.get());
-			uint32_t nProfileID = pLayer->RegisterProfile(pProfile.get());
-			uint32_t nPartID = pLayer->RegisterBuildItem(pBuildItem.get());
-			writeSegments(pLayer, nProfileID, nPartID);
-			pLayer->Finish();
-
-			std::vector<Lib3MF_uint8> buffer;
-			pWriter->WriteToBuffer(buffer);
-
+			auto buffer = writeTestToolpath(m_pWrapper, setupProfile, writeSegments);
 			auto pReadModel = m_pWrapper->CreateModel();
 			auto pReader = pReadModel->QueryReader("3mf");
 			// Toolpath layers are read lazily, after the model has been parsed.
@@ -142,15 +110,6 @@ namespace AMCUnitTest {
 			assertTrue(pReadToolpath->GetLayerCount() == 1, "toolpath has one layer");
 
 			return std::make_shared<AMC::CToolpathLayerData>(pReadToolpath, pReadToolpath->ReadLayerData(0), 0.001, 1000, "waittimes", std::vector<AMC::PToolpathCustomSegmentAttribute>(), std::set<std::string>());
-		}
-
-		static std::vector<Lib3MF::sPosition2D> makePoints()
-		{
-			std::vector<Lib3MF::sPosition2D> points(3);
-			points[0].m_Coordinates[0] = 0.0f; points[0].m_Coordinates[1] = 0.0f;
-			points[1].m_Coordinates[0] = 1000.0f; points[1].m_Coordinates[1] = 0.0f;
-			points[2].m_Coordinates[0] = 1000.0f; points[2].m_Coordinates[1] = 1000.0f;
-			return points;
 		}
 
 		static std::vector<Lib3MF::sHatch2D> makeHatches()
@@ -168,12 +127,12 @@ namespace AMCUnitTest {
 
 		static void writePolyline(Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID)
 		{
-			pLayer->WritePolylineInModelUnits(nProfileID, nPartID, makePoints());
+			pLayer->WritePolylineInModelUnits(nProfileID, nPartID, toolpathPoints());
 		}
 
 		static void writePolylineAndHatches(Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID)
 		{
-			pLayer->WritePolylineInModelUnits(nProfileID, nPartID, makePoints());
+			pLayer->WritePolylineInModelUnits(nProfileID, nPartID, toolpathPoints());
 			pLayer->WriteHatchDataInModelUnits(nProfileID, nPartID, makeHatches());
 		}
 
@@ -245,7 +204,7 @@ namespace AMCUnitTest {
 		{
 			auto writeSegments = [](Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID) {
 				std::vector<double> factors = { 0.25, 0.5, 0.9 };
-				pLayer->WritePolylineInModelUnitsWithLinearFactors(nProfileID, nPartID, makePoints(), Lib3MF::eToolpathProfileModificationFactor::FactorF, factors, factors);
+				pLayer->WritePolylineInModelUnitsWithLinearFactors(nProfileID, nPartID, toolpathPoints(), Lib3MF::eToolpathProfileModificationFactor::FactorF, factors, factors);
 			};
 
 			auto pPre = roundtrip(modifiedProfile("prewaittime", 200.0, 100.0, 300.0), writeSegments);
@@ -258,7 +217,7 @@ namespace AMCUnitTest {
 		{
 			auto writeSegments = [](Lib3MF::PToolpathLayerData pLayer, uint32_t nProfileID, uint32_t nPartID) {
 				std::vector<double> factors = { 0.2, 0.4, 0.6 };
-				pLayer->WriteLoopInModelUnitsWithLinearFactors(nProfileID, nPartID, makePoints(), Lib3MF::eToolpathProfileModificationFactor::FactorF, factors, factors);
+				pLayer->WriteLoopInModelUnitsWithLinearFactors(nProfileID, nPartID, toolpathPoints(), Lib3MF::eToolpathProfileModificationFactor::FactorF, factors, factors);
 			};
 
 			auto pPre = roundtrip(modifiedProfile("prewaittime", 500.0, 0.0, 1000.0), writeSegments);

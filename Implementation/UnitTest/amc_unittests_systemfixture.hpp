@@ -38,31 +38,17 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcenv_interfaces.hpp"
 #include "libmc_interfaceexception.hpp"
 
-#include <filesystem>
+#include "../Test/Support/amc_test_directory.hpp"
 
 namespace AMCUnitTest {
 
 	class CTemporaryDatabase {
 	private:
-		const std::string m_Path = "amcf_test_" + AMCCommon::CUtils::createUUID();
+		AMCTest::CTestDirectory m_Directory{"."};
+		const std::string m_Path = m_Directory.path().string();
 		LibMCData::PWrapper m_Wrapper = loadLibMCDataInProcess();
 
 	public:
-		CTemporaryDatabase()
-		{
-			if (!std::filesystem::create_directory(m_Path))
-				throw std::runtime_error("Cannot create test directory " + m_Path);
-		}
-
-		CTemporaryDatabase(const CTemporaryDatabase&) = delete;
-		CTemporaryDatabase& operator=(const CTemporaryDatabase&) = delete;
-
-		~CTemporaryDatabase()
-		{
-			std::error_code error;
-			std::filesystem::remove_all(m_Path, error);
-		}
-
 		LibMCData::PDataModel open()
 		{
 			auto model = m_Wrapper->CreateDataModelInstance();

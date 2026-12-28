@@ -103,6 +103,31 @@ namespace AMCUnitTest {
 		}
 	};
 
+	// Unlike the capacity model above, keep the exact order accepted by the transport.
+	class CRecordingRTC4Sink : public LibMCDriver_ScanLab::Impl::IRTC4ListSink {
+	public:
+		struct Disconnected : std::runtime_error {
+			Disconnected() : std::runtime_error("Simulated RTC4 disconnect") {}
+		};
+		std::vector<LibMCDriver_ScanLab::Impl::sRTC4Command> commands;
+		size_t disconnectAt = SIZE_MAX;
+		uint32_t listSpace = RTC4_LISTQUEUE_CAPACITY;
+		uint32_t ends = 0;
+		uint64_t now = 0;
+
+		uint32_t getListSpace() override { return listSpace; }
+		void writeCommand(const LibMCDriver_ScanLab::Impl::sRTC4Command& command) override
+		{
+			if (commands.size() == disconnectAt)
+				throw Disconnected();
+			commands.push_back(command);
+		}
+		void setEndOfList() override { ++ends; }
+		void getStatus(bool& busy, uint32_t& position) override { busy = false; position = 0; }
+		uint64_t getTimeInMilliseconds() override { return now; }
+		void sleepMilliseconds(uint32_t ms) override { now += ms; }
+	};
+
 	class CUnitTestGroup_ScanLab_RTC4CommandBuffer : public CUnitTestGroup {
 	public:
 
@@ -126,6 +151,8 @@ namespace AMCUnitTest {
 			registerTest("StreamAbort", "The abort flag stops streaming and waiting", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ScanLab_RTC4CommandBuffer::testStreamAbort, this));
 			registerTest("WaitForCompletion", "Waiting ends when the board is idle and times out without progress", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ScanLab_RTC4CommandBuffer::testWaitForCompletion, this));
 			registerTest("CountingSink", "The simulation sink consumes every command", eUnitTestCategory::utMandatoryPass, std::bind(&CUnitTestGroup_ScanLab_RTC4CommandBuffer::testCountingSink, this));
+			registerTest("RecordedSequence", "Verify ordering and suppression at the transport boundary", eUnitTestCategory::utMandatoryPass, [this]() { testRecordedSequence(); });
+			registerTest("InterruptedSequence", "Timeout and disconnect must not commit a partial list", eUnitTestCategory::utMandatoryPass, [this]() { testInterruptedSequence(); });
 		}
 
 		void initializeTests() override {
@@ -141,6 +168,52 @@ namespace AMCUnitTest {
 		typedef LibMCDriver_ScanLab::Impl::eRTC4CommandType eCommand;
 		typedef LibMCDriver_ScanLab::Impl::eRTC4PowerChannel eChannel;
 		typedef LibMCDriver_ScanLab::Impl::eRTC4StreamResult eStream;
+
+		eStream sendSequence(CRecordingRTC4Sink& sink, size_t& written)
+		{
+			CBuffer buffer;
+			assertTrue(buffer.setMarkSpeed(500.0));
+			assertTrue(buffer.setMarkSpeed(500.0));
+			assertTrue(buffer.addJump(10, 20));
+			assertTrue(buffer.addJump(10, 20));
+			assertTrue(buffer.addMark(30, 40));
+			assertTrue(buffer.addMark(30, 40)); // A stationary mark is still significant.
+			const auto& commands = buffer.getCommands();
+			const std::atomic<bool> abort{false};
+			return CStreamer::streamCommands(&sink, commands.data(), commands.size(), abort, 5, written);
+		}
+
+		void testRecordedSequence()
+		{
+			CRecordingRTC4Sink sink;
+			size_t written = 0;
+			assertTrue(sendSequence(sink, written) == eStream::Success);
+			assertTrue(written == 4 && sink.commands.size() == 4 && sink.ends == 1);
+			assertTrue(sink.commands.at(0).m_Type == eCommand::SetMarkSpeed);
+			assertTrue(sink.commands.at(1).m_Type == eCommand::JumpAbs && sink.commands.at(1).m_nParam1 == 10);
+			for (size_t i : {2, 3})
+				assertTrue(sink.commands.at(i).m_Type == eCommand::MarkAbs && sink.commands.at(i).m_nParam2 == 40);
+		}
+
+		void testInterruptedSequence()
+		{
+			CRecordingRTC4Sink blocked;
+			blocked.listSpace = 0;
+			size_t written = 0;
+			assertTrue(sendSequence(blocked, written) == eStream::QueueTimeout);
+			assertTrue(blocked.now == 6 && written == 0 && blocked.commands.empty() && blocked.ends == 0);
+
+			CRecordingRTC4Sink lost;
+			lost.disconnectAt = 2;
+			try {
+				sendSequence(lost, written);
+				assertTrue(false, "Disconnect was swallowed");
+			}
+			catch (const CRecordingRTC4Sink::Disconnected&) {
+				assertTrue(written == 2 && lost.commands.size() == 2 && lost.ends == 0);
+				assertTrue(lost.commands.at(1).m_Type == eCommand::JumpAbs);
+			}
+		}
 
 		bool nearlyEqual(const double a, const double b, const double epsilon = 1.0e-9)
 		{
