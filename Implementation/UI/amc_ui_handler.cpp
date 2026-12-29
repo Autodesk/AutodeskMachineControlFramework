@@ -832,13 +832,14 @@ CUIHandleEventResponse CUIHandler::handleEvent(const std::string& sEventName, co
             if (!document.IsObject())
                 throw ELibMCCustomException(LIBMC_ERROR_COULDNOTPARSEEVENTPARAMETERS, sEventName);
 
-
+            // Decode the entire form before changing any client variables.
+            std::vector<std::pair<std::string, std::string>> fields;
+            fields.reserve(document.MemberCount());
             for (rapidjson::Value::ConstMemberIterator itr = document.MemberBegin();
                 itr != document.MemberEnd(); ++itr)
             {
                 if (!itr->name.IsString())
                     throw ELibMCCustomException(LIBMC_ERROR_INVALIDEVENTPARAMETERS, sEventName);
-                std::string sEntityUUID = itr->name.GetString();
                 std::string sPayloadValue;
 
                 if (itr->value.IsString()) {
@@ -856,7 +857,12 @@ CUIHandleEventResponse CUIHandler::handleEvent(const std::string& sEventName, co
                 else
                     throw ELibMCCustomException(LIBMC_ERROR_INVALIDEVENTPARAMETERS, sEventName);
 
+                fields.emplace_back(itr->name.GetString(), std::move(sPayloadValue));
+            }
 
+            for (const auto& field : fields) {
+                const auto& sEntityUUID = field.first;
+                const auto& sPayloadValue = field.second;
                 if (pPage.get() != nullptr) {
                     auto pModuleItem = pPage->findModuleItemByUUID(sEntityUUID);
                     if (pModuleItem.get() != nullptr) {
@@ -869,8 +875,6 @@ CUIHandleEventResponse CUIHandler::handleEvent(const std::string& sEventName, co
                         }
                     }
                 }
-
-
             }
 
         }

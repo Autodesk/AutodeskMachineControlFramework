@@ -173,6 +173,16 @@ From the root of a full Linux checkout, run `bash DevTools/runtime_diagnostics.s
 
 Look in `build_coverage/diagnostics/<mode>/reports/` or the corresponding Actions artifact for the revision, seed, build logs, test output, JUnit and any per-process sanitizer logs. Check the last logged case if the process aborted before writing XML. A failed command, missing or empty JUnit file, or nonempty sanitizer log fails the job. The other jobs continue.
 
+### UI component and event tests
+
+UI maintainers own the mandatory `UIComponents` group. Build `amc_unittest` and run the group from the same build directory.
+
+```bash
+./Output/amc_unittest --group UIComponents --junit ui-components.xml
+```
+
+CMake builds the small C++ test plugin `amc_unittest_ui_plugin` and supplies its path to the runner. These cases load XML through the UI handler, inspect the frontend JSON and post events using the rendered widget IDs. They cover configuration errors, session isolation, list updates, form values and client actions. They use temporary SQLite databases and require no browser, example application or hardware.
+
 ### Control, revision and user service tests
 
 The regular and instrumented PR jobs run these mandatory groups through `amc_unittest`. Each group creates isolated fixtures. Database tests use temporary SQLite files and the in-process LibMCData library. No machine plugin, external database or hardware is required.

@@ -810,7 +810,7 @@ void CUIEnvironment::setExternalEventParameters(const std::string& sParametersJS
     if (!sParametersJSON.empty()) {
         m_ExternalEventParameters->Parse(sParametersJSON.c_str());
 
-        if (m_ExternalEventParameters->HasParseError())
+        if (m_ExternalEventParameters->HasParseError() || !m_ExternalEventParameters->IsObject())
             throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTPARSEEVENTPARAMETERJSON);
     }
 }

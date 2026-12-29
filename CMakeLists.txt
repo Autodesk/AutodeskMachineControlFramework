@@ -771,6 +771,25 @@ endif(WIN32)
 ]]
 
 
+# Exercise UI configuration and event dispatch through the normal plugin ABI.
+add_library(amc_unittest_ui_plugin SHARED
+	Implementation/UnitTest/amc_unittest_uiplugin.cpp
+	Framework/PluginCpp/libmcui.cpp
+	Framework/PluginCpp/libmcui_base.cpp
+	Framework/InterfacesDev/libmcui_interfaceexception.cpp
+	Framework/InterfacesDev/libmcui_interfacewrapper.cpp
+)
+target_include_directories(amc_unittest_ui_plugin PRIVATE
+	Framework/InterfacesDev Framework/PluginCpp ${CMAKE_CURRENT_HEADERS_DEV_DIR})
+target_compile_definitions(amc_unittest_ui_plugin PRIVATE __LIBMCPLUGIN_EXPORTS __LIBMCUI_EXPORTS)
+set_target_properties(amc_unittest_ui_plugin PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+	# Each fixture reloads the plugin with a fresh LibMCEnv injection.
+	target_compile_options(amc_unittest_ui_plugin PRIVATE -fno-gnu-unique)
+endif()
+set_property(SOURCE Implementation/UnitTest/amc_unittests_ui.cpp APPEND PROPERTY
+	COMPILE_DEFINITIONS "AMC_TEST_UI_PLUGIN=\"$<TARGET_FILE:amc_unittest_ui_plugin>\"")
+
 set(UNITTEST_RUNNER_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_framework.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_group.cpp
@@ -785,6 +804,7 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_control.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operations.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_ui.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp
@@ -812,7 +832,7 @@ file(GLOB UNITTEST_SRC
 )
 
 add_executable(amc_unittest ${UNITTEST_SRC})
-add_dependencies(amc_unittest copy_distribution_libraries create_core_resources)
+add_dependencies(amc_unittest copy_distribution_libraries create_core_resources amc_unittest_ui_plugin)
 
 if (MSVC)
 	# Large test groups can exceed the default section limit of an object file.
