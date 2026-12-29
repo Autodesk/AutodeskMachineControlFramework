@@ -1672,7 +1672,8 @@ ITelemetryChannel* CStateEnvironment::FindTelemetryChannel(const std::string& sC
 	std::string sIdentifier = m_sInstanceName + "." + sChannelIdentifier;
 
 	auto pTelemetryHandler = m_pSystemState->getTelemetryHandlerInstance();
-	pTelemetryHandler->findChannelByIdentifier(sIdentifier, true);
+	if (!pTelemetryHandler->findChannelByIdentifier(sIdentifier, bFailIfNotExisting))
+		return nullptr;
 
 	return new CTelemetryChannel(pTelemetryHandler, m_sInstanceName, sChannelIdentifier);
 

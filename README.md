@@ -187,6 +187,20 @@ Use the group name to run a matrix locally. For example, from the build director
 
 Use `CManualClock` for single-threaded timing tests. Advancing it moves both elapsed and UTC time. Signal reaction timeouts fire at the deadline, while sessions expire only after the deadline. The worker lifecycle test uses the real clock and waits for a callback before joining the thread.
 
+### API and environment SDK tests
+
+The native runner includes two mandatory groups that share the in-process configuration, temporary SQLite database and 3MF helpers in `Implementation/UnitTest/amc_unittests_apifixture.hpp`. Each case creates its own fixtures. Run from the build directory with the core resources and Lib3MF library staged by the unit test target.
+
+```bash
+./Output/amc_unittest --group APIContracts --junit api.xml
+./Output/amc_unittest --group EnvironmentSDK --junit environment.xml
+```
+
+* API maintainers own `APIContracts`. It exercises login and revocation, user permissions, configuration assets and history, build jobs, execution snapshots, stream downloads and frontend events. `RejectedBuildUpdate` reads the persisted job name after the server rejects an unknown status.
+* SDK maintainers own `EnvironmentSDK`. It exercises state, UI and simulated driver environments, telemetry lookup, parameter types, JSON, date arithmetic, data series, streams, user management, build geometry, attachments and versioned libraries. `LibraryVersions` checks that the API reports the same history after a stale edit is refused and an older version is restored.
+
+The regular and instrumented jobs run both groups. The focused commands produce diagnostic results and do not establish coverage baselines.
+
 ### Image and journal regression tests
 
 Run `./Output/amc_unittest --group ImageData` or `./Output/amc_unittest --group StateJournalReader` from the build directory. Both groups are mandatory and require no hardware.

@@ -74,6 +74,27 @@ svelte/test/the last page holds the remaining entries
 svelte/test/the preferred SHA-256 helper produces the same result
 system/signalloadtest/SignalDelivery #1
 system/signalloadtest/SignalDelivery #2
+unit/APIContracts/BuildArchive
+unit/APIContracts/BuildDownload
+unit/APIContracts/ChangePassword
+unit/APIContracts/ConfigurationAssets
+unit/APIContracts/ConfigurationHistory
+unit/APIContracts/DownloadTickets
+unit/APIContracts/ExecutionHistory
+unit/APIContracts/FrontendMetrics
+unit/APIContracts/FrontendUpdates
+unit/APIContracts/Journal
+unit/APIContracts/LayerGeometry
+unit/APIContracts/MachineStatus
+unit/APIContracts/PermissionBoundary
+unit/APIContracts/Preferences
+unit/APIContracts/PublicSetup
+unit/APIContracts/RejectedBuildUpdate
+unit/APIContracts/RevokeSessions
+unit/APIContracts/ScalarHistory
+unit/APIContracts/SessionLifecycle
+unit/APIContracts/StreamTickets
+unit/APIContracts/UserLifecycle
 unit/AccessControl/AddAndFindRole
 unit/AccessControl/AddDuplicatePermissionFails
 unit/AccessControl/AddDuplicateRoleFails
@@ -198,6 +219,23 @@ unit/EnumsAndUUIDLists/EnumerationRegistry
 unit/EnumsAndUUIDLists/PersistentLoadFallback
 unit/EnumsAndUUIDLists/UUIDListParameter
 unit/EnumsAndUUIDLists/UUIDListRules
+unit/EnvironmentSDK/BuildData
+unit/EnvironmentSDK/BuildLayers
+unit/EnvironmentSDK/DataSeries
+unit/EnvironmentSDK/DateTime
+unit/EnvironmentSDK/DriverStatus
+unit/EnvironmentSDK/ExecutionData
+unit/EnvironmentSDK/FieldData
+unit/EnvironmentSDK/JSONArray
+unit/EnvironmentSDK/JSONValues
+unit/EnvironmentSDK/LibraryPackage
+unit/EnvironmentSDK/LibraryVersions
+unit/EnvironmentSDK/Parameters
+unit/EnvironmentSDK/Streams
+unit/EnvironmentSDK/TelemetryLookup
+unit/EnvironmentSDK/UIEvents
+unit/EnvironmentSDK/UUIDList
+unit/EnvironmentSDK/Users
 unit/EventFormValues/OtherPropertiesAreLive
 unit/EventFormValues/PostedValueSurvivesPoll
 unit/EventFormValues/UnpostedPathsAreLive

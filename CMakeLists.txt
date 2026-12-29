@@ -786,6 +786,8 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operations.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_images.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_journalreader.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/PugiXML/pugixml.cpp

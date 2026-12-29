@@ -172,8 +172,15 @@ void CDateTime::AddDuration(IDateTimeDifference* pDuration)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
 	uint64_t nDuration = pDuration->ToMicroseconds();
-}
+	if (nDuration > UINT64_MAX - m_nMicrosecondsSince1970)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_DATETIMEOUTOFBOUNDS);
 
+	uint64_t nNewTime = m_nMicrosecondsSince1970 + nDuration;
+	if (!AMCCommon::CChrono::timeStampIsWithinAMillionYears(nNewTime))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_DATETIMEOUTOFBOUNDS);
+
+	m_nMicrosecondsSince1970 = nNewTime;
+}
 
 void CDateTime::SubtractDuration(IDateTimeDifference* pDuration)
 {
@@ -181,12 +188,10 @@ void CDateTime::SubtractDuration(IDateTimeDifference* pDuration)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
 	uint64_t nDuration = pDuration->ToMicroseconds();
-	uint64_t nNewTime = m_nMicrosecondsSince1970 + nDuration;
-
-	if (!AMCCommon::CChrono::timeStampIsWithinAMillionYears(nNewTime))
+	if (nDuration > m_nMicrosecondsSince1970)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_DATETIMEOUTOFBOUNDS);
 
-	m_nMicrosecondsSince1970 = nNewTime;
+	m_nMicrosecondsSince1970 -= nDuration;
 }
 
 void CDateTime::ShiftByYears(const LibMCEnv_int64 nDeltaYears)

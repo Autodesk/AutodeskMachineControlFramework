@@ -227,7 +227,8 @@ ITelemetryChannel* CDriverEnvironment::FindTelemetryChannel(const std::string& s
 
     std::string sIdentifier = m_sDriverName + "." + sChannelIdentifier;
 
-    m_pTelemetryHandler->findChannelByIdentifier(sIdentifier, true);
+    if (!m_pTelemetryHandler->findChannelByIdentifier(sIdentifier, bFailIfNotExisting))
+        return nullptr;
 
     return new CTelemetryChannel(m_pTelemetryHandler, m_sDriverName, sChannelIdentifier);
 

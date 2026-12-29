@@ -46,6 +46,8 @@ namespace AMCUnitTest {
 		void registerOperationTests();
 		void registerUserServiceTests();
 		void registerBoundaryTests();
+		void registerAPITests();
+		void registerEnvironmentTests();
 		void registerImageTests();
 		void registerJournalReaderTests();
 

@@ -166,6 +166,8 @@ std::string CJSONObject::GetValue(const std::string & sName)
 {
 	if (m_pInstance->HasMember(sName.c_str())) {
 		auto & member = (*m_pInstance)[sName.c_str()];
+		if (!member.IsString())
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_JSONMEMBERHASINVALIDTYPE);
 		return member.GetString();
 	}
 	else {
@@ -178,6 +180,8 @@ std::string CJSONObject::GetUUIDValue(const std::string& sName)
 {
 	if (m_pInstance->HasMember(sName.c_str())) {
 		auto& member = (*m_pInstance)[sName.c_str()];
+		if (!member.IsString())
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_JSONMEMBERHASINVALIDTYPE);
 		std::string sUUIDValue (member.GetString());
 
 		return AMCCommon::CUtils::normalizeUUIDString(sUUIDValue);
@@ -238,7 +242,7 @@ bool CJSONObject::GetBoolValue(const std::string & sName)
 {
 	if (m_pInstance->HasMember(sName.c_str())) {
 		auto& member = (*m_pInstance)[sName.c_str()];
-		if (!member.IsBool())
+		if (member.IsBool())
 			return member.GetBool();
 
 		if (member.IsInt64() || member.IsInt()) {
