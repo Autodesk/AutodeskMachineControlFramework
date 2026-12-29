@@ -64,7 +64,7 @@ void CStreamData::GetData(LibMC_uint64 nDataBufferSize, LibMC_uint64* pDataNeede
 
     if (pDataBuffer != nullptr) {
         if (nDataBufferSize < m_Buffer.size())
-            throw LIBMC_ERROR_BUFFERTOOSMALL;
+            throw ELibMCInterfaceException(LIBMC_ERROR_BUFFERTOOSMALL);
 
         uint8_t* pTarget = pDataBuffer;
         for (auto value : m_Buffer) {

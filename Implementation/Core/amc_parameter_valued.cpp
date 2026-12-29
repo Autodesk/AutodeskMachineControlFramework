@@ -213,7 +213,7 @@ namespace AMC {
 			setValueEx ("0", nAbsoluteTimeStamp);
 	}
 
-	PParameter CParameter_Valued::duplicate()
+	PParameter CParameter_Valued::duplicate(const std::map<std::string, PParameter>&)
 	{
 		auto pParameter = std::make_shared<CParameter_Valued>(m_sName, m_sDescription, m_sDefaultValue, m_DataType, m_pJournal, m_nJournalVariableID, m_sOriginalPath);
 		pParameter->m_sValue = m_sValue;

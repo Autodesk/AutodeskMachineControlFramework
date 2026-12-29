@@ -144,4 +144,5 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerEnvironmentTests();
 	registerImageTests();
 	registerJournalReaderTests();
+	registerContextTests();
 }

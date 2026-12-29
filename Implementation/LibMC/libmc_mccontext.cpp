@@ -148,6 +148,8 @@ CMCContext::CMCContext(LibMCData::PDataModel pDataModel)
 
 CMCContext::~CMCContext()
 {
+    // Workers still use the system state and the dynamically loaded plugin code.
+    TerminateAllThreads();
     m_Instances.clear();
     m_InstanceList.clear();
     m_Plugins.clear();
@@ -469,8 +471,11 @@ void CMCContext::addDriver(const pugi::xml_node& xmlNode)
         sConfigurationData = m_pCoreResourcePackage->readEntryUTF8String(sConfigResource);
     }
 
+    // A missing library registration is a configuration error, before any driver is loaded.
+    auto libraryPath = m_pSystemState->getLibraryPath(sLibraryName);
+    auto resourcePath = m_pSystemState->getLibraryResourcePath(sLibraryName);
     try {
-        m_pSystemState->driverHandler()->registerDriver(sName, sType, sLibraryName, m_pSystemState->getLibraryPath(sLibraryName), m_pSystemState->getLibraryResourcePath(sLibraryName), sConfigurationData, m_pCoreResourcePackage);
+        m_pSystemState->driverHandler()->registerDriver(sName, sType, sLibraryName, libraryPath, resourcePath, sConfigurationData, m_pCoreResourcePackage);
         m_pSystemState->addDriverVersionInfo(sName);
     } 
     catch (std::exception & E) {
@@ -709,7 +714,7 @@ AMC::PStateMachineInstance CMCContext::addMachineInstance(const pugi::xml_node& 
         pStateFactory = pPlugin->CreateStateFactory(sName);
     }
     catch (std::exception & E) {
-        throw new ELibMCInterfaceException (LIBMC_ERROR_COULDNOTCREATESTATEFACTORY, E.what());
+        throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTCREATESTATEFACTORY, E.what());
     }
 
     pInstance->setStateFactory(pStateFactory);
@@ -1495,7 +1500,13 @@ void CMCContext::startSystemThread()
     m_SystemTerminateFuture = m_SystemTerminateSignal.get_future();
 
     // Start Thread
-    m_SystemThread = std::thread(&CMCContext::executeSystemThread, this);
+    try {
+        m_SystemThread = std::thread(&CMCContext::executeSystemThread, this);
+    }
+    catch (...) {
+        m_SystemTerminateFuture = std::future<void>();
+        throw;
+    }
 
 }
 
@@ -1514,8 +1525,6 @@ bool CMCContext::systemThreadShallTerminate()
 
 void CMCContext::terminateSystemThread()
 {
-    m_pSystemState->logger()->logMessage("terminating system thread...", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
-
     if (!systemThreadIsRunning())
         throw ELibMCCustomException(LIBMC_ERROR_THREADISNOTRUNNING, "system");
 
@@ -1525,11 +1534,14 @@ void CMCContext::terminateSystemThread()
     // Wait for thread to finish
     m_SystemThread.join();
 
-    m_pSystemState->logger()->logMessage("system thread terminated", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
-
     // Clean up signals
     m_SystemTerminateFuture = std::future<void>();
-    m_SystemTerminateSignal = std::promise<void>();
+    try {
+        m_pSystemState->logger()->logMessage("system thread terminated", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
+    }
+    catch (...) {
+        // Shutdown can run from the destructor or while propagating a startup error.
+    }
 }
 
 void CMCContext::StartAllThreads()
@@ -1538,17 +1550,29 @@ void CMCContext::StartAllThreads()
     m_pSystemState->logger()->logMessage("starting system thread...", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
     startSystemThread();
 
-    m_pSystemState->logger()->logMessage("starting threads...", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
-    for (auto instance : m_InstanceList)
-        instance->startThread();
+    size_t started = 0;
+    try {
+        m_pSystemState->logger()->logMessage("starting threads...", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
+        for (auto& instance : m_InstanceList) {
+            instance->startThread();
+            ++started;
+        }
+    }
+    catch (...) {
+        // Only unwind workers started here. An individually started instance belongs to the caller.
+        while (started > 0)
+            m_InstanceList[--started]->terminateThread();
+        terminateSystemThread();
+        throw;
+    }
 }
 
 void CMCContext::TerminateAllThreads()
 {
 	auto pLogger = m_pSystemState->getLoggerInstance();
-    pLogger->logMessage("terminating threads...", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
-
-    for (auto instance : m_InstanceList) {
+    for (auto& instance : m_InstanceList) {
+        if (!instance->threadIsRunning())
+            continue;
 		std::string sInstanceName = instance->getName();
         try {
             instance->terminateThread();
@@ -1562,7 +1586,8 @@ void CMCContext::TerminateAllThreads()
         
 
     try {
-        terminateSystemThread();
+        if (systemThreadIsRunning())
+            terminateSystemThread();
     }
     catch (std::exception & E) {
 		pLogger->logMessage(std::string("could not terminate system thread: ") + E.what(), LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Warning);
@@ -1592,7 +1617,7 @@ void CMCContext::TerminateInstanceThread(const std::string& sInstanceName)
     if (sInstanceName.empty())
         throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDSTATEMACHINENAME);
 
-    m_pSystemState->logger()->logMessage("starting thread " + sInstanceName + "...", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
+    m_pSystemState->logger()->logMessage("terminating thread " + sInstanceName + "...", LOG_SUBSYSTEM_SYSTEM, AMC::eLogLevel::Message);
 
     auto pInstance = findMachineInstance(sInstanceName, true);
     pInstance->terminateThread();
@@ -1629,7 +1654,19 @@ void CMCContext::Log(const std::string& sMessage, const LibMC::eLogSubSystem eSu
         sSubSystem = LOG_SUBSYSTEM_UNKNOWN;
     }
 
-    m_pSystemState->logger()->logMessage (sMessage, sSubSystem, (AMC::eLogLevel) eLogLevel);
+    // LibMCData has no separate severity for user acknowledgements.
+    AMC::eLogLevel level;
+    switch (eLogLevel) {
+    case LibMC::eLogLevel::FatalError: level = AMC::eLogLevel::FatalError; break;
+    case LibMC::eLogLevel::CriticalError: level = AMC::eLogLevel::CriticalError; break;
+    case LibMC::eLogLevel::Warning: level = AMC::eLogLevel::Warning; break;
+    case LibMC::eLogLevel::UserAcknowledge:
+    case LibMC::eLogLevel::Message: level = AMC::eLogLevel::Message; break;
+    case LibMC::eLogLevel::Info: level = AMC::eLogLevel::Info; break;
+    case LibMC::eLogLevel::Debug: level = AMC::eLogLevel::Debug; break;
+    default: level = AMC::eLogLevel::Unknown;
+    }
+    m_pSystemState->logger()->logMessage (sMessage, sSubSystem, level);
 }
 
 IAPIRequestHandler* CMCContext::CreateAPIRequestHandler(const std::string& sURI, const std::string& sRequestMethod, const std::string& sAuthorization)

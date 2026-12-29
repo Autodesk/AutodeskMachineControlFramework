@@ -288,7 +288,14 @@ namespace AMC {
 		m_TerminateFuture = m_TerminateSignal.get_future();
 		
 		// Start Thread
-		m_Thread = std::thread(&CStateMachineInstance::executeThread, this);
+		try {
+			m_Thread = std::thread(&CStateMachineInstance::executeThread, this);
+		}
+		catch (...) {
+			m_TerminateFuture = std::future<void>();
+			setCurrentStateInternal(nullptr);
+			throw;
+		}
 
 	}
 
@@ -315,8 +322,6 @@ namespace AMC {
 
 	void CStateMachineInstance::terminateThread()
 	{
-		m_pSystemState->logger()->logMessage("terminating " + m_sName + " instance thread", m_sName, eLogLevel::Message);
-
 		if (!threadIsRunning())
 			throw ELibMCCustomException(LIBMC_ERROR_THREADISNOTRUNNING, m_sName);
 
@@ -326,12 +331,16 @@ namespace AMC {
 		// Wait for thread to finish
 		m_Thread.join();
 
-		m_pSystemState->logger()->logMessage("instance thread terminated", m_sName, eLogLevel::Message);
-
 		// Clean up signals
 		m_TerminateFuture = std::future<void>();
-		m_TerminateSignal = std::promise<void>();
 		setCurrentStateInternal (nullptr);
+
+		try {
+			m_pSystemState->logger()->logMessage("instance thread terminated", m_sName, eLogLevel::Message);
+		}
+		catch (...) {
+			// A logging failure must not interrupt rollback of the remaining workers.
+		}
 	}
 
 

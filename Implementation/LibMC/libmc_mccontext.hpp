@@ -65,7 +65,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // Include custom headers here.
 
 
-namespace AMCUnitTest { struct CConfiguredAPI; }
+namespace AMCUnitTest { struct CMachineContextFixture; }
 
 namespace LibMC {
 namespace Impl {
@@ -80,7 +80,7 @@ namespace Impl {
 class CMCContext : public virtual IMCContext, public virtual CBase {
 private:
 	// Exercise the configured router with a test identity without exposing it through the SDK.
-	friend struct AMCUnitTest::CConfiguredAPI;
+	friend struct AMCUnitTest::CMachineContextFixture;
 
 	bool m_bIsTestingEnvironment;
 

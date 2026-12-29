@@ -70,17 +70,13 @@ namespace AMCUnitTest {
 		return value.GetUint();
 	}
 
-	struct CConfiguredAPI {
+	struct CMachineContextFixture {
 		CTemporaryDatabase database;
 		LibMCData::PDataModel model = database.open();
 		LibMC::Impl::CMCContext context{model};
-		AMC::PUserInformation user;
-		LibMCData::PStorage storage = model->CreateStorage();
 
-		CConfiguredAPI()
+		static void registerCoreLibraries(LibMC::Impl::CMCContext& context)
 		{
-			const auto id = model->CreateLoginHandler()->CreateUser("tester", "operator", std::string(64, 'a'), std::string(64, 'b'), "Test User");
-			user = std::make_shared<AMC::CUserInformation>(id, "tester", "Test User", "operator", "");
 			std::string prefix = AMC_STRINGIFY(__GITHASH) "_core";
 			prefix = (Utils::fileOrPathExistsOnDisk("Output/" + prefix + ".data") ? "Output/" : "./") + prefix;
 #ifdef _WIN32
@@ -90,7 +86,11 @@ namespace AMCUnitTest {
 #endif
 			context.RegisterLibraryPath("core", prefix + "_libmc" + extension, prefix + ".data");
 			context.RegisterLibraryPath("lib3mf", prefix + "_lib3mf" + extension, "");
-			context.ParseConfiguration(R"(<testdefinition xmlns="http://schemas.autodesk.com/amc/testdefinitions/2020/02"/>)");
+		}
+
+		CMachineContextFixture()
+		{
+			registerCoreLibraries(context);
 		}
 
 		AMC::PSystemState system() const
@@ -98,9 +98,26 @@ namespace AMCUnitTest {
 			return context.m_pSystemState;
 		}
 
+		AMC::PAPI api() const
+		{
+			return context.m_pAPI;
+		}
+	};
+
+	struct CConfiguredAPI : CMachineContextFixture {
+		AMC::PUserInformation user;
+		LibMCData::PStorage storage = model->CreateStorage();
+
+		CConfiguredAPI()
+		{
+			const auto id = model->CreateLoginHandler()->CreateUser("tester", "operator", std::string(64, 'a'), std::string(64, 'b'), "Test User");
+			user = std::make_shared<AMC::CUserInformation>(id, "tester", "Test User", "operator", "");
+			context.ParseConfiguration(R"(<testdefinition xmlns="http://schemas.autodesk.com/amc/testdefinitions/2020/02"/>)");
+		}
+
 		Bytes toolpath()
 		{
-			return writeTestToolpath(context.m_pSystemState->toolpathHandler()->getLib3MFWrapper(),
+			return writeTestToolpath(system()->toolpathHandler()->getLib3MFWrapper(),
 				[](auto) {}, [](auto layer, uint32_t profile, uint32_t part) {
 					layer->WritePolylineInModelUnits(profile, part, toolpathPoints());
 				});
@@ -110,7 +127,7 @@ namespace AMCUnitTest {
 			uint32_t expected = 200, bool authorized = true, AMC::CAPIFormFields fields = {})
 		{
 			auto auth = std::make_shared<AMC::CAPIAuth>(Utils::createUUID(), std::string(64, 'a'), user, authorized, nullptr);
-			auto result = context.m_pAPI->handleRequest(path, method, reinterpret_cast<const uint8_t*>(body.data()),
+			auto result = api()->handleRequest(path, method, reinterpret_cast<const uint8_t*>(body.data()),
 				body.size(), fields, auth, nullptr);
 			std::string json(reinterpret_cast<const char*>(result->getStreamData()), result->getStreamSize());
 			rapidjson::Document doc;

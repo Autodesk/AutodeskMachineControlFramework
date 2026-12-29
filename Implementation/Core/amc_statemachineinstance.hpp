@@ -88,7 +88,6 @@ namespace AMC {
 		std::string m_sName;
 
 		// Thread functions
-		bool threadIsRunning();
 		bool threadShallTerminate();
 		void executeStep();
 		void executeThread();
@@ -127,6 +126,7 @@ namespace AMC {
 		AMC::CParameterHandler * getParameterHandler ();
 
 		// External methods
+		bool threadIsRunning();
 		void startThread();
 		void terminateThread();
 

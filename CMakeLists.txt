@@ -797,6 +797,30 @@ set(UNITTEST_RUNNER_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_io.cpp
 )
 
+# The context loads both plugin interfaces through its regular library registry.
+add_library(amc_unittest_context_plugin SHARED
+	Implementation/UnitTest/amc_unittest_contextplugin.cpp
+	Framework/PluginCpp/libmcplugin.cpp
+	Framework/PluginCpp/libmcplugin_base.cpp
+	Framework/InterfacesDev/libmcplugin_interfaceexception.cpp
+	Framework/InterfacesDev/libmcplugin_interfacewrapper.cpp
+	Examples/MinimalSystem/UI/mc_userinterface.cpp
+	Framework/PluginCpp/libmcui.cpp
+	Framework/PluginCpp/libmcui_base.cpp
+	Framework/InterfacesDev/libmcui_interfaceexception.cpp
+	Framework/InterfacesDev/libmcui_interfacewrapper.cpp
+)
+target_include_directories(amc_unittest_context_plugin PRIVATE
+	Framework/InterfacesDev Framework/PluginCpp ${CMAKE_CURRENT_HEADERS_DEV_DIR})
+target_compile_definitions(amc_unittest_context_plugin PRIVATE __LIBMCPLUGIN_EXPORTS __LIBMCUI_EXPORTS)
+set_target_properties(amc_unittest_context_plugin PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+	# Allow each context to unload the plugin and inject a fresh environment.
+	target_compile_options(amc_unittest_context_plugin PRIVATE -fno-gnu-unique)
+endif()
+set_property(SOURCE Implementation/UnitTest/amc_unittests_context.cpp APPEND PROPERTY
+	COMPILE_DEFINITIONS "AMC_TEST_CONTEXT_PLUGIN=\"$<TARGET_FILE:amc_unittest_context_plugin>\"")
+
 file(GLOB UNITTEST_SRC
 	${UNITTEST_RUNNER_SRC}
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests.cpp
@@ -810,6 +834,7 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_images.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_journalreader.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_context.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/PugiXML/pugixml.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/zlib/*.c
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_utils.cpp 
@@ -867,6 +892,7 @@ target_include_directories(amc_unittest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Libr
 target_include_directories(amc_unittest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/)
 target_compile_options(amc_unittest PRIVATE "-D__GITHASH=${GLOBALGITHASH}")
 target_compile_options(amc_unittest PRIVATE "-D__LIBMCDATA_EXPORTS")
+add_dependencies(amc_unittest amc_unittest_context_plugin)
 
 if(WIN32)
 	

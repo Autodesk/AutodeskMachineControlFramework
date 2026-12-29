@@ -211,6 +211,20 @@ The native runner includes two mandatory groups that share the in-process config
 
 The regular and instrumented jobs run both groups. The focused commands produce diagnostic results and do not establish coverage baselines.
 
+### LibMC context tests
+
+The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.
+
+| Group | What it checks |
+| --- | --- |
+| `MCConfiguration` | Machine and test XML, driver registration, states, transitions, signals and telemetry |
+| `MCLifecycle` | Repeated starts and stops, partial startup, plugin failures and release with workers running |
+| `MCParameters` | Typed overrides, read-only aliases, copied groups, persisted values and configuration mappings |
+| `MCAccess` | First-run setup, password policy, role migration, permissions and languages |
+| `MCInterface` | Request handling, authorization, response buffers, log severity, resources and streams |
+
+Run a group from the build directory, for example `./Output/amc_unittest --group MCLifecycle --junit lifecycle.xml`. For startup regressions, compare `Restart` with `PartialStartup`. The latter starts one machine independently, forces a group start to fail, then verifies that the original machine keeps running and the group can start again after it stops. `ContextRelease` checks that destroying the context releases a running worker.
+
 ### Image and journal regression tests
 
 Run `./Output/amc_unittest --group ImageData` or `./Output/amc_unittest --group StateJournalReader` from the build directory. Both groups are mandatory and require no hardware.
