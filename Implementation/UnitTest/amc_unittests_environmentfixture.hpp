@@ -54,6 +54,8 @@ namespace AMCUnitTest {
 	}
 
 	struct CEnvironmentFixture : CConfiguredAPI {
+		using CConfiguredAPI::CConfiguredAPI;
+
 		AMCCommon::PChrono clock = system()->getGlobalChronoInstance();
 		AMC::PParameterHandler parameters = std::make_shared<AMC::CParameterHandler>("main", clock,
 			system()->stateMachineData()->getFrontendChangeCounter());

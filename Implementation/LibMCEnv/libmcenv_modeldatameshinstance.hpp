@@ -70,7 +70,7 @@ private:
 
 public:
 
-    CModelDataMeshInstance(Lib3MF::PModel pModel, Lib3MF::PMeshObject p3MFObject, LibMCEnv::sModelDataTransform transform, AMC::PMeshHandler pMeshHandler);
+    CModelDataMeshInstance(Lib3MF::PModel pModel, Lib3MF::PMeshObject p3MFObject, LibMCEnv::sModelDataTransform parentTransform, LibMCEnv::sModelDataTransform transform, AMC::PMeshHandler pMeshHandler);
 
     virtual ~CModelDataMeshInstance();
 

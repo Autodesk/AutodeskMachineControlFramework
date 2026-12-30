@@ -832,6 +832,9 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_ui.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_advancedui.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_geometry.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_toolpathsdk.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_manufacturing.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp

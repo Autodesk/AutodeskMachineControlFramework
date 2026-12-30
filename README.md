@@ -247,6 +247,31 @@ The [GL scene module](Implementation/UI/amc_ui_module_glscene.cpp) registers mes
 
 The library `loadentry` response uses `version` for the revision object and `protocolversion` for the protocol string. Other widget responses retain the ordinary `version` header. The layer viewer rejects indices outside the loaded toolpath before changing session state. Validation dispatch errors now return an API error instead of a successful validation result.
 
+### Manufacturing data tests
+
+These five mandatory C++ groups run in `amc_unittest`. The [3MF fixture](Implementation/UnitTest/amc_unittests_manufacturingfixture.hpp) generates two placements of one mesh, three layers, two kinds of scan paths and a recipe attachment. The upload and restart cases use the in-process API and temporary SQLite storage. They need no printer or external server.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| [ToolpathSDK](Implementation/UnitTest/amc_unittests_toolpathsdk.cpp) | SDK maintainers | Layer heights, part selection, polylines, hatches, profiles, exposure modifiers, custom attributes, XML and binary metadata, buffer sizes and invalid indices |
+| [MeshGeometry](Implementation/UnitTest/amc_unittests_geometry.cpp) | SDK maintainers | Mesh registration and lifetime, vertex and face buffers, edge counts, winding, watertightness, disconnected shells and topology after reloading |
+| [ModelGeometry](Implementation/UnitTest/amc_unittests_geometry.cpp) | SDK maintainers | Solid and support placement, nested transforms, triangle sets, rotations, scaling and local and world bounds |
+| [BuildIntegrity](Implementation/UnitTest/amc_unittests_manufacturing.cpp) | Data maintainers | Execution status transitions, timing, filtering, journals, metadata and separation of job and execution attachments |
+| [ManufacturingData](Implementation/UnitTest/amc_unittests_manufacturing.cpp) | API and data maintainers | API and SDK agreement, stored 3MF integrity, restart recovery, recorded part identity, result data and retries |
+
+The API preview retains disabled parts and marks them with `disabled`. New SDK layer reads exclude those parts. Both interfaces reject a layer index equal to the layer count. The restart tests save the enabled part UUID on the execution, close the first context and reopen the same database to resolve the part and recover typed readings, PNG pixels and binary traces.
+
+`EnsureStorageSHA256IsValid()` reads the stored file in 64 KiB blocks and checks its length and SHA-256 against the storage record. Validation preserves the stream position. A size or digest mismatch raises `LIBMCDATA_ERROR_INVALIDSHA256SUM`.
+
+Run a focused group or one restart case from the build directory.
+
+```sh
+./Output/amc_unittest --group ManufacturingData --junit manufacturing.xml
+./Output/amc_unittest --group ManufacturingData --test ReopenPartGeometry
+```
+
+Use the unfiltered suite to verify the [required CI inventory](DevTools/required_tests.txt).
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.

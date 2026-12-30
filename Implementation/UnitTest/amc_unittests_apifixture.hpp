@@ -93,6 +93,11 @@ namespace AMCUnitTest {
 			registerCoreLibraries(context);
 		}
 
+		explicit CMachineContextFixture(CTemporaryDatabase& backing) : model(backing.open())
+		{
+			registerCoreLibraries(context);
+		}
+
 		AMC::PSystemState system() const
 		{
 			return context.m_pSystemState;
@@ -108,9 +113,14 @@ namespace AMCUnitTest {
 		AMC::PUserInformation user;
 		LibMCData::PStorage storage = model->CreateStorage();
 
-		CConfiguredAPI()
+		CConfiguredAPI() { configureUser(); }
+		explicit CConfiguredAPI(CTemporaryDatabase& backing) : CMachineContextFixture(backing) { configureUser(); }
+
+		void configureUser()
 		{
-			const auto id = model->CreateLoginHandler()->CreateUser("tester", "operator", std::string(64, 'a'), std::string(64, 'b'), "Test User");
+			auto login = model->CreateLoginHandler();
+			auto id = login->UserExists("tester") ? login->GetUserUUID("tester") :
+				login->CreateUser("tester", "operator", std::string(64, 'a'), std::string(64, 'b'), "Test User");
 			user = std::make_shared<AMC::CUserInformation>(id, "tester", "Test User", "operator", "");
 			context.ParseConfiguration(R"(<testdefinition xmlns="http://schemas.autodesk.com/amc/testdefinitions/2020/02"/>)");
 		}

@@ -48,8 +48,8 @@ using namespace LibMCEnv::Impl;
  Class definition of CModelDataMeshInstance 
 **************************************************************************************************************************/
 
-CModelDataMeshInstance::CModelDataMeshInstance(Lib3MF::PModel pModel, Lib3MF::PMeshObject p3MFObject, LibMCEnv::sModelDataTransform transform, AMC::PMeshHandler pMeshHandler)
-    : m_pMeshHandler (pMeshHandler), m_pModel (pModel), m_LocalTransform (transform), m_ParentTransform (transform)
+CModelDataMeshInstance::CModelDataMeshInstance(Lib3MF::PModel pModel, Lib3MF::PMeshObject p3MFObject, LibMCEnv::sModelDataTransform parentTransform, LibMCEnv::sModelDataTransform transform, AMC::PMeshHandler pMeshHandler)
+    : m_pMeshHandler (pMeshHandler), m_pModel (pModel), m_LocalTransform (transform), m_ParentTransform (parentTransform)
 {
     if (pModel.get() == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);

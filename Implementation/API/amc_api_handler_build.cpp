@@ -349,6 +349,9 @@ void CAPIHandler_Build::handleToolpathRequest(CJSONWriter& writer, const uint8_t
 
 			}
 		}
+		else {
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDLAYERINDEX);
+		}
 	}
 
 
