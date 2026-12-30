@@ -2,7 +2,7 @@
 
 const $ = selector => document.querySelector(selector);
 const {view, root} = document.documentElement.dataset;
-const {history: runs, modules, repository, warnings, samples} = JSON.parse($("#data").textContent);
+const {history: runs, modules, repository, warnings, samples, gates} = JSON.parse($("#data").textContent);
 const latest = runs.at(-1);
 const repo = "https://github.com/" + repository;
 const labels = {lines: "Lines", functions: "Functions", branches: "Branches"};
@@ -55,21 +55,37 @@ for (const key of view === "Reliability" ? [] : [...metrics, "tests"]) {
   if (isTests) svgNode(ring, "path", {d:"M24 36l8 8 16-17"});
 }
 
-function metricCell(row, key, values) {
-  const item = values[key];
+function metricCell(row, key, values, previous) {
+  const item = values?.[key];
   const cell = element("td", row);
+  if (!item) {
+    cell.textContent = "—";
+    return;
+  }
   const meter = element("div", cell, undefined, "measure");
   meter.style.setProperty("--accent", accent(key));
   const track = element("div", meter, undefined, "track");
   element("i", track).style.width = (percent(item) || 0) + "%";
   element("b", meter, score(item));
   cell.title = fmt(item.hit) + " of " + fmt(item.total) + " " + key + " hit";
+  if (previous?.[key]?.total && item.total) {
+    const delta = percent(item) - percent(previous[key]);
+    if (Math.abs(delta) >= .005) {
+      element("div", cell, (delta > 0 ? "+" : "") + delta.toFixed(2) + " pp",
+        "movement " + (delta > 0 ? "gain" : "loss"));
+    }
+  }
 }
 
 function overview() {
   $("#alternate").href = "history/index.html";
   $("#alternate").textContent = "View coverage history →";
   $("#note").textContent = "Expand a module to inspect individual files. Select a filename to open its annotated source.";
+  const prior = runs.at(-2);
+  const comparable = prior?.series === latest.series ? prior.modules : null;
+  if (comparable && Object.keys(comparable).length) {
+    $("#note").textContent += " Changes are in percentage points since " + prior.revision.slice(0, 8) + ".";
+  }
   const expanded = new Set();
   const search = $("input");
   let sort = "name", direction = 1;
@@ -98,8 +114,8 @@ function overview() {
     return direction * (left - right) || byName;
   }
 
-  function fill(row, values) {
-    for (const key of metrics) metricCell(row, key, values);
+  function fill(row, values, previous) {
+    for (const key of metrics) metricCell(row, key, values, previous);
     element("td", row, fmt(values.lines.total - values.lines.hit));
   }
 
@@ -130,7 +146,7 @@ function overview() {
         render(item.name);
       };
       if (focus === item.name) button.focus({preventScroll:true});
-      fill(row, item.metrics);
+      fill(row, item.metrics, comparable?.[item.name]);
       if (open) for (const file of files.sort(compare)) {
         const child = element("tr", body, undefined, "file");
         const link = element("a", element("td", child), file.name.slice(item.name.length + 1));
@@ -162,46 +178,61 @@ function historyView() {
   $("#count").textContent = runs.length;
   $("#alternate").href = "../index.html";
   $("#alternate").textContent = "Back to overview →";
-  $("#note").textContent = "Each row represents one successful develop revision. Rebuilding the same commit replaces its entry.";
+  $("#note").textContent = "Each row represents one successful develop revision. Dashes indicate missing module data. Test counts cover the full suite.";
+  const scope = element("select", $("#chart .toolbar"));
+  scope.setAttribute("aria-label", "Coverage scope");
+  element("option", scope, "All production").value = "";
+  const names = new Set(runs.flatMap(run => Object.keys(run.modules)));
+  for (const name of [...names].sort()) element("option", scope, name).value = name;
+  const values = run => scope.value ? run.modules[scope.value] : run;
   const head = element("tr", $("thead"));
   for (const label of ["Measured (UTC)", "Commit", ...Object.values(labels), "Passed tests"]) {
     element("th", head, label).scope = "col";
   }
-  for (const run of [...runs].reverse()) {
-    const row = element("tr", $("tbody"));
-    element("td", row, stamp(run).replace(" UTC", ""));
-    const link = element("a", element("td", row), run.revision.slice(0, 8), "commit");
-    link.href = repo + "/commit/" + run.revision;
-    for (const key of metrics) metricCell(row, key, run);
-    element("td", row, fmt(run.tests));
+  function renderRows() {
+    $("tbody").replaceChildren();
+    for (let i = runs.length - 1; i >= 0; --i) {
+      const run = runs[i], prior = runs[i - 1];
+      const row = element("tr", $("tbody"));
+      element("td", row, stamp(run).replace(" UTC", ""));
+      const link = element("a", element("td", row), run.revision.slice(0, 8), "commit");
+      link.href = repo + "/commit/" + run.revision;
+      const before = prior?.series === run.series ? values(prior) : null;
+      for (const key of metrics) metricCell(row, key, values(run), before);
+      element("td", row, fmt(run.tests));
+    }
   }
   let selected = "lines";
   const plot = $("#plot");
   function draw() {
     plot.replaceChildren();
+    const tests = selected === "tests";
+    scope.hidden = tests;
+    $("#chart h2").textContent = tests ? "Passing unit tests" : "Coverage trend";
     plot.style.setProperty("--accent", accent(selected));
     for (const button of $(".tabs").children) {
       button.setAttribute("aria-pressed", String(selected === button.value));
     }
     const width = Math.max(240, plot.clientWidth - 48);
     const svg = svgNode(plot, "svg", {viewBox:"0 0 "+width+" 218", role:"img",
-      "aria-label":labels[selected]+" by published revision. Exact values in the table below."});
-    const y = value => 183 - 1.65 * value;
-    for (let tick = 0; tick <= 100; tick += 25) {
+      "aria-label":(tests ? "Passing tests" : labels[selected])+" by published revision. Exact values in the table below."});
+    const max = tests ? Math.ceil(Math.max(...runs.map(run => run.tests))/4)*4 : 100;
+    const y = value => 183 - 165 * value / max;
+    for (let tick = 0; tick <= max; tick += max/4) {
       svgNode(svg, "line", {x1:46, y1:y(tick), x2:width-15, y2:y(tick)});
-      svgNode(svg, "text", {x:36, y:y(tick)+4, "text-anchor":"end"}).textContent = tick+"%";
+      svgNode(svg, "text", {x:36, y:y(tick)+4, "text-anchor":"end"}).textContent = tests ? fmt(tick) : tick+"%";
     }
     const x = i => runs.length === 1 ? width/2 : 65 + i * (width-106)/(runs.length-1);
     let last = null;
     runs.forEach((run, i) => {
-      const value = percent(run[selected]);
+      const value = tests ? run.tests : values(run) ? percent(values(run)[selected]) : null;
       if (value !== null) {
         const a = x(i), b = y(value);
         if (last && last.series === run.series) {
           svgNode(svg, "path", {d:"M"+last.x+" "+last.y+"L"+a+" "+b});
         }
         const dot = svgNode(svg, "circle", {cx:a, cy:b, r:runs.length > 80 ? 3 : 5});
-        svgNode(dot, "title", {}).textContent = stamp(run)+" · "+score(run[selected]);
+        svgNode(dot, "title", {}).textContent = stamp(run)+" · "+(tests ? fmt(value)+" tests" : score(values(run)[selected]));
         last = {x:a, y:b, series:run.series};
       } else last = null;
       if (i === 0 || i === runs.length-1) {
@@ -211,13 +242,49 @@ function historyView() {
     element("p", plot, runs.length === 1 ? "First measurement. The next eligible revision will add a second point." :
       "One point per revision, in publication order. A break indicates a change in measurement settings or missing data.");
   }
-  for (const key of metrics) {
-    const button = element("button", $(".tabs"), labels[key]);
+  for (const key of [...metrics, "tests"]) {
+    const button = element("button", $(".tabs"), labels[key] || "Tests");
     button.value = key;
-    button.onclick = () => { selected = key; draw(); };
+    button.onclick = () => {
+      selected = key;
+      if (key === "tests") scope.value = "";
+      renderRows();
+      draw();
+    };
   }
+  scope.onchange = () => { renderRows(); draw(); };
+  renderRows();
   window.addEventListener("resize", draw);
   draw();
+}
+
+function gateReadiness() {
+  if (!gates.length) return;
+  const panel = element("section", $("main"));
+  $("#chart").after(panel);
+  const bar = element("div", panel, undefined, "toolbar");
+  element("h2", bar, "PR gate readiness");
+  const table = element("table", element("div", panel, undefined, "scroll"));
+  table.setAttribute("aria-label", "PR gate readiness");
+  const head = element("tr", element("thead", table));
+  for (const label of ["Check", "Mode", "PR runs", "Flagged", "Weeks sampled", "Review"]) {
+    element("th", head, label).scope = "col";
+  }
+  const body = element("tbody", table);
+  for (const gate of gates) {
+    const row = element("tr", body);
+    element("td", row, gate.label);
+    element("td", row, gate.mode);
+    element("td", row, fmt(gate.evaluated));
+    element("td", row, fmt(gate.failed), gate.failed ? "failure" : "");
+    const progress = element("progress", element("td", row));
+    progress.max = 4;
+    progress.value = gate.weeks;
+    progress.setAttribute("aria-label", gate.label + " weeks sampled");
+    progress.after(gate.weeks + " / 4");
+    element("td", row, gate.weeks === 4 ? "Review findings" : "Collecting data");
+  }
+  element("div", panel, "Each week needs a complete PR first attempt evaluated under matching settings. Four sampled weeks prompt a manual review. Enforcement never changes automatically.", "footnote");
 }
 
 function reliabilityView() {
@@ -269,6 +336,7 @@ function reliabilityView() {
     element("td", row, fmt(item.recovered));
     element("td", row, time(item.seconds));
   }
+  gateReadiness();
   if (!samples.length) return;
   $("#chart").hidden = false;
   $("#chart h2").textContent = "Recent workflow runs";

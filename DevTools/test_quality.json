@@ -1,8 +1,21 @@
 {
-  "enforce": false,
+  "pr_gates": {
+    "changed_lines": "advisory",
+    "production_drop": "advisory",
+    "module_lines": "advisory",
+    "module_functions": "advisory",
+    "module_branches": "advisory",
+    "unmeasured": "advisory",
+    "critical_tests": "advisory"
+  },
   "min_changed_lines": 10,
   "changed_percent": 80,
   "max_drop_pp": 0.2,
+  "module_drop_pp": {
+    "default": {"lines": 0.5, "functions": 0.5, "branches": 0.5},
+    "overrides": {}
+  },
+  "timing": {"prior_runs": 5, "recent_runs": 3, "increase_percent": 50, "increase_seconds": 0.5},
   "slow_seconds": 5,
   "critical_paths": [
     "Implementation/Core/amc_statemachine*",

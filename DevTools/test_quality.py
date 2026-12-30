@@ -13,6 +13,7 @@ import subprocess
 import xml.etree.ElementTree as ET
 
 from test_history import collect_history, reliability
+from quality_gates import coverage_findings, gate_sample, readiness, validate_policy
 
 HERE = Path(__file__).parent
 REPORTS = {
@@ -115,7 +116,7 @@ def check_quarantines(entries, optional, today, problems, warnings):
             problems.append(f"Invalid quarantine {entry} — {error}")
 
 
-def assess_coverage(summary, revision, policy, problems, advisories):
+def assess_coverage(summary, revision, policy, problems):
     check(summary["revision"] == revision and summary["scope"] == "unit", "wrong coverage revision or scope")
     check(not summary["dirty"] and summary["test_exit"] == 0, "dirty or failing coverage capture")
     for metric in ("lines", "branches"):
@@ -123,19 +124,7 @@ def assess_coverage(summary, revision, policy, problems, advisories):
         check(counts["total"] > 0 and 0 <= counts["hit"] <= counts["total"],
               f"Missing or invalid production {metric} instrumentation")
     problems.extend(summary["errors"])
-    changed = summary.get("changed")
-    if changed:
-        hit, total = changed["hit"], changed["total"]
-        check(0 <= hit <= total, "invalid changed-line counts")
-        if total >= policy["min_changed_lines"] and hit * 100 < policy["changed_percent"] * total:
-            advisories.append(f"Changed-line coverage {hit}/{total} is below {policy['changed_percent']}%")
-        if changed["unmeasured"]:
-            advisories.append("Review changed files outside the trace — " + ", ".join(changed["unmeasured"][:20]))
-    # Only the existing same-toolchain, same-scope comparison can supply deltas.
-    delta = summary["deltas"].get("Production", {}).get("lines")
-    if delta is not None and delta < -policy["max_drop_pp"]:
-        advisories.append(f"Production line coverage fell by {-delta:.3f} percentage points")
-    return changed, delta
+    return coverage_findings(summary, policy)
 
 
 def critical_review(paths, body, cases, optional, policy, advisories):
@@ -147,7 +136,7 @@ def critical_review(paths, body, cases, optional, policy, advisories):
         match = re.search(rf"^{kind} test:[ \t]*([^\s]+)[ \t]*\r?$", body, re.MULTILINE | re.IGNORECASE)
         name = "unit/" + match[1] if match else ""
         if name in optional or cases.get(name, [None])[0] != "pass" or name in evidence:
-            advisories.append(f"Critical change needs a distinct passing {kind.lower()} test in the PR description")
+            advisories.append(f"Add a distinct passing mandatory case as ‘{kind} test: Group/Case’ in the PR description.")
         else:
             evidence.append(name)
     return critical + ["Cited mandatory case " + key for key in evidence]
@@ -155,7 +144,8 @@ def critical_review(paths, body, cases, optional, policy, advisories):
 
 def load_policy():
     policy = json.loads((HERE / "test_quality.json").read_text(encoding="utf-8"))
-    check(type(policy["enforce"]) is bool and type(policy["min_changed_lines"]) is int
+    validate_policy(policy)
+    check(type(policy["min_changed_lines"]) is int
           and policy["min_changed_lines"] > 0 and 0 < policy["changed_percent"] <= 100
           and 0 <= policy["max_drop_pp"] <= 100 and 0 < policy["slow_seconds"] < math.inf
           and isinstance(policy["quarantines"], list) and policy["critical_paths"], "Invalid test quality policy")
@@ -167,10 +157,46 @@ def clean(text):
         "|": "&#124;", "`": "&#96;", "[": "&#91;", "]": "&#93;"}))
 
 
+def coverage_tables(result):
+    rows = ["", "### PR gates", "", "| Check | PR mode | This run | Flagged PR runs | Weeks sampled |",
+            "|---|---|---|---:|---:|"]
+    for key, gate in result["readiness"].items():
+        issues = result["findings"].get(key)
+        status = "N/A" if issues is None else "Pass"
+        if issues:
+            status = "Block" if result["sample"]["pr"] and gate["mode"] == "blocking" else "Review"
+        rows.append(f"| {gate['label']} | {gate['mode']} | {status} | {gate['failed']} / {gate['evaluated']} "
+                    f"| {gate['weeks']} / 4 |")
+    rows.extend(["", "Each week counts once when a complete PR first attempt evaluated the check under matching "
+                 "settings. Review the findings before changing any mode.", "", "### Production coverage", "",
+                 "| Scope | Lines | Functions | Branches |", "|---|---:|---:|---:|"])
+
+    def movement(cell):
+        if not cell or cell["current"] is None:
+            return "N/A"
+        after, delta = cell["current"], cell["delta"]
+        if delta is None:
+            return f"{after:.2f}%"
+        return f"{after - delta:.2f}% → {after:.2f}% ({delta:+.3f} pp)"
+
+    comparisons = result["comparisons"]
+    for name in sorted(comparisons, key=lambda n: (n != "Production", n)):
+        cells = [movement(comparisons[name].get(k)) for k in ("lines", "functions", "branches")]
+        rows.append("| " + clean(name) + " | " + " | ".join(cells) + " |")
+    rows.extend(["", "Arrows show comparable baseline → current. A single percentage has no comparable baseline."])
+    changed = result["changed"]
+    if changed and changed["files"]:
+        rows.extend(["", "### Changed files", "", "| File | Covered changes | Missed lines |", "|---|---:|---|"])
+        files = sorted(changed["files"].items(), key=lambda row: -len(row[1]["missed"]))
+        for path, data in files[:25]:
+            missed = ", ".join(map(str, data["missed"]))
+            rows.append(f"| {clean(path)} | {data.get('hit', 0)}/{data.get('total', 0)} | {clean(missed)[:300] or '—'} |")
+    return rows
+
+
 def markdown(result):
     policy, stats = result["policy"], result["reliability"]
     current = result["sample"]
-    mode = "enforced" if result["enforced"] else "advisory"
     changed, delta = result["changed"], result["delta"]
     change = "N/A · no diff available"
     if changed:
@@ -183,7 +209,7 @@ def markdown(result):
     eligible = [row for row in stats["calibration"] if row["total"] >= policy["min_changed_lines"]]
     below = sum(row["hit"] * 100 < policy["changed_percent"] * row["total"] for row in eligible)
     rows = ["## AMCF test quality", "",
-            f"**{'Blocked' if result['errors'] else 'Passed'}** · coverage thresholds {mode} · "
+            f"**{'Blocked' if result['errors'] else 'Passed'}** · "
             f"attempt {current['attempt']} · {len(current['cases'])} case results across all suites",
             "", "| Check | Result |", "|---|---|", f"| Changed production lines | {change} |",
             f"| Production line change | {movement} |",
@@ -195,13 +221,22 @@ def markdown(result):
             f"| {below} of {len(eligible)} measured first attempts |", "",
             f"History covers {stats['runs']} observed first attempts in 28 days. "
             "Missing reports, skipped cases and retries do not enter the failure rate."]
-    for name in ("errors", "warnings", "critical", "missed", "optional"):
+    rows.extend(coverage_tables(result))
+    for name in ("errors", "warnings", "critical", "optional"):
         items = result[name]
         if items:
             rows.extend(["", f"### {name.title()} ({len(items)})"])
             rows.extend("- " + clean(item)[:500] for item in items[:25])
     if result["critical"]:
         rows.append("Review both outcomes and verify the cited assertions exercise the changed decisions.")
+    if stats["regressions"]:
+        rows.extend(["", "### Sustained slowdowns", "", "| Case | Earlier median | Recent median |", "|---|---:|---:|"])
+        for item in stats["regressions"][:20]:
+            rows.append(f"| {clean(item['case'])} | {item['before']:.3f} s | {item['after']:.3f} s |")
+    if stats["recurring"]:
+        rows.extend(["", "### Recurring failures", ""])
+        for key in stats["recurring"][:20]:
+            rows.append(f"- {clean(key)} failed on {stats['cases'][key]['failed']} first attempts.")
     rows.extend(["", "### Slowest cases on this attempt", "", "| Case | Seconds | Historical p95 |",
                  "|---|---:|---:|"])
     slow = sorted(current["cases"].items(), key=lambda entry: -entry[1][1])[:10]
@@ -222,7 +257,7 @@ def markdown(result):
 
 
 def assess(folder, policy, required, revision, run, attempt, now, event, jobs, history, warnings, started):
-    problems, advisories = [], []
+    problems, findings, comparisons, summary = [], {}, {}, {}
     cases, optional = inventory(folder, problems)
     complete = check_results(cases, optional, required, problems, warnings)
     check_quarantines(policy["quarantines"], optional, now.date(), problems, warnings)
@@ -234,7 +269,9 @@ def assess(folder, policy, required, revision, run, attempt, now, event, jobs, h
     pr = event.get("pull_request")
     try:
         summary = json.loads((folder / "coverage-report/coverage-summary.json").read_bytes())
-        changed, delta = assess_coverage(summary, revision, policy, problems, advisories)
+        findings, comparisons = assess_coverage(summary, revision, policy, problems)
+        changed = summary.get("changed")
+        delta = comparisons["Production"]["lines"]["delta"]
         tests = summary["tests"]
         check(tests["complete"] is True and tests["filtered"] is False
               and sorted(tests["mandatory"]) == sorted(key[9:] for key in cases.keys() - optional
@@ -249,23 +286,38 @@ def assess(folder, policy, required, revision, run, attempt, now, event, jobs, h
             check(summary.get("base") == pr["base"]["sha"] and changed is not None, "missing or stale PR diff")
             paths = subprocess.check_output(["git", "diff", "--name-only", "-z", summary["base"], revision, "--"],
                                             encoding="utf-8").split("\0")
-            critical = critical_review(paths, pr.get("body") or "", cases, optional, policy, advisories)
+            missing = []
+            critical = critical_review(paths, pr.get("body") or "", cases, optional, policy, missing)
+            if critical:
+                findings["critical_tests"] = missing
     except (OSError, KeyError, TypeError, ValueError, AttributeError, subprocess.SubprocessError) as error:
         problems.append(f"Invalid coverage or PR inputs — {error}")
+        summary, findings, comparisons, changed, delta = {}, {}, {}, None, None
 
-    enforced = bool(pr and policy["enforce"])
+    evidence = gate_sample(policy, summary, findings)
     sample = {"schema": 1, "run": run, "attempt": attempt, "revision": revision, "started": (started or now).isoformat(),
               "seconds": max(0, round((now - started).total_seconds())) if started else None, "pr": bool(pr),
               "complete": complete,
               "cases": cases, "changed": {k: changed[k] for k in ("hit", "total")} if changed and not problems else None}
-    (problems if enforced else warnings).extend(advisories)
-    stats = reliability(history + [sample], now)
+    if pr and complete and not problems:
+        sample["gates"] = evidence
+    for key, messages in findings.items():
+        target = problems if pr and policy["pr_gates"][key] == "blocking" else warnings
+        target.extend(messages)
+    stats = reliability(history + [sample], now, policy["timing"])
+    calibration = readiness(history + [sample], now, policy, evidence["series"])
+    if stats["regressions"]:
+        warnings.append(f"{len(stats['regressions'])} cases show sustained slowdowns. Review the timing table.")
+    if stats["recurring"]:
+        simulations = sum(k.startswith(("manufacturing/", "system/", "sdk/")) for k in stats["recurring"])
+        warnings.append(f"{len(stats['recurring'])} cases failed repeatedly, including {simulations} simulation cases.")
     for key, (_, seconds) in cases.items():
         if seconds >= policy["slow_seconds"]:
             warnings.append(f"Slow case {key} · {seconds:.3f} s")
     if stats["recovered"]:
         warnings.append(f"{stats['recovered']} first-attempt failures passed on a retry in the observed window")
-    return {"sample": sample, "errors": problems, "warnings": warnings, "policy": policy, "enforced": enforced,
+    return {"sample": sample, "errors": problems, "warnings": warnings, "policy": policy,
+            "readiness": calibration, "findings": findings, "comparisons": comparisons,
             "changed": changed, "delta": delta, "critical": critical, "missed": missed,
             "optional": sorted(key for key in optional if key.startswith("unit/")), "reliability": stats}
 
@@ -298,6 +350,7 @@ def main():
     report = assess(args.reports, policy, required, revision, run, attempt, now, event, jobs, history, warnings, start)
     args.output.mkdir(parents=True, exist_ok=True)
     for name, value in (("sample", report["sample"]), ("quality", report),
+                        ("readiness", report["readiness"]),
                         ("reliability", report["reliability"]["history"])):
         (args.output / (name + ".json")).write_text(json.dumps(value, sort_keys=True) + "\n", encoding="utf-8")
     observed = mandatory_cases(report["sample"]["cases"], set(report["optional"]))

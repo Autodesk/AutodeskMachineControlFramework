@@ -243,6 +243,7 @@ Open **Build and Test → Test quality and reliability** for the decision, chang
 | At least 10 measured executable production lines change | Flag coverage below 80% |
 | 1–9 measured lines change | Review the individual misses. Zero measured lines gives N/A |
 | Production line coverage drops more than 0.2 percentage points against a comparable successful baseline | Flag the drop. Without a comparable baseline the change is N/A |
+| An individual production module loses more than 0.5 percentage points in lines, functions or branches | Flag each affected metric independently, even when total production coverage improves |
 | A changed file falls outside the trace or a critical change lacks test evidence | Flag for review |
 
 For changes to state control, operation revisions or user access, include two distinct passing mandatory unit cases in the PR body before the run starts. Use exact names on separate lines, for example
@@ -252,7 +253,15 @@ Positive test: StateControl/DeclaredTransition
 Negative test: StateControl/UndeclaredTransition
 ```
 
-CI checks the names against the run. Reviewers verify that the assertions cover both outcomes of the changed rule. The path patterns and thresholds live in [test_quality.json](DevTools/test_quality.json). For the first four weeks, review the advisory findings weekly, including small diffs, false positives and the number of comparable PRs. After calibration, enable PR enforcement of the flagged checks by changing `enforce` to `true` in a reviewed change. There is no automatic switch. Requiring the job for merges is a separate branch protection setting.
+CI checks the names against the run. Reviewers verify that the assertions cover both outcomes of the changed rule. The summary shows coverage before and after the change, missed executable lines by file, and the number of additional lines needed to meet the changed-line threshold. A single percentage indicates that a compatible baseline is unavailable.
+
+#### Calibrating the PR gates
+
+[test_quality.json](DevTools/test_quality.json) controls each entry in `pr_gates` independently. All seven start in `advisory` mode. `changed_lines`, `production_drop` and `unmeasured` cover changed lines, production line regressions and missing trace entries. `critical_tests` checks the PR evidence. The three `module_*` entries compare each module with its own baseline for that metric. For example, adding `"Implementation/Core": {"lines": 0.25}` inside `module_drop_pp.overrides` changes the Core line tolerance only. The other metrics inherit their defaults. A drop exactly at the limit passes.
+
+Review the **PR gates** table weekly. Each gate counts complete PR first attempts that could evaluate it, including attempts that would be blocked by that gate. The rolling 28-day window has four seven-day intervals. The report counts intervals with at least one observation and shows how often the gate flagged a run. Older reports without gate data, incomplete inputs, retries and different toolchains, filters or policy thresholds do not provide calibration evidence. Checks that need a baseline stay N/A when comparisons are unavailable.
+
+After four weeks, review false positives, sample sizes and missed regressions. Change a single gate to `blocking` in a reviewed PR when the evidence supports it. The setting affects PRs only. No gate switches automatically. Required jobs, test failures and report integrity checks keep their existing behavior. Requiring the quality job for merges is a separate branch protection setting.
 
 The [required inventory](DevTools/required_tests.txt) protects individual test identities. Compare it with `observed-tests.txt` from a complete passing run when adding or renaming tests. Update the inventory in the same PR and explain any removals. The instrumented unit suite must match the regular suite and needs no duplicate entries.
 
@@ -263,6 +272,7 @@ Each `test-quality-N` artifact records attempt N in `sample.json`, with a readab
 * The rolling 28-day window uses available artifacts from the latest 50 workflow runs, searching up to 600 recent artifacts. Older runs without samples cannot be reconstructed. Missing history produces a warning if retrieval fails.
 * First-attempt failure rates count failures and errors among executed cases. Partial runs contribute reported cases only. Regular and instrumented results are separate. A later pass in the same run counts as a recovery and preserves the original failure. A case with both failures and passes is marked intermittent for investigation.
 * The nearest-rank 95th percentile uses passing first attempts for case timings and workflow creation to the start of assessment for PR durations. Cases taking at least five seconds are flagged for weekly review.
+* The timing check compares the median of the latest three passing observations with the preceding five, using complete first attempts. Increases of at least 50% and at least 0.5 seconds are flagged. Adjust the windows and thresholds under `timing`. Cases with failures in two or more first attempts are listed separately, including simulation cases. These maintenance warnings never block a PR.
 * Optional unit failures remain visible. A temporary quarantine tracks an existing optional case in `quarantines` using `case` (exact `unit/Group/Name`), `owner`, `issue` (e.g. `#123`), `start` and `expires` (UTC dates in YYYY-MM-DD). The expiry date is exclusive and at most 14 days after the start. Fix and remove the entry before expiry. Invalid or expired entries block CI. Quarantine never skips execution or excuses a mandatory failure.
 
 To replay downloaded reports locally, use a fresh directory and the revision recorded in `coverage-report/coverage-summary.json`. This offline check omits GitHub job status, PR metadata and historical lookups.
@@ -277,11 +287,13 @@ python3 -B -m unittest discover -s DevTools -p 'test_*.py'
 
 The [dashboard](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/) shows the latest published `develop` revision, passing tests and production coverage. Search for a module or file to open its annotated source. The [full LCOV report](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/latest/) also includes test code, so its totals differ from the dashboard and badges.
 
-The [history](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/history/) starts with the first publication. Each successful publication reads the previous totals from `coverage/history.json` on Pages and replaces any entry for the same commit. The graph separates measurements when the toolchain or filters change. Only the latest report retains source pages.
+The [history](https://autodesk.github.io/AutodeskMachineControlFramework/coverage/history/) starts with the first publication. Each successful publication reads the previous totals from `coverage/history.json` on Pages and replaces any entry for the same commit. Choose a module to track lines, functions and branches, or select **Tests** for the full unit suite count. Earlier publications without module counts display gaps. The graph separates measurements when the toolchain or filters change. Only the latest report retains source pages.
+
+The **Reliability** page includes aggregate gate counts from `readiness.json`. Case names, PR text and individual failure diagnostics stay in the CI artifacts.
 
 **Build and Test** validates eligible reports on pull requests and keeps their results in Actions artifacts. On `develop`, after all required jobs and quality checks succeed, the workflow publishes the project website and coverage together if the tested commit is still current. Failed or ineligible runs leave the previous site in place. To republish, run **Build and Test** manually on `develop`. If restoring the history fails, check the deployed JSON before retrying.
 
-To preview an eligible report from a clean checkout after running `./coverage_linux.sh`, choose a new output directory and open its `index.html`. The command reads the GitHub repository from `origin`. For other remote names, pass `--repository OWNER/REPO` directly. The optional `--history` argument accepts a previously published `history.json`. Add `--reliability build_coverage/quality/reliability.json` to include replay results.
+To preview an eligible report from a clean checkout after running `./coverage_linux.sh`, choose a new output directory and open its `index.html`. The command reads the GitHub repository from `origin`. For other remote names, pass `--repository OWNER/REPO` directly. The optional `--history` argument accepts a previously published `history.json`. Add `--reliability build_coverage/quality/reliability.json --readiness build_coverage/quality/readiness.json` to include replay results.
 
 ```bash
 repository=$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#/$##; s#\.git$##')
@@ -354,7 +366,7 @@ CI runs the two client suites in separate Node 22 jobs. Run `npm --prefix Client
 
 ### Comparing runs
 
-The Build and Test workflow publishes the coverage table in the Actions summary. Pull request checks highlight missed changed lines. The denominator includes only added or modified production lines with LCOV line records since the merge base. Changed source files absent from the trace are listed separately. The PR workflow measures GitHub's checked-out merge result. Percentages are advisory.
+The Build and Test workflow publishes the coverage table in the Actions summary. Pull request checks highlight missed changed lines. The denominator includes only added or modified production lines with LCOV line records since the merge base. Changed source files absent from the trace are listed separately. The PR workflow measures GitHub's checked-out merge result. The PR gates table shows which checks are advisory or blocking.
 
 After coverage capture, CI looks for the `coverage-baseline` artifact from a successful push of the exact merge base. A pending push or transient lookup failure gets up to four retries at 30-second intervals. With no compatible baseline, the report omits deltas and retains changed-line coverage. Only complete, clean, unfiltered unit runs with passing tests in the default order are eligible. Failed tests still trigger diagnostic capture where possible and keep their original exit status. To compare locally, save the previous JSON outside the current output directory and set `COVERAGE_BASELINE` to that file. With `COVERAGE_BASE` set, the baseline revision must equal the merge base.
 

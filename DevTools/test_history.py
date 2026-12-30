@@ -6,6 +6,7 @@ from io import BytesIO
 import json
 import math
 import re
+from statistics import median
 import subprocess
 from time import monotonic
 from zipfile import ZipFile, BadZipFile
@@ -100,7 +101,7 @@ def p95(values):
     return sorted(values)[math.ceil(len(values) * .95) - 1] if values else None
 
 
-def reliability(samples, now):
+def reliability(samples, now, timing=None):
     by_run = defaultdict(dict)
     for sample in samples:
         stamp = datetime.fromisoformat(sample["started"].replace("Z", "+00:00"))
@@ -109,10 +110,11 @@ def reliability(samples, now):
 
     rows, durations, calibration = [], [], []
     cases = defaultdict(lambda: {"executed": 0, "failed": 0, "recovered": 0, "times": []})
-    for attempts in by_run.values():
-        first = attempts.get(1)
-        if not first:
-            continue
+    first_runs = [attempts for attempts in by_run.values() if 1 in attempts]
+    first_runs.sort(key=lambda attempts: datetime.fromisoformat(attempts[1]["started"].replace("Z", "+00:00")))
+    timings = defaultdict(list)
+    for attempts in first_runs:
+        first = attempts[1]
         row = {key: first[key] for key in ("run", "started", "pr", "seconds", "complete")}
         row.update(executed=0, failed=0, recovered=0)
         if row["pr"] and row["seconds"] is not None:
@@ -135,12 +137,27 @@ def reliability(samples, now):
                     row["recovered"] += 1
             else:
                 case["times"].append(seconds)
+                if timing and first["complete"]:
+                    timings[key].append(seconds)
         rows.append(row)
     for case in cases.values():
         case["p95_seconds"] = p95(case.pop("times"))
         case["intermittent"] = bool(case["recovered"] or 0 < case["failed"] < case["executed"])
         case["failure_rate"] = case["failed"] / case["executed"]
-    rows.sort(key=lambda row: row["started"])
+    regressions = []
+    if timing:
+        recent, prior = timing["recent_runs"], timing["prior_runs"]
+        for key, times in timings.items():
+            if len(times) < recent + prior:
+                continue
+            before = median(times[-recent-prior:-recent])
+            after = median(times[-recent:])
+            if after - before >= max(timing["increase_seconds"], before * timing["increase_percent"] / 100):
+                regressions.append({"case": key, "before": before, "after": after})
+        regressions.sort(key=lambda item: item["before"] - item["after"])
+    recurring = sorted((key for key, case in cases.items() if case["failed"] >= 2),
+                       key=lambda key: (-cases[key]["failed"], key))
     return {"runs": len(rows), "cases": dict(cases), "history": rows, "pr_p95_seconds": p95(durations),
+            "regressions": regressions, "recurring": recurring,
             "calibration": calibration,
             **{key: sum(row[key] for row in rows) for key in ("failed", "executed", "recovered")}}

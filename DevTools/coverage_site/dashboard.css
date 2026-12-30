@@ -74,6 +74,12 @@ tr.file td:first-child {padding-left:45px; font-weight:400; white-space:normal; 
 .track {background:var(--track); width:clamp(53px,6.6vw,90px); height:7px; overflow:hidden; border-radius:9px}
 .track i {display:block; background:var(--accent); height:100%; border-radius:inherit}
 .measure b {font-weight:550; min-width:49px; text-align:right}
+.movement {font-size:12px; font-weight:600; margin-top:3px; text-align:right; width:clamp(113px,6.6vw + 60px,150px)}
+.gain {color:#087765}
+.loss {color:#b43f26}
+#chart .toolbar {flex-wrap:wrap}
+#chart select {max-width:100%; padding:7px 10px; font:inherit; font-size:14px; color:var(--ink); background:white; border:1px solid #cfdbe6; border-radius:7px}
+progress {width:85px; height:12px; margin-right:12px; accent-color:var(--lines)}
 .footnote,footer,#plot p {font-size:13px; color:var(--sub)}
 .footnote {border-top:1px solid var(--border); padding:14px 24px}
 footer {padding:18px 2px 32px; align-items:baseline}
@@ -124,6 +130,7 @@ footer a {white-space:nowrap; font-weight:600}
   td:first-child {min-width:139px}
   table {min-width:650px}
   .tabs {align-self:flex-start}
+  .tabs button {padding:5px 8px; font-size:12px}
   #plot {padding:0 13px 15px}
 }
 [data-view="Reliability"] .metric {border-top:3px solid var(--accent)}

@@ -68,6 +68,7 @@ jobs:
           esac
           python3 -B DevTools/coverage_site.py --input build_coverage --output Documentation/Website/coverage \
             --reliability "$RUNNER_TEMP/quality/reliability.json" \
+            --readiness "$RUNNER_TEMP/quality/readiness.json" \
             --history "$history" --revision "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"
 
       - uses: actions/upload-pages-artifact@v3

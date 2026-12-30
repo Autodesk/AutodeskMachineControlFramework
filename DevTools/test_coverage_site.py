@@ -49,10 +49,10 @@ class CoverageSiteTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
-    def build(self, previous=None, folder="public", reliability=()):
+    def build(self, previous=None, folder="public", reliability=(), readiness=None):
         (self.root / "coverage-summary.json").write_text(json.dumps(self.report), encoding="utf-8")
         output = self.root / folder
-        site.build(self.root, output, self.revision, self.repo, [] if previous is None else previous, reliability)
+        site.build(self.root, output, self.revision, self.repo, [] if previous is None else previous, reliability, readiness)
         return json.loads((output / "history.json").read_text(encoding="utf-8"))
 
     def test_production_metrics_combined_source_and_badges(self):
@@ -83,6 +83,38 @@ class CoverageSiteTests(unittest.TestCase):
         self.assertIn('"complete":false', page)
         self.assertNotIn("PrivateCase", page)
         self.assertNotIn("PrivateError", page)
+
+    def test_module_history_preserves_old_measurements_and_filters_private_fields(self):
+        first = self.build()
+        groups = first[0]["modules"]
+        self.assertEqual(set(groups), {"Drivers/ScanLab", "Implementation/Core"})
+        self.assertEqual(groups["Implementation/Core"]["lines"], {"hit": 3, "total": 5})
+        groups["Implementation/Core"]["lines"]["debug"] = "PrivateCase"
+        groups["Implementation/Core"]["raw"] = "PrivateCase"
+        legacy = {key: value for key, value in first[0].items() if key != "modules"}
+        legacy["revision"] = "c" * 40
+        self.revision = self.report["revision"] = "b" * 40
+        rows = self.build([legacy, *first], "new")
+        self.assertEqual(rows[0]["modules"], {})
+        self.assertNotIn("PrivateCase", json.dumps(rows))
+        self.assertEqual(rows[1]["modules"], rows[2]["modules"])
+        self.assertIn(legacy["revision"], (self.root / "new/history/index.html").read_text(encoding="utf-8"))
+        with self.assertRaises(ValueError):
+            site.measurement(dict(rows[1], modules={"../secret": self.metrics(1, 1)}))
+        with self.assertRaises(ValueError):
+            site.measurement(dict(rows[1], modules={"Implementation/Core": self.metrics(2, 1)}))
+
+    def test_gate_readiness_exposes_only_validated_counts_and_known_labels(self):
+        gates = {key: dict(label="Private case", evaluated=5, failed=1, weeks=4, mode="advisory",
+                           details=["Private case"]) for key in site.LABELS}
+        self.build(readiness=gates)
+        page = (self.output / "reliability/index.html").read_text(encoding="utf-8")
+        self.assertNotIn("Private case", page)
+        self.assertIn("Critical test evidence", page)
+        self.assertIn('"weeks":4', page)
+        for invalid in ({"weeks": 5}, {"failed": 6}, {"mode": "unknown"}, {"evaluated": True}):
+            with self.assertRaises(ValueError):
+                site.public_gates(dict(gates, changed_lines={**gates["changed_lines"], **invalid}))
 
     def test_omit_unrelated_artifacts_and_normalize_legacy_paths(self):
         for name in ("cmd_line", "lcov.log", "tests.xml", "raw.info", "extra.js",
