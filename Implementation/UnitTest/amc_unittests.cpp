@@ -144,6 +144,8 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerGeometryTests();
 	registerToolpathSDKTests();
 	registerManufacturingTests();
+	registerConfigurationSDKTests();
+	registerRecipeSDKTests();
 	registerBoundaryTests();
 	registerAPITests();
 	registerEnvironmentTests();

@@ -272,6 +272,30 @@ Run a focused group or one restart case from the build directory.
 
 Use the unfiltered suite to verify the [required CI inventory](DevTools/required_tests.txt).
 
+### Machine configuration and recipe tests
+
+The six groups below are mandatory in `amc_unittest`. They use the native SDK, the in-process data model and temporary SQLite databases. The build packages [a laser schema](Implementation/UnitTest/Resources/laser_schema.xsd) and [its defaults](Implementation/UnitTest/Resources/laser.xml) in `test_recipes.data`. Keep that file in the build tree when running the tests.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| [ConfigurationSDK](Implementation/UnitTest/amc_unittests_configuration.cpp) | SDK maintainers | Type registration, packaged resources, schema ownership, version history, iterator snapshots, activation and conflicting edits |
+| [ConfigurationValues](Implementation/UnitTest/amc_unittests_configuration.cpp) | Control maintainers | Typed values, ranges, UUID lists, calibration curves, runtime mappings, synchronization and resets |
+| [ConfigurationMigration](Implementation/UnitTest/amc_unittests_configuration.cpp) | Control and data maintainers | Direct and staged upgrades, unit conversion, moved settings, older software edits, restore and recovery from invalid values |
+| [RecipeSDK](Implementation/UnitTest/amc_unittests_recipes.cpp) | SDK maintainers | Recipe versions, selection, working copies, import and export, loaded settings, operation sequence slots and snapshots |
+| [ConfigurationAssets](Implementation/UnitTest/amc_unittests_configuration.cpp) | Data maintainers | Binary assets, class constraints, deduplication, historical references, verified reads and working directory exports |
+| [ConfigurationLifecycle](Implementation/UnitTest/amc_unittests_recipes.cpp) | Control and data maintainers | Restart recovery, independent machine and recipe upgrades, restoration and a second restart after migration |
+
+The [migration fixture](Implementation/UnitTest/amc_unittests_configurationfixture.hpp) records a speed of 0.8 m/s under schema 1. Schema 2 changes the unit to mm/s and schema 3 moves the setting to `Scan/Velocity`. Both a direct upgrade and a staged upgrade must yield 800 mm/s for that calibration. The tests also check that the original revision stays readable and a second restart preserves the converted value.
+
+When older software saves an edit, the migration compares its settings with the defaults of the older schema. Values that differ from those defaults transfer to the newer document. Fields introduced in the newer schema keep their existing values. A selected recipe persists across restarts. Loading that recipe applies it to the running machine and records the loaded version in the configuration snapshot.
+
+Run a group or the combined upgrade scenario from the build directory.
+
+```sh
+./Output/amc_unittest --group ConfigurationMigration --junit migrations.xml
+./Output/amc_unittest --group ConfigurationLifecycle --test UpgradeBoth
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.

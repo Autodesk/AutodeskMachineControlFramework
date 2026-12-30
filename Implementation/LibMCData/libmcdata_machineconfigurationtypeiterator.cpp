@@ -74,7 +74,9 @@ IMachineConfigurationType* CMachineConfigurationTypeIterator::GetCurrent()
     return CMachineConfigurationType::makeFrom(pType.get());	
 }
 
-IMachineConfigurationVersionIterator* CMachineConfigurationTypeIterator::Clone()
+IMachineConfigurationTypeIterator* CMachineConfigurationTypeIterator::Clone()
 {
-	throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED);
+	auto copy = std::make_unique<CMachineConfigurationTypeIterator>();
+	copy->m_List = m_List;
+	return copy.release();
 }

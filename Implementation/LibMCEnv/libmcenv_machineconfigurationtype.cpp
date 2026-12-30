@@ -526,7 +526,42 @@ IMachineConfigurationXSD* CMachineConfigurationType::RegisterNewXSD(const std::s
 IMachineConfigurationXSD* CMachineConfigurationType::RegisterXSDFromResource(const std::string& sXSDResourceName, const std::string& sDefaultXMLResourceName, const LibMCEnv_uint32 nXSDVersion, const bool bFailIfExisting)
 {
 
-	throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOTIMPLEMENTED, "RegisterXSDFromResource not implemented yet");
+	if (!m_pResourcePackage || nXSDVersion == 0)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+	if (nXSDVersion <= GetLatestXSDNumericVersion()) {
+		if (bFailIfExisting)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "XSD version must increase");
+		return nullptr;
+	}
+
+	// Read and validate both resources before adding a schema to the history.
+	if (!m_pResourcePackage->findEntryByName(sXSDResourceName, false) ||
+		!m_pResourcePackage->findEntryByName(sDefaultXMLResourceName, false))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_RESOURCEENTRYNOTFOUND);
+
+	auto sXSD = m_pResourcePackage->readEntryUTF8String(sXSDResourceName);
+	auto sDefaults = m_pResourcePackage->readEntryUTF8String(sDefaultXMLResourceName);
+	AMC::CXMLDocumentInstance schema;
+	schema.parseXMLString(sXSD);
+	auto root = schema.GetRootNode();
+	auto ns = root->GetNameSpace();
+	if (root->GetName() != "schema" || !ns || ns->getNameSpaceName() != "http://www.w3.org/2001/XMLSchema")
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "expected an XSD schema: " + sXSDResourceName);
+
+	auto target = root->FindAttribute(ns.get(), "targetNamespace", false);
+	if (target) {
+		AMC::CXMLDocumentInstance defaults;
+		defaults.parseXMLString(sDefaults);
+		auto defaultNS = defaults.GetRootNode()->GetNameSpace();
+		if (!defaultNS || defaultNS->getNameSpaceName() != target->getValue())
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "default configuration namespace does not match the XSD");
+	}
+	auto leaves = CMachineConfigurationLeaf::collectAndValidateAssetLeaves(m_pMachineConfigurationType, sDefaults);
+	auto pXSD = m_pMachineConfigurationType->RegisterNewXSD(sXSD, nXSDVersion);
+	auto pVersion = m_pMachineConfigurationType->CreateDefaultConfiguration(pXSD->GetUUID(), sDefaults, pXSD->GetTimestamp());
+	CMachineConfigurationLeaf::recordAssetReferences(pVersion, leaves);
+	return new CMachineConfigurationXSD(pXSD);
 
 }
 
@@ -816,6 +851,8 @@ IMachineConfigurationVersion* CMachineConfigurationType::ResetToParameterDefault
 	auto sCheckedName = CMachineConfigurationVersion::checkVersionName(sName);
 
 	uint32_t nRuntimeSchemaVersion = getRuntimeSchemaVersionInternal();
+	if (nRuntimeSchemaVersion == 0 && GetLatestXSDNumericVersion() == 0)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "cannot reset a configuration type without an XSD: " + GetName());
 	auto pTargetXSD = (nRuntimeSchemaVersion != 0) ? m_pMachineConfigurationType->FindXSDByNumericVersion(nRuntimeSchemaVersion) : m_pMachineConfigurationType->GetLatestXSD();
 	if (pTargetXSD.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "cannot reset a configuration type without an XSD: " + GetName());

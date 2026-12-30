@@ -835,6 +835,8 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_geometry.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_toolpathsdk.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_manufacturing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_configuration.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_recipes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp
@@ -869,10 +871,12 @@ set(AMC_TEST_RECIPE_PACKAGE "${PROJECT_BINARY_DIR}/test_recipes.data")
 add_custom_command(OUTPUT "${AMC_TEST_RECIPE_PACKAGE}"
 	COMMAND ${BUILDRESOURCES_EXECUTABLE} "${AMC_TEST_RECIPE_DIR}/" "${AMC_TEST_RECIPE_PACKAGE}"
 	DEPENDS build_resources "${AMC_TEST_RECIPE_DIR}/route.xml"
+		"${AMC_TEST_RECIPE_DIR}/laser.xml" "${AMC_TEST_RECIPE_DIR}/laser_schema.xsd"
 	VERBATIM)
 add_custom_target(amc_test_recipes DEPENDS "${AMC_TEST_RECIPE_PACKAGE}")
 add_dependencies(amc_unittest amc_test_recipes)
 set_source_files_properties(Implementation/UnitTest/amc_unittests_operationsdk.cpp
+	Implementation/UnitTest/amc_unittests_configuration.cpp
 	Implementation/UnitTest/amc_unittests_pluginenvironment.cpp PROPERTIES
 	COMPILE_DEFINITIONS "AMC_TEST_RECIPE_PACKAGE=\"${AMC_TEST_RECIPE_PACKAGE}\"")
 
