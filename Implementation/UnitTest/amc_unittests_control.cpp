@@ -197,6 +197,10 @@ namespace AMCUnitTest {
 				}, "interrupted callback");
 			});
 			registerTest("SignalDelivery", "Claim and complete a queued UUID exactly once", mandatory, [this]() { signalDelivery(); });
+			registerTest("SignalUUIDFields", "Round trip UUID arguments and results through the state environment", mandatory,
+				[this]() { signalUUIDFields(false); });
+			registerTest("SignalUUIDFailure", "Preserve the correlation UUID and unset fields on a failed reply", mandatory,
+				[this]() { signalUUIDFields(true); });
 			registerTest("SignalTimeout", "Release queue capacity after a reaction timeout", mandatory, [this]() {
 				CSystemFixture f;
 				auto handler = f.system->stateSignalHandler();
@@ -224,6 +228,39 @@ namespace AMCUnitTest {
 			assertTrue(f.system->stateMachineData()->getInstanceStateName("controller") == "failed");
 			assertTrue(f.logger->critical.size() == 1);
 			assertTrue(f.logger->critical.front().find(reason) != std::string::npos, f.logger->critical.front());
+		}
+
+		void signalUUIDFields(bool fail)
+		{
+			CStateMachineFixture f;
+			f.initialize();
+			auto queue = f.system->stateSignalHandler()->registerInstance("controller");
+			queue->addSignalDefinition("motion", {{"job", "uuid", true}, {"parent", "uuid", false}},
+				{{"command", "uuid", true}, {"attachment", "uuid", false}}, 60000, 1000, 1, nullptr);
+			const auto job = AMCCommon::CUtils::createUUID();
+			const auto empty = AMCCommon::CUtils::createEmptyUUID();
+			f.step([&](auto& env) {
+				auto release = &LibMCEnv::Impl::IBase::ReleaseBaseClassInterface;
+				std::unique_ptr<LibMCEnv::Impl::ISignalTrigger, decltype(release)> trigger(env.PrepareSignal("controller", "motion"), release);
+				trigger->SetUUID("job", job);
+				trigger->Trigger();
+				std::unique_ptr<LibMCEnv::Impl::ISignalHandler, decltype(release)> request(env.ClaimSignalFromQueue("motion"), release);
+				assertTrue(request != nullptr);
+				assertTrue(request->GetUUID("job") == job && request->GetUUID("parent") == empty);
+				request->SetUUIDResult("command", request->GetSignalUUID());
+				if (fail)
+					request->SignalFailed("drive stopped");
+				else
+					request->SignalHandled();
+				assertTrue(trigger->WaitForHandling(0));
+				assertTrue(trigger->GetSignalPhase() == (fail ? LibMCEnv::eSignalPhase::Failed : LibMCEnv::eSignalPhase::Handled));
+				assertTrue(trigger->GetUUIDResult("command") == trigger->GetSignalUUID());
+				assertTrue(trigger->GetUUIDResult("attachment") == empty);
+				env.SetNextState("run");
+			});
+			if (!f.logger->critical.empty())
+				assertTrue(false, f.logger->critical.front());
+			assertTrue(f.machine.getCurrentStateName() == "run");
 		}
 
 		void signalDelivery()

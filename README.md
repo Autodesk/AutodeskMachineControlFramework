@@ -318,7 +318,7 @@ The integration maintainers own `ComponentBoundaries`. The group loads the core 
 
 The driver maintainers own `ScanLab_RTC4CommandBuffer/RecordedSequence` and `InterruptedSequence`. A recording sink checks command ordering, duplicate suppression, queue timeout and a simulated disconnect. Hosted jobs use software simulation only. Run hardware-dependent definitions separately in a supervised, isolated environment.
 
-The manufacturing simulation uses a controller and a station running in separate state machine threads. A software drive accepts ordered layers and can disconnect before a layer is committed. Five scenarios check normal completion, signal expiry, recovery, safe abort and resuming a paused job after a process restart.
+The [manufacturing suite](Tests/SignalLoadTest/README.md#manufacturing-scenarios) runs 19 scenarios with a controller and a simulated station in separate state machine threads. They exercise ordered motion, queue pressure, cancellation, interlocks, failed resets and bounded retries. Four scenarios start a second worker process on the same SQLite database. They check which layer each side persisted, including a deposit that completed before its acknowledgement failed. The integration and packaged SDK runs both require every scenario.
 
 From the repository root, run the hardware-independent simulations on Linux with
 
@@ -344,6 +344,7 @@ cmake --build build_win64 --config Release --target amc_test libmctest_signalloa
 ./build_win64/Output/amc_test.exe --testdefinition Tests/signalloadtest.xml --list
 ./build_win64/Output/amc_test.exe --testdefinition Tests/signalloadtest.xml --test SignalDelivery --repeat 2 --junit build_win64/system-tests.xml
 ./build_win64/Output/amc_test.exe --testdefinition Tests/manufacturing.xml --junit build_win64/manufacturing-tests.xml
+./build_win64/Output/amc_test.exe --testdefinition Tests/manufacturing.xml --test RestartUnconfirmedCommit --repeat 3
 ./build_win64/Output/amc_runner_tests.exe --system Tests/signalloadtest.xml --junit build_win64/system-runner-tests.xml
 ```
 

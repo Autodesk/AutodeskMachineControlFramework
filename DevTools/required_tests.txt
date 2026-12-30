@@ -40,11 +40,25 @@ core/test/the gate opens after a failed request
 core/test/the gate opens after a reply
 core/test/the gate opens when a poll times out
 core/test/toasts hide after the severity duration, errors stay
+manufacturing/manufacturing/CancelInFlight
+manufacturing/manufacturing/CancelQueuedLayers
+manufacturing/manufacturing/DelayedCompletion
 manufacturing/manufacturing/DriverRecovery
+manufacturing/manufacturing/DuplicateLayer
+manufacturing/manufacturing/ExpiredLayer
+manufacturing/manufacturing/InterlockTrip
 manufacturing/manufacturing/ProductionCycle
+manufacturing/manufacturing/QueueBackpressure
+manufacturing/manufacturing/ResetFailure
+manufacturing/manufacturing/RestartAfterAbort
+manufacturing/manufacturing/RestartCheckpointMismatch
+manufacturing/manufacturing/RestartUnconfirmedCommit
 manufacturing/manufacturing/ResumeJob
+manufacturing/manufacturing/RetryExhausted
 manufacturing/manufacturing/SafeAbort
 manufacturing/manufacturing/SignalTimeout
+manufacturing/manufacturing/SkippedLayer
+manufacturing/manufacturing/UnconfirmedCommit
 runner/Runner/BadArguments
 runner/Runner/EmptySuite
 runner/Runner/InvalidDiagnostics
@@ -59,11 +73,25 @@ runner/Runner/SetupError
 runner/Runner/ShuffleReplay
 runner/Runner/UnwritableReport
 runner/Runner/Watchdog
+sdk/manufacturing/CancelInFlight
+sdk/manufacturing/CancelQueuedLayers
+sdk/manufacturing/DelayedCompletion
 sdk/manufacturing/DriverRecovery
+sdk/manufacturing/DuplicateLayer
+sdk/manufacturing/ExpiredLayer
+sdk/manufacturing/InterlockTrip
 sdk/manufacturing/ProductionCycle
+sdk/manufacturing/QueueBackpressure
+sdk/manufacturing/ResetFailure
+sdk/manufacturing/RestartAfterAbort
+sdk/manufacturing/RestartCheckpointMismatch
+sdk/manufacturing/RestartUnconfirmedCommit
 sdk/manufacturing/ResumeJob
+sdk/manufacturing/RetryExhausted
 sdk/manufacturing/SafeAbort
 sdk/manufacturing/SignalTimeout
+sdk/manufacturing/SkippedLayer
+sdk/manufacturing/UnconfirmedCommit
 sdk/signalloadtest/SignalDelivery
 svelte/test/a long list shows only the first page of entries
 svelte/test/a page past the end shows the last page, e.g. after entries were deleted
@@ -797,6 +825,8 @@ unit/StateControl/MissingStates
 unit/StateControl/SelfLoopLifetime
 unit/StateControl/SignalDelivery
 unit/StateControl/SignalTimeout
+unit/StateControl/SignalUUIDFailure
+unit/StateControl/SignalUUIDFields
 unit/StateControl/UndeclaredTransition
 unit/StateControl/WorkerLifecycle
 unit/StateJournal/AliasAndStringErrors

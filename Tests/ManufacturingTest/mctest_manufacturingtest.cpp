@@ -31,6 +31,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmcplugin_impl.hpp"
 #include "amc_test_support.hpp"
 
+#include <map>
+#include <set>
+
 using namespace LibMCPlugin::Impl;
 using AMCTest::require;
 using Environment = LibMCEnv::PStateEnvironment;
@@ -39,24 +42,53 @@ using Phase = LibMCEnv::eSignalPhase;
 __NODRIVERIMPORT
 
 namespace {
-	// All state belongs to one instance. The two workers communicate only by signals.
+	using Trigger = LibMCEnv::PSignalTrigger;
+	using Handler = LibMCEnv::PSignalHandler;
+	constexpr uint32_t replyTimeout = 5000;
+
+	// Define the expected final controller checkpoint independently of the state transitions.
+	const std::map<std::string, int64_t> expectedLayers = {
+		{"normal", 3}, {"timeout", 3}, {"recover", 3}, {"abort", 1}, {"pause", 1}, {"resume", 3},
+		{"duplicate", 3}, {"gap", 3}, {"queue", 3}, {"clear", 3}, {"expire", 3}, {"delayed", 3},
+		{"cancel", 1}, {"interlock", 1}, {"resetfailure", 1}, {"exhausted", 1},
+		{"unconfirmed", 3}, {"interrupt", 1}, {"reconcile", 3}, {"ahead", 2}
+	};
+	const std::set<std::string> stationModes = {
+		"normal", "resume", "committed", "disconnect", "resetfailure", "repeated", "interlock",
+		"unconfirmed", "hold", "gated"
+	};
+
+	// Each worker has its own data. Only signals cross the controller/station boundary.
 	class CSimulatedDrive {
 	public:
 		int64_t completed = 0;
 		bool connected = false;
-		bool disconnectedOnce = false;
+		bool interlocked = false;
+		unsigned disconnects = 0;
 
-		bool deposit(int64_t layer, bool injectDisconnect)
+		std::string deposit(int64_t layer, const std::string& fault)
 		{
+			if (interlocked)
+				return "interlocked";
 			require(connected, "Layer submitted to a disconnected drive");
-			require(layer == completed + 1, "Skipped or repeated layer");
-			if (injectDisconnect && layer == 2 && !disconnectedOnce) {
-				disconnectedOnce = true;
-				connected = false;
-				return false;
+			if (layer != completed + 1)
+				return layer <= completed ? "duplicate" : "gap";
+
+			if (layer == 2) {
+				if (fault == "interlock") {
+					interlocked = true;
+					connected = false;
+					return "trip";
+				}
+				if (fault == "repeated" || ((fault == "disconnect" || fault == "resetfailure") && !disconnects)) {
+					++disconnects;
+					connected = false;
+					return "disconnect";
+				}
 			}
+
 			completed = layer;
-			return true;
+			return "";
 		}
 	};
 
@@ -74,24 +106,105 @@ namespace {
 		}
 	};
 
+	Trigger prepare(Environment env, const std::string& action, int64_t layer)
+	{
+		auto signal = env->PrepareSignal("station", "command");
+		signal->SetString("action", action);
+		signal->SetInteger("layer", layer);
+		return signal;
+	}
+
+	void expectReply(Trigger signal, const std::string& action, int64_t expected, const std::string& fault = "")
+	{
+		require(signal->WaitForHandling(replyTimeout), "No reply to " + action);
+		const auto actualFault = signal->GetStringResult("fault");
+		require(signal->GetSignalPhase() == (fault.empty() ? Phase::Handled : Phase::Failed) && actualFault == fault,
+			action + " expected " + (fault.empty() ? "success" : fault) + ", received " +
+			(actualFault.empty() ? "no fault" : actualFault));
+		const auto actual = signal->GetIntegerResult("completed");
+		require(actual == expected, action + " expected layer " + std::to_string(expected) + ", received " + std::to_string(actual));
+	}
+
+	void command(Environment env, const std::string& action, int64_t layer, int64_t expected, const std::string& fault = "")
+	{
+		auto signal = prepare(env, action, layer);
+		signal->Trigger();
+		expectReply(signal, action, expected, fault);
+	}
+
+	// A separate channel lets the controller release the station even with a full motion queue.
+	void releaseStation(Environment env, const std::string& action)
+	{
+		auto release = env->PrepareSignal("station", "release");
+		release->SetString("action", action);
+		release->Trigger();
+		require(release->WaitForHandling(replyTimeout) && release->GetSignalPhase() == Phase::Handled,
+			"Station did not confirm " + action);
+	}
+
+	std::string waitForRelease(Environment env)
+	{
+		Handler release;
+		AMCTest::requireSignal(env, "release", replyTimeout, release);
+		const auto action = release->GetString("action");
+		release->SignalHandled();
+		return action;
+	}
+
 	class CMachineState : public CState<CMachineData> {
 		std::string m_State;
 
-		bool command(Environment env, const std::string& action, int64_t layer, int64_t expected)
+		void checkpoint(Environment env, int64_t layer)
 		{
-			auto signal = env->PrepareSignal("station", "command");
-			signal->SetString("action", action);
-			signal->SetInteger("layer", layer);
-			signal->Trigger();
-			require(signal->WaitForHandling(5000), "No reply to " + action);
-			if (signal->GetSignalPhase() == Phase::Failed) {
-				require(action == "deposit" && layer == 2 && signal->GetIntegerResult("completed") == 1,
-					"Unexpected drive failure or partial layer");
-				return false;
+			auto& data = *m_pPluginData;
+			require(layer == data.completed + 1, "Controller skipped or repeated a layer");
+			env->SetIntegerParameter("job", "completed", layer);
+			data.completed = layer;
+		}
+
+		void queueLayers(Environment env)
+		{
+			const auto& mode = m_pPluginData->mode;
+			auto first = prepare(env, "deposit", 1);
+			require(first->GetTotalSignalQueueSlots() == 2 && first->GetAvailableSignalQueueSlots() == 2,
+				"Unexpected initial command capacity");
+			if (mode == "expire") {
+				require(first->TryTriggerWithTimeout(20), "Cannot queue short-lived deposit");
+				AMCTest::delay(env, 100);
+				auto replacement = prepare(env, "deposit", 1);
+				replacement->Trigger();
+				releaseStation(env, "continue");
+				expectReply(replacement, "replacement deposit", 1);
+				require(first->GetSignalPhase() == Phase::TimedOut, "Expired motion was not discarded");
+				checkpoint(env, 1);
+				return;
 			}
-			require(signal->GetSignalPhase() == Phase::Handled, "Unexpected signal phase for " + action);
-			require(signal->GetIntegerResult("completed") == expected, "Wrong layer acknowledged for " + action);
-			return true;
+
+			first->Trigger();
+			auto second = prepare(env, "deposit", 2);
+			second->Trigger();
+			auto third = prepare(env, "deposit", 3);
+			require(!third->CanTrigger() && third->GetAvailableSignalQueueSlots() == 0 && !third->TryTrigger(),
+				"Overloaded queue accepted a third deposit");
+			require(third->GetSignalPhase() == Phase::InPreparation, "Rejected command was consumed");
+			if (mode == "clear") {
+				releaseStation(env, "clear");
+				require(first->WaitForHandling(replyTimeout) && first->GetSignalPhase() == Phase::Cleared &&
+					second->WaitForHandling(replyTimeout) && second->GetSignalPhase() == Phase::Cleared,
+					"Cancelled commands were not cleared");
+				command(env, "status", 0, 0);
+				return;
+			}
+
+			releaseStation(env, "continue");
+			expectReply(first, "queued layer 1", 1);
+			checkpoint(env, 1);
+			expectReply(second, "queued layer 2", 2);
+			checkpoint(env, 2);
+			require(third->GetAvailableSignalQueueSlots() == 2 && third->CanTrigger() && third->TryTrigger(),
+				"Failed to retry the rejected command after draining the queue");
+			expectReply(third, "retried layer 3", 3);
+			checkpoint(env, 3);
 		}
 
 		void start(Environment env)
@@ -99,75 +212,208 @@ namespace {
 			auto& data = *m_pPluginData;
 			data.mode = env->GetStringParameter("job", "mode");
 			data.completed = env->GetIntegerParameter("job", "completed");
-			require(data.completed == (data.mode == "resume" ? 1 : 0), "Unexpected checkpoint at startup");
-			if (data.controller) {
-				if (data.mode == "timeout") {
-					// No handler consumes this probe. A late claim must discard it.
-					auto probe = env->PrepareSignal("controller", "probe");
-					probe->Trigger();
-					AMCTest::delay(env, 100);
-					require(!env->GetUnhandledSignal("probe"), "Expired probe reached its destination");
-					require(probe->GetSignalPhase() == Phase::TimedOut, "Missing timeout transition");
-				}
-				command(env, "connect", data.completed, data.completed);
-				env->SetNextState("build");
-			}
-			else {
+			const auto& mode = data.mode;
+			require(data.controller ? expectedLayers.count(mode) != 0 : stationModes.count(mode) != 0, "Unknown mode: " + mode);
+			env->LogMessage("Scenario " + mode + " starting at layer " + std::to_string(data.completed));
+			const int64_t initial = mode == "resume" || mode == "reconcile" ? 1 :
+				(mode == "committed" || mode == "ahead" ? 2 : 0);
+			require(data.completed == initial, "Unexpected checkpoint at startup");
+			if (!data.controller) {
 				data.drive.completed = data.completed;
 				env->SetNextState("listen");
+				return;
 			}
+
+			if (mode == "timeout") {
+				auto probe = env->PrepareSignal("controller", "probe");
+				probe->Trigger();
+				AMCTest::delay(env, 100);
+				require(!env->GetUnhandledSignal("probe"), "Expired probe reached its destination");
+				require(probe->GetSignalPhase() == Phase::TimedOut, "Missing timeout transition");
+			}
+			if (mode == "ahead") {
+				command(env, "connect", 2, 1, "mismatch");
+				env->SetNextState("shutdown");
+				return;
+			}
+			if (mode == "reconcile") {
+				command(env, "status", 1, 2);
+				checkpoint(env, 2);
+			}
+			command(env, "connect", data.completed, data.completed);
+			if (mode == "queue" || mode == "clear" || mode == "expire")
+				queueLayers(env);
+			env->SetNextState(data.completed == 3 ? "shutdown" : "build");
+		}
+
+		void heldDeposit(Environment env, bool cancel)
+		{
+			auto motion = prepare(env, "deposit", 2);
+			motion->Trigger();
+			Handler claimed;
+			AMCTest::requireSignal(env, "claimed", replyTimeout, claimed);
+			require(claimed->GetUUID("command") == motion->GetSignalUUID(), "Station claimed the wrong command");
+			claimed->SignalHandled();
+			require(!motion->WaitForHandling(10) && motion->GetSignalPhase() == Phase::InProcess,
+				"A local wait timeout changed the in-flight command");
+			releaseStation(env, cancel ? "cancel" : "finish");
+			expectReply(motion, "held layer", cancel ? 1 : 2, cancel ? "cancelled" : "");
 		}
 
 		void build(Environment env)
 		{
 			auto& data = *m_pPluginData;
 			const auto layer = data.completed + 1;
-			if (!command(env, "deposit", layer, layer)) {
-				require(!data.recovered && (data.mode == "recover" || data.mode == "abort"), "Unexpected disconnect");
-				env->SetNextState(data.mode == "recover" ? "recover" : "shutdown");
+			const auto& mode = data.mode;
+			if (layer == 2 && (mode == "recover" || mode == "abort" || mode == "resetfailure" || mode == "exhausted") &&
+				(!data.recovered || mode == "exhausted")) {
+				command(env, "deposit", layer, 1, "disconnect");
+				env->SetNextState(mode == "abort" || data.recovered ? "shutdown" : "recover");
 				return;
 			}
-			data.completed = layer;
-			env->SetIntegerParameter("job", "completed", layer);
-			env->SetNextState(layer == 3 || data.mode == "pause" ? "shutdown" : "build");
+			if (layer == 2 && mode == "interlock") {
+				command(env, "deposit", layer, 1, "trip");
+				command(env, "reset", 1, 1, "interlocked");
+				command(env, "deposit", layer, 1, "interlocked");
+				env->SetNextState("shutdown");
+				return;
+			}
+			if (layer == 2 && (mode == "unconfirmed" || mode == "interrupt")) {
+				// The command failed after motion. Never retry until the station reports its position.
+				command(env, "deposit", layer, -1, "unconfirmed");
+				if (mode == "interrupt") {
+					env->SetNextState("shutdown");
+					return;
+				}
+				command(env, "status", 1, 2);
+			}
+			else if (layer == 2 && (mode == "delayed" || mode == "cancel")) {
+				heldDeposit(env, mode == "cancel");
+				if (mode == "cancel") {
+					env->SetNextState("shutdown");
+					return;
+				}
+			}
+			else {
+				if (layer == 2 && mode == "duplicate")
+					command(env, "deposit", 1, 1, "duplicate");
+				if (layer == 2 && mode == "gap")
+					command(env, "deposit", 3, 1, "gap");
+				command(env, "deposit", layer, layer);
+			}
+			checkpoint(env, layer);
+			env->SetNextState(layer == 3 || mode == "pause" ? "shutdown" : "build");
+		}
+
+		std::string deposit(Environment env, Handler request, int64_t layer)
+		{
+			auto& data = *m_pPluginData;
+			if (data.mode == "hold" && layer == 2) {
+				auto claimed = env->PrepareSignal("controller", "claimed");
+				claimed->SetUUID("command", request->GetSignalUUID());
+				claimed->Trigger();
+				const auto decision = waitForRelease(env);
+				require(claimed->WaitForHandling(replyTimeout) && claimed->GetSignalPhase() == Phase::Handled,
+					"Controller did not confirm the command identity");
+				if (decision == "cancel")
+					return "cancelled";
+				require(decision == "finish", "Invalid in-flight decision");
+			}
+			auto fault = data.drive.deposit(layer, data.mode);
+			if (!fault.empty())
+				return fault;
+			env->SetIntegerParameter("job", "completed", data.drive.completed);
+			if (data.mode == "unconfirmed" && layer == 2)
+				return "unconfirmed";
+			return "";
 		}
 
 		void listen(Environment env)
 		{
 			auto& data = *m_pPluginData;
 			auto& drive = data.drive;
-			auto request = env->GetUnhandledSignal("command");
+			auto request = env->ClaimSignalFromQueue("command");
 			if (!request) {
 				env->SetNextState("listen");
 				return;
 			}
 			const auto action = request->GetString("action");
 			const auto layer = request->GetInteger("layer");
+			std::string fault;
 			if (action == "connect") {
-				require(!drive.connected && !drive.disconnectedOnce && layer == drive.completed, "Invalid startup");
-				drive.connected = true;
+				require(!drive.connected && !drive.disconnects, "Invalid startup");
+				if (layer != drive.completed)
+					fault = "mismatch";
+				else
+					drive.connected = true;
 			}
 			else if (action == "reset") {
-				require(!drive.connected && drive.disconnectedOnce && layer == drive.completed, "Invalid recovery");
-				drive.connected = true;
-			}
-			else if (action == "deposit") {
-				if (!drive.deposit(layer, data.mode == "disconnect")) {
-					request->SetIntegerResult("completed", drive.completed);
-					request->SignalFailed("Drive disconnected before motion");
-					env->SetNextState("listen");
-					return;
+				require(!drive.connected && layer == drive.completed, "Invalid recovery");
+				if (drive.interlocked)
+					fault = "interlocked";
+				else {
+					require(drive.disconnects == 1, "Reset without a recoverable disconnect");
+					if (data.mode == "resetfailure")
+						fault = "resetfailure";
+					else
+						drive.connected = true;
 				}
-				env->SetIntegerParameter("job", "completed", drive.completed);
 			}
-			else {
-				require(action == "stop" && layer == drive.completed, "Unsafe shutdown");
-				require(drive.disconnectedOnce == (data.mode == "disconnect"), "Expected fault was not exercised");
+			else if (action == "deposit")
+				fault = deposit(env, request, layer);
+			else if (action == "stop") {
+				require(env->SignalQueueIsEmpty("command"), "Motion still queued at shutdown");
+				if (layer != drive.completed)
+					require((data.mode == "unconfirmed" && layer == 1 && drive.completed == 2) ||
+						(data.mode == "resume" && layer == 2 && drive.completed == 1 && !drive.connected),
+						"Unexpected checkpoint mismatch at shutdown");
+				if (data.mode == "disconnect" || data.mode == "resetfailure")
+					require(drive.disconnects == 1, "Expected disconnect was not exercised");
+				if (data.mode == "repeated")
+					require(drive.disconnects == 2 && !drive.connected, "Incorrect retry count");
+				if (data.mode == "interlock")
+					require(drive.interlocked && !drive.connected, "Reset bypassed the interlock");
 				drive.connected = false;
 			}
-			request->SetIntegerResult("completed", drive.completed);
-			request->SignalHandled();
+			else
+				require(action == "status", "Unexpected station command");
+
+			require(env->GetIntegerParameter("job", "completed") == drive.completed, "Station checkpoint diverged");
+			request->SetIntegerResult("completed", fault == "unconfirmed" ? -1 : drive.completed);
+			request->SetStringResult("fault", fault);
+			if (fault.empty())
+				request->SignalHandled();
+			else
+				request->SignalFailed(fault);
+
+			if (action == "connect" && data.mode == "gated") {
+				const auto decision = waitForRelease(env);
+				if (decision == "clear") {
+					require(env->QueueHasSignal("command"), "No pending motion to cancel");
+					env->ClearUnhandledSignalsOfType("command");
+					require(env->SignalQueueIsEmpty("command"), "Cancellation left pending motion");
+				}
+				else
+					require(decision == "continue", "Invalid queue decision");
+			}
 			env->SetNextState(action == "stop" ? "shutdown" : "listen");
+		}
+
+		void shutdown(Environment env)
+		{
+			auto& data = *m_pPluginData;
+			if (data.controller) {
+				const auto& mode = data.mode;
+				const auto expected = expectedLayers.at(mode);
+				require(data.completed == expected && env->GetIntegerParameter("job", "completed") == expected,
+					"Wrong controller checkpoint at shutdown");
+				require(data.recovered == (mode == "recover" || mode == "exhausted"), "Unexpected recovery outcome");
+				const auto position = mode == "interrupt" ? 2 : (mode == "ahead" ? 1 : expected);
+				command(env, "stop", data.completed, position);
+			}
+			else
+				require(!data.drive.connected, "Drive left enabled");
+			env->SetNextState("success");
 		}
 
 	public:
@@ -183,20 +429,18 @@ namespace {
 			else if (m_State == "listen")
 				listen(env);
 			else if (m_State == "recover") {
-				command(env, "reset", data.completed, data.completed);
-				data.recovered = true;
-				env->SetNextState("build");
-			}
-			else if (m_State == "shutdown") {
-				if (data.controller) {
-					const int64_t expected = (data.mode == "abort" || data.mode == "pause") ? 1 : 3;
-					require(data.completed == expected && data.recovered == (data.mode == "recover"), "Wrong build outcome");
-					command(env, "stop", data.completed, expected);
+				if (data.mode == "resetfailure") {
+					command(env, "reset", data.completed, data.completed, "resetfailure");
+					env->SetNextState("shutdown");
 				}
-				else
-					require(!data.drive.connected, "Drive left enabled");
-				env->SetNextState("success");
+				else {
+					command(env, "reset", data.completed, data.completed);
+					data.recovered = true;
+					env->SetNextState("build");
+				}
 			}
+			else if (m_State == "shutdown")
+				shutdown(env);
 			else
 				env->SetNextState(m_State);
 		}

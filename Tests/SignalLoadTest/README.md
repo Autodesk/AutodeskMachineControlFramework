@@ -7,6 +7,7 @@ From the extracted SDK's `Testing` directory, run the supplied example with the 
 ./amc_test --testdefinition signalloadtest.xml --test SignalDelivery --repeat 2 --junit results.xml
 ./amc_test --testdefinition manufacturing.xml --junit manufacturing-results.xml
 ./amc_test --testdefinition manufacturing.xml --test ResumeJob --repeat 3
+./amc_test --testdefinition manufacturing.xml --test RestartUnconfirmedCommit --repeat 3
 ```
 
 The example sends 100,000 numbered signals with at most 1,024 requests in flight. Both machines verify sequence numbers starting at zero. Ping waits for every reply before sending the stop signal. Pong checks its total before accepting the stop. Each run gets a private working directory and SQLite database. The supervisor removes them after collecting the result.
@@ -22,6 +23,28 @@ The `mctest_manufacturingtest.cpp` plugin runs two independent instances. The co
 | `DriverRecovery` | The drive disconnects before layer 2. Both instances retain layer 1, reset the drive and resume with layer 2. |
 | `SafeAbort` | The same disconnect ends the job at layer 1. Both instances acknowledge shutdown. |
 | `ResumeJob` | Stop after layer 1. Both machines recover that checkpoint in a fresh process and finish layers 2 and 3. |
+| `DuplicateLayer` | Refuse a second copy of layer 1, keep both checkpoints at 1 and finish the build in order. |
+| `SkippedLayer` | Refuse layer 3 until layer 2 completes. |
+| `QueueBackpressure` | Fill both command slots. Reject a third deposit, drain in order and retry the same signal successfully. |
+| `CancelQueuedLayers` | Clear both queued deposits before motion. Both signals reach `Cleared`, and the next build starts at zero. |
+| `ExpiredLayer` | Let the first deposit expire before the station claims it. Only the replacement can commit layer 1. |
+| `DelayedCompletion` | A short caller wait expires while the command remains `InProcess`. Complete it once under its original UUID. |
+| `CancelInFlight` | Cancel a claimed deposit before motion. The command fails and both workers stop at layer 1. |
+| `InterlockTrip` | Trip the simulated interlock before layer 2. Refuse reset and further motion while the interlock remains latched. |
+| `ResetFailure` | A disconnect followed by a refused reset stops both workers at layer 1. |
+| `RetryExhausted` | Disconnect again on the single permitted retry and stop with the drive disabled. |
+| `UnconfirmedCommit` | Commit layer 2 but return a failed reply with no usable position. Query station status before proceeding to layer 3. |
+| `RestartUnconfirmedCommit` | Stop with controller checkpoint 1 and station checkpoint 2. Reopen SQLite in a new process, confirm layer 2 and deposit only layer 3. |
+| `RestartAfterAbort` | Restart after a disconnect before layer 2. Both workers resume from layer 1. |
+| `RestartCheckpointMismatch` | Override the controller checkpoint to 2 on restart while the station remains at 1. Reject the connection and leave the drive disabled. |
+
+### Injecting faults
+
+The `controller.job.mode` override selects the command sequence and expected outcome. The independent `station.job.mode` override selects the simulated equipment behavior. For example, `recover` with `disconnect` expects a failed deposit, a successful reset and one retry. Removing the disconnect makes this test fail. Unknown modes also fail the scenario.
+
+The station uses `ClaimSignalFromQueue` to move a command into `InProcess`. In `gated` mode it waits on a separate `release` signal before claiming queued motion. In `hold` mode it first sends the claimed command UUID to the controller and waits for a decision before moving. This makes the ordering explicit even when the command queue is full. Signal waits are bounded at five seconds and each process has a 15-second deadline.
+
+An expected equipment failure passes only when the controller sees the expected signal phase, fault and layer, and both machines complete shutdown. These software tests cover the simulated protocol. They do not validate physical interlocks or hardware stopping behavior.
 
 ### Overrides and restarts
 

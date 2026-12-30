@@ -810,29 +810,27 @@ namespace AMC {
 	}
 
 
+	static void populateSignalFields(CParameterGroup* group, const std::vector<CStateSignalParameter>& definitions)
+	{
+		LibMCAssertNotNull(group);
+		for (const auto& definition : definitions) {
+			// Signal fields are created before the sender or handler assigns values.
+			const auto type = definition.getType();
+			const auto initial = type == "uuid" ? AMCCommon::CUtils::createEmptyUUID() : "";
+			group->addNewTypedParameter(definition.getName(), type, "", initial, "");
+		}
+	}
+
 	void CStateSignalSlot::populateParameterGroup(CParameterGroup* pParameterGroup)
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
-		LibMCAssertNotNull(pParameterGroup);
-
-		for (auto & Definition : m_ParameterDefinitions) {
-			std::string sType = Definition.getType();
-			std::string sName = Definition.getName();
-			pParameterGroup->addNewTypedParameter(sName, sType, "", "", "");			
-		}
-
+		populateSignalFields(pParameterGroup, m_ParameterDefinitions);
 	}
 
 	void CStateSignalSlot::populateResultGroup(CParameterGroup* pResultGroup)
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
-		LibMCAssertNotNull(pResultGroup);
-
-		for (auto & Definition : m_ResultDefinitions) {
-			std::string sType = Definition.getType();
-			std::string sName = Definition.getName();
-			pResultGroup->addNewTypedParameter(sName, sType, "", "", "");
-		}
+		populateSignalFields(pResultGroup, m_ResultDefinitions);
 	}
 
 
