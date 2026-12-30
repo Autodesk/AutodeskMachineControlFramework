@@ -89,7 +89,13 @@ void CUIModule_LayerViewPlatformItem::handleCustomRequest(PAPIAuth pAuth, const 
 	if ((requestType == "changelayer") && (pClientVariableHandler != nullptr)) {
 		uint64_t nLayer = requestData.getUint64(AMC_API_KEY_UI_TARGETLAYER, 0, UINT32_MAX, LIBMC_ERROR_MISSINGCUSTOMREQUESTLAYER);
 		auto pGroup = pClientVariableHandler->findGroup(getItemPath(), true);
-		pGroup->setIntParameterValueByName(AMC_API_KEY_UI_CURRENTLAYER, nLayer);		
+		uint32_t nLayerCount = 0;
+		uint64_t nPartStateVersion = 0;
+		retrieveBuildInformation(pGroup->getUUIDParameterValueByName(AMC_API_KEY_UI_BUILDUUID), nLayerCount, nPartStateVersion);
+		if (nLayer >= nLayerCount)
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDLAYERINDEX);
+
+		pGroup->setIntParameterValueByName(AMC_API_KEY_UI_CURRENTLAYER, nLayer);
 
 		std::string sChangeEvent = pGroup->getParameterValueByName(AMC_API_KEY_UI_SLIDERCHANGEEVENT);
 		if (!sChangeEvent.empty()) {
@@ -407,7 +413,7 @@ CUIModule_LayerView::CUIModule_LayerView(pugi::xml_node& xmlNode, const std::str
 			if (pGroup.get() != nullptr) {
 				uint32_t nLayerCount = 0;
 				uint64_t nPartStateVersion = 0;
-				retrieveBuildInformation(pGroup->getUUIDParameterValueByName(AMC_API_KEY_UI_BUILDUUID), nLayerCount, nPartStateVersion);
+				m_PlatformItem->retrieveBuildInformation(pGroup->getUUIDParameterValueByName(AMC_API_KEY_UI_BUILDUUID), nLayerCount, nPartStateVersion);
 				object.addInteger(sName, nLayerCount);
 			}
 		});
@@ -417,7 +423,7 @@ CUIModule_LayerView::CUIModule_LayerView(pugi::xml_node& xmlNode, const std::str
 			if (pGroup.get() != nullptr) {
 				uint32_t nLayerCount = 0;
 				uint64_t nPartStateVersion = 0;
-				retrieveBuildInformation(pGroup->getUUIDParameterValueByName(AMC_API_KEY_UI_BUILDUUID), nLayerCount, nPartStateVersion);
+				m_PlatformItem->retrieveBuildInformation(pGroup->getUUIDParameterValueByName(AMC_API_KEY_UI_BUILDUUID), nLayerCount, nPartStateVersion);
 				object.addInteger(sName, (int64_t)nPartStateVersion);
 			}
 		});
@@ -575,7 +581,7 @@ PParameterGroup CUIModule_LayerView::findSyncedPlatformGroup(CUIFrontendState* p
 	return pGroup;
 }
 
-void CUIModule_LayerView::retrieveBuildInformation(const std::string& sBuildUUID, uint32_t& nLayerCount, uint64_t& nPartStateVersion)
+void CUIModule_LayerViewPlatformItem::retrieveBuildInformation(const std::string& sBuildUUID, uint32_t& nLayerCount, uint64_t& nPartStateVersion)
 {
 	nLayerCount = 0;
 	nPartStateVersion = 0;

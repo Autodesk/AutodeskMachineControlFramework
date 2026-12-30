@@ -101,8 +101,15 @@ PAPIResponse CAPIHandler_Widget::handleRequest(const std::string& sURI, const eA
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDWIDGETREQUEST);
 
 	CJSONWriter writer;
-	writeJSONHeader(writer, AMC_API_PROTOCOL_UI);
 	handleWidgetRequest(writer, sWidgetUUID, sRequestType, pBodyData, nBodyDataSize, pAuth);
+
+	// Library loadentry already returns the entry revision as "version".
+	if (writer.getDocument().HasMember(AMC_API_KEY_VERSION)) {
+		writer.addString(AMC_API_KEY_PROTOCOL, AMC_API_PROTOCOL_UI);
+		writer.addString("protocolversion", AMC_API_PROTOCOL_VERSION);
+	}
+	else
+		writeJSONHeader(writer, AMC_API_PROTOCOL_UI);
 
 	return std::make_shared<CAPIStringResponse>(AMC_API_HTTP_SUCCESS, AMC_API_CONTENTTYPE, writer.saveToString());
 }

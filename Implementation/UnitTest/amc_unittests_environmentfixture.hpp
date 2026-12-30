@@ -59,9 +59,9 @@ namespace AMCUnitTest {
 			system()->stateMachineData()->getFrontendChangeCounter());
 		LibMCEnv::Impl::CStateEnvironment state{system(), parameters, "main", clock->getStartTimeStampInMicrosecondsSince1970(), "idle"};
 
-		std::unique_ptr<LibMCEnv::Impl::IBuild> build()
+		std::unique_ptr<LibMCEnv::Impl::IBuild> build(uint32_t layerCount = 1)
 		{
-			auto data = toolpath();
+			auto data = toolpath(layerCount);
 			auto id = textField(finish(upload(data, "build"), data, "build"), "contextuuid");
 			if (!state.HasBuildJob(id))
 				throw std::runtime_error("Uploaded job missing from state environment");

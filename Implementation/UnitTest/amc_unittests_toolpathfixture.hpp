@@ -44,9 +44,9 @@ namespace AMCUnitTest {
 		return points;
 	}
 
-	// One mesh, one build item and one layer shared by the reader and upload tests.
+	// Use one mesh and one build item. Reader and upload tests default to a single layer.
 	template<class ProfileSetup, class SegmentWriter>
-	std::vector<uint8_t> writeTestToolpath(Lib3MF::PWrapper wrapper, ProfileSetup setupProfile, SegmentWriter writeSegments)
+	std::vector<uint8_t> writeTestToolpath(Lib3MF::PWrapper wrapper, ProfileSetup setupProfile, SegmentWriter writeSegments, uint32_t layerCount = 1)
 	{
 		auto pModel = wrapper->CreateModel();
 		auto pWriter = pModel->QueryWriter("3mf");
@@ -72,11 +72,13 @@ namespace AMCUnitTest {
 		pProfile->SetParameterDoubleValue("", "laserspeed", 1000.0);
 		setupProfile(pProfile);
 
-		auto pLayer = pToolpath->AddLayer(1000, "/Toolpath/layer0.xml", pWriter.get());
-		uint32_t nProfileID = pLayer->RegisterProfile(pProfile.get());
-		uint32_t nPartID = pLayer->RegisterBuildItem(pBuildItem.get());
-		writeSegments(pLayer, nProfileID, nPartID);
-		pLayer->Finish();
+		for (uint32_t index = 0; index < layerCount; ++index) {
+			auto pLayer = pToolpath->AddLayer(1000 * (index + 1), "/Toolpath/layer" + std::to_string(index) + ".xml", pWriter.get());
+			uint32_t nProfileID = pLayer->RegisterProfile(pProfile.get());
+			uint32_t nPartID = pLayer->RegisterBuildItem(pBuildItem.get());
+			writeSegments(pLayer, nProfileID, nPartID);
+			pLayer->Finish();
+		}
 
 		std::vector<Lib3MF_uint8> buffer;
 		pWriter->WriteToBuffer(buffer);

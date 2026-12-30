@@ -115,12 +115,12 @@ namespace AMCUnitTest {
 			context.ParseConfiguration(R"(<testdefinition xmlns="http://schemas.autodesk.com/amc/testdefinitions/2020/02"/>)");
 		}
 
-		Bytes toolpath()
+		Bytes toolpath(uint32_t layerCount = 1)
 		{
 			return writeTestToolpath(system()->toolpathHandler()->getLib3MFWrapper(),
 				[](auto) {}, [](auto layer, uint32_t profile, uint32_t part) {
 					layer->WritePolylineInModelUnits(profile, part, toolpathPoints());
-				});
+				}, layerCount);
 		}
 
 		rapidjson::Document request(Request method, const std::string& path, const std::string& body = "",

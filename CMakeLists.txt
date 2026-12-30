@@ -787,7 +787,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
 	# Each fixture reloads the plugin with a fresh LibMCEnv injection.
 	target_compile_options(amc_unittest_ui_plugin PRIVATE -fno-gnu-unique)
 endif()
-set_property(SOURCE Implementation/UnitTest/amc_unittests_ui.cpp APPEND PROPERTY
+set_property(SOURCE Implementation/UnitTest/amc_unittests_ui.cpp Implementation/UnitTest/amc_unittests_advancedui.cpp APPEND PROPERTY
 	COMPILE_DEFINITIONS "AMC_TEST_UI_PLUGIN=\"$<TARGET_FILE:amc_unittest_ui_plugin>\"")
 
 set(UNITTEST_RUNNER_SRC
@@ -831,6 +831,7 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_pluginenvironment.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_ui.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_advancedui.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp

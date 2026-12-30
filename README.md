@@ -224,6 +224,29 @@ The regular and instrumented jobs run these mandatory C++ groups. CMake builds a
 
 Run a focused group from the build directory with `./Output/amc_unittest --group OperationSDK`. Keep the build tree available for resource and plugin loading. Use the [manufacturing scenarios](Tests/SignalLoadTest/README.md#published-operation-sequences) to exercise dispatch in separate controller and station threads.
 
+### Advanced UI tests
+
+The [advanced UI tests](Implementation/UnitTest/amc_unittests_advancedui.cpp) run in the mandatory native suite. They use the test UI plugin, temporary SQLite storage and the in-process API. The layer and scene cases generate their own 3MF files. No browser, hardware or separate server is needed.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| `UILibrary` | UI and data maintainers | Browsing, archive filters, groups, permissions, selection, version conflicts, restoration, packages and operation slots |
+| `UILayerView` | UI maintainers | Platform geometry, references, styling, navigation across three layers, disabled parts, machine updates and session isolation |
+| `UIScene` | UI maintainers | Dynamic mesh registration, instance identity, transforms, build selection and invalid model references |
+| `UIGraphics` | UI maintainers | Viewport bounds, raster and SVG layout, motion interpolation, clamping and invalid transforms |
+| `UIForms` | UI maintainers | Validation metadata, session visibility, machine bindings, enumerations, asset and curve editors, UUID lists and rejected changes |
+| `UIRequests` | API maintainers | Widget routing, session authorization, frontend payloads, plugin event dispatch and validation errors |
+
+Run a group from the build directory with `./Output/amc_unittest --group UILibrary --junit library.xml`. For the complete inventory, omit `--group`. The [required test list](DevTools/required_tests.txt) protects the mandatory cases in CI.
+
+#### Route and coverage notes
+
+The [API factory](Implementation/API/amc_api_factory.cpp) registers `api/frontend`, `api/event`, `api/validate` and `api/widget` separately. The [older UI handler](Implementation/API/amc_api_handler_ui.cpp) still compiles, but the factory never registers it. `UIRequests/LegacyRoute` checks that `GET api/ui` returns 404. Keep its uncovered lines visible until maintainers decide whether to retire the implementation.
+
+The [GL scene module](Implementation/UI/amc_ui_module_glscene.cpp) registers meshes from build jobs. Static resource registration in its XML model loader is commented out. The tests cover the active build path and the instance transform methods. They do not establish that static XML models render in a browser.
+
+The library `loadentry` response uses `version` for the revision object and `protocolversion` for the protocol string. Other widget responses retain the ordinary `version` header. The layer viewer rejects indices outside the loaded toolpath before changing session state. Validation dispatch errors now return an API error instead of a successful validation result.
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.
