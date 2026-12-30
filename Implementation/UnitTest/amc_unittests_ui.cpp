@@ -37,6 +37,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_userinformation.hpp"
 #include "amc_resourcepackage.hpp"
 #include "amc_jsonwriter.hpp"
+#include "amc_operationsequencehandler.hpp"
+#include "amc_ui_module_item.hpp"
+#include "amc_api_jsonrequest.hpp"
+#include "amc_accesscontrol.hpp"
+#include "libmcenv_uienvironment.hpp"
+#include "libmcenv_stateenvironment.hpp"
 #include "amc_statemachinedata.hpp"
 #include "amc_parameterhandler.hpp"
 #include "amc_dataserieshandler.hpp"
@@ -166,7 +172,161 @@ namespace AMCUnitTest {
 				return parseJSON(writer.saveToString());
 			}
 		};
+
+		struct CEditorFixture : CUIFixture {
+			AMC::POperationSequenceRegistry registry = system->operationSequenceHandler()->createRegistry("cell");
+			AMC::PUIModuleItem widget;
+
+			explicit CEditorFixture(const std::string& extra = "")
+			{
+				registry->registerState("move", {});
+				auto type = registry->registerOperationType("travel", "move");
+				type->addIntegerParameter("speed", "Speed", 1, 0, 100);
+				type->addBoolParameter("rapid", "Rapid", false);
+				type->addItemList("points", "Points", 3)->addDoubleParameter("offset", "Offset", 0, -10, 10);
+				auto factory = registry->createSequence("route");
+				factory->insertOperation(0, "travel", "")->values().setValue("speed", "3");
+				registry->ensureSequence("route", "default", factory->serializeToXMLString());
+				configure(R"(<operationsequenceeditor name="editor" statemachine="cell" )" + extra + "/>");
+				AMC::CLanguageString title("roles.viewer", "Viewer");
+				system->accessControl()->addRole("viewer", title, title);
+				auto user = std::make_shared<AMC::CUserInformation>(AMCCommon::CUtils::createUUID(), "guest", "Guest", "viewer", "en");
+				auth = std::make_shared<AMC::CAPIAuth>(AMCCommon::CUtils::createUUID(), std::string(64, 'b'), user, true, auth->getFrontendState());
+				auto doc = render();
+				widget = ui->findModuleItem(str(item(rootModule(doc)), "uuid"));
+				if (!widget)
+					throw std::runtime_error("Missing operation sequence editor");
+			}
+
+			rapidjson::Document request(const std::string& command, const std::string& body = R"({"name":"route"})")
+			{
+				AMC::CAPIJSONRequest data(reinterpret_cast<const uint8_t*>(body.data()), body.size());
+				AMC::CJSONWriter response;
+				widget->handleCustomRequest(auth, command, data, response, ui);
+				return parseJSON(response.saveToString());
+			}
+
+			rapidjson::Document save(const std::string& operations, unsigned revision = 1)
+			{
+				return request("savesequence", R"({"sequence":{"name":"route","operations":)" + operations
+					+ R"(},"baserevision":)" + std::to_string(revision) + "}");
+			}
+		};
 	}
+
+	class CEditorTests : public CBehaviorTests {
+	public:
+		std::string getTestGroupName() override { return "OperationEditor"; }
+
+		void registerTests() override
+		{
+			const auto mandatory = eUnitTestCategory::utMandatoryPass;
+			registerTest("MissingMachine", "Require the machine name on editor construction", mandatory, [this]() {
+				CUIFixture f;
+				expectError(LIBMC_ERROR_MISSINGOPERATIONSEQUENCEEDITORSTATEMACHINE, [&]() {
+					f.configure(R"(<operationsequenceeditor name="editor"/>)");
+				});
+			});
+			registerTest("Catalog", "Expose the machine catalog, default recipe and parameter definitions", mandatory, [this]() {
+				CEditorFixture f;
+				auto doc = f.render();
+				const auto& view = attrs(item(rootModule(doc)));
+				assertTrue(str(view, "statemachine") == "cell" && member(view, "canedit") == true);
+				auto& type = entry(view, "catalog");
+				assertTrue(str(type, "type") == "travel" && str(entry(type, "parameters"), "name") == "speed");
+				assertTrue(str(entry(view, "sequences"), "name") == "route" && member(entry(view, "sequences"), "hasdefault") == true);
+			});
+			registerTest("Edit", "Publish two steps with typed values, then remove one and reload the other", mandatory, [this]() {
+				CEditorFixture f;
+				auto saved = f.save(R"([{"type":"travel","comment":"first","enabled":false},
+					{"type":"travel","values":{"speed":12,"rapid":true},"items":{"points":[{"offset":2.5}]}}])");
+				assertTrue(str(saved, "status") == "saved");
+				auto& seq = member(saved, "sequence");
+				assertTrue(member(seq, "revision") == 2 && member(entry(seq, "operations"), "enabled") == false);
+				auto& second = entry(seq, "operations", 1);
+				assertTrue(str(member(second, "values"), "speed") == "12" && str(member(second, "values"), "rapid") == "1");
+				assertTrue(str(entry(member(second, "items"), "points"), "offset") == "2.5");
+				auto id = str(second, "uuid");
+				auto reduced = f.save(R"([{"type":"travel","uuid":")" + id + R"(","values":{"speed":9}}])", 2);
+				assertTrue(str(reduced, "status") == "saved");
+				auto current = f.request("loadsequence");
+				auto& steps = member(member(current, "sequence"), "operations");
+				assertTrue(steps.IsArray() && steps.Size() == 1 && str(steps[0], "uuid") == id);
+				assertTrue(str(member(steps[0], "values"), "speed") == "9");
+				auto session = f.auth->getLegacyParameterHandler(true)->findGroup("home.editor", true);
+				assertTrue(session->getParameterValueByName("savedsequence") == "route" && session->getIntParameterValueByName("savedrevision") == 3);
+			});
+			registerTest("History", "Load and export a specific revision after editing", mandatory, [this]() {
+				CEditorFixture f;
+				f.save(R"([{"type":"travel","values":{"speed":11}}])");
+				auto history = f.request("listrevisions");
+				assertTrue(member(history, "revisions").Size() == 2);
+				const std::string first = R"({"name":"route","revision":1})";
+				auto original = f.request("loadsequence", first);
+				assertTrue(member(original, "latestrevision") == 2 && member(member(original, "sequence"), "revision") == 1);
+				auto xml = str(f.request("exportsequence", first), "xml");
+				assertTrue(xml.find("speed=\"3\"") != std::string::npos);
+			});
+			registerTest("FactoryReset", "Return the original factory draft without automatically publishing it", mandatory, [this]() {
+				CEditorFixture f;
+				f.save(R"([{"type":"travel","values":{"speed":11}}])");
+				auto draft = f.request("resetsequence");
+				assertTrue(str(member(entry(member(draft, "sequence"), "operations"), "values"), "speed") == "3");
+				assertTrue(f.registry->getLatestRevisionNumber("route") == 2);
+			});
+			registerTest("Import", "Import exported XML under another name without publishing it", mandatory, [this]() {
+				CEditorFixture f;
+				AMC::CJSONWriter payload;
+				payload.addString("xml", str(f.request("exportsequence"), "xml"));
+				payload.addString("name", "copy");
+				auto result = f.request("importsequence", payload.saveToString());
+				assertTrue(str(member(result, "sequence"), "name") == "copy" && member(member(result, "validation"), "valid") == true);
+				assertFalse(f.registry->hasSequence("copy"));
+			});
+			registerTest("Conflict", "Reject stale edits without replacing the new revision", mandatory, [this]() {
+				CEditorFixture f;
+				f.save(R"([{"type":"travel","comment":"winner"}])");
+				auto conflict = f.save(R"([{"type":"travel","comment":"loser"}])");
+				assertTrue(str(conflict, "status") == "conflict" && member(conflict, "latestrevision") == 2);
+				assertTrue(f.registry->getSequence("route")->getOperation(0)->getComment() == "winner");
+			});
+			registerTest("Validation", "Report invalid operation types without publishing rejected data", mandatory, [this]() {
+				CEditorFixture f;
+				auto doc = f.request("validatesequence", R"({"sequence":{"name":"route","operations":[{"type":"missing"}]}})");
+				assertTrue(member(member(doc, "validation"), "valid") == false);
+				auto rejected = f.save(R"([{"type":"missing"}])");
+				assertTrue(str(rejected, "status") == "invalid" && member(member(rejected, "validation"), "issues").Size() == 1);
+				assertTrue(f.registry->getLatestRevisionNumber("route") == 1);
+			});
+			registerTest("Filter", "Reject requests for an existing sequence outside the editor filter", mandatory, [this]() {
+				CEditorFixture f(R"(sequences="other")");
+				expectError(LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND, [&]() { f.request("loadsequence"); });
+				expectError(LIBMC_ERROR_OPERATIONSEQUENCENOTFOUND, [&]() { f.save("[]"); });
+			});
+			registerTest("ReadOnly", "Enforce edit permission on direct save requests", mandatory, [this]() {
+				CEditorFixture f(R"(editpermission="editrecipe")");
+				expectError(LIBMC_ERROR_OPERATIONSEQUENCEEDITNOTPERMITTED, [&]() { f.save("[]"); });
+				assertTrue(member(f.request("loadsequence"), "latestrevision") == 1);
+			});
+			auto malformed = [this, mandatory](const std::string& name, const std::string& steps) {
+				registerTest(name, "Reject malformed editor data and preserve the current revision", mandatory, [this, steps]() {
+					CEditorFixture f;
+					auto original = f.registry->getSequence("route")->getRevisionUUID();
+					expectError(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, [&]() { f.save(steps); });
+					assertTrue(f.registry->getSequence("route")->getRevisionUUID() == original);
+				});
+			};
+			malformed("OperationsShape", "{}");
+			malformed("OperationShape", "[1]");
+			malformed("MissingType", "[{}]");
+			malformed("InvalidUUID", R"([{"type":"travel","uuid":"bad"}])");
+			malformed("EnabledType", R"([{"type":"travel","enabled":"false"}])");
+			malformed("ReservedKey", R"([{"type":"travel","values":{"uuid":1}}])");
+			malformed("NestedValue", R"([{"type":"travel","values":{"speed":[]}}])");
+			malformed("ListShape", R"([{"type":"travel","items":{"points":{}}}])");
+			malformed("ItemShape", R"([{"type":"travel","items":{"points":[0]}}])");
+		}
+	};
 
 	class CUITests : public CBehaviorTests {
 	public:
@@ -467,6 +627,75 @@ namespace AMCUnitTest {
 				assertTrue(member(attrs(child(child(form, 4))), "value") == 1);
 			});
 
+			registerTest("SessionSDK", "Isolate typed session writes and apply state broadcasts to existing sessions", mandatory, [this]() {
+				CUIFixture f;
+				f.configure("", R"(<sessionvariables>
+					<parameter name="name" type="string" default="original"/>
+					<parameter name="count" type="int" default="1"/>
+					<parameter name="height" type="double" default="0"/>
+					<parameter name="enabled" type="bool" default="0"/>
+					<parameter name="job" type="uuid" default="00000000-0000-0000-0000-000000000000"/>
+				</sessionvariables>)");
+				auto sender = AMCCommon::CUtils::createUUID();
+				LibMCEnv::Impl::CUIEnvironment first(f.ui, sender, "home.run", f.auth, "");
+				LibMCEnv::Impl::CUIEnvironment second(f.ui, sender, "home.run", f.session(), "");
+				auto parameters = std::make_shared<AMC::CParameterHandler>("main", f.clock, f.system->stateMachineData()->getFrontendChangeCounter());
+				LibMCEnv::Impl::CStateEnvironment state(f.system, parameters, "main", f.clock->getStartTimeStampInMicrosecondsSince1970(), "idle");
+				assertTrue(first.HasSessionVariable("height") && state.HasSessionVariable("count") && !second.HasSessionVariable("unknown"));
+				first.SetSessionVariable("name", "first");
+				first.SetSessionVariableAsInteger("count", 42);
+				first.SetSessionVariableAsBool("enabled", true);
+				first.SetSessionVariableAsDouble("height", 2.5);
+				first.SetSessionVariableAsUUID("job", sender);
+				assertTrue(first.GetSessionVariable("name") == "first" && first.GetSessionVariableAsInteger("count") == 42);
+				assertTrue(first.GetSessionVariableAsBool("enabled") && first.GetSessionVariableAsDouble("height") == 2.5);
+				assertTrue(first.GetSessionVariableAsUUID("job") == sender);
+				assertTrue(second.GetSessionVariable("name") == "original" && second.GetSessionVariableAsInteger("count") == 1);
+				assertFalse(second.GetSessionVariableAsBool("enabled"));
+				state.SetSessionVariableForAllSessions("name", "broadcast");
+				state.SetSessionVariableForAllSessionsAsInteger("count", 7);
+				state.SetSessionVariableForAllSessionsAsDouble("height", 1.5);
+				state.SetSessionVariableForAllSessionsAsBool("enabled", false);
+				state.SetSessionVariableForAllSessionsAsUUID("job", "");
+				for (auto* ui : {&first, &second}) {
+					assertTrue(ui->GetSessionVariable("name") == "broadcast" && ui->GetSessionVariableAsInteger("count") == 7);
+					assertTrue(ui->GetSessionVariableAsDouble("height") == 1.5 && !ui->GetSessionVariableAsBool("enabled"));
+					assertTrue(ui->GetSessionVariableAsUUID("job") == AMCCommon::CUtils::createEmptyUUID());
+				}
+				expectError(LIBMC_ERROR_SESSIONVARIABLENOTFOUND, [&]() { state.SetSessionVariableForAllSessions("unknown", "bad"); });
+			});
+			registerTest("PostedProperty", "Prefer posted form values until the plugin deliberately writes the property", mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto doc = f.render();
+				const auto id = str(child(item(rootModule(doc))), "uuid");
+				LibMCEnv::Impl::CUIEnvironment ui(f.ui, id, "home.editor.title", f.auth, "");
+				auto group = f.auth->getLegacyParameterHandler(true)->findGroup("home.editor.title", true);
+				ui.capturePostedFormValue("home.editor.title", group, "posted");
+				group->setParameterValueByName("value", "polled");
+				assertTrue(ui.GetUIProperty("home.editor.title", "value") == "posted");
+				ui.SetUIProperty("home.editor.title", "value", "accepted");
+				assertTrue(ui.GetUIProperty("home.editor.title", "value") == "accepted" && group->getParameterValueByName("value") == "accepted");
+			});
+			registerTest("TypedProperties", "Keep typed property writes scoped to the current frontend", mandatory, [this]() {
+				CUIFixture f;
+				f.configureForm();
+				auto group = f.auth->getLegacyParameterHandler(true)->addGroup("probe", "Probe");
+				group->setJournal(nullptr, "ui");
+				group->addNewIntParameter("count", "Count", 0);
+				group->addNewBoolParameter("ready", "Ready", false);
+				group->addNewDoubleParameter("speed", "Speed", 0, 0.001);
+				group->addNewUUIDParameter("job", "Job", AMCCommon::CUtils::createEmptyUUID());
+				auto id = AMCCommon::CUtils::createUUID();
+				LibMCEnv::Impl::CUIEnvironment ui(f.ui, id, "home.editor", f.auth, "");
+				ui.SetUIPropertyAsInteger("probe", "count", 7000000000LL);
+				ui.SetUIPropertyAsDouble("probe", "speed", 0.125);
+				ui.SetUIPropertyAsBool("probe", "ready", true);
+				ui.SetUIPropertyAsUUID("probe", "job", id);
+				assertTrue(ui.GetUIPropertyAsInteger("probe", "count") == 7000000000LL && ui.GetUIPropertyAsDouble("probe", "speed") == 0.125);
+				assertTrue(ui.GetUIPropertyAsBool("probe", "ready") && ui.GetUIPropertyAsUUID("probe", "job") == id);
+				assertFalse(f.session()->getLegacyParameterHandler(true)->hasGroup("probe"));
+			});
 			registerTest("SessionVisibility", "Keep session expressions local and propagate broadcasts to existing sessions", mandatory, [this]() {
 				CUIFixture f;
 				f.configure(R"(<content name="details" sync:visible="session.enabled">
@@ -627,4 +856,5 @@ namespace AMCUnitTest {
 void AMCUnitTest::CUnitTests::registerUITests()
 {
 	registerTestGroup(std::make_shared<AMCUnitTest::CUITests>());
+	registerTestGroup(std::make_shared<AMCUnitTest::CEditorTests>());
 }

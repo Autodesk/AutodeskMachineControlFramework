@@ -44,11 +44,13 @@ namespace AMCUnitTest {
 		void registerDataTests();
 		void registerControlTests();
 		void registerOperationTests();
+		void registerOperationSDKTests();
 		void registerUserServiceTests();
 		void registerUITests();
 		void registerBoundaryTests();
 		void registerAPITests();
 		void registerEnvironmentTests();
+		void registerPluginEnvironmentTests();
 		void registerImageTests();
 		void registerJournalReaderTests();
 		void registerContextTests();

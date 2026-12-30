@@ -137,11 +137,13 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerDataTests();
 	registerControlTests();
 	registerOperationTests();
+	registerOperationSDKTests();
 	registerUserServiceTests();
 	registerUITests();
 	registerBoundaryTests();
 	registerAPITests();
 	registerEnvironmentTests();
+	registerPluginEnvironmentTests();
 	registerImageTests();
 	registerJournalReaderTests();
 	registerContextTests();

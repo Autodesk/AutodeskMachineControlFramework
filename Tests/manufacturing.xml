@@ -11,7 +11,20 @@
 		</signaldefinition>
 		<state name="startup" repeatdelay="1">
 			<outstate target="build"/>
+			<outstate target="dispatch"/>
 			<outstate target="shutdown"/>
+		</state>
+		<state name="dispatch" repeatdelay="1">
+			<outstate target="deposit"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="deposit" repeatdelay="1">
+			<outstate target="dispatch"/>
+			<outstate target="paused"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="paused" repeatdelay="1">
+			<outstate target="dispatch"/>
 		</state>
 		<state name="build" repeatdelay="1">
 			<outstate target="build"/>
@@ -183,6 +196,47 @@
 			<override path="controller.job.mode" value="ahead"/>
 			<override path="station.job.mode" value="resume"/>
 			<override path="controller.job.completed" value="2"/>
+		</restart>
+	</test>
+	<test name="SequenceOrder" description="Dispatch three published operations to the station in order" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipe"/>
+	</test>
+	<test name="SequenceSkipDisabled" description="Skip disabled motion between two enabled deposits" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeSkip"/>
+	</test>
+	<test name="SequencePause" description="Hold dispatch while paused and resume at the next operation" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipePause"/>
+	</test>
+	<test name="SequenceFault" description="Mark the execution failed on a drive disconnect without advancing the checkpoint" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeFault"/>
+		<override path="station.job.mode" value="disconnect"/>
+	</test>
+	<test name="SequenceRetry" description="Reset the drive and resume a failed recipe without depositing layer one twice" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeRetry"/>
+		<override path="station.job.mode" value="disconnect"/>
+	</test>
+	<test name="SequenceRevision" description="Publish an edit during motion while the active run stays on its initial revision" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeEdit"/>
+	</test>
+	<test name="SequenceRestart" description="Resume the stored recipe in another process after an acknowledged deposit" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeStop"/>
+		<restart>
+			<override path="controller.job.mode" value="recipeResume"/>
+			<override path="station.job.mode" value="resume"/>
 		</restart>
 	</test>
 </testdefinition>

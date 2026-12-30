@@ -28,61 +28,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 */
 
-#include "amc_unittests_apifixture.hpp"
-#include "amc_parameterhandler.hpp"
-#include "amc_parametergroup.hpp"
-#include "amc_resourcepackage.hpp"
-#include "amc_statemachinedata.hpp"
-#include "libmcenv_driverenvironment.hpp"
-#include "libmcenv_interfaceexception.hpp"
-#include "libmcenv_stateenvironment.hpp"
-#include "libmcenv_uienvironment.hpp"
-
-#include <cmath>
+#include "amc_unittests_environmentfixture.hpp"
 
 namespace AMCUnitTest {
 
-	// SDK factories return an owning interface pointer to the plugin.
-	template<class T>
-	static std::unique_ptr<T> own(T* instance)
-	{
-		if (!instance)
-			throw std::runtime_error("SDK factory returned an empty handle");
-		return std::unique_ptr<T>(instance);
-	}
-
-	struct CEnvironmentFixture : CConfiguredAPI {
-		AMCCommon::PChrono clock = system()->getGlobalChronoInstance();
-		AMC::PParameterHandler parameters = std::make_shared<AMC::CParameterHandler>("main", clock,
-			system()->stateMachineData()->getFrontendChangeCounter());
-		LibMCEnv::Impl::CStateEnvironment state{system(), parameters, "main", clock->getStartTimeStampInMicrosecondsSince1970(), "idle"};
-
-		std::unique_ptr<LibMCEnv::Impl::IBuild> build()
-		{
-			auto data = toolpath();
-			auto id = textField(finish(upload(data, "build"), data, "build"), "contextuuid");
-			if (!state.HasBuildJob(id))
-				throw std::runtime_error("Uploaded job missing from state environment");
-			auto job = own(state.GetBuildJob(id));
-			if (job->GetStorageSHA256() != Utils::calculateSHA256FromData(data.data(), data.size()))
-				throw std::runtime_error("SDK checksum differs from uploaded 3MF");
-			return job;
-		}
-	};
-
-	class CEnvironmentTests : public CBehaviorTests {
-		template<class F>
-		void expectSDKError(LibMCEnvResult code, F action)
-		{
-			try {
-				action();
-			}
-			catch (ELibMCEnvInterfaceException& error) {
-				assertTrue(error.getErrorCode() == code, "Expected SDK error " + std::to_string(code) + ", got " + error.what());
-				return;
-			}
-			assertTrue(false, "Expected SDK error " + std::to_string(code));
-		}
+	class CEnvironmentTests : public CEnvironmentChecks {
 
 		void parameters()
 		{
@@ -498,18 +448,6 @@ namespace AMCUnitTest {
 			auto saved = own(f.state.GetBuildExecution(id));
 			assertTrue(saved->IsFinished() && saved->GetDescription() == "Trial");
 			assertTrue(saved->GetEndTimeStampInMicroseconds() >= saved->GetStartTimeStampInMicroseconds());
-		}
-
-		std::unique_ptr<LibMCEnv::Impl::CDriverEnvironment> makeDriver(CEnvironmentFixture& f)
-		{
-			auto group = f.parameters->addGroup("drive", "Drive");
-			group->setJournal(nullptr, "main");
-			auto system = f.system();
-			return std::make_unique<LibMCEnv::Impl::CDriverEnvironment>(group,
-				std::make_shared<AMC::CResourcePackage>("driver"), std::make_shared<AMC::CResourcePackage>("machine"),
-				system->getToolpathHandlerInstance(), system->getMeshHandlerInstance(), f.database.path().string(),
-				system->getLoggerInstance(), f.model, f.clock, "drive", system->getStateJournalInstance(),
-				system->getTelemetryHandlerInstance(), system->getStreamRegistryInstance());
 		}
 
 		void driverStatus()

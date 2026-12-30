@@ -702,6 +702,9 @@ template <class C> std::shared_ptr<C> mapInternalUIEnvInstance(std::shared_ptr<L
 
 void CUIHandler::ensureUIEventExists(const std::string& sEventName)
 {
+    if (!m_pUIEventHandler)
+        throw ELibMCCustomException(LIBMC_ERROR_EVENTNOTFOUND, sEventName);
+
     std::string sSenderUUID = AMCCommon::CUtils::createUUID();
     std::string sDummySessionUUID = AMCCommon::CUtils::createUUID();
     std::string sDummySessionKey = AMCCommon::CUtils::calculateRandomSHA256String(1);

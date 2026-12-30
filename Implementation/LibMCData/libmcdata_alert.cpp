@@ -159,7 +159,7 @@ AMCData::PJournal CAlert::getJournal()
 
 void CAlert::GetAcknowledgementInformation(std::string& sUserUUID, std::string& sUserComment, std::string& sAckTime)
 {
-	m_pJournal->getAcknowledgementInformation(m_sAlertUUID, sUserUUID, sUserComment, m_sTimestampUTC);
+	m_pJournal->getAcknowledgementInformation(m_sAlertUUID, sUserUUID, sUserComment, sAckTime);
 }
 
 void CAlert::AcknowledgeForUser(const std::string& sUserUUID, const std::string& sUserComment, const std::string& sTimestampUTC) 

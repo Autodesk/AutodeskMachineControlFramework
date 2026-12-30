@@ -51,7 +51,9 @@ namespace {
 		{"normal", 3}, {"timeout", 3}, {"recover", 3}, {"abort", 1}, {"pause", 1}, {"resume", 3},
 		{"duplicate", 3}, {"gap", 3}, {"queue", 3}, {"clear", 3}, {"expire", 3}, {"delayed", 3},
 		{"cancel", 1}, {"interlock", 1}, {"resetfailure", 1}, {"exhausted", 1},
-		{"unconfirmed", 3}, {"interrupt", 1}, {"reconcile", 3}, {"ahead", 2}
+		{"unconfirmed", 3}, {"interrupt", 1}, {"reconcile", 3}, {"ahead", 2},
+		{"recipe", 3}, {"recipeSkip", 3}, {"recipePause", 3}, {"recipeFault", 1},
+		{"recipeRetry", 3}, {"recipeEdit", 3}, {"recipeStop", 1}, {"recipeResume", 3}
 	};
 	const std::set<std::string> stationModes = {
 		"normal", "resume", "committed", "disconnect", "resetfailure", "repeated", "interlock",
@@ -207,6 +209,95 @@ namespace {
 			checkpoint(env, 3);
 		}
 
+		using RunStatus = LibMCEnv::eOperationSequenceExecutionStatus;
+
+		// Advance the cursor over committed work without sending motion to the station.
+		void restoreCursor(const LibMCEnv::POperationSequenceExecution& run)
+		{
+			for (int64_t layer = 1; layer <= m_pPluginData->completed; ++layer) {
+				auto previous = run->DispatchNextOperation();
+				require(previous && previous->GetIntegerValue("layer") == layer, "Checkpoint does not match recipe");
+			}
+		}
+
+		void startRecipe(Environment env)
+		{
+			const auto& mode = m_pPluginData->mode;
+			auto sdk = env->GetOperationSequenceHandler();
+			auto type = sdk->RegisterOperationType("coat", "deposit");
+			type->AddIntegerParameter("layer", "Layer", 1, 1, 3)->SetRequired(true);
+			sdk->ValidateDispatcherTransitions("dispatch");
+			if (mode == "recipeResume") {
+				require(sdk->HasSequence("job") && sdk->GetSequence("job")->GetRevision() == 1, "Missing stored recipe");
+			}
+			else {
+				auto recipe = sdk->CreateSequence("job");
+				for (int layer = 1; layer <= 3; ++layer) {
+					if (layer == 2 && mode == "recipeSkip") {
+						auto disabled = recipe->AddOperation("coat");
+						disabled->SetRawValue("layer", "1");
+						disabled->SetEnabled(false);
+					}
+					recipe->AddOperation("coat")->SetRawValue("layer", std::to_string(layer));
+				}
+				require(sdk->PublishSequence(recipe, "", false)->GetRevision() == 1, "Unexpected initial revision");
+			}
+			auto run = env->StartOperationSequence("cycle", "job", "", "dispatch");
+			restoreCursor(run);
+			env->SetNextState("dispatch");
+		}
+
+		void dispatch(Environment env)
+		{
+			auto run = env->FindOperationSequenceExecution("cycle", true);
+			auto step = run->DispatchNextOperation();
+			if (!step) {
+				require(run->GetStatus() == RunStatus::Completed && m_pPluginData->completed == 3, "Incomplete recipe");
+				env->SetNextState("shutdown");
+				return;
+			}
+			require(step->GetRevision() == 1 && step->GetTargetState() == "deposit", "Dispatch changed target or revision");
+			env->SetNextState(step->GetTargetState());
+		}
+
+		void executeDeposit(Environment env)
+		{
+			auto& data = *m_pPluginData;
+			auto step = env->GetDispatchedOperation();
+			auto run = env->FindOperationSequenceExecution("cycle", true);
+			const auto layer = step->GetIntegerValue("layer");
+			require(layer == data.completed + 1 && step->GetRevision() == 1, "Duplicate or out-of-order motion");
+			if (layer == 2 && (data.mode == "recipeFault" || data.mode == "recipeRetry") && !data.recovered) {
+				command(env, "deposit", layer, 1, "disconnect");
+				step->MarkFailed("disconnect");
+				require(run->GetStatus() == RunStatus::Failed, "Execution did not enter failed state");
+				if (data.mode == "recipeFault") {
+					env->SetNextState("shutdown");
+					return;
+				}
+				command(env, "reset", 1, 1);
+				data.recovered = true;
+				run->Restart();
+				restoreCursor(run);
+				env->SetNextState("dispatch");
+				return;
+			}
+			command(env, "deposit", layer, layer);
+			checkpoint(env, layer);
+			if (layer == 1 && data.mode == "recipeEdit") {
+				auto edit = run->GetSequence()->CreateWorkingCopy();
+				edit->GetOperation(1)->SetRawValue("layer", "3");
+				auto next = env->GetOperationSequenceHandler()->PublishSequence(edit, "", false);
+				require(next->GetRevision() == 2 && run->GetSequence()->GetRevision() == 1, "Execution followed a new revision");
+			}
+			if (layer == 1 && data.mode == "recipeStop")
+				env->SetNextState("shutdown");
+			else if (layer == 1 && data.mode == "recipePause")
+				env->SetNextState("paused");
+			else
+				env->SetNextState(step->GetReturnState());
+		}
+
 		void start(Environment env)
 		{
 			auto& data = *m_pPluginData;
@@ -215,7 +306,7 @@ namespace {
 			const auto& mode = data.mode;
 			require(data.controller ? expectedLayers.count(mode) != 0 : stationModes.count(mode) != 0, "Unknown mode: " + mode);
 			env->LogMessage("Scenario " + mode + " starting at layer " + std::to_string(data.completed));
-			const int64_t initial = mode == "resume" || mode == "reconcile" ? 1 :
+			const int64_t initial = mode == "resume" || mode == "reconcile" || mode == "recipeResume" ? 1 :
 				(mode == "committed" || mode == "ahead" ? 2 : 0);
 			require(data.completed == initial, "Unexpected checkpoint at startup");
 			if (!data.controller) {
@@ -243,6 +334,10 @@ namespace {
 			command(env, "connect", data.completed, data.completed);
 			if (mode == "queue" || mode == "clear" || mode == "expire")
 				queueLayers(env);
+			if (mode.find("recipe") == 0) {
+				startRecipe(env);
+				return;
+			}
 			env->SetNextState(data.completed == 3 ? "shutdown" : "build");
 		}
 
@@ -407,7 +502,7 @@ namespace {
 				const auto expected = expectedLayers.at(mode);
 				require(data.completed == expected && env->GetIntegerParameter("job", "completed") == expected,
 					"Wrong controller checkpoint at shutdown");
-				require(data.recovered == (mode == "recover" || mode == "exhausted"), "Unexpected recovery outcome");
+				require(data.recovered == (mode == "recover" || mode == "exhausted" || mode == "recipeRetry"), "Unexpected recovery outcome");
 				const auto position = mode == "interrupt" ? 2 : (mode == "ahead" ? 1 : expected);
 				command(env, "stop", data.completed, position);
 			}
@@ -424,6 +519,16 @@ namespace {
 			auto& data = *m_pPluginData;
 			if (m_State == "startup")
 				start(env);
+			else if (m_State == "dispatch")
+				dispatch(env);
+			else if (m_State == "deposit")
+				executeDeposit(env);
+			else if (m_State == "paused") {
+				auto run = env->FindOperationSequenceExecution("cycle", true);
+				require(run->GetStatus() == RunStatus::Running && run->GetNextOperationIndex() == 1, "Lost pause position");
+				command(env, "status", 1, 1);
+				env->SetNextState("dispatch");
+			}
 			else if (m_State == "build")
 				build(env);
 			else if (m_State == "listen")
@@ -454,7 +559,7 @@ CStateFactory::CStateFactory(const std::string& instance)
 
 IState* CStateFactory::CreateState(const std::string& name)
 {
-	for (auto state : {"startup", "build", "listen", "recover", "shutdown", "success", "fatalerror"})
+	for (auto state : {"startup", "dispatch", "deposit", "paused", "build", "listen", "recover", "shutdown", "success", "fatalerror"})
 		if (name == state)
 			return new CMachineState(name, m_pPluginData);
 	throw ELibMCPluginInterfaceException(LIBMCPLUGIN_ERROR_INVALIDSTATENAME);

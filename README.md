@@ -211,6 +211,19 @@ The native runner includes two mandatory groups that share the in-process config
 
 The regular and instrumented jobs run both groups. The focused commands produce diagnostic results and do not establish coverage baselines.
 
+### Operation sequences and plugin environments
+
+The regular and instrumented jobs run these mandatory C++ groups. CMake builds a small resource package from [route.xml](Implementation/UnitTest/Resources/route.xml) so the SDK cases exercise the same resource loader used for machine recipes.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| `OperationSDK` | SDK maintainers | Type registration, parameter constraints, item order, XML and resource loading, validation, publication, revision conflicts and dispatch |
+| `OperationEditor` | UI maintainers | Rendering the operation catalog, editing values, permission checks, malformed requests, history, import, export and factory reset |
+| `PluginEnvironment` | SDK maintainers | Interactions between state, UI and driver plugins, including signals, permissions, alerts, journal variables, logs, resources and build execution |
+| `UIComponents` | UI maintainers | Typed frontend properties, posted field values, session isolation and broadcasts from state code |
+
+Run a focused group from the build directory with `./Output/amc_unittest --group OperationSDK`. Keep the build tree available for resource and plugin loading. Use the [manufacturing scenarios](Tests/SignalLoadTest/README.md#published-operation-sequences) to exercise dispatch in separate controller and station threads.
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.
@@ -330,7 +343,7 @@ The integration maintainers own `ComponentBoundaries`. The group loads the core 
 
 The driver maintainers own `ScanLab_RTC4CommandBuffer/RecordedSequence` and `InterruptedSequence`. A recording sink checks command ordering, duplicate suppression, queue timeout and a simulated disconnect. Hosted jobs use software simulation only. Run hardware-dependent definitions separately in a supervised, isolated environment.
 
-The [manufacturing suite](Tests/SignalLoadTest/README.md#manufacturing-scenarios) runs 19 scenarios with a controller and a simulated station in separate state machine threads. They exercise ordered motion, queue pressure, cancellation, interlocks, failed resets and bounded retries. Four scenarios start a second worker process on the same SQLite database. They check which layer each side persisted, including a deposit that completed before its acknowledgement failed. The integration and packaged SDK runs both require every scenario.
+The [manufacturing suite](Tests/SignalLoadTest/README.md#manufacturing-scenarios) runs 26 scenarios with a controller and a simulated station in separate state machine threads. They exercise ordered motion, queue pressure, cancellation, interlocks, failed resets and bounded retries. Seven scenarios use published operation sequences. Five scenarios start a second worker process on the same SQLite database to check recovery, including a deposit that completed before its acknowledgement failed. The integration and packaged SDK runs both require every scenario.
 
 From the repository root, run the hardware-independent simulations on Linux with
 

@@ -38,6 +38,20 @@ The `mctest_manufacturingtest.cpp` plugin runs two independent instances. The co
 | `RestartAfterAbort` | Restart after a disconnect before layer 2. Both workers resume from layer 1. |
 | `RestartCheckpointMismatch` | Override the controller checkpoint to 2 on restart while the station remains at 1. Reject the connection and leave the drive disabled. |
 
+### Published operation sequences
+
+The controller registers the `coat` operation, publishes a three-layer recipe and dispatches each enabled step to the `deposit` state. The independent station checks the layer number before moving. After recovery the controller advances the cursor over acknowledged steps without sending another deposit.
+
+| Case | Expected outcome |
+| --- | --- |
+| `SequenceOrder` | Dispatch layers 1, 2 and 3 in order and reach the completed state. |
+| `SequenceSkipDisabled` | Skip a disabled duplicate of layer 1 before dispatching layer 2. |
+| `SequencePause` | Pause at the first checkpoint, confirm the station position and resume at layer 2. |
+| `SequenceFault` | A disconnect before layer 2 fails the execution and leaves both checkpoints at 1. |
+| `SequenceRetry` | Reset after that disconnect and complete the recipe without repeating layer 1. |
+| `SequenceRevision` | Change the next layer in a new revision. The running recipe still completes revision 1 in order. |
+| `SequenceRestart` | Recover the published sequence and both checkpoints in a fresh worker process and complete only the remaining deposits. |
+
 ### Injecting faults
 
 The `controller.job.mode` override selects the command sequence and expected outcome. The independent `station.job.mode` override selects the simulated equipment behavior. For example, `recover` with `disconnect` expects a failed deposit, a successful reset and one retry. Removing the disconnect makes this test fail. Unknown modes also fail the scenario.

@@ -827,6 +827,8 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_libmcdata.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_control.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operations.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operationsdk.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_pluginenvironment.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_ui.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
@@ -858,6 +860,17 @@ file(GLOB UNITTEST_SRC
 
 add_executable(amc_unittest ${UNITTEST_SRC})
 add_dependencies(amc_unittest copy_distribution_libraries create_core_resources amc_unittest_ui_plugin)
+set(AMC_TEST_RECIPE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/Resources")
+set(AMC_TEST_RECIPE_PACKAGE "${PROJECT_BINARY_DIR}/test_recipes.data")
+add_custom_command(OUTPUT "${AMC_TEST_RECIPE_PACKAGE}"
+	COMMAND ${BUILDRESOURCES_EXECUTABLE} "${AMC_TEST_RECIPE_DIR}/" "${AMC_TEST_RECIPE_PACKAGE}"
+	DEPENDS build_resources "${AMC_TEST_RECIPE_DIR}/route.xml"
+	VERBATIM)
+add_custom_target(amc_test_recipes DEPENDS "${AMC_TEST_RECIPE_PACKAGE}")
+add_dependencies(amc_unittest amc_test_recipes)
+set_source_files_properties(Implementation/UnitTest/amc_unittests_operationsdk.cpp
+	Implementation/UnitTest/amc_unittests_pluginenvironment.cpp PROPERTIES
+	COMPILE_DEFINITIONS "AMC_TEST_RECIPE_PACKAGE=\"${AMC_TEST_RECIPE_PACKAGE}\"")
 
 if (MSVC)
 	# Large test groups can exceed the default section limit of an object file.
