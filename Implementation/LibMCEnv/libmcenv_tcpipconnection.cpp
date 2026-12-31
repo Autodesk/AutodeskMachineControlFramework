@@ -90,7 +90,7 @@ void CTCPIPConnection::Reconnect()
 {
 	Disconnect();
 
-	m_pSocketConnection = std::make_shared<CTCPIPSocketConnection> (m_sIPAddress, m_nPort);
+	m_pSocketConnection = std::make_shared<CTCPIPSocketConnection> (m_sIPAddress, m_nPort, m_nTimeOutInMS);
 }
 
 void CTCPIPConnection::SendBuffer(const LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint8* pBufferBuffer)
@@ -127,6 +127,9 @@ ITCPIPPacket * CTCPIPConnection::ReceiveFixedPacket(const LibMCEnv_uint32 nPacke
 
 	if (!m_pSocketConnection->isConnected())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SOCKETNOTCONNECTED);
+
+	if (nPacketSize == 0)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
 	auto resultPacket = std::make_unique<CTCPIPPacket> ();
 	m_pSocketConnection->receiveBuffer(resultPacket->internalGetData(), nPacketSize, true, nTimeOutInMS);

@@ -325,6 +325,33 @@ Run individual groups or a single restart scenario from the build directory.
 ./Output/amc_unittest --group ExportPipeline --test ArchiveReopen
 ```
 
+### TCP/IP and Modbus TCP communication
+
+Stage 7.7 adds 137 mandatory [C++ communication tests](Implementation/UnitTest/amc_unittests_communication.cpp). The [loopback device](Implementation/UnitTest/amc_unittests_loopback.hpp) binds only to `127.0.0.1` on an OS-assigned port. It uses real sockets and requires no PLC, external service, fixed port or extra test framework. CI runners need permission to open local loopback connections.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| TCPIPConnection | SDK maintainers | Endpoint metadata, refused connections, handle lifetimes, independent sessions and reconnects |
+| TCPIPTransmission | SDK maintainers | Binary and fragmented transfers, readiness, fixed and variable reads, packet ownership and buffer sizes |
+| ModbusProtocol | Control maintainers | Functions 01, 02, 03, 04, 08, 0F and 10 (hex), wire byte order, bit packing, transaction IDs and quantity limits |
+| ModbusData | SDK maintainers | Relative indexing, base addresses, register and bit snapshots, empty results and short buffers |
+| CommunicationRecovery | Control maintainers | Timeouts, closed sockets, partial frames, exception replies, mismatched acknowledgements and recovery |
+| DriverCommunication | Control and SDK maintainers | SDK connection factories, simulated register readback, digital I/O, restarts and driver lifetimes |
+
+The simulator accepts a connection before a test exchanges data. Use `transact` for one expected Modbus request and reply, or `run` for a custom peer script. The simulator checks the request bytes independently of the SDK and echoes the transaction ID. Its worker propagates peer errors to the test and closes the session if the client stalls.
+
+A TCP read timeout returns an empty packet. If a fixed-length read has already received a prefix, the next read can consume it. Reconnecting discards that prefix. An incomplete or uncorrelated Modbus frame closes the connection to prevent a late response from being mistaken for the next transaction. A complete device exception reports an SDK error and leaves the session available.
+
+The SDK checks address ranges before converting them to 16-bit fields. Reads accept up to 2,000 bits or 125 registers. Multiple-register writes accept up to 123 words in line with the [Modbus application protocol](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf). The existing SDK limit of 1,024 coils per write remains in place.
+
+Run from the build directory.
+
+```sh
+./Output/amc_unittest --group ModbusProtocol --junit modbus.xml
+./Output/amc_unittest --group CommunicationRecovery --shuffle 7701 --repeat 3 --junit recovery.xml
+./Output/amc_unittest --group DriverCommunication --test RegisterReadback
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.

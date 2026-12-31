@@ -36,12 +36,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <iomanip>
 #include <vector>
 #include <chrono>
-#include <thread>
+#include <algorithm>
 #include <cstring>
 
-#define MODBUSTCP_MAX_PAYLOADSIZE 1024
-#define MODBUSTCP_MAX_COILCOUNT 1024
-#define MODBUSTCP_MAX_REGISTERCOUNT 128
 #define MODBUSTCP_FUNCTION_READCOILSTATUS 1
 #define MODBUSTCP_FUNCTION_READINPUTSTATUS 2
 #define MODBUSTCP_FUNCTION_READHOLDINGREGISTERS 3
@@ -155,40 +152,62 @@ namespace LibMCEnv {
 
         sModbusTCPResponse CModbusTCPConnectionInstance::sendRequest(sModbusTCPRequest modbusRequest)
         {
-            uint32_t nRequestPacketLength = getPacketLength(modbusRequest);
+            if (!isConnected())
+                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SOCKETNOTCONNECTED);
 
-            // Send request to server
-            m_pSocketConnection->sendBuffer((uint8_t*)&modbusRequest, nRequestPacketLength);
+            m_pSocketConnection->sendBuffer(reinterpret_cast<const uint8_t*>(&modbusRequest), getPacketLength(modbusRequest));
 
-            // Receiving response data
-            std::vector<uint8_t> responseBuffer;
-            m_pSocketConnection->receiveBuffer(responseBuffer, sizeof(sModbusTCPResponse), false, m_nTimeoutInMs);
-            // Modbus TCP Header Length is 6 bytes plus 2 bytes for unit identifier and function code.
-            size_t receivedLength = responseBuffer.size();
-            if (receivedLength < 8)
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INSUFFICIENTMODBUSTCPRESPONSEHEADER);
-            if (receivedLength > sizeof(sModbusTCPResponse))
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MODBUSTCPRESPONSEOVERFLOW);
+            // TCP is a byte stream. Read the fixed header and exactly the declared
+            // payload under one deadline, leaving subsequent frames untouched.
+            constexpr size_t headerSize = 8;
+            sModbusTCPResponse modbusResponse{};
+            std::vector<uint8_t> bytes;
+            const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(m_nTimeoutInMs);
+            try {
+                m_pSocketConnection->receiveUntil(bytes, headerSize, true, deadline);
+                if (bytes.size() != headerSize)
+                    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INSUFFICIENTMODBUSTCPRESPONSEHEADER, "Modbus response header timed out");
+                std::memcpy(&modbusResponse, bytes.data(), headerSize);
 
-            // fill static struct with zeros
-            responseBuffer.resize(sizeof(sModbusTCPResponse));
-            for (size_t nIndex = receivedLength; nIndex < sizeof(sModbusTCPResponse); nIndex++)
-                responseBuffer.at(nIndex) = 0;
-            sModbusTCPResponse modbusResponse = *((sModbusTCPResponse*)responseBuffer.data());
+                if (modbusResponse.m_TransactionIDHigh != modbusRequest.m_TransactionIDHigh ||
+                    modbusResponse.m_TransactionIDLow != modbusRequest.m_TransactionIDLow)
+                    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPTRANSACTIONIDRESPONSE);
+                if (modbusResponse.m_ProtocolIDHigh != 0 || modbusResponse.m_ProtocolIDLow != 0)
+                    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPPROTOCOLIDRESPONSE);
+                if (modbusResponse.m_UnitIdentifier != modbusRequest.m_UnitIdentifier)
+                    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPUNITIDENTIFIERRESPONSE);
 
-            // Check response header
-            if ((modbusResponse.m_TransactionIDHigh != modbusRequest.m_TransactionIDHigh) || (modbusResponse.m_TransactionIDLow != modbusRequest.m_TransactionIDLow))
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPTRANSACTIONIDRESPONSE);
-            if ((modbusResponse.m_ProtocolIDHigh != modbusRequest.m_ProtocolIDHigh) || (modbusResponse.m_ProtocolIDLow != modbusRequest.m_ProtocolIDLow))
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPPROTOCOLIDRESPONSE);
-            if (modbusResponse.m_UnitIdentifier != modbusRequest.m_UnitIdentifier)
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPUNITIDENTIFIERRESPONSE);
+                const auto payloadSize = getPayloadLength(modbusResponse);
+                m_pSocketConnection->receiveUntil(bytes, payloadSize, true, deadline);
+                if (bytes.size() != headerSize + payloadSize)
+                    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MODBUSTCPRESPONSELENGTHMISMATCH, "Modbus response payload timed out");
+                std::memcpy(modbusResponse.m_PayloadData, bytes.data() + headerSize, payloadSize);
+            }
+            catch (...) {
+                // Incomplete or uncorrelated frames cannot safely be reused by the next request.
+                disconnect();
+                throw;
+            }
 
-            // Check packet length vs. header length
-            uint32_t nResponsePacketLength = getPacketLength(modbusResponse);
-            if (receivedLength != nResponsePacketLength)
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MODBUSTCPRESPONSELENGTHMISMATCH);
+            if (modbusResponse.m_FunctionCode == (modbusRequest.m_FunctionCode | 0x80)) {
+                if (getPayloadLength(modbusResponse) != 1)
+                    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MODBUSTCPRESPONSELENGTHMISMATCH);
+                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPREQUEST,
+                    "Modbus device exception " + std::to_string(modbusResponse.m_PayloadData[0]));
+            }
 
+            // Writes acknowledge the starting address and quantity. Diagnostics
+            // echo the subfunction and return a separate result word.
+            const auto function = modbusRequest.m_FunctionCode;
+            if (function == MODBUSTCP_FUNCTION_FORCEMULTIPLECOILS || function == MODBUSTCP_FUNCTION_PRESETMULTIPLEREGISTERS ||
+                function == MODBUSTCP_FUNCTION_DIAGNOSIS) {
+                if (getPayloadLength(modbusResponse) != 4)
+                    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MODBUSTCPRESPONSELENGTHMISMATCH);
+                const size_t echoed = function == MODBUSTCP_FUNCTION_DIAGNOSIS ? 2 : 4;
+                if (modbusResponse.m_FunctionCode != function ||
+                    std::memcmp(modbusResponse.m_PayloadData, modbusRequest.m_PayloadData, echoed) != 0)
+                    throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPREQUEST, "Unexpected Modbus acknowledgement");
+            }
             return modbusResponse;
         }
 
@@ -215,7 +234,7 @@ namespace LibMCEnv {
 
             coilStatus.resize(nBitCount);
             uint32_t nByteCount = modBusResponse.m_PayloadData[0];
-            if (nPayloadSize != (nByteCount + 1))
+            if (nByteCount != (nBitCount + 7u) / 8u || nPayloadSize != nByteCount + 1)
                 throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_MODBUSTCPINVALIDCOILSTATUSRESPONSESIZE);
 
             for (uint32_t nByteIndex = 0; nByteIndex < nByteCount; nByteIndex++) {
@@ -461,13 +480,14 @@ namespace LibMCEnv {
 
             sModbusTCPResponse modBusResponse = sendRequest(modBusRequest);
             debugPacket(modBusResponse, "diagnosisCall response");
+            nDataResponse = (uint16_t(modBusResponse.m_PayloadData[2]) << 8) | modBusResponse.m_PayloadData[3];
 
         }
 
         void CModbusTCPConnectionInstance::connect()
         {
             disconnect();
-            m_pSocketConnection = std::make_shared<CTCPIPSocketConnection>(m_sIPAddress, m_nPort);
+            m_pSocketConnection = std::make_shared<CTCPIPSocketConnection>(m_sIPAddress, m_nPort, m_nTimeoutInMs);
         }
 
         void CModbusTCPConnectionInstance::disconnect()

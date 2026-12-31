@@ -40,9 +40,10 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "libmcenv_tcpipinstance.hpp"
 
-#define MODBUSTCP_MAX_PAYLOADSIZE 1024
+// The Modbus PDU is at most 253 bytes including the function code.
+#define MODBUSTCP_MAX_PAYLOADSIZE 252
 #define MODBUSTCP_MAX_COILCOUNT 1024
-#define MODBUSTCP_MAX_REGISTERCOUNT 128
+#define MODBUSTCP_MAX_REGISTERCOUNT 123
 
 namespace LibMCEnv {
 namespace Impl {
