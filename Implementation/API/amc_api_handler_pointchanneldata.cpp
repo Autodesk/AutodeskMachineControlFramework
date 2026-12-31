@@ -34,12 +34,14 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_toolpathhandler.hpp"
 
 #include "libmc_interfaceexception.hpp"
-#include "common_utils.hpp"
+#include "amc_api_visualization.hpp"
+#include <algorithm>
+#include <cmath>
 
 using namespace AMC;
 
 CAPIHandler_PointChannelData::CAPIHandler_PointChannelData(PSystemState pSystemState)
-	: CAPIHandler(pSystemState->getClientHash()), m_pSystemState(pSystemState)
+	: CAPIHandler(pSystemState ? pSystemState->getClientHash() : ""), m_pSystemState(pSystemState)
 {
 	if (pSystemState.get() == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -66,15 +68,8 @@ PAPIResponse CAPIHandler_PointChannelData::handleRequest(const std::string& sURI
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
 	// Extract parameters from URI: "api/pointchanneldata/{uuid}/{channelname}"
-	auto sParameterString = sURI.substr(getBaseURI().length());
-	if ((sParameterString.length() < 39) || (sParameterString[0] != '/'))
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-
-	std::string sScatterplotUUID = AMCCommon::CUtils::normalizeUUIDString(sParameterString.substr(1, 36));
-	if (sParameterString[37] != '/')
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-
-	std::string sChannelName = sParameterString.substr(38);
+	std::string sChannelName;
+	auto sScatterplotUUID = parseVisualizationPath(sURI.substr(getBaseURI().length()), &sChannelName);
 	if (sChannelName.empty())
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
@@ -91,8 +86,15 @@ PAPIResponse CAPIHandler_PointChannelData::handleRequest(const std::string& sURI
 	if (channelIt != channelEntries.end()) {
 		auto& columnEntries = channelIt->second;
 		for (const auto& pair : columnEntries) {
-			auto sColumnName = pair.first;
-			auto& vecData = pair.second;
+			const auto& sColumnName = pair.first;
+			const auto& vecData = pair.second;
+
+			// A channel column must be a complete numeric array. Skipping individual
+			// samples would shift point indices, and non-finite values break JSON.
+			if (sColumnName == AMC_API_KEY_PROTOCOL || sColumnName == AMC_API_KEY_VERSION)
+				continue;
+			if (!std::all_of(vecData.begin(), vecData.end(), [](double value) { return std::isfinite(value); }))
+				continue;
 
 			CJSONWriterArray dataArray(writer);
 			for (auto value : vecData)

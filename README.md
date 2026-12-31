@@ -406,6 +406,35 @@ Run focused checks from the build directory.
 ./Output/amc_unittest --group TelemetryHistory --test ReopenHistory
 ```
 
+### Visualization and data delivery API tests
+
+Stage 7.10 adds 123 mandatory [C++ tests](Implementation/UnitTest/amc_unittests_visualization.cpp) to `amc_unittest`. They use isolated SQLite databases, the SDK and the in-process API handlers. No browser, external server or hardware is required. The regular and coverage jobs run the groups through the existing runner. The [mandatory test inventory](DevTools/required_tests.txt) protects against accidental removal or downgrading.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| MeshGeometryAPI | API maintainers | Triangle winding, face order, signed coordinates and mesh lifetime |
+| MeshEdgesAPI | API maintainers | Open boundaries, sharp folds, flat seams and exact response size |
+| PointCloudAPI | API and data maintainers | Axis transforms, binary coordinates, CSV and Parquet downloads |
+| PointChannelAPI | API and data maintainers | Numeric arrays, missing channels, reserved names and non-finite values |
+| ImageAPI | API maintainers | Public image access, PNG and JPEG content, partial uploads and deletion |
+| DataSeriesAPI | Control and API maintainers | Timestamp conversion, sample order, replacement, clearing and release |
+| VisualizationIntegration | SDK and API maintainers | SDK resources, authentication, request lifecycle, short buffers and snapshots |
+
+**Reading visualization responses**
+
+- The image route permits public reads. The other five routes require a session. Malformed UUIDs and unexpected path segments return HTTP 400. A valid UUID for a missing resource returns HTTP 404.
+- Binary responses contain 32-bit floats. Mesh geometry contains three XYZ vertices per face. Each visible edge contains two XYZ endpoints. Open boundaries and edges with a stored angle greater than 45 degrees are visible.
+- Point clouds contain XY pairs. Append `/csv` or `/parquet` to the point cloud URL to download a table. Data series contain pairs of time in seconds and sample value.
+- Point channel JSON includes `protocol` and `version`. A missing channel on an existing plot returns only those fields. Columns with either reserved name or any NaN or infinite value are omitted in full. This preserves point indices in the remaining arrays.
+
+Run focused checks from the build directory.
+
+```sh
+./Output/amc_unittest --group MeshEdgesAPI --test PanelBoundary
+./Output/amc_unittest --group PointChannelAPI --test NonFinite
+./Output/amc_unittest --group VisualizationIntegration --repeat 3 --shuffle 71001 --junit visualization.xml
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.
