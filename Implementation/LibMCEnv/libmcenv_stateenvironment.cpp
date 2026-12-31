@@ -235,21 +235,18 @@ void CStateEnvironment::ClearUnhandledSignalsOfType(const std::string& sSignalTy
 
 ISignalHandler* CStateEnvironment::GetUnhandledSignalByUUID(const std::string& sUUID, const bool bMustExist)
 {
-	std::string sNormalizedSignalUUID = AMCCommon::CUtils::normalizeUUIDString (sUUID);
+	auto sNormalizedSignalUUID = AMCCommon::CUtils::normalizeUUIDString(sUUID);
+	auto pSignals = m_pSystemState->getStateSignalHandlerInstance();
+	auto pClock = m_pSystemState->getGlobalChronoInstance();
 
-	AMC::eAMCSignalPhase signalPhase = m_pSystemState->stateSignalHandler()->getSignalPhase(sNormalizedSignalUUID);
+	std::string sSignalName, sParameterData;
+	if (pSignals->findQueuedSignal(sNormalizedSignalUUID, m_sInstanceName, pClock->getElapsedMicroseconds(), sSignalName, sParameterData))
+		return new CSignalHandler(pSignals, m_sInstanceName, sSignalName, sNormalizedSignalUUID, sParameterData, pClock);
 
-	if (signalPhase == AMC::eAMCSignalPhase::InQueue) {
-		return new CSignalHandler(m_pSystemState->getStateSignalHandlerInstance(), sNormalizedSignalUUID, m_pSystemState->getGlobalChronoInstance());
-	}
-	else {
-		if (bMustExist)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SIGNALUUIDNOTACTIVE, "signal uuid not in queue: " + sNormalizedSignalUUID);
+	if (bMustExist)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SIGNALUUIDNOTACTIVE, "signal uuid not in queue: " + sNormalizedSignalUUID);
 
-		return nullptr;
-	}
-
-
+	return nullptr;
 }
 
 bool CStateEnvironment::HasBuildJob(const std::string& sBuildUUID)

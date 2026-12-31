@@ -189,6 +189,7 @@ namespace AMC {
 		bool queueIsFullNoMutex();
 
 
+		bool expireIfDueNoMutex(CStateSignalMessage* pMessage, uint64_t nGlobalTimestamp);
 		void checkForReactionTimeoutsNoMutex(uint64_t nGlobalTimestamp);
 
 	public:
@@ -233,6 +234,8 @@ namespace AMC {
 		
 		std::string getResultDataJSONInternal(const std::string& sMessageUUID);
 		std::string getParameterDataJSONInternal(const std::string& sMessageUUID);
+
+		bool getQueuedParametersInternal(const std::string& sNormalizedUUID, uint64_t nGlobalTimestamp, std::string& sData);
 
 		bool getParameterPropertiesInternal(const std::string& sMessageUUID, std::string & sInstanceName, std::string & sSignalName, std::string & sParameterDataJSON);
 

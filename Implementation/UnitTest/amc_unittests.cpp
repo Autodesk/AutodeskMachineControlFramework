@@ -153,6 +153,7 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerProcessTests();
 	registerTelemetrySDKTests();
 	registerVisualizationTests();
+	registerSignalLifecycleTests();
 	registerBoundaryTests();
 	registerAPITests();
 	registerEnvironmentTests();

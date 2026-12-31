@@ -435,6 +435,36 @@ Run focused checks from the build directory.
 ./Output/amc_unittest --group VisualizationIntegration --repeat 3 --shuffle 71001 --junit visualization.xml
 ```
 
+### Signal lifecycle and state machine reliability
+
+Stage 7.11 adds 121 mandatory [C++ signal tests](Implementation/UnitTest/amc_unittests_signallifecycle.cpp). Each case has an isolated SQLite database and a manual clock. The integration cases step a controller and motor through real plugin callbacks using the [shared state machine fixture](Implementation/UnitTest/amc_unittests_scriptedmachine.hpp). The separate [signal load test](Tests/SignalLoadTest/README.md) exercises concurrent delivery.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| SignalLifecycle | Control maintainers | Phase changes, immutable terminal results, registration, finalization and timing statistics |
+| SignalQueue | Control maintainers | FIFO order, capacity, selective removal, duplicate IDs and independent queues |
+| SignalTimeout | Control maintainers | Deadline boundaries, stale handlers, mixed deadlines and recovery |
+| SignalArchive | Control and data maintainers | Retention, archive counts, writer payloads, cleanup and object lifetime |
+| SignalTriggerSDK | SDK maintainers | Trigger eligibility, retries, timeout limits, polling and queue sizes |
+| SignalHandlerSDK | SDK maintainers | Typed parameters, results, errors and agreement between sender and receiver |
+| SignalIntegration | Control and SDK maintainers | Two-way commands, UUID lookup, cancellation and work resumed across callbacks |
+
+**Signal handling rules**
+
+- A full queue leaves a prepared trigger available for retry. Once submitted, a trigger cannot be reused, even after archival. Both `TryTrigger` methods return `false` on resubmission. `Trigger` raises an error.
+- A reaction timeout applies while a command is queued. A claim or direct reply at or after the deadline transitions the command to `TimedOut`. Work already in progress may finish later.
+- `WaitForSignal` and `GetUnhandledSignal` peek at pending work. `ClaimSignalFromQueue` moves the request into processing and releases queue capacity. `GetUnhandledSignalByUUID` only returns a queued request belonging to the current machine. Optional lookups return an empty handle for missing, expired or inactive IDs.
+- `WaitForHandling(0)` polls once. A completed wait can indicate success, failure, timeout or cancellation. Check `GetSignalPhase()` before using results.
+- Retention starts when a signal becomes handled, failed, cleared or timed out. Archival removes the live UUID and counts the signal once. The normal context drains the archive queue without a persistent writer.
+
+Run focused checks from the build directory.
+
+```sh
+./Output/amc_unittest --group SignalTimeout --test LateResult
+./Output/amc_unittest --group SignalArchive --test CountOnce
+./Output/amc_unittest --group SignalIntegration --repeat 3 --shuffle 71101 --junit signals.xml
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.

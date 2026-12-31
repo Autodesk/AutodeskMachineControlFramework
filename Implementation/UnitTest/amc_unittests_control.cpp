@@ -28,97 +28,16 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 */
 
-#include "amc_unittests_systemfixture.hpp"
-
-#include "amc_statemachineinstance.hpp"
-#include "amc_statemachinedata.hpp"
-#include "amc_statesignalhandler.hpp"
+#include "amc_unittests_scriptedmachine.hpp"
 
 #include <chrono>
 #include <future>
 
 namespace AMCUnitTest {
 
-	// Exercise the real plugin call and state environment without loading a machine plugin.
-	// Each state handle borrows its script from the fixture until the machine is destroyed.
-	class CStateMachineFixture : public CSystemFixture {
-	private:
-		using Environment = LibMCEnv::Impl::IStateEnvironment;
-		using Script = std::function<void(Environment&)>;
-
-		static LibMCPluginResult execute(LibMCPlugin_State state, LibMCEnv_StateEnvironment environment)
-		{
-			auto base = static_cast<LibMCEnv::Impl::IBase*>(environment);
-			(*static_cast<Script*>(state))(dynamic_cast<Environment&>(*base));
-			return LIBMCPLUGIN_SUCCESS;
-		}
-
-		static LibMCPluginResult version(LibMCPlugin_uint32* major, LibMCPlugin_uint32* minor, LibMCPlugin_uint32* micro)
-		{
-			*major = LIBMCPLUGIN_VERSION_MAJOR;
-			*minor = LIBMCPLUGIN_VERSION_MINOR;
-			*micro = LIBMCPLUGIN_VERSION_MICRO;
-			return LIBMCPLUGIN_SUCCESS;
-		}
-
-		static LibMCPluginResult release(LibMCPlugin_Base) { return LIBMCPLUGIN_SUCCESS; }
-
-		static LibMCPluginResult lookup(const char* name, void** address)
-		{
-			const std::string symbol(name);
-			if (symbol == "libmcplugin_state_execute")
-				*address = reinterpret_cast<void*>(&execute);
-			else if (symbol == "libmcplugin_getversion")
-				*address = reinterpret_cast<void*>(&version);
-			else if (symbol == "libmcplugin_releaseinstance" || symbol == "libmcplugin_acquireinstance")
-				*address = reinterpret_cast<void*>(&release);
-			else if (symbol == "libmcplugin_statefactory_createstate")
-				*address = reinterpret_cast<void*>(+[](LibMCPlugin_StateFactory, const char*, LibMCPlugin_State*) -> LibMCPluginResult { return LIBMCPLUGIN_ERROR_INVALIDPARAM; });
-			else if (symbol == "libmcplugin_createstatefactory")
-				*address = reinterpret_cast<void*>(+[](const char*, LibMCPlugin_StateFactory*) -> LibMCPluginResult { return LIBMCPLUGIN_ERROR_INVALIDPARAM; });
-			else if (symbol == "libmcplugin_getlasterror")
-				*address = reinterpret_cast<void*>(+[](LibMCPlugin_Base, LibMCPlugin_uint32, LibMCPlugin_uint32*, char*, bool*) -> LibMCPluginResult { return LIBMCPLUGIN_ERROR_INVALIDPARAM; });
-			else if (symbol == "libmcplugin_injectcomponent")
-				*address = reinterpret_cast<void*>(+[](const char*, void*) -> LibMCPluginResult { return LIBMCPLUGIN_ERROR_INVALIDPARAM; });
-			else
-				return LIBMCPLUGIN_ERROR_COULDNOTFINDLIBRARYEXPORT;
-			return LIBMCPLUGIN_SUCCESS;
-		}
-
-		LibMCPlugin::PWrapper plugin = LibMCPlugin::CWrapper::loadLibraryFromSymbolLookupMethod(reinterpret_cast<void*>(&lookup));
-		Script script;
-
+	class CControllerFixture : public CSystemFixture, public CStateMachineFixture {
 	public:
-		AMC::CStateMachineInstance machine{"controller", "Controller", environment, system, journal};
-
-		CStateMachineFixture()
-		{
-			auto idle = machine.addState("idle", 1);
-			auto run = machine.addState("run", 1);
-			machine.addState("failed", 1);
-			idle->addOutState(run);
-			run->addOutState(run);
-			for (auto state : {idle, run})
-				state->setPluginState(std::make_shared<LibMCPlugin::CState>(plugin.get(), &script));
-		}
-
-		void initialize()
-		{
-			machine.setInitState("idle");
-			machine.setFailedState("failed");
-		}
-
-		void step(Script callback)
-		{
-			script = std::move(callback);
-			machine.executeStep();
-		}
-
-		void start(Script callback)
-		{
-			script = std::move(callback);
-			machine.startThread();
-		}
+		CControllerFixture() : CStateMachineFixture(*this, "controller") {}
 	};
 
 	class CControlTests : public CBehaviorTests {
@@ -129,7 +48,7 @@ namespace AMCUnitTest {
 		{
 			const auto mandatory = eUnitTestCategory::utMandatoryPass;
 			registerTest("DeclaredTransition", "Publish the transition and pass the previous state to each step", mandatory, [this]() {
-				CStateMachineFixture f;
+				CControllerFixture f;
 				f.initialize();
 				std::vector<std::string> previous;
 				auto next = [&](auto& env) {
@@ -146,7 +65,7 @@ namespace AMCUnitTest {
 			});
 
 			registerTest("WorkerLifecycle", "Observe a transition on the worker and clear state when joined", mandatory, [this]() {
-				CStateMachineFixture f;
+				CControllerFixture f;
 				f.initialize();
 				std::promise<std::string> entered;
 				auto previous = entered.get_future();
@@ -168,7 +87,7 @@ namespace AMCUnitTest {
 			registerTest("SelfLoopLifetime", "A transition back to the same state does not own it", mandatory, [this]() {
 				std::weak_ptr<AMC::CStateMachineState> state;
 				{
-					CStateMachineFixture f;
+					CControllerFixture f;
 					state = f.machine.findState("run", true);
 					assertTrue(state.lock()->getOutstateName(0) == "run");
 				}
@@ -176,7 +95,7 @@ namespace AMCUnitTest {
 			});
 
 			registerTest("MissingStates", "Reject missing setup before executing a callback", mandatory, [this]() {
-				CStateMachineFixture f;
+				CControllerFixture f;
 				expectError(LIBMC_ERROR_NOCURRENTSTATE, [&]() { f.step({}); });
 				f.machine.setInitState("idle");
 				expectError(LIBMC_ERROR_NOFAILEDSTATE, [&]() { f.step({}); });
@@ -221,7 +140,7 @@ namespace AMCUnitTest {
 		template<class F>
 		void checkFailure(F callback, const std::string& reason)
 		{
-			CStateMachineFixture f;
+			CControllerFixture f;
 			f.initialize();
 			f.step(callback);
 			assertTrue(f.machine.currentStateIsFailureState(), "Expected failed state, got " + f.machine.getCurrentStateName());
@@ -232,7 +151,7 @@ namespace AMCUnitTest {
 
 		void signalUUIDFields(bool fail)
 		{
-			CStateMachineFixture f;
+			CControllerFixture f;
 			f.initialize();
 			auto queue = f.system->stateSignalHandler()->registerInstance("controller");
 			queue->addSignalDefinition("motion", {{"job", "uuid", true}, {"parent", "uuid", false}},
@@ -265,7 +184,7 @@ namespace AMCUnitTest {
 
 		void signalDelivery()
 		{
-			CStateMachineFixture f;
+			CControllerFixture f;
 			f.initialize();
 			auto handler = f.system->stateSignalHandler();
 			auto queue = handler->registerInstance("controller");

@@ -91,7 +91,6 @@ namespace AMC {
 		
 		if (m_pTelemetryInProcessMarker.get () != nullptr) {
 			m_pTelemetryInProcessMarker->finishMarker();
-			m_nTerminalTimestamp = m_pTelemetryInProcessMarker->getFinishTimestamp();
 			m_pTelemetryInProcessMarker = nullptr;
 		}
 
@@ -112,6 +111,7 @@ namespace AMC {
 			case AMC::eAMCSignalPhase::TimedOut:
 			case AMC::eAMCSignalPhase::Cleared:
 				m_pTelemetryAcknowledgedMarker = m_pAcknowledgeTelemetryChannel->startIntervalMarker(0);
+				m_nTerminalTimestamp = m_pTelemetryAcknowledgedMarker->getStartTimestamp();
 				m_MessagePhase = messagePhase;
 				return true;
 
@@ -369,7 +369,8 @@ namespace AMC {
 			bErased = m_MessageMap.erase(sNormalizedUUID) > 0;
 		}
 
-		m_pRegistry->unregisterMessage(sNormalizedUUID);
+		if (bErased)
+			m_pRegistry->unregisterMessage(sNormalizedUUID);
 
 		return bErased;
 
@@ -421,14 +422,9 @@ namespace AMC {
 			pMessage = std::make_shared<CStateSignalMessage>(sNormalizedUUID, nReactionTimeoutInMS, m_pQueueTelemetryChannel, m_pProcessingTelemetryChannel, m_pAcknowledgementTelemetryChannel);
 			pMessage->setParameterDataJSON(sParameterData);
 
-			// should be outside the lock, but we need to make sure that registration and addition are atomic
-			try {
-				m_pRegistry->registerMessage(sNormalizedUUID, this);
-			}
-			catch (...) {
-				eraseMessage(sNormalizedUUID);
-				throw;
-			};
+			// A rejected registration has not modified this slot. Erasing here would
+			// re-lock m_Mutex and could unregister the existing owner of the UUID.
+			m_pRegistry->registerMessage(sNormalizedUUID, this);
 
 			increaseTriggerCount();
 			m_MessageMap.insert(std::make_pair(sNormalizedUUID, pMessage));
@@ -450,6 +446,9 @@ namespace AMC {
 		std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sMessageUUID);
 
 		auto pMessage = getMessageByUUIDNoMutex(sNormalizedUUID);
+		if (expireIfDueNoMutex(pMessage, nTimeStamp))
+			return false;
+
 		AMC::eAMCSignalPhase messagePhase = pMessage->getPhase();
 
 		if (messagePhase == eAMCSignalPhase::InQueue) {
@@ -480,6 +479,9 @@ namespace AMC {
 		std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sMessageUUID);
 
 		auto pMessage = getMessageByUUIDNoMutex(sNormalizedUUID);
+		if (expireIfDueNoMutex(pMessage, nTimeStamp))
+			return false;
+
 		AMC::eAMCSignalPhase messagePhase = pMessage->getPhase();
 
 		if (messagePhase == eAMCSignalPhase::InQueue) {
@@ -584,6 +586,9 @@ namespace AMC {
 
 		std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sMessageUUID);
 		auto pMessage = getMessageByUUIDNoMutex(sNormalizedUUID);
+		if (expireIfDueNoMutex(pMessage, nTimeStamp))
+			return false;
+
 		AMC::eAMCSignalPhase messagePhase = pMessage->getPhase();
 
 		if (messagePhase == eAMCSignalPhase::InQueue) {
@@ -648,29 +653,47 @@ namespace AMC {
 
 	}
 
+	bool CStateSignalSlot::expireIfDueNoMutex(CStateSignalMessage* pMessage, uint64_t nGlobalTimestamp)
+	{
+		if (pMessage->getPhase() != eAMCSignalPhase::InQueue || !pMessage->hadReactionTimeout(nGlobalTimestamp))
+			return false;
+
+		auto sUUID = pMessage->getUUID();
+		auto it = m_QueueMap.find(sUUID);
+		if (it == m_QueueMap.end())
+			throw ELibMCCustomException(LIBMC_ERROR_SIGNALNOTFOUND, sUUID);
+
+		m_Queue.erase(it->second);
+		m_QueueMap.erase(it);
+		pMessage->setPhase(eAMCSignalPhase::TimedOut);
+		m_TimedOut.insert(sUUID);
+		increaseTimeoutCount();
+		return true;
+	}
+
 	void CStateSignalSlot::checkForReactionTimeoutsNoMutex(uint64_t nGlobalTimestamp)
 	{
+		// Advance before expiring the current list entry.
 		auto it = m_Queue.begin();
 		while (it != m_Queue.end()) {
-			auto pMessage = (*it);
-			if (pMessage->hadReactionTimeout(nGlobalTimestamp)) {
-				// Signal has timed out
-				std::string sUUID = pMessage->getUUID();
-				pMessage->setPhase(eAMCSignalPhase::TimedOut);
-				m_TimedOut.insert(sUUID);
-
-				it = m_Queue.erase(it);
-				m_QueueMap.erase(sUUID);
-
-				increaseTimeoutCount();
-
-			}
-			else {
-				++it;
-			}
+			auto pMessage = *it++;
+			expireIfDueNoMutex(pMessage.get(), nGlobalTimestamp);
 		}
+	}
 
+	bool CStateSignalSlot::getQueuedParametersInternal(const std::string& sNormalizedUUID, uint64_t nGlobalTimestamp, std::string& sData)
+	{
+		std::lock_guard<std::mutex> lockGuard(m_Mutex);
+		auto it = m_MessageMap.find(sNormalizedUUID);
+		if (it == m_MessageMap.end())
+			return false;
 
+		auto pMessage = it->second.get();
+		if (pMessage->getPhase() != eAMCSignalPhase::InQueue || expireIfDueNoMutex(pMessage, nGlobalTimestamp))
+			return false;
+
+		sData = pMessage->getParameterDataJSON();
+		return true;
 	}
 
 	void CStateSignalSlot::checkForReactionTimeouts(uint64_t nGlobalTimestamp)
@@ -703,10 +726,8 @@ namespace AMC {
 						nArchiveTimestamp = pMessage->getCreationTimestamp() + (uint64_t)m_nSignalAutomaticArchiveTimeInMS * 1000;
 					}
 
-					if (nGlobalTimestamp >= nArchiveTimestamp) {
-						increaseArchivedCount();
+					if (nGlobalTimestamp >= nArchiveTimestamp)
 						messagesToArchive.push_back(it.first);
-					}
 				}
 			}
 		}

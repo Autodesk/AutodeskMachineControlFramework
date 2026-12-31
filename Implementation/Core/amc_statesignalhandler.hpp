@@ -151,6 +151,9 @@ namespace AMC {
 
 		bool finalizeSignal(const std::string& sUUID);
 
+		bool findQueuedSignal(const std::string& sSignalUUID, const std::string& sInstanceName, uint64_t nTimestamp,
+			std::string& sSignalName, std::string& sParameterData);
+
 		bool findSignalPropertiesByUUID(const std::string& sSignalUUID, std::string & sInstanceName, std::string& sSignalName, std::string& sParameterData);
 
 		AMC::eAMCSignalPhase getSignalPhase (const std::string& sSignalUUID);

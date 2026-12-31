@@ -47093,10 +47093,10 @@ public:
 	}
 	
 	/**
-	* CStateEnvironment::GetUnhandledSignalByUUID - Retrieves an InQueue or InProcess signal from the current state machine by UUID.
+	* CStateEnvironment::GetUnhandledSignalByUUID - Retrieves a queued signal from the current state machine by UUID.
 	* @param[in] sUUID - Name
-	* @param[in] bMustExist - The call fails if MustExist is true and not signal with UUID does exist or a signal with UUID has been handled, failed, cleared or timedout already.
-	* @return Signal handler instance. Returns null, if signal does not exist.
+	* @param[in] bMustExist - If true, fail when the UUID does not identify a pending signal on this machine.
+	* @return Signal handler, or null if no matching signal is queued and MustExist is false.
 	*/
 	PSignalHandler CStateEnvironment::GetUnhandledSignalByUUID(const std::string & sUUID, const bool bMustExist)
 	{

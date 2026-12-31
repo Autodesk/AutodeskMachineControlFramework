@@ -14714,12 +14714,12 @@ typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_RegisterTelemetryChannelPtr) 
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_FindTelemetryChannelPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pChannelIdentifier, bool bFailIfNotExisting, LibMCEnv_TelemetryChannel * pChannelInstance);
 
 /**
-* Retrieves an InQueue or InProcess signal from the current state machine by UUID.
+* Retrieves a queued signal from the current state machine by UUID.
 *
 * @param[in] pStateEnvironment - StateEnvironment instance.
 * @param[in] pUUID - Name
-* @param[in] bMustExist - The call fails if MustExist is true and not signal with UUID does exist or a signal with UUID has been handled, failed, cleared or timedout already.
-* @param[out] pHandler - Signal handler instance. Returns null, if signal does not exist.
+* @param[in] bMustExist - If true, fail when the UUID does not identify a pending signal on this machine.
+* @param[out] pHandler - Signal handler, or null if no matching signal is queued and MustExist is false.
 * @return error code or 0 (success)
 */
 typedef LibMCEnvResult (*PLibMCEnvStateEnvironment_GetUnhandledSignalByUUIDPtr) (LibMCEnv_StateEnvironment pStateEnvironment, const char * pUUID, bool bMustExist, LibMCEnv_SignalHandler * pHandler);
