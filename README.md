@@ -377,6 +377,35 @@ From the build directory, run individual checks with the native runner.
 ./Output/amc_unittest --group ExternalProcessing --test ReopenDataset
 ```
 
+### Telemetry recording and history tests
+
+Stage 7.9 adds 100 mandatory [C++ telemetry tests](Implementation/UnitTest/amc_unittests_telemetrysdk.cpp) to `amc_unittest`. The tests use isolated SQLite journals, the generated LibMCData bindings and the historic journal SDK. A manual clock drives scope durations and minute boundaries without sleeps.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| TelemetryChannels | SDK maintainers | Channel registration, type conversion, state and driver namespaces, marker identity |
+| TelemetryRecording | Control maintainers | Scope cleanup, concurrent writers, archive retries, disabled recording, shutdown and reopen |
+| TelemetryStorage | Data maintainers | Sparse chunk IDs, time boundaries, raw entries, invalid writes and read-only chunks |
+| TelemetryHistory | Data and SDK maintainers | Session timestamps, snapshots, metadata and description lookups |
+| TelemetryIntervals | SDK maintainers | Marker pairing, filtering, incomplete or malformed events, iteration and cloning |
+| TelemetryStatistics | Data maintainers | Counts, window boundaries and duration aggregates |
+
+**Reading a session**
+
+- Timestamps are microseconds since session start. The reported lifetime includes the idle period before the first stored chunk and extends to the last stored chunk's end.
+- Enumerate channel names using zero-based positions. Use the stored channel ID returned by `FindChannelByIdentifier` for LibMCData queries.
+- `GetChunkCount` counts stored chunks. Obtain their IDs with `FindChunksInTimeRange` and pass those IDs to `GetChunkInformation` or `ReadChunkData`. Empty time buckets can leave gaps. A missing ID now raises an error when requesting metadata.
+- Interval queries include completed pairs with both endpoints inside the inclusive range. Statistics count instant markers separately. A statistics end time of zero means the end of the session.
+- A failed periodic archive write leaves the chunk queued for retry. When the writer is released, it makes a best-effort attempt to persist each remaining chunk. Shutdown cannot report a storage failure to the caller.
+
+Run focused checks from the build directory.
+
+```sh
+./Output/amc_unittest --group TelemetryRecording --repeat 3 --shuffle 7901 --junit recording.xml
+./Output/amc_unittest --group TelemetryIntervals --test ReusedMarkerIDs
+./Output/amc_unittest --group TelemetryHistory --test ReopenHistory
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.

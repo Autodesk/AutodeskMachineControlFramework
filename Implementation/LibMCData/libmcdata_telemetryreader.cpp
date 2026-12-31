@@ -188,7 +188,6 @@ CTelemetryReader::CTelemetryReader(AMCData::PSQLHandler pSQLHandler, const std::
     : m_pSQLHandler(pSQLHandler),
     m_sSessionUUID(AMCCommon::CUtils::normalizeUUIDString(sJournalUUID)),
     m_sJournalBasePath(sJournalBasePath),
-    m_nGlobalStartTimeStamp(0),
     m_nGlobalEndTimeStamp(0)
 {
     if (pSQLHandler.get() == nullptr)
@@ -250,7 +249,6 @@ CTelemetryReader::CTelemetryReader(AMCData::PSQLHandler pSQLHandler, const std::
     pFileStatement = nullptr;
 
     // Load chunks
-    size_t nChunkCount = 0;
 
     auto pChunkStatement = m_pJournalSQLHandler->prepareStatement("SELECT chunkindex, fileindex, starttimestamp, endtimestamp, entrycount, dataoffset, datalength FROM telemetry_chunks ORDER BY chunkindex");
     while (pChunkStatement->nextRow()) {
@@ -276,14 +274,9 @@ CTelemetryReader::CTelemetryReader(AMCData::PSQLHandler pSQLHandler, const std::
             throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_NEGATIVEJOURNALDATALENGTH, "Negative telemetry data length: " + std::to_string(nDataLength));
 
         // Compute global lifetime
-        if (nChunkCount == 0) {
-            m_nGlobalStartTimeStamp = nStartTimeStamp;
+        // Timestamps are offsets from session start, including any initial idle time.
+        if ((uint64_t)nEndTimeStamp > m_nGlobalEndTimeStamp)
             m_nGlobalEndTimeStamp = nEndTimeStamp;
-        }
-        else {
-            if ((uint64_t)nEndTimeStamp > m_nGlobalEndTimeStamp)
-                m_nGlobalEndTimeStamp = nEndTimeStamp;
-        }
 
         auto iChunkIter = m_ChunkMap.find(nChunkIndex);
         if (iChunkIter != m_ChunkMap.end())
@@ -296,14 +289,8 @@ CTelemetryReader::CTelemetryReader(AMCData::PSQLHandler pSQLHandler, const std::
         auto pChunk = std::make_shared<CTelemetryReaderChunk>(nChunkIndex, iFileIter->second, nStartTimeStamp, nEndTimeStamp, nEntryCount, nDataOffset, nDataLength);
         m_ChunkMap.insert(std::make_pair(nChunkIndex, pChunk));
 
-        if (nChunkIndex >= (int64_t)nChunkCount)
-            nChunkCount = (size_t)nChunkIndex + 1;
-    }
-
-    // Linearize chunk map
-    m_Chunks.resize(nChunkCount);
-    for (auto iChunkIter : m_ChunkMap) {
-        m_Chunks.at(iChunkIter.first) = iChunkIter.second;
+        // The query is ordered by ID. Empty time buckets have no stored chunk.
+        m_Chunks.push_back(pChunk);
     }
 
     pChunkStatement = nullptr;
@@ -347,7 +334,7 @@ std::string CTelemetryReader::GetStartTime()
 
 LibMCData_uint64 CTelemetryReader::GetLifeTimeInMicroseconds()
 {
-    return m_nGlobalEndTimeStamp - m_nGlobalStartTimeStamp;
+    return m_nGlobalEndTimeStamp;
 }
 
 LibMCData_uint32 CTelemetryReader::GetChannelCount()
@@ -385,20 +372,13 @@ LibMCData_uint32 CTelemetryReader::GetChunkCount()
 
 void CTelemetryReader::GetChunkInformation(const LibMCData_uint32 nChunkIndex, LibMCData_uint64& nStartTimeStamp, LibMCData_uint64& nEndTimeStamp, LibMCData_uint64& nEntryCount)
 {
-    if (nChunkIndex >= m_Chunks.size())
+    auto chunk = m_ChunkMap.find(nChunkIndex);
+    if (chunk == m_ChunkMap.end())
         throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDCHUNKINDEX, "Invalid chunk index: " + std::to_string(nChunkIndex));
 
-    auto pChunk = m_Chunks.at(nChunkIndex);
-    if (pChunk.get() != nullptr) {
-        nStartTimeStamp = pChunk->getStartTimeStamp();
-        nEndTimeStamp = pChunk->getEndTimeStamp();
-        nEntryCount = pChunk->getEntryCount();
-    }
-    else {
-        nStartTimeStamp = 0;
-        nEndTimeStamp = 0;
-        nEntryCount = 0;
-    }
+    nStartTimeStamp = chunk->second->getStartTimeStamp();
+    nEndTimeStamp = chunk->second->getEndTimeStamp();
+    nEntryCount = chunk->second->getEntryCount();
 }
 
 ITelemetryChunkData* CTelemetryReader::ReadChunkData(const LibMCData_uint32 nChunkIndex)
@@ -476,16 +456,17 @@ void CTelemetryReader::QueryIntervals(const LibMCData_uint64 nStartTimeStampInMi
     }
 
     // Build map of interval start markers
-    std::map<uint64_t, sTelemetryChunkEntry> startMarkers;
+    std::map<std::pair<uint32_t, uint64_t>, sTelemetryChunkEntry> startMarkers;
     std::vector<sTelemetryIntervalData> intervals;
 
-    for (auto& entry : allEntries) {
+    for (const auto& entry : allEntries) {
+        const auto key = std::make_pair(entry.m_ChannelIndex, entry.m_MarkerID);
         if (entry.m_EntryType == eTelemetryChunkEntryType::IntervalStartMarker) {
-            startMarkers[entry.m_MarkerID] = entry;
+            startMarkers.emplace(key, entry);
         }
         else if (entry.m_EntryType == eTelemetryChunkEntryType::IntervalEndMarker) {
-            auto iStart = startMarkers.find(entry.m_MarkerID);
-            if (iStart != startMarkers.end()) {
+            auto iStart = startMarkers.find(key);
+            if (iStart != startMarkers.end() && entry.m_TimeStamp >= iStart->second.m_TimeStamp) {
                 sTelemetryIntervalData interval;
                 interval.m_MarkerID = entry.m_MarkerID;
                 interval.m_ChannelIndex = entry.m_ChannelIndex;
@@ -494,6 +475,7 @@ void CTelemetryReader::QueryIntervals(const LibMCData_uint64 nStartTimeStampInMi
                 interval.m_DurationInMicroseconds = entry.m_TimeStamp - iStart->second.m_TimeStamp;
                 interval.m_ContextData = iStart->second.m_ContextData;
                 intervals.push_back(interval);
+                startMarkers.erase(iStart);
             }
         }
     }
@@ -558,9 +540,7 @@ void CTelemetryReader::GetChannelStatistics(const LibMCData_uint32 nChannelIndex
 {
     // Query intervals for statistics
     std::vector<sTelemetryIntervalData> intervals;
-    QueryIntervals(nStartTimeStampInMicroseconds, nEndTimeStampInMicroseconds, nChannelIndex, 0, nullptr, nullptr);
-    
-    // Get actual intervals
+    // Size the result before reading the completed intervals.
     LibMCData_uint64 nNeededCount = 0;
     QueryIntervals(nStartTimeStampInMicroseconds, nEndTimeStampInMicroseconds, nChannelIndex, 0, &nNeededCount, nullptr);
     intervals.resize(nNeededCount);

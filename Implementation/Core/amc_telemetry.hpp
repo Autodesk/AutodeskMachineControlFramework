@@ -100,7 +100,7 @@ namespace AMC {
 
 		bool hasBeenArchived() const;
 
-		void writeToArchive(LibMCData::PTelemetrySession pTelemetrySession);
+		void writeToArchive(LibMCData::PTelemetrySession pTelemetrySession, uint64_t nSessionEnd = UINT64_MAX);
 
 	};
 
@@ -217,7 +217,7 @@ namespace AMC {
 			CTelemetryScope(const CTelemetryScope&) = delete;
 			CTelemetryScope& operator=(const CTelemetryScope&) = delete;
 			CTelemetryScope(CTelemetryScope&&) noexcept = default;
-			CTelemetryScope& operator=(CTelemetryScope&&) noexcept = default;
+			CTelemetryScope& operator=(CTelemetryScope&& other) noexcept;
 
 			virtual ~CTelemetryScope();
 

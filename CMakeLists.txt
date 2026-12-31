@@ -843,6 +843,7 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_loopback.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_communication.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_process.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_telemetrysdk.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp

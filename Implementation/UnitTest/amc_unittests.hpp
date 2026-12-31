@@ -58,6 +58,7 @@ namespace AMCUnitTest {
 		void registerTableExportTests();
 		void registerCommunicationTests();
 		void registerProcessTests();
+		void registerTelemetrySDKTests();
 		void registerBoundaryTests();
 		void registerAPITests();
 		void registerEnvironmentTests();

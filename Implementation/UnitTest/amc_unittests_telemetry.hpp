@@ -348,7 +348,7 @@ namespace AMCUnitTest {
 			assertTrue(scope1MarkerID != scope2MarkerID, "Scopes should have different marker IDs");
 
 			// Move assign scope1 to scope2
-			// scope2's original marker (22222) will be finished when scope2 is destroyed
+			// Replacing scope2 finishes its original marker (22222)
 			// scope2 will now own scope1's marker (11111)
 			scope2 = std::move(scope1);
 

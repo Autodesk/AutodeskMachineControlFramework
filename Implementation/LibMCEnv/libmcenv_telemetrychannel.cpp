@@ -140,7 +140,7 @@ std::string CTelemetryChannel::mapEnvChannelTypeToTypeString(LibMCEnv::eTelemetr
 	return AMC::CTelemetryChannel::mapDataChannelTypeToTypeString (mapEnvChannelTypeToDataChannelType (envChannelType));
 }
 
-static LibMCEnv::eTelemetryChannelType mapChannelTypeStringToEnvChannelType(const std::string& sTypeString)
+LibMCEnv::eTelemetryChannelType CTelemetryChannel::mapChannelTypeStringToEnvChannelType(const std::string& sTypeString)
 {
 	return CTelemetryChannel::mapDataChannelTypeToEnvChannelType (AMC::CTelemetryChannel::mapChannelTypeStringToDataChannelType(sTypeString));
 }

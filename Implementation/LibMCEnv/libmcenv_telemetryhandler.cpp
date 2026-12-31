@@ -110,14 +110,16 @@ bool CTelemetryHandler::HasChannel(const std::string& sIdentifier)
 
 std::string CTelemetryHandler::GetChannelDescription(const std::string& sIdentifier)
 {
-	uint32_t nIndex;
-	if (!m_pTelemetryReader->FindChannelByIdentifier(sIdentifier, nIndex))
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_TELEMETRYCHANNELNOTFOUND, "Telemetry channel not found: " + sIdentifier);
-
-	std::string sUUID, sIdent, sDescription;
-	LibMCData::eTelemetryChannelType eType;
-	m_pTelemetryReader->GetChannelInformation(nIndex, sUUID, eType, sIdent, sDescription);
-	return sDescription;
+	// GetChannelInformation takes an enumeration position, not a stored channel ID.
+	const auto count = m_pTelemetryReader->GetChannelCount();
+	for (uint32_t i = 0; i < count; ++i) {
+		std::string uuid, identifier, description;
+		LibMCData::eTelemetryChannelType type;
+		m_pTelemetryReader->GetChannelInformation(i, uuid, type, identifier, description);
+		if (identifier == sIdentifier)
+			return description;
+	}
+	throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_TELEMETRYCHANNELNOTFOUND, "Telemetry channel not found: " + sIdentifier);
 }
 
 ITelemetryIntervalIterator* CTelemetryHandler::QueryIntervalsFromTimeDelta(const std::string& sChannelIdentifier, const LibMCEnv_uint64 nTimeDeltaInMicroseconds)
@@ -152,7 +154,9 @@ ITelemetryIntervalIterator* CTelemetryHandler::QueryIntervalsFromTimeRange(const
 		std::string sUUID, sIdent, sDesc;
 		LibMCData::eTelemetryChannelType eType;
 		m_pTelemetryReader->GetChannelInformation(i, sUUID, eType, sIdent, sDesc);
-		channelIdentifiers[i + 1] = sIdent;  // Channel indices are 1-based in data
+		uint32_t storedIndex;
+		if (m_pTelemetryReader->FindChannelByIdentifier(sIdent, storedIndex))
+			channelIdentifiers.emplace(storedIndex, sIdent);
 	}
 
 	// Convert to TelemetryInterval objects
