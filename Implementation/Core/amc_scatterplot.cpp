@@ -136,6 +136,8 @@ namespace AMC {
 	void CScatterplot::clearData()
 	{
 		m_PointEntries.clear();
+		m_ChannelEntries.clear();
+		computeBoundaries();
 	}
 
 	bool CScatterplot::isEmpty()

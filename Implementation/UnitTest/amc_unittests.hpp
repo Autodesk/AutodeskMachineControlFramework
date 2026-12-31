@@ -53,6 +53,9 @@ namespace AMCUnitTest {
 		void registerManufacturingTests();
 		void registerConfigurationSDKTests();
 		void registerRecipeSDKTests();
+		void registerFileIOTests();
+		void registerImageProcessingTests();
+		void registerTableExportTests();
 		void registerBoundaryTests();
 		void registerAPITests();
 		void registerEnvironmentTests();

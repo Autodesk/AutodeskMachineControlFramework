@@ -43,6 +43,7 @@ Abstract: This is a stub class definition of CImageData
 
 #include "common_jpeg.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 
@@ -50,6 +51,32 @@ using namespace LibMCEnv::Impl;
 
 #define IMAGEDATA_MAXPIXELCOUNT (1024ULL * 1024ULL * 32ULL)
 #define IMAGEDATA_MAXPIXELSIZE (1024ULL * 1024ULL)
+
+namespace {
+	// RGB565 is stored low byte first, including on unaligned and padded rows.
+	void writePacked(uint8_t* target, uint16_t color)
+	{
+		target[0] = static_cast<uint8_t>(color);
+		target[1] = static_cast<uint8_t>(color >> 8);
+	}
+
+	void packRow(const uint8_t* source, uint8_t* target, size_t count, size_t bytesPerPixel)
+	{
+		if (bytesPerPixel == 2) {
+			std::copy_n(source, count * 2, target);
+			return;
+		}
+
+		for (size_t i = 0; i < count; ++i) {
+			const auto red = source[0];
+			const auto green = bytesPerPixel == 1 ? red : source[1];
+			const auto blue = bytesPerPixel == 1 ? red : source[2];
+			writePacked(target, ((blue & 0xf8) << 8) | ((green & 0xfc) << 3) | (red >> 3));
+			source += bytesPerPixel;
+			target += 2;
+		}
+	}
+}
 
 
 /*************************************************************************************************************************
@@ -100,20 +127,8 @@ CImageData* CImageData::createFromPNG(const uint8_t* pBuffer, uint64_t nBufferSi
 	}
 
 	case eImagePixelFormat::RGB16bit:
-	{
-		std::unique_ptr <std::vector<uint8_t>> convertedPixelBuffer(new std::vector<uint8_t>());
-		convertedPixelBuffer->resize(pixelCount * 2);
-		uint8_t* pSource = &pixelBuffer->at(0);
-		uint16_t* pTarget = (uint16_t*) &convertedPixelBuffer->at(0);
-		for (size_t nIndex = 0; nIndex < pixelCount; nIndex++) {
-			*pTarget = ((pSource[2] & 0xF8) << 8) | ((pSource[1] & 0xFC) << 3) | (pSource[0] >> 3);
+		return createFromRGBA32(pixelBuffer->data(), pixelBuffer->size(), width, height, dDPIValueX, dDPIValueY, pixelFormat);
 
-			pTarget++;
-			pSource += 4; // Skip Alpha
-		}
-
-		return new CImageData(convertedPixelBuffer.release(), width, height, dDPIValueX, dDPIValueY, eImagePixelFormat::RGB24bit, false);
-	}
 
 	case eImagePixelFormat::GreyScale8bit:
 	{
@@ -144,32 +159,39 @@ CImageData* CImageData::createFromJPEG(const uint8_t* pBuffer, uint64_t nBufferS
 	if (nBufferSize > IMAGEDATA_MAXJPEGSIZE)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJPEGBUFFERSIZE);
 
-	if (nBufferSize > IMAGEDATA_MAXJPEGSIZE)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJPEGSTREAMSIZE);
+	std::unique_ptr<AMCCommon::CJPEGImageDecoder> jpegDecoder;
+	try {
+		jpegDecoder = std::make_unique<AMCCommon::CJPEGImageDecoder>(pBuffer, nBufferSize);
+	}
+	catch (const std::runtime_error& error) {
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJPEGDATA, error.what());
+	}
 
-	AMCCommon::CJPEGImageDecoder jpegDecoder(pBuffer, nBufferSize);
-
-	int32_t nWidth = jpegDecoder.getWidth();
-	int32_t nHeight = jpegDecoder.getHeight();
+	int32_t nWidth = jpegDecoder->getWidth();
+	int32_t nHeight = jpegDecoder->getHeight();
 
 	if ((nWidth <= 0) || (nHeight <= 0) || (nWidth >= IMAGEDATA_MAXPIXELCOUNT) || (nHeight >= IMAGEDATA_MAXPIXELCOUNT))
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJPEGIMAGESIZE, "invalid JPEG image size: " + std::to_string(nWidth) + "x" + std::to_string(nHeight));
 
 
-	size_t nPixelCount = (size_t)nWidth * (size_t)nHeight;
-
 	switch (pixelFormat) {
 	case eImagePixelFormat::GreyScale8bit: {
 		std::unique_ptr <std::vector<uint8_t>> pixelBuffer(new std::vector<uint8_t>());
-		jpegDecoder.writeToBufferGreyScale8bit(*pixelBuffer.get());
+		jpegDecoder->writeToBufferGreyScale8bit(*pixelBuffer.get());
 
 		return new CImageData(pixelBuffer.release(), nWidth, nHeight, dDPIValueX, dDPIValueY, eImagePixelFormat::GreyScale8bit, false);
 
 	}
 
+	case eImagePixelFormat::RGB16bit: {
+		std::vector<uint8_t> pixels;
+		jpegDecoder->writeToBufferRGB24bit(pixels);
+		return createFromRGB24(pixels.data(), pixels.size(), nWidth, nHeight, dDPIValueX, dDPIValueY, pixelFormat);
+	}
+
 	case eImagePixelFormat::RGB24bit: {
 		std::unique_ptr <std::vector<uint8_t>> pixelBuffer(new std::vector<uint8_t>());
-		jpegDecoder.writeToBufferRGB24bit(*pixelBuffer.get());
+		jpegDecoder->writeToBufferRGB24bit(*pixelBuffer.get());
 
 		return new CImageData(pixelBuffer.release(), nWidth, nHeight, dDPIValueX, dDPIValueY, eImagePixelFormat::RGB24bit, false);
 
@@ -177,7 +199,7 @@ CImageData* CImageData::createFromJPEG(const uint8_t* pBuffer, uint64_t nBufferS
 
 	case eImagePixelFormat::RGBA32bit: {
 		std::unique_ptr <std::vector<uint8_t>> pixelBuffer(new std::vector<uint8_t>());
-		jpegDecoder.writeToBufferRGBA32bit(*pixelBuffer.get());
+		jpegDecoder->writeToBufferRGBA32bit(*pixelBuffer.get());
 
 		return new CImageData(pixelBuffer.release(), nWidth, nHeight, dDPIValueX, dDPIValueY, eImagePixelFormat::RGBA32bit, false);
 
@@ -290,13 +312,16 @@ CImageData::CImageData(std::vector<uint8_t>* pPixelData, const uint32_t nPixelCo
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPIXELCOUNT);
 	if (nPixelCountY <= 0)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPIXELCOUNT);
-	if (dDPIValueX <= 0.0)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDDPIVALUE);
-	if (dDPIValueY <= 0.0)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDDPIVALUE);
-
+	SetDPI(dDPIValueX, dDPIValueY);
 
 	switch (pixelFormat) {
+		case eImagePixelFormat::RGB16bit:
+			if (m_PixelData->size() != (size_t)nPixelCountX * nPixelCountY * 2)
+				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPIXELMEMORYSIZE);
+			if (bDoClear)
+				Clear(0xffff);
+			break;
+
 		case eImagePixelFormat::GreyScale8bit: 
 			if (m_PixelData->size () != (size_t)nPixelCountX * (size_t)nPixelCountY)
 				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPIXELMEMORYSIZE);
@@ -343,7 +368,12 @@ void CImageData::ChangePixelFormat(const LibMCEnv::eImagePixelFormat ePixelForma
 	if (ePixelFormat == m_PixelFormat)
 		return;
 
-	throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOTIMPLEMENTED);
+	uint64_t size = 0;
+	GetPixels(0, 0, m_nPixelCountX, m_nPixelCountY, ePixelFormat, 0, &size, nullptr);
+	std::vector<uint8_t> converted(size);
+	GetPixels(0, 0, m_nPixelCountX, m_nPixelCountY, ePixelFormat, size, nullptr, converted.data());
+	m_PixelData->swap(converted);
+	m_PixelFormat = ePixelFormat;
 }
 
 void CImageData::GetDPI(LibMCEnv_double & dDPIValueX, LibMCEnv_double & dDPIValueY)
@@ -354,6 +384,9 @@ void CImageData::GetDPI(LibMCEnv_double & dDPIValueX, LibMCEnv_double & dDPIValu
 
 void CImageData::SetDPI(const LibMCEnv_double dDPIValueX, const LibMCEnv_double dDPIValueY)
 {
+	if (!std::isfinite(dDPIValueX) || !std::isfinite(dDPIValueY) || dDPIValueX <= 0 || dDPIValueY <= 0)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDDPIVALUE);
+
 	m_dDPIValueX = dDPIValueX;
 	m_dDPIValueY = dDPIValueY;
 }
@@ -484,6 +517,7 @@ IPNGImageData* CImageData::CreatePNGImage(IPNGImageStoreOptions* pPNGStorageOpti
 		}
 
 		break;
+	case eImagePixelFormat::RGB16bit:
 	case eImagePixelFormat::RGB24bit:
 
 		switch (pngStorageFormat) {
@@ -516,7 +550,11 @@ IPNGImageData* CImageData::CreatePNGImage(IPNGImageStoreOptions* pPNGStorageOpti
 			break;
 
 		case LibMCEnv::ePNGStorageFormat::RGB24bit:
-			errorCode = lodepng::encode(pResult->getPNGStreamBuffer(), *m_PixelData, m_nPixelCountX, m_nPixelCountY, LCT_RGB, 8);
+			if (m_PixelFormat == eImagePixelFormat::RGB16bit) {
+				convertedPixelData.resize(nTotalPixelCount * 3);
+				writeToRawMemoryEx_RGB24bit(0, 0, m_nPixelCountX, m_nPixelCountY, convertedPixelData.data(), m_nPixelCountX * 3);
+			}
+			errorCode = lodepng::encode(pResult->getPNGStreamBuffer(), convertedPixelData.empty() ? *m_PixelData : convertedPixelData, m_nPixelCountX, m_nPixelCountY, LCT_RGB, 8);
 			break;
 
 		case LibMCEnv::ePNGStorageFormat::RGBA32bit:
@@ -606,8 +644,12 @@ IJPEGImageData* CImageData::CreateJPEGImage(IJPEGImageStoreOptions* pJPEGStorage
 	std::unique_ptr<CJPEGImageData> pResult(new CJPEGImageData(m_nPixelCountX, m_nPixelCountY));
 	auto & jpegStream = pResult->getJPEGStreamBuffer();
 	switch (m_PixelFormat) {
+	case eImagePixelFormat::RGB16bit:
 	case eImagePixelFormat::GreyScale8bit: {
-		AMCCommon::CJPEGImageEncoder encoder(m_nPixelCountX, m_nPixelCountY, AMCCommon::eJPEGChannelCount::ccGray, m_PixelData->data(), jpegStream, false);
+		// The encoder needs RGB or RGBA input.
+		std::vector<uint8_t> pixels((size_t)m_nPixelCountX * m_nPixelCountY * 3);
+		writeToRawMemoryEx_RGB24bit(0, 0, m_nPixelCountX, m_nPixelCountY, pixels.data(), m_nPixelCountX * 3);
+		AMCCommon::CJPEGImageEncoder encoder(m_nPixelCountX, m_nPixelCountY, AMCCommon::eJPEGChannelCount::ccRGB, pixels.data(), jpegStream, false);
 		break;
 	}
 	case eImagePixelFormat::RGB24bit: {
@@ -637,6 +679,11 @@ void CImageData::Clear(const LibMCEnv_uint32 nValue)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDIMAGEBUFFER);
 
 	switch (m_PixelFormat) {
+		case eImagePixelFormat::RGB16bit:
+			for (size_t i = 0; i < m_PixelData->size(); i += 2)
+				writePacked(m_PixelData->data() + i, static_cast<uint16_t>(nValue));
+			break;
+
 		case eImagePixelFormat::GreyScale8bit: {
 			if (nValue > 0x000000ff)
 				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDDEFAULTIMAGEVALUE);
@@ -696,6 +743,9 @@ LibMCEnv_uint32 CImageData::GetPixel(const LibMCEnv_uint32 nX, const LibMCEnv_ui
 	size_t nAddress = (size_t)nX + (size_t)nY * (size_t)m_nPixelCountX;
 
 	switch (m_PixelFormat) {
+	case eImagePixelFormat::RGB16bit:
+		return m_PixelData->at(nAddress * 2) | (m_PixelData->at(nAddress * 2 + 1) << 8);
+
 
 	case eImagePixelFormat::GreyScale8bit: {
 		return m_PixelData->at(nAddress);
@@ -740,6 +790,10 @@ void CImageData::SetPixel(const LibMCEnv_uint32 nX, const LibMCEnv_uint32 nY, co
 	size_t nAddress = (size_t)nX + (size_t)nY * (size_t)m_nPixelCountX;
 
 	switch (m_PixelFormat) {
+	case eImagePixelFormat::RGB16bit:
+		writePacked(m_PixelData->data() + nAddress * 2, static_cast<uint16_t>(nValue));
+		break;
+
 	case eImagePixelFormat::GreyScale8bit: {
 		m_PixelData->at(nAddress) = nValue;
 		break;
@@ -824,6 +878,8 @@ void CImageData::GetPixelRange(const LibMCEnv_uint32 nXMin, const LibMCEnv_uint3
 size_t CImageData::getBytesPerPixel()
 {
 	switch (m_PixelFormat) {
+	case eImagePixelFormat::RGB16bit:
+		return 2;
 	case eImagePixelFormat::GreyScale8bit:
 		return 1;
 	case eImagePixelFormat::RGB24bit: 
@@ -928,9 +984,6 @@ void CImageData::SetPixels(const LibMCEnv_uint32 nStartX, const LibMCEnv_uint32 
 {
 	if (m_PixelData.get() == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDIMAGEBUFFER);
-	if (pValueBuffer == nullptr)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPIXELFORMAT);
-
 	if (pValueBuffer == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
@@ -1117,7 +1170,7 @@ void CImageData::convertFromYUY2_RGB16bit(const uint8_t* pSource)
 	if (m_PixelData == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDIMAGEBUFFER);
 
-	uint16_t* pTarget = (uint16_t *) m_PixelData->data();
+	uint8_t* pTarget = m_PixelData->data();
 
 	uint64_t byteIndex = 0;
 	uint64_t byteCount = (uint64_t)m_nPixelCountX * (uint64_t)m_nPixelCountY * 2;
@@ -1147,7 +1200,8 @@ void CImageData::convertFromYUY2_RGB16bit(const uint8_t* pSource)
 			G = std::min(255, std::max(0, G));
 			B = std::min(255, std::max(0, B));
 
-			*pTarget = ((B & 0xF8) << 8) | ((G & 0xFC) << 3) | (R >> 3);
+			writePacked(pTarget, ((B & 0xF8) << 8) | ((G & 0xFC) << 3) | (R >> 3));
+			pTarget += 2;
 		}
 	}
 }
@@ -1609,119 +1663,11 @@ void CImageData::writeToRawMemoryEx_RGB16bit(uint32_t nStartX, uint32_t nStartY,
 	if (((uint64_t)nStartY + nCountY) > m_nPixelCountY)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDYCOORDINATE);
 
-	uint8_t* pLinePtr = pTarget;
-
-	switch (m_PixelFormat) {
-	case eImagePixelFormat::GreyScale8bit: {
-		size_t nLineAddress = (size_t)nStartX + (size_t)nStartY * (size_t)m_nPixelCountX;
-
-		for (uint32_t nRow = 0; nRow < nCountY; nRow++) {
-
-			size_t nPixelAddress = nLineAddress;
-			uint16_t* pPixelPtr = (uint16_t*)pLinePtr;
-
-			for (uint32_t nColumn = 0; nColumn < nCountX; nColumn++) {
-				uint32_t nGrayValue = m_PixelData->at(nPixelAddress);
-				nPixelAddress++;
-
-				*pPixelPtr = ((nGrayValue & 0xF8) << 8) | ((nGrayValue & 0xFC) << 3) | (nGrayValue >> 3);
-
-				pPixelPtr++;
-			}
-
-			pLinePtr += nYLineOffset;
-			nLineAddress += m_nPixelCountX;
-		}
-
-
-		break;
+	const size_t bytesPerPixel = getBytesPerPixel();
+	for (size_t row = 0; row < nCountY; ++row) {
+		const size_t offset = ((nStartY + row) * m_nPixelCountX + nStartX) * bytesPerPixel;
+		packRow(m_PixelData->data() + offset, pTarget + row * nYLineOffset, nCountX, bytesPerPixel);
 	}
-
-
-	case eImagePixelFormat::RGB16bit: {
-		size_t nLineAddress = ((size_t)nStartX + (size_t)nStartY * (size_t)m_nPixelCountX) * 2;
-
-		for (uint32_t nRow = 0; nRow < nCountY; nRow++) {
-
-			size_t nPixelAddress = nLineAddress;
-			uint16_t* pPixelPtr = (uint16_t*)pLinePtr;
-
-			for (uint32_t nColumn = 0; nColumn < nCountX; nColumn++) {
-
-				uint32_t nLow = m_PixelData->at(nPixelAddress); nPixelAddress++;
-				uint32_t nHigh = m_PixelData->at(nPixelAddress); nPixelAddress++;
-				uint16_t nColor = nLow | (nHigh << 8);
-
-				*pPixelPtr = nColor;
-
-				pPixelPtr++;
-			}
-
-			pLinePtr += nYLineOffset;
-			nLineAddress += (size_t)m_nPixelCountX * 2;
-		}
-
-		break;
-	}
-
-	case eImagePixelFormat::RGB24bit: {
-		size_t nLineAddress = ((size_t)nStartX + (size_t)nStartY * (size_t)m_nPixelCountX) * 3;
-
-		for (uint32_t nRow = 0; nRow < nCountY; nRow++) {
-
-			size_t nPixelAddress = nLineAddress;
-			uint16_t* pPixelPtr = (uint16_t*)pLinePtr;
-
-			for (uint32_t nColumn = 0; nColumn < nCountX; nColumn++) {
-
-				uint32_t nRed = m_PixelData->at(nPixelAddress); nPixelAddress++;
-				uint32_t nGreen = m_PixelData->at(nPixelAddress); nPixelAddress++;
-				uint32_t nBlue = m_PixelData->at(nPixelAddress); nPixelAddress++;
-
-				*pPixelPtr = ((nBlue & 0xF8) << 8) | ((nGreen & 0xFC) << 3) | (nRed >> 3);
-
-				pPixelPtr++;
-			}
-
-			pLinePtr += nYLineOffset;
-			nLineAddress += (size_t)m_nPixelCountX * 3;
-		}
-
-		break;
-	}
-
-	case eImagePixelFormat::RGBA32bit: {
-		size_t nLineAddress = ((size_t)nStartX + (size_t)nStartY * (size_t)m_nPixelCountX) * 4;
-
-		for (uint32_t nRow = 0; nRow < nCountY; nRow++) {
-
-			size_t nPixelAddress = nLineAddress;
-			uint16_t* pPixelPtr = (uint16_t*)pLinePtr;
-
-			for (uint32_t nColumn = 0; nColumn < nCountX; nColumn++) {
-
-				uint32_t nRed = m_PixelData->at(nPixelAddress); nPixelAddress++;
-				uint32_t nGreen = m_PixelData->at(nPixelAddress); nPixelAddress++;
-				uint32_t nBlue = m_PixelData->at(nPixelAddress); nPixelAddress++;
-				nPixelAddress++; // alpha
-
-				*pPixelPtr = ((nBlue & 0xF8) << 8) | ((nGreen & 0xFC) << 3) | (nRed >> 3);
-
-				pPixelPtr++;
-			}
-
-			pLinePtr += nYLineOffset;
-			nLineAddress += (size_t)m_nPixelCountX * 4;
-		}
-
-		break;
-	}
-
-	default:
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPIXELFORMAT);
-
-	}
-
 
 }
 
@@ -2025,6 +1971,13 @@ void CImageData::readFromRawMemoryEx_GreyScale8bit(uint32_t nStartX, uint32_t nS
 	const uint8_t* pLinePtr = pSource;
 
 	switch (m_PixelFormat) {
+	case eImagePixelFormat::RGB16bit:
+		for (size_t row = 0; row < nCountY; ++row) {
+			const size_t offset = ((nStartY + row) * m_nPixelCountX + nStartX) * 2;
+			packRow(pSource + row * nYLineOffset, m_PixelData->data() + offset, nCountX, 1);
+		}
+		break;
+
 	case eImagePixelFormat::GreyScale8bit: {
 		size_t nLineAddress = (size_t)nStartX + (size_t)nStartY * (size_t)m_nPixelCountX;
 
@@ -2107,7 +2060,34 @@ void CImageData::readFromRawMemoryEx_GreyScale8bit(uint32_t nStartX, uint32_t nS
 
 void CImageData::readFromRawMemoryEx_RGB16bit(uint32_t nStartX, uint32_t nStartY, uint32_t nCountX, uint32_t nCountY, const  uint8_t* pSource, uint32_t nYLineOffset)
 {
-	throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOTIMPLEMENTED);
+	// ReadFromRawMemory has already checked the source and the destination rectangle.
+	const size_t bytesPerPixel = getBytesPerPixel();
+	for (size_t row = 0; row < nCountY; ++row) {
+		const uint8_t* source = pSource + row * nYLineOffset;
+		uint8_t* target = m_PixelData->data() + ((nStartY + row) * m_nPixelCountX + nStartX) * bytesPerPixel;
+		if (m_PixelFormat == eImagePixelFormat::RGB16bit) {
+			std::copy_n(source, (size_t)nCountX * 2, target);
+			continue;
+		}
+
+		for (size_t column = 0; column < nCountX; ++column) {
+			const uint16_t color = source[0] | (source[1] << 8);
+			const uint8_t red = (color & 31) << 3;
+			const uint8_t green = ((color >> 5) & 63) << 2;
+			const uint8_t blue = (color >> 11) << 3;
+			if (m_PixelFormat == eImagePixelFormat::GreyScale8bit) {
+				target[0] = (red + green + blue) / 3;
+			} else {
+				target[0] = red;
+				target[1] = green;
+				target[2] = blue;
+				if (m_PixelFormat == eImagePixelFormat::RGBA32bit)
+					target[3] = 255;
+			}
+			target += bytesPerPixel;
+			source += 2;
+		}
+	}
 }
 
 void CImageData::readFromRawMemoryEx_RGB24bit(uint32_t nStartX, uint32_t nStartY, uint32_t nCountX, uint32_t nCountY, const uint8_t* pSource, uint32_t nYLineOffset)
@@ -2132,6 +2112,13 @@ void CImageData::readFromRawMemoryEx_RGB24bit(uint32_t nStartX, uint32_t nStartY
 	const uint8_t* pLinePtr = pSource;
 
 	switch (m_PixelFormat) {
+	case eImagePixelFormat::RGB16bit:
+		for (size_t row = 0; row < nCountY; ++row) {
+			const size_t offset = ((nStartY + row) * m_nPixelCountX + nStartX) * 2;
+			packRow(pSource + row * nYLineOffset, m_PixelData->data() + offset, nCountX, 3);
+		}
+		break;
+
 	case eImagePixelFormat::GreyScale8bit: {
 		size_t nLineAddress = (size_t)nStartX + (size_t)nStartY * (size_t)m_nPixelCountX;
 
@@ -2235,6 +2222,13 @@ void CImageData::readFromRawMemoryEx_RGBA32bit(uint32_t nStartX, uint32_t nStart
 	const uint8_t* pLinePtr = pSource;
 
 	switch (m_PixelFormat) {
+	case eImagePixelFormat::RGB16bit:
+		for (size_t row = 0; row < nCountY; ++row) {
+			const size_t offset = ((nStartY + row) * m_nPixelCountX + nStartX) * 2;
+			packRow(pSource + row * nYLineOffset, m_PixelData->data() + offset, nCountX, 4);
+		}
+		break;
+
 	case eImagePixelFormat::GreyScale8bit: {
 		size_t nLineAddress = (size_t)nStartX + (size_t)nStartY * (size_t)m_nPixelCountX;
 

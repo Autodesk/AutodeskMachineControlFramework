@@ -296,6 +296,35 @@ Run a group or the combined upgrade scenario from the build directory.
 ./Output/amc_unittest --group ConfigurationLifecycle --test UpgradeBoth
 ```
 
+### Image processing, data tables and file streams
+
+Stage 7.6 adds 165 mandatory C++ tests to `amc_unittest`. These groups use in-memory images, temporary working directories and the in-process SQLite data model. They require no camera, hardware driver or external database.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| [ImagePixels](Implementation/UnitTest/amc_unittests_imageprocessing.cpp) | SDK maintainers | All 16 import and export combinations of grayscale, RGB16, RGB24 and RGBA, padded rows, YUY2 conversion, DPI and format changes |
+| [ImageCodecs](Implementation/UnitTest/amc_unittests_imageprocessing.cpp) | SDK maintainers | PNG and JPEG options, dimensions, pixel values, malformed input, buffer sizing and stream output |
+| [TableRows](Implementation/UnitTest/amc_unittests_tableexport.cpp) | Data maintainers | Typed reads, column metadata, unequal lengths, zero padding, removal and binary round trips |
+| [TableCSV](Implementation/UnitTest/amc_unittests_tableexport.cpp) | Data maintainers | Separators, quoted headers, numeric limits, rounding and the 4,096-row chunk boundary |
+| [TableScatter](Implementation/UnitTest/amc_unittests_tableexport.cpp) | Data and SDK maintainers | All eight column types, axis transformations, bounds, channel values, iterator snapshots and release |
+| [WorkingFiles](Implementation/UnitTest/amc_unittests_fileio.cpp) | Control maintainers | File ownership, cleanup, buffered writes, byte counts, decimal precision and line endings |
+| [TemporaryStreams](Implementation/UnitTest/amc_unittests_fileio.cpp) | Data maintainers | Random writes, seeking, partial reads, chunked copies, finalization and reopening stored streams |
+| [ZIPWriter](Implementation/UnitTest/amc_unittests_fileio.cpp) | Data maintainers | Entry and archive lifetimes, stale handles, binary copies, repeated reads and discard |
+| [ExportPipeline](Implementation/UnitTest/amc_unittests_tableexport.cpp) | Data and SDK maintainers | Reloading a binary table, calculating a plot from restored data and reopening an archive containing CSV and PNG entries |
+
+The pixel tests compare both directions against independently specified bytes. RGB16 stores five red bits in the low end of the word, six green bits and five blue bits, low byte first. JPEG tests allow small color differences from compression. The archive test closes the original database context before reading the CSV and decoding the PNG in a fresh context.
+
+Finishing a ZIP entry leaves the archive open. Starting another entry also closes the preceding entry. A buffered file writer counts accepted bytes before flushing and rejects writes after `Finish()`. Fixed-point output uses a decimal point and the requested number of fractional digits, up to 1,074 for a binary64 value.
+
+Run individual groups or a single restart scenario from the build directory.
+
+```sh
+./Output/amc_unittest --group ImagePixels --junit pixels.xml
+./Output/amc_unittest --group TableScatter --junit scatter.xml
+./Output/amc_unittest --group ZIPWriter --junit zip.xml
+./Output/amc_unittest --group ExportPipeline --test ArchiveReopen
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.

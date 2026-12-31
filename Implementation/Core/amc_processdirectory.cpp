@@ -83,6 +83,9 @@ void CProcessDirectoryWriter::writeData(const uint8_t* pData, uint64_t nSize)
     if (pData == nullptr)
         throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
+    if (!m_pExportStream)
+        throw ELibMCInterfaceException(LIBMC_ERROR_CANNOTWRITETOFINISHEDFILE);
+
     const uint8_t* pSource = pData;
 
     uint64_t nBytesLeft = nSize;
@@ -101,6 +104,7 @@ void CProcessDirectoryWriter::writeData(const uint8_t* pData, uint64_t nSize)
         memcpy((void*)&m_MemoryBuffer.at(m_nPositionInBuffer), (void*)pSource, nBytesToCopy);
         pSource += nBytesToCopy;
         m_nPositionInBuffer += nBytesToCopy;
+        m_nBytesWritten += nBytesToCopy;
 
         if (m_nPositionInBuffer >= nBufferSize)
             flushBuffer();

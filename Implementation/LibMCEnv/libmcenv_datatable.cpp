@@ -209,7 +209,26 @@ void CDataTableColumn::writeQuantizedDoubleToBuffer(double dValue, uint64_t nQua
 }
 
 
-class CDataTableColumn_Double : public CDataTableColumn 
+namespace {
+	template<class T>
+	void storeScatterplotChannel(AMC::CScatterplot* plot, const std::string& channel, const std::string& column,
+		const std::vector<T>& rows, double scale, double offset)
+	{
+		if (plot == nullptr)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+		auto& columns = plot->getChannelEntries()[channel];
+		if (columns.find(column) != columns.end())
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "Duplicate scatter plot column: " + column);
+
+		auto& values = columns[column];
+		values.reserve(rows.size());
+		for (auto value : rows)
+			values.push_back(static_cast<double>(value) * scale + offset);
+	}
+}
+
+class CDataTableColumn_Double : public CDataTableColumn
 {
 private:
 
@@ -395,33 +414,7 @@ public:
 
 	void fillScatterplotChannel(AMC::CScatterplot* pScatterplot, const std::string& sChannel, const std::string& sColumn, double dScaleFactor, double dOffset) override
 	{
-		if (pScatterplot == nullptr)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
-
-		auto& channelEntries = pScatterplot->getChannelEntries();
-		auto channelIter = channelEntries.find(sChannel);
-
-		if (channelIter == channelEntries.end()) {
-			channelEntries[sChannel][sColumn] = std::vector<double>();
-		}
-		else {
-			auto& columnEntries = channelIter->second;
-
-			if (columnEntries.find(sColumn) == columnEntries.end())
-				columnEntries[sColumn] = std::vector<double>();
-			else {
-				std::string sException = "The channel = " + sChannel + " with the column = " + sColumn + " already exists";
-				throw std::runtime_error(sException.c_str());
-			}
-		}
-
-		auto& vecColumn = channelEntries[sChannel][sColumn];
-
-		vecColumn.resize(m_Rows.size());
-
-		for (size_t nIndex = 0; nIndex < m_Rows.size(); nIndex++) {
-			vecColumn[nIndex] = (double)m_Rows.at(nIndex) * dScaleFactor + dOffset;
-		}
+		storeScatterplotChannel(pScatterplot, sChannel, sColumn, m_Rows, dScaleFactor, dOffset);
 	}
 
 };
@@ -596,33 +589,7 @@ public:
 
 	void fillScatterplotChannel(AMC::CScatterplot* pScatterplot, const std::string& sChannel, const std::string& sColumn, double dScaleFactor, double dOffset) override
 	{
-		if (pScatterplot == nullptr)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
-
-		auto & channelEntries = pScatterplot->getChannelEntries();
-		auto channelIter = channelEntries.find(sChannel);
-
-		if (channelIter == channelEntries.end()) {
-			channelEntries[sChannel][sColumn] = std::vector<double>();
-		}
-		else {
-			auto & columnEntries = channelIter->second;
-
-			if (columnEntries.find(sColumn) == columnEntries.end())
-				columnEntries[sColumn] = std::vector<double>();
-			else {
-				std::string sException = "The channel = " + sChannel + " with the column = " + sColumn + " already exists";
-				throw std::runtime_error(sException.c_str());
-			}
-		}
-
-		auto & vecColumn = channelEntries[sChannel][sColumn];
-
-		vecColumn.resize(m_Rows.size());
-
-		for (size_t nIndex = 0; nIndex < m_Rows.size(); nIndex++) {
-			vecColumn[nIndex] = (double)m_Rows.at(nIndex) * dScaleFactor + dOffset;
-		}
+		storeScatterplotChannel(pScatterplot, sChannel, sColumn, m_Rows, dScaleFactor, dOffset);
 	}
 
 };
@@ -788,7 +755,7 @@ public:
 
 	void fillScatterplotChannel(AMC::CScatterplot* pScatterplot, const std::string& sChannel, const std::string& sColumn, double dScaleFactor, double dOffset) override
 	{
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOTIMPLEMENTED);
+		storeScatterplotChannel(pScatterplot, sChannel, sColumn, m_Rows, dScaleFactor, dOffset);
 	}
 
 };
@@ -868,7 +835,7 @@ public:
 				buffer.at(nBufferPosition) = '-';
 				nBufferPosition++;
 
-				writeUint64ToBuffer((uint64_t)(- nValue), buffer, nBufferPosition);
+				writeUint64ToBuffer(0ULL - static_cast<uint64_t>(nValue), buffer, nBufferPosition);
 			}
 
 		}
@@ -961,33 +928,7 @@ public:
 
 	void fillScatterplotChannel(AMC::CScatterplot* pScatterplot, const std::string& sChannel, const std::string& sColumn, double dScaleFactor, double dOffset) override
 	{
-		if (pScatterplot == nullptr)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
-
-		auto& channelEntries = pScatterplot->getChannelEntries();
-		auto channelIter = channelEntries.find(sChannel);
-
-		if (channelIter == channelEntries.end()) {
-			channelEntries[sChannel][sColumn] = std::vector<double>();
-		}
-		else {
-			auto& columnEntries = channelIter->second;
-
-			if (columnEntries.find(sColumn) == columnEntries.end())
-				columnEntries[sColumn] = std::vector<double>();
-			else {
-				std::string sException = "The channel = " + sChannel + " with the column = " + sColumn + " already exists";
-				throw std::runtime_error(sException.c_str());
-			}
-		}
-
-		auto& vecColumn = channelEntries[sChannel][sColumn];
-
-		vecColumn.resize(m_Rows.size());
-
-		for (size_t nIndex = 0; nIndex < m_Rows.size(); nIndex++) {
-			vecColumn[nIndex] = (double)m_Rows.at(nIndex) * dScaleFactor + dOffset;
-		}
+		storeScatterplotChannel(pScatterplot, sChannel, sColumn, m_Rows, dScaleFactor, dOffset);
 	}
 };
 
@@ -1066,7 +1007,7 @@ public:
 				buffer.at(nBufferPosition) = '-';
 				nBufferPosition++;
 
-				writeUint64ToBuffer((uint64_t)(-nValue), buffer, nBufferPosition);
+				writeUint64ToBuffer(0ULL - static_cast<uint64_t>(nValue), buffer, nBufferPosition);
 			}
 
 		}
@@ -1161,7 +1102,7 @@ public:
 
 	void fillScatterplotChannel(AMC::CScatterplot* pScatterplot, const std::string& sChannel, const std::string& sColumn, double dScaleFactor, double dOffset) override
 	{
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOTIMPLEMENTED);
+		storeScatterplotChannel(pScatterplot, sChannel, sColumn, m_Rows, dScaleFactor, dOffset);
 	}
 
 };
@@ -1312,33 +1253,7 @@ public:
 
 	void fillScatterplotChannel(AMC::CScatterplot* pScatterplot, const std::string& sChannel, const std::string& sColumn, double dScaleFactor, double dOffset) override
 	{
-		if (pScatterplot == nullptr)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
-
-		auto& channelEntries = pScatterplot->getChannelEntries();
-		auto channelIter = channelEntries.find(sChannel);
-
-		if (channelIter == channelEntries.end()) {
-			channelEntries[sChannel][sColumn] = std::vector<double>();
-		}
-		else {
-			auto& columnEntries = channelIter->second;
-
-			if (columnEntries.find(sColumn) == columnEntries.end())
-				columnEntries[sColumn] = std::vector<double>();
-			else {
-				std::string sException = "The channel = " + sChannel + " with the column = " + sColumn + " already exists";
-				throw std::runtime_error(sException.c_str());
-			}
-		}
-
-		auto& vecColumn = channelEntries[sChannel][sColumn];
-
-		vecColumn.resize(m_Rows.size());
-
-		for (size_t nIndex = 0; nIndex < m_Rows.size(); nIndex++) {
-			vecColumn[nIndex] = (double)m_Rows.at(nIndex) * dScaleFactor + dOffset;
-		}
+		storeScatterplotChannel(pScatterplot, sChannel, sColumn, m_Rows, dScaleFactor, dOffset);
 	}
 
 };
@@ -1594,6 +1509,7 @@ void CDataTable::RemoveColumn(const std::string & sIdentifier)
 	m_Columns.erase(std::remove_if(m_Columns.begin(), m_Columns.end(), [pFoundColumn](PDataTableColumn & pColumn) {
 		return (pFoundColumn ==  pColumn.get ());
 	}), m_Columns.end());
+	updateMaxRowCount();
 
 }
 
@@ -1975,14 +1891,25 @@ void CDataTable::WriteCSVToStream(ITempStreamWriter* pWriter, IDataTableCSVWrite
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCSVSEPARATOR);
 
 	char cSeparator = sSeparator.at(0);
-	if ((cSeparator < DATATABLE_MINCSVSEPARATOR) || (cSeparator > DATATABLE_MAXCSVSEPARATOR))
+	if ((cSeparator < DATATABLE_MINCSVSEPARATOR) || (cSeparator >= DATATABLE_MAXCSVSEPARATOR))
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCSVSEPARATOR);
 	
 
 	std::stringstream sHeader;
 	auto iIter = m_Columns.begin();
 	while (iIter != m_Columns.end()) {
-		sHeader << (*iIter)->getDescription ();
+		const auto& description = (*iIter)->getDescription();
+		if (description.find_first_of(sSeparator + "\"\r\n") == std::string::npos) {
+			sHeader << description;
+		} else {
+			sHeader << '"';
+			for (char ch : description) {
+				if (ch == '"')
+					sHeader << '"';
+				sHeader << ch;
+			}
+			sHeader << '"';
+		}
 		iIter++;
 
 		if (iIter != m_Columns.end())
@@ -2304,14 +2231,14 @@ IScatterPlot* CDataTable::CalculateScatterPlot(IDataTableScatterPlotOptions* pSc
 
 	pScatterPlotInstance->computeBoundaries();
 
-	auto pDataChannelsIterator = pScatterPlotInput->ListDataChannels();
+	std::unique_ptr<IScatterPlotDataChannelIterator> pDataChannelsIterator(pScatterPlotInput->ListDataChannels());
 	while (pDataChannelsIterator->MoveNext()) {
-		auto pDataChannel = dynamic_cast<IScatterPlotDataChannel*>(pDataChannelsIterator->GetCurrent());
+		std::unique_ptr<IScatterPlotDataChannel> pDataChannel(pDataChannelsIterator->GetCurrentScatterPlotDataChannel());
 		auto sChannelIdentifier = pDataChannel->GetChannelIdentifier();
 
-		auto pDataColumnsIterator = pDataChannel->ListScatterPlotDataColumns();
+		std::unique_ptr<IScatterPlotDataColumnIterator> pDataColumnsIterator(pDataChannel->ListScatterPlotDataColumns());
 		while (pDataColumnsIterator->MoveNext()){
-			auto pDataColumn = dynamic_cast<IScatterPlotDataColumn*>(pDataColumnsIterator->GetCurrent());
+			std::unique_ptr<IScatterPlotDataColumn> pDataColumn(pDataColumnsIterator->GetCurrentScatterPlotDataColumn());
 			auto sColumnIdentifier = pDataColumn->GetColumnIdentifier();
 
 			auto pColumn = findColumn(sColumnIdentifier, false);
