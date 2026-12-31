@@ -842,6 +842,7 @@ file(GLOB UNITTEST_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_tableexport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_loopback.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_communication.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_process.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp
@@ -869,7 +870,11 @@ file(GLOB UNITTEST_SRC
   ${LIBMCDATA_SRC}
 )
 
+add_executable(amc_process_fixture Implementation/UnitTest/amc_process_fixture.cpp)
+set_source_files_properties(Implementation/UnitTest/amc_unittests_process.cpp PROPERTIES
+	COMPILE_DEFINITIONS "AMC_PROCESS_FIXTURE=\"$<TARGET_FILE:amc_process_fixture>\"")
 add_executable(amc_unittest ${UNITTEST_SRC})
+add_dependencies(amc_unittest amc_process_fixture)
 add_dependencies(amc_unittest copy_distribution_libraries create_core_resources amc_unittest_ui_plugin)
 set(AMC_TEST_RECIPE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/Resources")
 set(AMC_TEST_RECIPE_PACKAGE "${PROJECT_BINARY_DIR}/test_recipes.data")

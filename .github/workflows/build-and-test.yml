@@ -94,6 +94,60 @@ jobs:
           path: build_coverage/comparison
           if-no-files-found: error
 
+  process-windows:
+    name: Native process tests (Windows)
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Configure Windows test build
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build_win64/Output/data, build_win64/Output/temp | Out-Null
+          git rev-parse --short HEAD | Set-Content -Encoding ascii build_win64/githash.txt
+          git rev-parse HEAD | Set-Content -Encoding ascii build_win64/longgithash.txt
+          git log -1 --format=%H -- Client/core Client/svelte | Set-Content -Encoding ascii build_win64/clientdirhash.txt
+          cmake -S . -B build_win64 -G "Visual Studio 17 2022" -A x64
+      - name: Build native tests and runtime libraries
+        run: cmake --build build_win64 --config Release --target amc_unittest libmc libmcdata -- /m:2 /p:CL_MPCount=2
+      - name: Run mandatory process groups
+        timeout-minutes: 10
+        working-directory: build_win64
+        shell: pwsh
+        run: |
+          $required = Get-Content ../DevTools/required_tests.txt
+          $failed = @()
+          New-Item -ItemType Directory -Force process-reports | Out-Null
+          foreach ($group in 'ProcessConfiguration','ProcessLifecycle','ProcessTermination','ProcessOutput','ProcessDirectoryIntegration','ExternalProcessing') {
+            $report = "process-reports/$group.xml"
+            ./Output/amc_unittest.exe --group $group --junit $report
+            if ($LASTEXITCODE -ne 0 -or !(Test-Path $report)) {
+              $failed += $group
+              continue
+            }
+            [xml]$xml = Get-Content -Raw $report
+            $expected = @($required | Where-Object { $_ -clike "unit/$group/*" })
+            $passed = @($xml.testsuite.testcase | Where-Object {
+              $_.category -ceq 'mandatory' -and !$_.SelectSingleNode('failure|error|skipped')
+            } | ForEach-Object { "unit/$($_.classname)/$($_.name)" })
+            if (!$expected.Count -or (Compare-Object $expected $passed -CaseSensitive)) {
+              $failed += $group
+            }
+          }
+          if ($failed.Count) { throw "Failed or incomplete process groups $($failed -join ', ')" }
+      - name: Upload Windows process reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-process-tests
+          path: build_win64/process-reports/*.xml
+          if-no-files-found: error
+
   build-and-test:
     runs-on: ubuntu-latest
 
@@ -274,7 +328,7 @@ jobs:
     outputs:
       artifact: test-quality-${{ github.run_attempt }}
     if: always() && !cancelled()
-    needs: [client, build-and-test, integration, coverage, coverage-reach]
+    needs: [client, build-and-test, process-windows, integration, coverage, coverage-reach]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -150,6 +150,7 @@ CUnitTests::CUnitTests (PUnitTestIO pIO)
 	registerImageProcessingTests();
 	registerTableExportTests();
 	registerCommunicationTests();
+	registerProcessTests();
 	registerBoundaryTests();
 	registerAPITests();
 	registerEnvironmentTests();

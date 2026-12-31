@@ -352,6 +352,31 @@ Run from the build directory.
 ./Output/amc_unittest --group DriverCommunication --test RegisterReadback
 ```
 
+### External process tests
+
+Stage 7.8 adds 104 mandatory [C++ tests](Implementation/UnitTest/amc_unittests_process.cpp). CMake builds [amc_process_fixture](Implementation/UnitTest/amc_process_fixture.cpp) with `amc_unittest`. The tests copy that executable into private working directories. Run them from the build tree on a filesystem that permits execution. The helper uses fixed operations and relative files. It requires no shell scripts, network access or installed processor.
+
+| Group | Owner | Behavior under test |
+| --- | --- | --- |
+| ProcessConfiguration | SDK maintainers | Variable validation, ordering, limits and configuration changes after launch |
+| ProcessLifecycle | Control maintainers | Arguments, environment, state transitions, exit codes, runtime and failed launches |
+| ProcessTermination | Control maintainers | Deadlines, cancellation, destruction, repeated stops and subsequent runs |
+| ProcessOutput | Control maintainers | Stream routing, verbosity, fragmented lines, final bytes and simultaneous large writes |
+| ProcessDirectoryIntegration | SDK maintainers | Selected directories, managed and unmanaged files, output adoption and cleanup |
+| ExternalProcessing | Data and SDK maintainers | CSV processing, binary round trips, persistence, database reopen and failure recovery |
+
+The helper signals readiness with a file and waits for release for at most 10 seconds. Tests bound their own polling at 15 seconds. The controller measures runtime from launch through cleanup using a monotonic clock. It stops and waits for the direct child. It does not manage a tree of descendant processes. A normal nonzero exit is `ProcessFinished`. The core exposes the exit code. Check expected output before accepting results through the SDK.
+
+The Ubuntu unit and coverage jobs run all six groups. The Windows job runs them separately, checks each JUnit report against [the mandatory inventory](DevTools/required_tests.txt), and uploads `windows-process-tests`. These filtered reports stay separate from the full-suite coverage baseline.
+
+From the build directory, run individual checks with the native runner.
+
+```sh
+./Output/amc_unittest --group ProcessTermination --shuffle 7801 --repeat 3 --junit termination.xml
+./Output/amc_unittest --group ProcessOutput --test LargeStderr
+./Output/amc_unittest --group ExternalProcessing --test ReopenDataset
+```
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.
