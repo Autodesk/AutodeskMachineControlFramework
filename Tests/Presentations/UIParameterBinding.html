@@ -1,0 +1,1733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UIParameterBinding">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp">
+<meta name="amcf-source-commit" content="771cb3b125d343c5486ae5c2f4bb3781d35c882e">
+<meta name="amcf-source-blob" content="c2552b73239902c5ddb310d531c2a5dd5419a782">
+<meta name="amcf-source-state" content="committed">
+<title>UIParameterBinding · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <b>AMCF</b><span>Unit tests</span><i aria-hidden="true">/</i><strong id="group">UIParameterBinding</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ListType" data-line="918" data-description="Reject a list bound to text" aria-labelledby="heading-ListType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>01 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ListType</div>
+          <h1 id="heading-ListType">Reject a list bound to text</h1>
+          <p class="explain">A syntactically valid empty list points at a plain string. Accepting it would bypass the machine declaration that supplies the ordering and size constraints.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK rejects the binding as a non-list parameter.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK rejects the binding as a non-list parameter.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">[ ]</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">job.text</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, [&amp;]() {
+        f.readParts();
+    });</code>
+        <template>registerTest(&quot;ListType&quot;, &quot;Reject a list bound to text&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_UUIDLIST_UIPARAMETERREFERENCE, &quot;text&quot;, &quot;[]&quot;);
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, [&amp;]() {
+        f.readParts();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="CurveType" data-line="925" data-description="Require a calibration declaration" aria-labelledby="heading-CurveType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>02 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CurveType</div>
+          <h1 id="heading-CurveType">Require a calibration declaration</h1>
+          <p class="explain">The form submits valid point data but its reference targets a string. Parsing the JSON without a declaration would bypass machine limits.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports that the target is not a scalar function.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK reports that the target is not a scalar function.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">curve JSON</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">job.text</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION, [&amp;]() {
+        f.readPower();
+    });</code>
+        <template>registerTest(&quot;CurveType&quot;, &quot;Require a calibration declaration&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE, &quot;text&quot;, f.curve()-&gt;ToJSON());
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION, [&amp;]() {
+        f.readPower();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Catalog" data-line="932" data-description="Look up the form catalog" aria-labelledby="heading-Catalog">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>03 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Catalog</div>
+          <h1 id="heading-Catalog">Look up the form catalog</h1>
+          <p class="explain">Read the travel mode definition through the UI environment. The editor needs the correct caption and historical replacements before it offers choices.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The fast caption is Rapid and old resolves to run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The fast caption is Rapid and old resolves to run.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">UI</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">mode</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Rapid</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(e-&gt;GetOptionCaption(<span class="str">&quot;fast&quot;</span>) == <span class="str">&quot;Rapid&quot;</span> &amp;&amp; e-&gt;ResolveValue(<span class="str">&quot;old&quot;</span>) == <span class="str">&quot;run&quot;</span>);</code>
+        <template>registerTest(&quot;Catalog&quot;, &quot;Look up the form catalog&quot;, mandatory, [this]() {
+    CFormFixture f;
+    auto e = own(f.ui.GetEnumeration(&quot;mode&quot;));
+    assertTrue(e-&gt;GetOptionCaption(&quot;fast&quot;) == &quot;Rapid&quot; &amp;&amp; e-&gt;ResolveValue(&quot;old&quot;) == &quot;run&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingCatalog" data-line="937" data-description="Report an unregistered editor catalog" aria-labelledby="heading-MissingCatalog">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>04 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>MissingCatalog</div>
+          <h1 id="heading-MissingCatalog">Report an unregistered editor catalog</h1>
+          <p class="explain">The UI asks for a catalog that was never registered. Confirm it receives an SDK error suitable for distinguishing a missing declaration from an empty list.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns ENUMERATIONNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK returns ENUMERATIONNOTFOUND.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">absent</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">lookup</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">no catalog</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_ENUMERATIONNOTFOUND, [&amp;]() {
+        own(f.ui.GetEnumeration(<span class="str">&quot;absent&quot;</span>));
+    });</code>
+        <template>registerTest(&quot;MissingCatalog&quot;, &quot;Report an unregistered editor catalog&quot;, mandatory, [this]() {
+    CFormFixture f;
+    expectSDKError(LIBMCENV_ERROR_ENUMERATIONNOTFOUND, [&amp;]() {
+        own(f.ui.GetEnumeration(&quot;absent&quot;));
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ActiveChoice" data-line="943" data-description="Preview a new travel mode" aria-labelledby="heading-ActiveChoice">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>05 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ActiveChoice</div>
+          <h1 id="heading-ActiveChoice">Preview a new travel mode</h1>
+          <p class="explain">Bind the editor to the current job and enter fast. Reading the operator input must leave the live job alone until a plugin accepts it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The form reports fast while the machine stays in run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The form reports fast while the machine stays in run.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">form fast</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">preview</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">job run</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.readMode() == <span class="str">&quot;fast&quot;</span> &amp;&amp; f.state.GetEnumParameter(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>) == <span class="str">&quot;run&quot;</span>);</code>
+        <template>registerTest(&quot;ActiveChoice&quot;, &quot;Preview a new travel mode&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_ENUM_UIPARAMETERREFERENCE, &quot;mode&quot;, &quot;fast&quot;);
+    assertTrue(f.readMode() == &quot;fast&quot; &amp;&amp; f.state.GetEnumParameter(&quot;job&quot;, &quot;mode&quot;) == &quot;run&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="KeepLegacy" data-line="948" data-description="Preserve a deprecated selection" aria-labelledby="heading-KeepLegacy">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>06 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>KeepLegacy</div>
+          <h1 id="heading-KeepLegacy">Preserve a deprecated selection</h1>
+          <p class="explain">Restore slow through the state plugin and submit the same key on the form. Operators must be able to leave old jobs unchanged.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The form accepts the existing slow selection.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The form accepts the existing slow selection.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">job slow</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">post slow</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">allowed</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.readMode() == <span class="str">&quot;slow&quot;</span>);</code>
+        <template>registerTest(&quot;KeepLegacy&quot;, &quot;Preserve a deprecated selection&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.state.SetEnumParameter(&quot;job&quot;, &quot;mode&quot;, &quot;slow&quot;);
+    f.bind(AMC_ENUM_UIPARAMETERREFERENCE, &quot;mode&quot;, &quot;slow&quot;);
+    assertTrue(f.readMode() == &quot;slow&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NewLegacy" data-line="954" data-description="Block a new deprecated selection" aria-labelledby="heading-NewLegacy">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>07 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>NewLegacy</div>
+          <h1 id="heading-NewLegacy">Block a new deprecated selection</h1>
+          <p class="explain">The job is still in run mode when an operator enters slow. The editor must enforce the stricter rule for newly selected deprecated values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>ENUMOPTIONDEPRECATED leaves the machine in run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — ENUMOPTIONDEPRECATED leaves the machine in run.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">job run</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">post slow</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">blocked</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.EnumParameterIs(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>, <span class="str">&quot;run&quot;</span>));</code>
+        <template>registerTest(&quot;NewLegacy&quot;, &quot;Block a new deprecated selection&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_ENUM_UIPARAMETERREFERENCE, &quot;mode&quot;, &quot;slow&quot;);
+    expectSDKError(LIBMCENV_ERROR_ENUMOPTIONDEPRECATED, [&amp;]() {
+        f.readMode();
+    });
+    assertTrue(f.state.EnumParameterIs(&quot;job&quot;, &quot;mode&quot;, &quot;run&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Retired" data-line="962" data-description="Refuse a retired form choice" aria-labelledby="heading-Retired">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>08 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>Retired</div>
+          <h1 id="heading-Retired">Refuse a retired form choice</h1>
+          <p class="explain">Submit a retired key with a valid replacement chain. An operator edit requires an explicit active choice instead of silent migration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports ENUMOPTIONRETIRED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK reports ENUMOPTIONRETIRED.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">old</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">read form</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">retired</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_ENUMOPTIONRETIRED, [&amp;]() {
+        f.readMode();
+    });</code>
+        <template>registerTest(&quot;Retired&quot;, &quot;Refuse a retired form choice&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_ENUM_UIPARAMETERREFERENCE, &quot;mode&quot;, &quot;old&quot;);
+    expectSDKError(LIBMCENV_ERROR_ENUMOPTIONRETIRED, [&amp;]() {
+        f.readMode();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnknownChoice" data-line="969" data-description="Catch an edited option key" aria-labelledby="heading-UnknownChoice">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>09 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>UnknownChoice</div>
+          <h1 id="heading-UnknownChoice">Catch an edited option key</h1>
+          <p class="explain">A form submits a display caption in place of its saved key. The server validates the value even if an editor normally constrains input.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Rapid is rejected with INVALIDENUMVALUE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — Rapid is rejected with INVALIDENUMVALUE.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Rapid</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">read form</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">invalid key</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.readMode();
+    });</code>
+        <template>registerTest(&quot;UnknownChoice&quot;, &quot;Catch an edited option key&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_ENUM_UIPARAMETERREFERENCE, &quot;mode&quot;, &quot;Rapid&quot;);
+    expectSDKError(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.readMode();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnboundEnum" data-line="976" data-description="Require an enum reference" aria-labelledby="heading-UnboundEnum">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>10 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>UnboundEnum</div>
+          <h1 id="heading-UnboundEnum">Require an enum reference</h1>
+          <p class="explain">Enter a valid mode key in an ordinary field. Its text cannot supply the catalog needed for a typed enum read.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports PARAMETERISNOTANENUM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK reports PARAMETERISNOTANENUM.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">no reference</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type error</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.readMode();
+    });</code>
+        <template>registerTest(&quot;UnboundEnum&quot;, &quot;Require an enum reference&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.ui.SetUIProperty(&quot;editor&quot;, &quot;value&quot;, &quot;run&quot;);
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.readMode();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="TextEnum" data-line="983" data-description="Reject an enum reference to a string" aria-labelledby="heading-TextEnum">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>11 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>TextEnum</div>
+          <h1 id="heading-TextEnum">Reject an enum reference to a string</h1>
+          <p class="explain">Provide a complete path and a valid key, but point the binding at the text field. The reader must check the resolved declaration.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports PARAMETERISNOTANENUM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK reports PARAMETERISNOTANENUM.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">job.text</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type error</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.readMode();
+    });</code>
+        <template>registerTest(&quot;TextEnum&quot;, &quot;Reject an enum reference to a string&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_ENUM_UIPARAMETERREFERENCE, &quot;text&quot;, &quot;run&quot;);
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.readMode();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="BadPath" data-line="990" data-description="Reject an incomplete reference" aria-labelledby="heading-BadPath">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>12 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>BadPath</div>
+          <h1 id="heading-BadPath">Reject an incomplete reference</h1>
+          <p class="explain">Remove the parameter name from a machine and group path. The path parser must reject it before the UI attempts a value lookup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The core reports INVALIDPARAMETERPATH.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The core reports INVALIDPARAMETERPATH.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">main.job</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">parse</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">no field</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(LIBMC_ERROR_INVALIDPARAMETERPATH, [&amp;]() { f.readMode(); });</code>
+        <template>registerTest(&quot;BadPath&quot;, &quot;Reject an incomplete reference&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.field-&gt;addNewStringParameter(AMC_ENUM_UIPARAMETERREFERENCE, &quot;Reference&quot;, &quot;main.job&quot;);
+    expectError(LIBMC_ERROR_INVALIDPARAMETERPATH, [&amp;]() { f.readMode(); });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingMachine" data-line="995" data-description="Do not fall back to the local machine" aria-labelledby="heading-MissingMachine">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>13 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>MissingMachine</div>
+          <h1 id="heading-MissingMachine">Do not fall back to the local machine</h1>
+          <p class="explain">The form points at a machine that has no parameter handler. Its group and field names also exist locally, which would mask a fallback.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The core reports STATEMACHINENOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The core reports STATEMACHINENOTFOUND.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">other</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">job.mode</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">no machine</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(LIBMC_ERROR_STATEMACHINENOTFOUND, [&amp;]() { f.readMode(); });</code>
+        <template>registerTest(&quot;MissingMachine&quot;, &quot;Do not fall back to the local machine&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.field-&gt;addNewStringParameter(AMC_ENUM_UIPARAMETERREFERENCE, &quot;Reference&quot;, &quot;other.job.mode&quot;);
+    expectError(LIBMC_ERROR_STATEMACHINENOTFOUND, [&amp;]() { f.readMode(); });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ListInput" data-line="1000" data-description="Read a bounded form selection" aria-labelledby="heading-ListInput">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>14 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>ListInput</div>
+          <h1 id="heading-ListInput">Read a bounded form selection</h1>
+          <p class="explain">Create a list through the UI factory, add B and uppercase A, and submit its JSON to the bound editor. Read the normalized selection in order.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first UUID is B and the second is lowercase A.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The first UUID is B and the second is lowercase A.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">B then A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">form JSON</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">B then a</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(result-&gt;GetUUID(<span class="digit">0</span>) == f.b &amp;&amp; result-&gt;GetUUID(<span class="digit">1</span>) == f.a);</code>
+        <template>registerTest(&quot;ListInput&quot;, &quot;Read a bounded form selection&quot;, mandatory, [this]() {
+    CFormFixture f;
+    auto input = own(f.ui.CreateUUIDList());
+    input-&gt;Add(f.b);
+    input-&gt;Add(f.upper);
+    f.bind(AMC_UUIDLIST_UIPARAMETERREFERENCE, &quot;parts&quot;, input-&gt;ToJSON());
+    auto result = f.readParts();
+    assertTrue(result-&gt;GetUUID(0) == f.b &amp;&amp; result-&gt;GetUUID(1) == f.a);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnboundList" data-line="1009" data-description="Require a list reference" aria-labelledby="heading-UnboundList">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>15 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>UnboundList</div>
+          <h1 id="heading-UnboundList">Require a list reference</h1>
+          <p class="explain">A plain field contains a well-formed empty array. A typed list property still needs a reference to its machine constraints.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports PARAMETERISNOTAUUIDLIST.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK reports PARAMETERISNOTAUUIDLIST.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">[ ]</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">no reference</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, [&amp;]() {
+        f.readParts();
+    });</code>
+        <template>registerTest(&quot;UnboundList&quot;, &quot;Require a list reference&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.ui.SetUIProperty(&quot;editor&quot;, &quot;value&quot;, &quot;[]&quot;);
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, [&amp;]() {
+        f.readParts();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ListLimit" data-line="1016" data-description="Apply the machine limit to a form" aria-labelledby="heading-ListLimit">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>16 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>ListLimit</div>
+          <h1 id="heading-ListLimit">Apply the machine limit to a form</h1>
+          <p class="explain">The free list accepts three unique IDs. Submit them to the two-part editor to verify that the bound declaration is used for validation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The oversized input reports INVALIDUUIDLIST.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The oversized input reports INVALIDUUIDLIST.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">3 parts</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">maximum 2</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        f.readParts();
+    });</code>
+        <template>registerTest(&quot;ListLimit&quot;, &quot;Apply the machine limit to a form&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_UUIDLIST_UIPARAMETERREFERENCE, &quot;parts&quot;, f.list({f.a, f.b, f.c})-&gt;ToJSON());
+    expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        f.readParts();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ListShape" data-line="1023" data-description="Reject an object as a list" aria-labelledby="heading-ListShape">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>17 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>ListShape</div>
+          <h1 id="heading-ListShape">Reject an object as a list</h1>
+          <p class="explain">An operator payload contains an empty JSON object. The parser must distinguish an object from an empty array before accepting a selection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports INVALIDUUIDLIST.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK reports INVALIDUUIDLIST.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">{ }</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">read list</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        f.readParts();
+    });</code>
+        <template>registerTest(&quot;ListShape&quot;, &quot;Reject an object as a list&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_UUIDLIST_UIPARAMETERREFERENCE, &quot;parts&quot;, &quot;{}&quot;);
+    expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        f.readParts();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="BoundStep" data-line="1030" data-description="Use the bound interpolation rule" aria-labelledby="heading-BoundStep">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>18 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>BoundStep</div>
+          <h1 id="heading-BoundStep">Use the bound interpolation rule</h1>
+          <p class="explain">The UI creates a free linear curve with two points. Reading the same points through a step-bound form must apply the parameter policy.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The midpoint changes from 5 to 0 under the step rule.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The midpoint changes from 5 to 0 under the step rule.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">midpoint 5</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">step rule</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">midpoint 0</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(input-&gt;Evaluate(<span class="digit">1</span>) == <span class="digit">5</span> &amp;&amp; f.readPower()-&gt;Evaluate(<span class="digit">1</span>) == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;BoundStep&quot;, &quot;Use the bound interpolation rule&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.addCurve(Between::Step);
+    double x[] = {0, 2}, y[] = {0, 10};
+    auto input = own(f.ui.CreateScalarFunction(2, x, 2, y));
+    f.bind(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE, &quot;power&quot;, input-&gt;ToJSON());
+    assertTrue(input-&gt;Evaluate(1) == 5 &amp;&amp; f.readPower()-&gt;Evaluate(1) == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="CurveLimit" data-line="1038" data-description="Enforce the bound power ceiling" aria-labelledby="heading-CurveLimit">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>19 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>CurveLimit</div>
+          <h1 id="heading-CurveLimit">Enforce the bound power ceiling</h1>
+          <p class="explain">A free curve contains a point above the machine maximum of 20. Submit it to the editor and verify rejection leaves the original calibration intact.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports INVALIDSCALARFUNCTION and the job still ends at 15.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK reports INVALIDSCALARFUNCTION and the job still ends at 15.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Y = 21</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">maximum 20</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">blocked</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.power()-&gt;Evaluate(<span class="digit">2</span>) == <span class="digit">15</span>);</code>
+        <template>registerTest(&quot;CurveLimit&quot;, &quot;Enforce the bound power ceiling&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.addCurve();
+    double x = 1, y = 21;
+    auto input = own(f.ui.CreateScalarFunction(1, &amp;x, 1, &amp;y));
+    f.bind(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE, &quot;power&quot;, input-&gt;ToJSON());
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        f.readPower();
+    });
+    assertTrue(f.power()-&gt;Evaluate(2) == 15);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="CurveShape" data-line="1049" data-description="Reject malformed curve text" aria-labelledby="heading-CurveShape">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>20 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>CurveShape</div>
+          <h1 id="heading-CurveShape">Reject malformed curve text</h1>
+          <p class="explain">The editor points to a valid power calibration but receives malformed JSON. Verify parse errors reach the typed UI caller.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports INVALIDSCALARFUNCTION.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The SDK reports INVALIDSCALARFUNCTION.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">broken JSON</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">job.power</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        f.readPower();
+    });</code>
+        <template>registerTest(&quot;CurveShape&quot;, &quot;Reject malformed curve text&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.addCurve();
+    f.bind(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE, &quot;power&quot;, &quot;{&quot;);
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        f.readPower();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DirectCurve" data-line="1057" data-description="Read a directly declared curve" aria-labelledby="heading-DirectCurve">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>21 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>DirectCurve</div>
+          <h1 id="heading-DirectCurve">Read a directly declared curve</h1>
+          <p class="explain">Attach a step declaration directly to a client property without a machine reference. This path must respect the local definition when reconstructing the curve.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The value at 0.5 is the first step, 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The value at 0.5 is the first step, 2.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">local curve</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">X = 0.5</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Y = 2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;Evaluate(<span class="digit">0</span>.<span class="digit">5</span>) == <span class="digit">2</span>);</code>
+        <template>registerTest(&quot;DirectCurve&quot;, &quot;Read a directly declared curve&quot;, mandatory, [this]() {
+    CFormFixture f;
+    auto definition = std::make_shared&lt;AMC::CScalarFunctionDefinition&gt;();
+    definition-&gt;setInterpolation(Between::Step);
+    definition-&gt;setDefaultPoints({{0, 2}, {1, 6}});
+    f.field-&gt;addNewScalarFunctionParameter(&quot;local&quot;, &quot;Local&quot;, definition);
+    auto curve = own(f.ui.GetUIPropertyAsScalarFunction(&quot;editor&quot;, &quot;local&quot;));
+    assertTrue(curve-&gt;Evaluate(0.5) == 2);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="PostedChoice" data-line="1066" data-description="Protect the submitted choice from polling" aria-labelledby="heading-PostedChoice">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UIParameterBinding</b><span>22 / 22</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>PostedChoice</div>
+          <h1 id="heading-PostedChoice">Protect the submitted choice from polling</h1>
+          <p class="explain">Capture fast as the posted event, then simulate a poll updating the live field to run. Read the typed property from the event snapshot.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The plugin still sees fast and the live field contains run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Form validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Form validation — The plugin still sees fast and the live field contains run.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">OPERATOR INPUT</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">post fast</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">poll run</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">event fast</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UI SDK   ·   editor.value</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.readMode() == <span class="str">&quot;fast&quot;</span> &amp;&amp; f.field-&gt;getParameterValueByName(<span class="str">&quot;value&quot;</span>) == <span class="str">&quot;run&quot;</span>);</code>
+        <template>registerTest(&quot;PostedChoice&quot;, &quot;Protect the submitted choice from polling&quot;, mandatory, [this]() {
+    CFormFixture f;
+    f.bind(AMC_ENUM_UIPARAMETERREFERENCE, &quot;mode&quot;, &quot;run&quot;);
+    f.ui.capturePostedFormValue(&quot;editor&quot;, f.field, &quot;fast&quot;);
+    f.field-&gt;setParameterValueByName(&quot;value&quot;, &quot;run&quot;);
+    assertTrue(f.readMode() == &quot;fast&quot; &amp;&amp; f.field-&gt;getParameterValueByName(&quot;value&quot;) == &quot;run&quot;);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 22</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UIParameterBinding · 22 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="771cb3b125d343c5486ae5c2f4bb3781d35c882e · c2552b73239902c5ddb310d531c2a5dd5419a782">Source 771cb3b125d3 · Git blob c2552b732399</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

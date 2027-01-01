@@ -61,6 +61,7 @@ namespace AMCUnitTest {
 		void registerTelemetrySDKTests();
 		void registerVisualizationTests();
 		void registerSignalLifecycleTests();
+		void registerParameterIntegrityTests();
 		void registerBoundaryTests();
 		void registerAPITests();
 		void registerEnvironmentTests();

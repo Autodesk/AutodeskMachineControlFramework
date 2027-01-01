@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="MeshEdgesAPI">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_visualization.cpp">
+<meta name="amcf-source-commit" content="04fa365bd990106382865174f54f85a27cba50fb">
+<meta name="amcf-source-blob" content="3517e2b655e27225f83d1820b0161a33dce0f9c4">
+<meta name="amcf-source-state" content="committed">
+<title>MeshEdgesAPI · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.26cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.495cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.355cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:13px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <b>AMCF</b><span>Unit tests</span><i aria-hidden="true">/</i><strong id="group">MeshEdgesAPI</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ExactSize" data-line="360" data-description="Exclude the flat seam from the allocated byte count" aria-labelledby="heading-ExactSize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>01 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ExactSize</div>
+          <h1 id="heading-ExactSize">Four edges take 96 bytes</h1>
+          <p class="explain">Two triangles form a rectangular panel. The API should reserve space for its four outside edges. Each edge needs two XYZ endpoints, so counting the internal diagonal would add 24 unwanted bytes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>4 edges × 6 floats × 4 bytes = 96 bytes</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Edge buffer</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Edge buffer — 4 edges × 6 floats × 4 bytes = 96 bytes">
+            <path d="M46 185h171v-128h-171Z" fill="#20445a" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <path d="M46 185 L217 57" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="46" cy="185" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="27" y="191" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">A</text>
+            <circle cx="217" cy="185" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="236" y="191" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">B</text>
+            <circle cx="217" cy="57" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="236" y="63" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">C</text>
+            <circle cx="46" cy="57" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="27" y="63" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">D</text>
+            <text x="132" y="208" fill="#62ead1" font-size="16" text-anchor="middle" class="">4 outer edges</text>
+            <path d="M235 120 L278 120" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(278 120) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <g class="step" style="--i:1">
+            <text x="311" y="65" fill="#b5ccdc" font-size="15" text-anchor="middle" class="">AB</text>
+            <rect x="334" y="44" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="347" y="64" fill="#62ead1" font-size="15" text-anchor="middle" class="">X</text>
+            <rect x="364" y="44" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="377" y="64" fill="#62ead1" font-size="15" text-anchor="middle" class="">Y</text>
+            <rect x="394" y="44" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="407" y="64" fill="#62ead1" font-size="15" text-anchor="middle" class="">Z</text>
+            <rect x="424" y="44" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="437" y="64" fill="#80c6ff" font-size="15" text-anchor="middle" class="">X</text>
+            <rect x="454" y="44" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="467" y="64" fill="#80c6ff" font-size="15" text-anchor="middle" class="">Y</text>
+            <rect x="484" y="44" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="497" y="64" fill="#80c6ff" font-size="15" text-anchor="middle" class="">Z</text>
+            </g>
+            <g class="step" style="--i:2">
+            <text x="311" y="105" fill="#b5ccdc" font-size="15" text-anchor="middle" class="">BC</text>
+            <rect x="334" y="84" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="347" y="104" fill="#62ead1" font-size="15" text-anchor="middle" class="">X</text>
+            <rect x="364" y="84" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="377" y="104" fill="#62ead1" font-size="15" text-anchor="middle" class="">Y</text>
+            <rect x="394" y="84" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="407" y="104" fill="#62ead1" font-size="15" text-anchor="middle" class="">Z</text>
+            <rect x="424" y="84" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="437" y="104" fill="#80c6ff" font-size="15" text-anchor="middle" class="">X</text>
+            <rect x="454" y="84" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="467" y="104" fill="#80c6ff" font-size="15" text-anchor="middle" class="">Y</text>
+            <rect x="484" y="84" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="497" y="104" fill="#80c6ff" font-size="15" text-anchor="middle" class="">Z</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="311" y="145" fill="#b5ccdc" font-size="15" text-anchor="middle" class="">CD</text>
+            <rect x="334" y="124" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="347" y="144" fill="#62ead1" font-size="15" text-anchor="middle" class="">X</text>
+            <rect x="364" y="124" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="377" y="144" fill="#62ead1" font-size="15" text-anchor="middle" class="">Y</text>
+            <rect x="394" y="124" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="407" y="144" fill="#62ead1" font-size="15" text-anchor="middle" class="">Z</text>
+            <rect x="424" y="124" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="437" y="144" fill="#80c6ff" font-size="15" text-anchor="middle" class="">X</text>
+            <rect x="454" y="124" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="467" y="144" fill="#80c6ff" font-size="15" text-anchor="middle" class="">Y</text>
+            <rect x="484" y="124" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="497" y="144" fill="#80c6ff" font-size="15" text-anchor="middle" class="">Z</text>
+            </g>
+            <g class="step" style="--i:4">
+            <text x="311" y="185" fill="#b5ccdc" font-size="15" text-anchor="middle" class="">DA</text>
+            <rect x="334" y="164" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="347" y="184" fill="#62ead1" font-size="15" text-anchor="middle" class="">X</text>
+            <rect x="364" y="164" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="377" y="184" fill="#62ead1" font-size="15" text-anchor="middle" class="">Y</text>
+            <rect x="394" y="164" width="26" height="29" rx="3" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <text x="407" y="184" fill="#62ead1" font-size="15" text-anchor="middle" class="">Z</text>
+            <rect x="424" y="164" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="437" y="184" fill="#80c6ff" font-size="15" text-anchor="middle" class="">X</text>
+            <rect x="454" y="164" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="467" y="184" fill="#80c6ff" font-size="15" text-anchor="middle" class="">Y</text>
+            <rect x="484" y="164" width="26" height="29" rx="3" stroke="#80c6ff" stroke-width="1.5" fill="#20445a"/>
+            <text x="497" y="184" fill="#80c6ff" font-size="15" text-anchor="middle" class="">Z</text>
+            </g>
+            <text x="377" y="30" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Start</text>
+            <text x="467" y="30" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">End</text>
+            <g class="step" style="--i:5">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">24 float values  ×  4 bytes  =  96 bytes</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.get(path)-&gt;getStreamSize() == <span class="digit">4</span> * <span class="digit">6</span> * sizeof(float));</code>
+        <template>registerTest(&quot;ExactSize&quot;, &quot;Exclude the flat seam from the allocated byte count&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.panel();
+    auto path = &quot;meshedges/&quot; + id;
+    assertTrue(f.get(path)-&gt;getStreamSize() == 4 * 6 * sizeof(float));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SingleTriangle" data-line="366" data-description="Keep all three exposed edges of a single triangle" aria-labelledby="heading-SingleTriangle">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>02 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>SingleTriangle</div>
+          <h1 id="heading-SingleTriangle">A triangle keeps all three sides</h1>
+          <p class="explain">Each side of this triangle belongs to just one face. The test decodes the response and compares the endpoints with the three sides of the original triangle. Reversing an edge makes no difference to the comparison.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Exactly AB, BC and AC, each appearing once.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Open triangle</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Open triangle — Exactly AB, BC and AC, each appearing once.">
+            <path d="M126 206h235v-176Z" fill="#20445a" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="126" cy="206" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="107" y="212" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">A</text>
+            <circle cx="361" cy="206" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="380" y="212" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">B</text>
+            <circle cx="361" cy="30" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="380" y="36" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">C</text>
+            <g class="step" style="--i:1">
+            <rect x="400" y="43" width="112" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="456" y="70.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">AB</text>
+            <rect x="400" y="97" width="112" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="456" y="124.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">BC</text>
+            <rect x="400" y="151" width="112" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="456" y="178.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">AC</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">3 sides   /   1 face per side</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(segments(f.get(<span class="str">&quot;meshedges/&quot;</span> + id)) == Segments({segment(a,b), segment(b,c), segment(a,c)}));</code>
+        <template>registerTest(&quot;SingleTriangle&quot;, &quot;Keep all three exposed edges of a single triangle&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.mesh({{{-2,0,0}}, {{2,0,0}}, {{2,3,0}}}, {{{0,1,2}}});
+    assertTrue(segments(f.get(&quot;meshedges/&quot; + id)) == Segments({segment(a,b), segment(b,c), segment(a,c)}));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="FlatSeam" data-line="371" data-description="Do not serialize a coplanar internal diagonal" aria-labelledby="heading-FlatSeam">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>03 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>FlatSeam</div>
+          <h1 id="heading-FlatSeam">The diagonal disappears</h1>
+          <p class="explain">The panel’s two triangles share the diagonal AC. Their normals point in the same direction, so the join is flat. The test looks specifically for AC in the decoded edge set. A visible diagonal would expose the triangulation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The edge set contains zero copies of AC.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Coplanar faces</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Coplanar faces — The edge set contains zero copies of AC.">
+            <path d="M54 182h175v-132h-175Z" fill="#20445a" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <path d="M54 182 L229 50" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="54" cy="182" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="35" y="188" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">A</text>
+            <circle cx="229" cy="182" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="248" y="188" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">B</text>
+            <circle cx="229" cy="50" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="248" y="56" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">C</text>
+            <circle cx="54" cy="50" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="35" y="56" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">D</text>
+            <path d="M250 118 L307 118" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(307 118) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <g class="step" style="--i:2">
+            <path d="M332 182h175v-132h-175Z" fill="#20445a" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="332" cy="182" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="313" y="188" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">A</text>
+            <circle cx="507" cy="182" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="526" y="188" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">B</text>
+            <circle cx="507" cy="50" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="526" y="56" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">C</text>
+            <circle cx="332" cy="50" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="313" y="56" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">D</text>
+            </g>
+            <text x="141" y="214" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Two faces</text>
+            <text x="420" y="214" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Returned edges</text>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">AC is absent from the response</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(segments(f.get(path)).count(segment(a,c)) == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;FlatSeam&quot;, &quot;Do not serialize a coplanar internal diagonal&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.panel();
+    auto path = &quot;meshedges/&quot; + id;
+    assertTrue(segments(f.get(path)).count(segment(a,c)) == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SharpFold" data-line="377" data-description="Include a shared edge when the angle exceeds the display threshold" aria-labelledby="heading-SharpFold">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>04 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>SharpFold</div>
+          <h1 id="heading-SharpFold">A sharp crease stays visible</h1>
+          <p class="explain">The fixture raises one triangle’s tip by 2 units over a run of 1. The angle between the face normals rounds to 63°. That exceeds the 45° threshold, so the shared edge AB should appear alongside the four outer edges.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Five segments, including exactly one AB.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Fold cross-section</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Fold cross-section — Five segments, including exactly one AB.">
+            <text x="148" y="35" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">View along AB</text>
+            <path d="M225 191 L476 191" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M55 191H225" fill="none" stroke="#80c6ff" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:1">
+            <path d="M225 191 L290.2931849429939 60.41363011401228" fill="none" stroke="#62ead1" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="225" cy="191" r="8" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="225" y="218" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">AB</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M297 191 A72 72 0 0 0 257.19937887599696 126.60124224800606" fill="none" stroke="#ffbb6e" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <text x="365" y="170" fill="#ffbb6e" font-size="24" text-anchor="middle" class="">63°</text>
+            <rect x="393" y="41" width="126" height="40" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="456" y="66.6" fill="#80c6ff" font-size="16" text-anchor="middle" class="">Rise 2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">63° > 45°    •    Include AB</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data.size() == <span class="digit">5</span> &amp;&amp; data.count(segment(a,b)) == <span class="digit">1</span>);</code>
+        <template>registerTest(&quot;SharpFold&quot;, &quot;Include a shared edge when the angle exceeds the display threshold&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto data = segments(f.get(&quot;meshedges/&quot; + f.folded(2)));
+    assertTrue(data.size() == 5 &amp;&amp; data.count(segment(a,b)) == 1);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ShallowFold" data-line="382" data-description="Exclude a crease below 45 degrees without padding" aria-labelledby="heading-ShallowFold">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>05 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>ShallowFold</div>
+          <h1 id="heading-ShallowFold">A shallow fold hides the join</h1>
+          <p class="explain">Raising the tip by 0.5 units produces a stored angle of 27°. The two faces differ, but the fold is too shallow to draw their shared edge. The test checks the segment count as well as the absence of AB.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Four segments and no shared edge AB.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Fold cross-section</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Fold cross-section — Four segments and no shared edge AB.">
+            <text x="148" y="35" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">View along AB</text>
+            <path d="M225 191 L476 191" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M55 191H225" fill="none" stroke="#80c6ff" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:1">
+            <path d="M225 191 L355.5863698859877 125.70681505700614" fill="none" stroke="#62ead1" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="225" cy="191" r="8" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="225" y="218" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">AB</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M297 191 A72 72 0 0 0 289.3987577519939 158.80062112400304" fill="none" stroke="#ffbb6e" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <text x="365" y="170" fill="#ffbb6e" font-size="24" text-anchor="middle" class="">27°</text>
+            <rect x="393" y="41" width="126" height="40" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="456" y="66.6" fill="#80c6ff" font-size="16" text-anchor="middle" class="">Rise 0.5</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">27° ≤ 45°    •    Omit AB</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data.size() == <span class="digit">4</span> &amp;&amp; !data.count(segment(a,b)));</code>
+        <template>registerTest(&quot;ShallowFold&quot;, &quot;Exclude a crease below 45 degrees without padding&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto data = segments(f.get(&quot;meshedges/&quot; + f.folded(0.5f)));
+    assertTrue(data.size() == 4 &amp;&amp; !data.count(segment(a,b)));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Threshold" data-line="387" data-description="Keep the visibility threshold strictly above 45 degrees" aria-labelledby="heading-Threshold">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>06 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>Threshold</div>
+          <h1 id="heading-Threshold">Exactly 45° hides the join</h1>
+          <p class="explain">With a rise and run of 1, the faces meet at the cutoff. The handler uses a strict greater-than comparison for a shared edge. Changing that comparison to include equality would add a fifth segment.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Four segments. AB is absent at 45°.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Fold cross-section</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Fold cross-section — Four segments. AB is absent at 45°.">
+            <text x="148" y="35" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">View along AB</text>
+            <path d="M225 191 L476 191" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M55 191H225" fill="none" stroke="#80c6ff" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:1">
+            <path d="M225 191 L328.237590053236 87.76240994676407" fill="none" stroke="#62ead1" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="225" cy="191" r="8" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="225" y="218" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">AB</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M297 191 A72 72 0 0 0 275.91168824543144 140.08831175456856" fill="none" stroke="#ffbb6e" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <text x="365" y="170" fill="#ffbb6e" font-size="24" text-anchor="middle" class="">45°</text>
+            <rect x="393" y="41" width="126" height="40" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="456" y="66.6" fill="#80c6ff" font-size="16" text-anchor="middle" class="">Rise 1</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">45° ≤ 45°    •    Omit AB</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data.size() == <span class="digit">4</span> &amp;&amp; !data.count(segment(a,b)));</code>
+        <template>registerTest(&quot;Threshold&quot;, &quot;Keep the visibility threshold strictly above 45 degrees&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto data = segments(f.get(&quot;meshedges/&quot; + f.folded(1)));
+    assertTrue(data.size() == 4 &amp;&amp; !data.count(segment(a,b)));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="VerticalEdges" data-line="392" data-description="Preserve Z on an edge normal to the XY plane" aria-labelledby="heading-VerticalEdges">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>07 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>VerticalEdges</div>
+          <h1 id="heading-VerticalEdges">Height survives serialization</h1>
+          <p class="explain">One edge of the tetrahedron runs straight up from the origin. Its endpoints have the same X and Y coordinates. Losing Z during export would collapse that edge to a point, which the segment decoder rejects.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One edge connects (0, 0, 0) to (0, 0, 4).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Vertical segment</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Vertical segment — One edge connects (0, 0, 0) to (0, 0, 4).">
+            <path d="M200 25L70 191L343 171Z" fill="#20445a" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <path d="M200 143 L70 191" stroke="#80c6ff" stroke-width="3" fill="none" />
+            <path d="M200 143 L343 171" stroke="#80c6ff" stroke-width="3" fill="none" />
+            <g class="step" style="--i:1">
+            <path d="M200 143V25" fill="none" stroke="#62ead1" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="200" cy="25" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="200" cy="143" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <circle cx="70" cy="191" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="343" cy="171" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <g class="step" style="--i:2">
+            <text x="222" y="31" fill="#f2f8fc" font-size="16" text-anchor="start" class="mono">(0, 0, 4)</text>
+            <text x="221" y="137" fill="#f2f8fc" font-size="16" text-anchor="start" class="mono">(0, 0, 0)</text>
+            </g>
+            <rect x="372.5" y="88" width="147" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="446" y="115.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">ΔZ = 4</text>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">X and Y stay fixed as Z rises</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(data.count(segment({<span class="digit">0</span>,<span class="digit">0</span>,<span class="digit">0</span>}, {<span class="digit">0</span>,<span class="digit">0</span>,<span class="digit">4</span>})) == <span class="digit">1</span>);</code>
+        <template>registerTest(&quot;VerticalEdges&quot;, &quot;Preserve Z on an edge normal to the XY plane&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.solid();
+    auto data = segments(f.get(&quot;meshedges/&quot; + id));
+    assertTrue(data.count(segment({0,0,0}, {0,0,4})) == 1);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="EmptyEdges" data-line="398" data-description="Represent an empty mesh with zero edge floats" aria-labelledby="heading-EmptyEdges">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>08 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>EmptyEdges</div>
+          <h1 id="heading-EmptyEdges">An empty mesh is still valid</h1>
+          <p class="explain">The fixture registers a mesh with no vertices or faces, then fetches its edge data. The request must succeed and the binary response must decode to an empty float array. A placeholder line would introduce geometry that never existed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 200 with zero edge floats.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Empty geometry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Empty geometry — HTTP 200 with zero edge floats.">
+            <path d="M54 172 L226 172" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M140 46 L140 200" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <text x="140" y="109" fill="#b5ccdc" font-size="55" text-anchor="middle" class="">∅</text>
+            <text x="140" y="213" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0 faces</text>
+            <path d="M245 124 L305 124" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(305 124) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <g class="step" style="--i:1">
+            <rect x="328" y="72" width="178" height="103" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="417" y="134" fill="#62ead1" font-size="35" text-anchor="middle" class="mono">[  ]</text>
+            <text x="417" y="205" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0 floats</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">HTTP 200    •    Empty binary payload</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(floats(f.get(<span class="str">&quot;meshedges/&quot;</span> + f.mesh({}, {}))).empty());</code>
+        <template>registerTest(&quot;EmptyEdges&quot;, &quot;Represent an empty mesh with zero edge floats&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    assertTrue(floats(f.get(&quot;meshedges/&quot; + f.mesh({}, {}))).empty());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Reload" data-line="402" data-description="Read the same edge geometry after a repeated request" aria-labelledby="heading-Reload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>09 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Reload</div>
+          <h1 id="heading-Reload">UUID case leaves the bytes unchanged</h1>
+          <p class="explain">The test requests a panel’s edges twice, first with its original identifier and then with the letters capitalized. It compares every byte, so a change in segment order would fail even if the two outlines looked the same.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both requests return identical bytes.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Two reads</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Two reads — Both requests return identical bytes.">
+            <text x="126" y="34" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">UUID fragment</text>
+            <text x="398" y="34" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Response bytes</text>
+            <g class="step" style="--i:1">
+            <rect x="41" y="60" width="170" height="44" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="126" y="87.95" fill="#80c6ff" font-size="17" text-anchor="middle" class="">…a4f2</text>
+            <path d="M230 82 L276 82" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(276 82) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="293" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#62ead1"/>
+            <rect x="311" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="329" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="347" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="365" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#62ead1"/>
+            <rect x="383" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="401" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="419" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="437" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#62ead1"/>
+            <rect x="455" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="473" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="491" y="64" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="41" y="155" width="170" height="44" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="126" y="182.95" fill="#80c6ff" font-size="17" text-anchor="middle" class="">…A4F2</text>
+            <path d="M230 177 L276 177" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(276 177) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="293" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#62ead1"/>
+            <rect x="311" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="329" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="347" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="365" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#62ead1"/>
+            <rect x="383" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="401" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="419" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="437" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#62ead1"/>
+            <rect x="455" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="473" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            <rect x="491" y="159" width="13" height="36" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#20445a"/>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Identical byte sequence on both reads</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(bytes(f.get(path)) == bytes(f.get(<span class="str">&quot;meshedges/&quot;</span> + upperID(id))));</code>
+        <template>registerTest(&quot;Reload&quot;, &quot;Read the same edge geometry after a repeated request&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.panel();
+    auto path = &quot;meshedges/&quot; + id;
+    assertTrue(bytes(f.get(path)) == bytes(f.get(&quot;meshedges/&quot; + upperID(id))));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Missing" data-line="408" data-description="Return a missing resource for an unregistered edge UUID" aria-labelledby="heading-Missing">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>10 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>Missing</div>
+          <h1 id="heading-Missing">A valid ID can still be unknown</h1>
+          <p class="explain">The test generates a well-formed UUID without registering a mesh for it. The request reaches the lookup step, where the absence of a matching mesh should produce a resource error.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 404 · LIBMC_ERROR_URLNOTFOUND</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Resource lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Resource lookup — HTTP 404 · LIBMC_ERROR_URLNOTFOUND">
+            <rect x="30" y="23" width="500" height="63" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="52" y="62" fill="#62ead1" font-size="20" text-anchor="start" class="mono">GET</text>
+            <text x="114" y="62" fill="#f2f8fc" font-size="18" text-anchor="start" class="mono">/api/meshedges/{unknown UUID}</text>
+            <g class="step" style="--i:1">
+            <path d="M160 88 L160 119" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(160 119) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="42" y="129" width="236" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="163.65" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">No mesh found</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M290 157 L353 157" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(353 157) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="367" y="129" width="150" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="442" y="164.35" fill="#ffbb6e" font-size="21" text-anchor="middle" class="">HTTP 404</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Resource not found</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(<span class="str">&quot;meshedges/&quot;</span> + Utils::createUUID(), <span class="digit">404</span>) == LIBMC_ERROR_URLNOTFOUND);</code>
+        <template>registerTest(&quot;Missing&quot;, &quot;Return a missing resource for an unregistered edge UUID&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    assertTrue(f.error(&quot;meshedges/&quot; + Utils::createUUID(), 404) == LIBMC_ERROR_URLNOTFOUND);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="AfterUnload" data-line="412" data-description="Preserve an old edge snapshot and reject a new request after unload" aria-labelledby="heading-AfterUnload">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>11 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>AfterUnload</div>
+          <h1 id="heading-AfterUnload">An earlier response survives unload</h1>
+          <p class="explain">The test holds a panel response, unloads the mesh and only then decodes that response. It also asks for the same UUID again. This checks that the original data remains usable after the live resource disappears.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old response has four segments. A new GET returns 404.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Response lifetime</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Response lifetime — The old response has four segments. A new GET returns 404.">
+            <text x="101" y="38" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">First GET</text>
+            <text x="280" y="38" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Remove mesh</text>
+            <text x="459" y="38" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">New GET</text>
+            <g class="step" style="--i:0">
+            <rect x="27" y="66" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="98.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Snapshot</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 92 L204 92" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 92) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="66" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="98.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Unload</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 92 L384 92" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 92) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="66" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="98.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">404</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M100 119V183H356" fill="none" stroke="#62ead1" stroke-width="2" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <path d="M364 212h82v-61h-82Z" fill="#20445a" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="364" cy="212" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="446" cy="212" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="446" cy="151" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="364" cy="151" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="215" y="171" fill="#62ead1" font-size="16" text-anchor="middle" class="">Retained response</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">The snapshot still has four edges</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(segments(old).size() == <span class="digit">4</span> &amp;&amp; f.error(path, <span class="digit">404</span>) == LIBMC_ERROR_URLNOTFOUND);</code>
+        <template>registerTest(&quot;AfterUnload&quot;, &quot;Preserve an old edge snapshot and reject a new request after unload&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.panel();
+    auto path = &quot;meshedges/&quot; + id;
+    auto old = f.get(path);
+    f.system()-&gt;getMeshHandlerInstance()-&gt;unloadMeshEntity(id);
+    assertTrue(segments(old).size() == 4 &amp;&amp; f.error(path, 404) == LIBMC_ERROR_URLNOTFOUND);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NoID" data-line="420" data-description="Reject a missing edge resource identifier" aria-labelledby="heading-NoID">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>12 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>NoID</div>
+          <h1 id="heading-NoID">The route needs a mesh ID</h1>
+          <p class="explain">The request stops at the endpoint name. The handler has no UUID to look up, so the test expects a parameter error. This distinguishes a missing path argument from a valid ID that fails lookup.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 · LIBMC_ERROR_INVALIDPARAM</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Path validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Path validation — HTTP 400 · LIBMC_ERROR_INVALIDPARAM">
+            <rect x="30" y="23" width="500" height="63" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="52" y="62" fill="#62ead1" font-size="20" text-anchor="start" class="mono">GET</text>
+            <text x="114" y="62" fill="#f2f8fc" font-size="18" text-anchor="start" class="mono">/api/meshedges</text>
+            <g class="step" style="--i:1">
+            <path d="M160 88 L160 119" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(160 119) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="42" y="129" width="236" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="163.65" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UUID missing</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M290 157 L353 157" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(353 157) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="367" y="129" width="150" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="442" y="164.35" fill="#ffbb6e" font-size="21" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Invalid request</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(<span class="str">&quot;meshedges&quot;</span>) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;NoID&quot;, &quot;Reject a missing edge resource identifier&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    assertTrue(f.error(&quot;meshedges&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NoSuffix" data-line="424" data-description="Reject unsupported edge export paths" aria-labelledby="heading-NoSuffix">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>13 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>NoSuffix</div>
+          <h1 id="heading-NoSuffix">An extra export suffix is invalid</h1>
+          <p class="explain">The fixture starts with a registered panel and appends /csv to its edge URL. The route accepts one UUID. Silently ignoring the extra segment could send binary data to a caller expecting a text file.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 · LIBMC_ERROR_INVALIDPARAM</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Path validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Path validation — HTTP 400 · LIBMC_ERROR_INVALIDPARAM">
+            <rect x="30" y="23" width="500" height="63" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="52" y="62" fill="#62ead1" font-size="20" text-anchor="start" class="mono">GET</text>
+            <text x="114" y="62" fill="#f2f8fc" font-size="18" text-anchor="start" class="mono">/api/meshedges/{uuid}/csv</text>
+            <g class="step" style="--i:1">
+            <path d="M160 88 L160 119" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(160 119) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="42" y="129" width="236" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="163.65" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Extra segment</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M290 157 L353 157" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(353 157) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="367" y="129" width="150" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="442" y="164.35" fill="#ffbb6e" font-size="21" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Invalid request</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path + <span class="str">&quot;/csv&quot;</span>) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;NoSuffix&quot;, &quot;Reject unsupported edge export paths&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.panel();
+    auto path = &quot;meshedges/&quot; + id;
+    assertTrue(f.error(path + &quot;/csv&quot;) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="WrongMethod" data-line="430" data-description="Reject non-GET requests for edge data" aria-labelledby="heading-WrongMethod">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>14 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>WrongMethod</div>
+          <h1 id="heading-WrongMethod">Edge data is read with GET</h1>
+          <p class="explain">The test targets a real panel with PUT. Keeping the path and session valid isolates the request method. The dispatcher must reject this write attempt with the framework’s parameter error.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 400 · LIBMC_ERROR_INVALIDPARAM</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Method validation</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Method validation — HTTP 400 · LIBMC_ERROR_INVALIDPARAM">
+            <rect x="30" y="23" width="500" height="63" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="52" y="62" fill="#ffbb6e" font-size="20" text-anchor="start" class="mono">PUT</text>
+            <text x="114" y="62" fill="#f2f8fc" font-size="18" text-anchor="start" class="mono">/api/meshedges/{uuid}</text>
+            <g class="step" style="--i:1">
+            <path d="M160 88 L160 119" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(160 119) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="42" y="129" width="236" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="163.65" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">GET required</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M290 157 L353 157" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(353 157) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="367" y="129" width="150" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="442" y="164.35" fill="#ffbb6e" font-size="21" text-anchor="middle" class="">HTTP 400</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Invalid request</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path, <span class="digit">400</span>, Request::rtPut) == LIBMC_ERROR_INVALIDPARAM);</code>
+        <template>registerTest(&quot;WrongMethod&quot;, &quot;Reject non-GET requests for edge data&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.panel();
+    auto path = &quot;meshedges/&quot; + id;
+    assertTrue(f.error(path, 400, Request::rtPut) == LIBMC_ERROR_INVALIDPARAM);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SessionRequired" data-line="436" data-description="Require a valid user session for mesh edges" aria-labelledby="heading-SessionRequired">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>15 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>SessionRequired</div>
+          <h1 id="heading-SessionRequired">A valid mesh still needs a session</h1>
+          <p class="explain">The test makes a GET request for an existing panel with authorization disabled. The API must deny the request even when the caller knows the mesh UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>HTTP 403 · LIBMC_ERROR_SESSIONNOTAUTHORIZED</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Session check</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Session check — HTTP 403 · LIBMC_ERROR_SESSIONNOTAUTHORIZED">
+            <rect x="30" y="23" width="500" height="63" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="52" y="62" fill="#62ead1" font-size="20" text-anchor="start" class="mono">GET</text>
+            <text x="114" y="62" fill="#f2f8fc" font-size="18" text-anchor="start" class="mono">/api/meshedges/{uuid}</text>
+            <g class="step" style="--i:1">
+            <path d="M160 88 L160 119" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(160 119) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="42" y="129" width="236" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="163.65" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">No valid session</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M290 157 L353 157" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(353 157) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="367" y="129" width="150" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="442" y="164.35" fill="#ffbb6e" font-size="21" text-anchor="middle" class="">HTTP 403</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Access denied</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.error(path, <span class="digit">403</span>, Request::rtGet, false) == LIBMC_ERROR_SESSIONNOTAUTHORIZED);</code>
+        <template>registerTest(&quot;SessionRequired&quot;, &quot;Require a valid user session for mesh edges&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.panel();
+    auto path = &quot;meshedges/&quot; + id;
+    assertTrue(f.error(path, 403, Request::rtGet, false) == LIBMC_ERROR_SESSIONNOTAUTHORIZED);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="PanelBoundary" data-line="442" data-description="Return four open boundary edges without a flat diagonal or padding" aria-labelledby="heading-PanelBoundary">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>16 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>PanelBoundary</div>
+          <h1 id="heading-PanelBoundary">Only the perimeter remains</h1>
+          <p class="explain">The test compares the decoded edge set against all four sides of a flat panel. A missing side, an extra diagonal, a duplicate segment or a zero-length padding segment would fail the check.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Exactly AB, BC, CD and DA.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Panel perimeter</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Panel perimeter — Exactly AB, BC, CD and DA.">
+            <path d="M54 182h175v-132h-175Z" fill="#20445a" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <path d="M54 182 L229 50" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="54" cy="182" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="35" y="188" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">A</text>
+            <circle cx="229" cy="182" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="248" y="188" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">B</text>
+            <circle cx="229" cy="50" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="248" y="56" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">C</text>
+            <circle cx="54" cy="50" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="35" y="56" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">D</text>
+            <path d="M250 118 L307 118" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(307 118) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <g class="step" style="--i:2">
+            <path d="M332 182h175v-132h-175Z" fill="#20445a" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="332" cy="182" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="313" y="188" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">A</text>
+            <circle cx="507" cy="182" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="526" y="188" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">B</text>
+            <circle cx="507" cy="50" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="526" y="56" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">C</text>
+            <circle cx="332" cy="50" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="313" y="56" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">D</text>
+            </g>
+            <text x="141" y="214" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Two faces</text>
+            <text x="420" y="214" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Returned edges</text>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">AB   +   BC   +   CD   +   DA</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(segments(f.get(path)) == Segments({segment(a,b), segment(b,c), segment(c,d), segment(d,a)}));</code>
+        <template>registerTest(&quot;PanelBoundary&quot;, &quot;Return four open boundary edges without a flat diagonal or padding&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.panel();
+    auto path = &quot;meshedges/&quot; + id;
+    assertTrue(segments(f.get(path)) == Segments({segment(a,b), segment(b,c), segment(c,d), segment(d,a)}));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SolidEdges" data-line="448" data-description="Report six sharp edges for a tetrahedron" aria-labelledby="heading-SolidEdges">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; MeshEdgesAPI</b><span>17 / 17</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>SolidEdges</div>
+          <h1 id="heading-SolidEdges">A tetrahedron has six sharp edges</h1>
+          <p class="explain">The fixture builds four triangular faces around a closed solid. Each of its six edges belongs to two faces and passes the angle test. The decoder rejects duplicates and zero-length segments before the test counts the result.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Six distinct, nonzero segments.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Closed solid</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Closed solid — Six distinct, nonzero segments.">
+            <path d="M200 25L70 191L343 171Z" fill="#20445a" stroke="#80c6ff" stroke-width="3" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <path d="M200 143 L70 191" stroke="#80c6ff" stroke-width="3" fill="none" />
+            <path d="M200 143 L343 171" stroke="#80c6ff" stroke-width="3" fill="none" />
+            <g class="step" style="--i:1">
+            <path d="M200 143V25" fill="none" stroke="#62ead1" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="200" cy="25" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="200" cy="143" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <circle cx="70" cy="191" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="343" cy="171" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <g class="step" style="--i:2">
+            <text x="222" y="31" fill="#f2f8fc" font-size="16" text-anchor="start" class="mono">(0, 0, 4)</text>
+            <text x="221" y="137" fill="#f2f8fc" font-size="16" text-anchor="start" class="mono">(0, 0, 0)</text>
+            </g>
+            <rect x="372.5" y="88" width="147" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="446" y="115.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">6 edges</text>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">4 faces   ×   3 sides   ÷   2 faces per edge</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(segments(f.get(<span class="str">&quot;meshedges/&quot;</span> + id)).size() == <span class="digit">6</span>);</code>
+        <template>registerTest(&quot;SolidEdges&quot;, &quot;Report six sharp edges for a tetrahedron&quot;, mandatory, [this]() {
+    CVisualFixture f;
+    auto id = f.solid();
+    assertTrue(segments(f.get(&quot;meshedges/&quot; + id)).size() == 6);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 17</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">MeshEdgesAPI · 17 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_visualization.cpp" data-file="Implementation/UnitTest/amc_unittests_visualization.cpp" target="_blank" rel="noopener"></a>
+    <p title="04fa365bd990106382865174f54f85a27cba50fb · 3517e2b655e27225f83d1820b0161a33dce0f9c4">Source 04fa365bd990 · Git blob 3517e2b655e2</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

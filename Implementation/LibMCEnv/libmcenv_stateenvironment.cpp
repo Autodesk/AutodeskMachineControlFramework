@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "libmcenv_stateenvironment.hpp"
 #include "libmcenv_interfaceexception.hpp"
+#include "libmcenv_parametertype.hpp"
 
 #include "libmcenv_signalhandler.hpp"
 #include "libmcenv_signaltrigger.hpp"
@@ -567,22 +568,6 @@ std::string CStateEnvironment::GetParameterGroupParameterDescription(const std::
 }
 
 // Maps an internal parameter data type to the plugin-facing enum.
-static LibMCEnv::eParameterDataType parameterDataTypeToEnum(AMC::eParameterDataType eType)
-{
-	switch (eType) {
-		case AMC::eParameterDataType::String: return LibMCEnv::eParameterDataType::String;
-		case AMC::eParameterDataType::UUID: return LibMCEnv::eParameterDataType::UUID;
-		case AMC::eParameterDataType::Integer: return LibMCEnv::eParameterDataType::Integer;
-		case AMC::eParameterDataType::Double: return LibMCEnv::eParameterDataType::Double;
-		case AMC::eParameterDataType::Bool: return LibMCEnv::eParameterDataType::Bool;
-		case AMC::eParameterDataType::ScalarFunction: return LibMCEnv::eParameterDataType::ScalarFunction;
-		case AMC::eParameterDataType::Asset: return LibMCEnv::eParameterDataType::Asset;
-		case AMC::eParameterDataType::Enum: return LibMCEnv::eParameterDataType::Enum;
-		case AMC::eParameterDataType::UUIDList: return LibMCEnv::eParameterDataType::UUIDList;
-		default: return LibMCEnv::eParameterDataType::Unknown;
-	}
-}
-
 LibMCEnv::eParameterDataType CStateEnvironment::GetParameterGroupParameterType(const std::string& sParameterGroup, const std::string& sParameterName)
 {
 	if (!m_pParameterHandler->hasGroup(sParameterGroup))

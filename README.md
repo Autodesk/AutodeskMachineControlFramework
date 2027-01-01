@@ -465,6 +465,32 @@ Run focused checks from the build directory.
 ./Output/amc_unittest --group SignalIntegration --repeat 3 --shuffle 71101 --junit signals.xml
 ```
 
+### Advanced machine parameters and SDK data integrity
+
+Stage 7.12 adds 128 mandatory [native C++ cases](Implementation/UnitTest/amc_unittests_parameterintegrity.cpp). The fixtures use the state and UI SDKs with isolated SQLite storage. Scripted callbacks use a manual clock. Each group links to its offline presentation with one page per registered test.
+
+| Group | Cases | Owner | Behavior under test |
+| --- | ---: | --- | --- |
+| [EnumerationSDK](Tests/Presentations/EnumerationSDK.html) | 18 | API maintainers | Catalog metadata, option status, replacement chains and lookup errors |
+| [EnumParameterSDK](Tests/Presentations/EnumParameterSDK.html) | 16 | Control maintainers | Typed access, selection rules, warning severity and suppression per parameter path |
+| [ScalarFunctionSDK](Tests/Presentations/ScalarFunctionSDK.html) | 29 | Data maintainers | Calibration, interpolation, inverse evaluation, paired buffers and serialization |
+| [UUIDListParameterSDK](Tests/Presentations/UUIDListParameterSDK.html) | 18 | Data maintainers | Normalization, ordering, membership, declaration limits and snapshot ownership |
+| [AssetParameterSDK](Tests/Presentations/AssetParameterSDK.html) | 13 | Data maintainers | Configuration mapping, file class, schema ownership, payload and replacement |
+| [UIParameterBinding](Tests/Presentations/UIParameterBinding.html) | 22 | API maintainers | Operator input, bound declarations, posted values and validation errors |
+| [ParameterIntegration](Tests/Presentations/ParameterIntegration.html) | 12 | Control, data and API maintainers | Configuration activation, synchronization, UI handoff and scripted state transitions |
+
+A state plugin may restore a deprecated option and receive a warning. A bound form can retain that option only while it is the live selection. Retired keys require explicit resolution, including when a historical configuration is synchronized. A list returned by the SDK is a snapshot. Call the setter to apply edits.
+
+Run focused checks from the build directory.
+
+```sh
+./Output/amc_unittest --group ScalarFunctionSDK --test ShortY
+./Output/amc_unittest --group UIParameterBinding --test NewLegacy
+./Output/amc_unittest --group ParameterIntegration --repeat 3 --shuffle 71201 --junit parameters.xml
+```
+
+See the [investigation register](Documentation/Architectural-Weaknesses.md), [presentation creation guide](Tests/Presentations/CREATE_PRESENTATION.md) and [presentation audit guide](Tests/Presentations/SCAN_PRESENTATIONS.md).
+
 ### LibMC context tests
 
 The five mandatory groups use temporary SQLite databases and the native C++ runner. Building `amc_unittest` also builds `amc_unittest_context_plugin`, which supplies state callbacks and the MinimalSystem UI through the regular plugin loader. Keep the build tree in place when running these tests. They require no hardware or running server.
