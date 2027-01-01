@@ -266,6 +266,8 @@ namespace AMCUnitTest {
 			pAlert->GetAcknowledgementInformation(sAckUserUUID, sAckComment, sAckTime);
 			assertTrue(sAckUserUUID == sUserUUID, "Acknowledgement user UUID mismatch");
 			assertTrue(sAckComment == "User comment", "Acknowledgement comment mismatch");
+			assertTrue(sAckTime == "2025-01-01T12:30:00Z", "Acknowledgement time mismatch");
+			assertTrue(pAlert->GetTimestampUTC() == "2025-01-01T12:00:00Z", "Reading acknowledgement changed alert creation time");
 		}
 
 		void testRetrieveAlerts()

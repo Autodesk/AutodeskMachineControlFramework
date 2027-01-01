@@ -138,9 +138,8 @@ namespace AMC {
 	{
 		std::vector<AMC::PStateSignalSlot> slotList;
 		{
-			slotList.reserve(m_Slots.size());
-
 			std::lock_guard<std::mutex> lockGuard(m_SlotMutex);
+			slotList.reserve(m_Slots.size());
 			for (auto it = m_Slots.begin(); it != m_Slots.end(); it++) {
 				slotList.push_back(it->second);
 			}
@@ -436,9 +435,8 @@ namespace AMC {
 	{
 		std::vector<AMC::PStateSignalInstance> instances;
 		{
-			instances.reserve(m_Instances.size());
-
 			std::lock_guard<std::mutex> lockGuard(m_SignalInstanceMutex);
+			instances.reserve(m_Instances.size());
 			for (auto iIter : m_Instances)
 				instances.push_back(iIter.second);
 		}
@@ -453,9 +451,8 @@ namespace AMC {
 
 		std::vector<AMC::PStateSignalInstance> instances;
 		{
-			instances.reserve(m_Instances.size());
-
 			std::lock_guard<std::mutex> lockGuard(m_SignalInstanceMutex);
+			instances.reserve(m_Instances.size());
 			for (auto iIter : m_Instances)
 				instances.push_back(iIter.second);
 		}
@@ -469,9 +466,8 @@ namespace AMC {
 	{
 		std::vector<AMC::PStateSignalInstance> instances;
 		{
-			instances.reserve(m_Instances.size());
-
 			std::lock_guard<std::mutex> lockGuard(m_SignalInstanceMutex);
+			instances.reserve(m_Instances.size());
 			for (auto iIter : m_Instances)
 				instances.push_back(iIter.second);
 		}
@@ -505,6 +501,21 @@ namespace AMC {
 			throw ELibMCCustomException(LIBMC_ERROR_SIGNALNOTFOUND, "signal not found while getting result data JSON (" + sNormalizedUUID + ")");
 
 		return pSlot->getResultDataJSONInternal(sNormalizedUUID);
+	}
+
+	bool CStateSignalHandler::findQueuedSignal(const std::string& sSignalUUID, const std::string& sInstanceName,
+		uint64_t nTimestamp, std::string& sSignalName, std::string& sParameterData)
+	{
+		auto sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sSignalUUID);
+		auto pSlot = findSignalSlotOfMessage(sNormalizedUUID);
+		if (!pSlot || pSlot->getInstanceNameInternal() != sInstanceName)
+			return false;
+
+		if (!pSlot->getQueuedParametersInternal(sNormalizedUUID, nTimestamp, sParameterData))
+			return false;
+
+		sSignalName = pSlot->getNameInternal();
+		return true;
 	}
 
 	bool CStateSignalHandler::findSignalPropertiesByUUID(const std::string& sSignalUUID, std::string& sInstanceName, std::string& sSignalName, std::string& sParameterData)

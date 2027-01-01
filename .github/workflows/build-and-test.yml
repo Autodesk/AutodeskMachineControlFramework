@@ -1,18 +1,161 @@
 name: Build and Test
 
 on:
+  workflow_dispatch:
   push:
     branches: [ master, develop ]
   pull_request:
     branches: [ master, develop ]
 
 jobs:
+  client:
+    name: Client tests (${{ matrix.directory }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [tests, svelte]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Both test scripts use Node's built-in runner and local sources only.
+      - run: npm test
+        working-directory: Client/${{ matrix.directory }}
+        env:
+          NODE_OPTIONS: --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=client-tests.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-${{ matrix.directory }}
+          path: Client/${{ matrix.directory }}/client-tests.xml
+          if-no-files-found: error
+
+  integration:
+    name: Signal simulation and integration coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install build and coverage dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov python3
+      - name: Run isolated simulations and failure controls
+        run: DevTools/coverage_linux.sh --testdefinition Tests/signalloadtest.xml --testdefinition Tests/manufacturing.xml
+      - name: Check that the plugin and framework were instrumented
+        run: |
+          jq -e '.files["Tests/SignalLoadTest/mctest_signalloadtest.cpp"].lines.hit > 0 and
+                 .files["Tests/ManufacturingTest/mctest_manufacturingtest.cpp"].lines.hit > 0 and
+                 .files["Implementation/LibMC/libmc_mccontext.cpp"].lines.hit > 0' \
+            build_coverage/integration/coverage-summary.json
+      - name: Summarize integration coverage
+        if: always() && hashFiles('build_coverage/integration/coverage-summary.md') != ''
+        run: cat build_coverage/integration/coverage-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-report
+          path: build_coverage/integration
+          if-no-files-found: error
+
+  coverage-reach:
+    name: Compare unit and integration coverage
+    needs: [coverage, integration]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+          path: build_coverage/unit
+      - uses: actions/download-artifact@v4
+        with:
+          name: integration-report
+          path: build_coverage/integration
+      - name: Identify production files unique to each suite
+        run: |
+          python3 -B DevTools/coverage_reach.py build_coverage/unit/coverage-summary.json \
+            build_coverage/integration/coverage-summary.json build_coverage/comparison
+          cat build_coverage/comparison/reach.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reach
+          path: build_coverage/comparison
+          if-no-files-found: error
+
+  process-windows:
+    name: Native process tests (Windows)
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Configure Windows test build
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build_win64/Output/data, build_win64/Output/temp | Out-Null
+          git rev-parse --short HEAD | Set-Content -Encoding ascii build_win64/githash.txt
+          git rev-parse HEAD | Set-Content -Encoding ascii build_win64/longgithash.txt
+          git log -1 --format=%H -- Client/core Client/svelte | Set-Content -Encoding ascii build_win64/clientdirhash.txt
+          cmake -S . -B build_win64 -G "Visual Studio 17 2022" -A x64
+      - name: Build native tests and runtime libraries
+        run: cmake --build build_win64 --config Release --target amc_unittest libmc libmcdata -- /m:2 /p:CL_MPCount=2
+      - name: Run mandatory process groups
+        timeout-minutes: 10
+        working-directory: build_win64
+        shell: pwsh
+        run: |
+          $required = Get-Content ../DevTools/required_tests.txt
+          $failed = @()
+          New-Item -ItemType Directory -Force process-reports | Out-Null
+          foreach ($group in 'ProcessConfiguration','ProcessLifecycle','ProcessTermination','ProcessOutput','ProcessDirectoryIntegration','ExternalProcessing') {
+            $report = "process-reports/$group.xml"
+            ./Output/amc_unittest.exe --group $group --junit $report
+            if ($LASTEXITCODE -ne 0 -or !(Test-Path $report)) {
+              $failed += $group
+              continue
+            }
+            [xml]$xml = Get-Content -Raw $report
+            $expected = @($required | Where-Object { $_ -clike "unit/$group/*" })
+            $passed = @($xml.testsuite.testcase | Where-Object {
+              $_.category -ceq 'mandatory' -and !$_.SelectSingleNode('failure|error|skipped')
+            } | ForEach-Object { "unit/$($_.classname)/$($_.name)" })
+            if (!$expected.Count -or (Compare-Object $expected $passed -CaseSensitive)) {
+              $failed += $group
+            }
+          }
+          if ($failed.Count) { throw "Failed or incomplete process groups $($failed -join ', ')" }
+      - name: Upload Windows process reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-process-tests
+          path: build_win64/process-reports/*.xml
+          if-no-files-found: error
+
   build-and-test:
     runs-on: ubuntu-latest
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
     - name: Show current Git branch
       run: git branch --show-current
@@ -20,7 +163,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov
+        sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov unzip
 
     - name: Run pre-build script
       run: |
@@ -30,41 +173,202 @@ jobs:
       env:
         AMCF_CLIENT_ARTIFACT_URL: https://github.com/${{ github.repository }}/releases/download/client-artifacts
 
+    - name: Verify unit test runner exit codes and reporting
+      run: |
+        cmake --build build_linux64 --config Release --target amc_unittest_runner_fixture amc_runner_tests
+        build_linux64/Output/amc_runner_tests --unit --junit build_linux64/runner-tests.xml
+
+    - name: Upload runner checks
+      if: always() && hashFiles('build_linux64/runner-tests.xml') != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: unit-runner-tests
+        path: build_linux64/runner-tests.xml
+
     - name: Run unit tests
-      run: ./build_linux64/Output/amc_unittest
+      id: unit_tests
+      working-directory: build_linux64
+      run: ./Output/amc_unittest --junit unit-tests.xml
+
+    - name: Upload unit test results
+      if: always() && steps.unit_tests.outcome != 'skipped'
+      uses: actions/upload-artifact@v4
+      with:
+        name: unit-tests
+        path: build_linux64/unit-tests.xml
+        if-no-files-found: error
+
+    - name: Check discovery without starting hardware and run the packaged simulation
+      shell: bash
+      run: |
+        definitions=()
+        for file in Tests/*.xml; do definitions+=(--testdefinition "$file"); done
+        build_linux64/Output/amc_test --list "${definitions[@]}"
+        unzip -q build_linux64/Artifacts/devpackage_linux64.zip -d build_linux64/sdk
+        test -f build_linux64/sdk/PluginCpp/amc_test_support.hpp
+        cd build_linux64/sdk/Testing
+        ./amc_test --testdefinition signalloadtest.xml --testdefinition manufacturing.xml --junit sdk-tests.xml
+
+    - name: Upload SDK simulation results
+      if: always() && hashFiles('build_linux64/sdk/Testing/sdk-tests.xml') != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: sdk-tests
+        path: build_linux64/sdk/Testing/sdk-tests.xml
 
   coverage:
     runs-on: ubuntu-latest
-    needs: build-and-test
-    if: ${{ success() }}
+    outputs:
+      publishable: ${{ steps.public.outputs.eligible }}
+    permissions:
+      contents: read
+      actions: read
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov
+        sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev lcov python3
 
-    - name: Run pre-build script (hashes and baseline)
+    - name: Check file reach comparison
+      run: python3 -B DevTools/test_coverage_reach.py
+
+    - name: Check coverage reporting
       run: |
-        chmod +x ./build_clean_linux64.sh
-        ./build_clean_linux64.sh
-      shell: bash
+        python3 -B DevTools/test_coverage_summary.py
+        python3 -B DevTools/test_coverage_site.py
+        python3 -B DevTools/test_presentation_site.py
+        python3 -B DevTools/presentation_site.py
+        python3 -B DevTools/test_coverage_baseline.py
+        python3 -B DevTools/test_quality_checks.py
+
+    - name: Resolve the comparison revision
+      if: github.event_name != 'workflow_dispatch'
       env:
-        AMCF_CLIENT_ARTIFACT_URL: https://github.com/${{ github.repository }}/releases/download/client-artifacts
+        BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      run: |
+        if ! base=$(git merge-base HEAD "$BASE"); then
+          echo "::notice::No common merge base. Reporting absolute coverage only."
+          exit 0
+        fi
+        echo "COVERAGE_BASE=$base" >> "$GITHUB_ENV"
 
     - name: Run coverage (unit tests)
+      id: coverage_tests
+      run: ./coverage_linux.sh
+
+    - name: Compare with a successful push after coverage capture
+      if: github.event_name != 'workflow_dispatch' && env.COVERAGE_BASE != ''
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 -B DevTools/coverage_baseline.py build_coverage
+
+    - name: Verify repeatability in a second clean build
+      if: github.event_name == 'workflow_dispatch'
+      env:
+        BUILD_DIR: ${{ github.workspace }}/build_coverage/repeat
+        COVERAGE_BASELINE: ${{ github.workspace }}/build_coverage/coverage-summary.json
+        COVERAGE_VERIFY_REPEAT: '1'
+      run: ./coverage_linux.sh
+
+    - name: Publish coverage in the workflow summary
+      if: always() && steps.coverage_tests.outcome != 'skipped'
       run: |
-        chmod +x ./coverage_linux.sh
-        ./coverage_linux.sh
-      shell: bash
+        for report in build_coverage/coverage-summary.md build_coverage/repeat/coverage-summary.md; do
+          if [[ -f "$report" ]]; then
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        done
+
+    - name: Save coverage baseline
+      if: success() && github.event_name == 'push'
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-baseline
+        path: build_coverage/coverage-summary.json
+        if-no-files-found: error
+
+    - name: Upload instrumented unit test results
+      if: always() && steps.coverage_tests.outcome != 'skipped'
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-unit-tests
+        path: build_coverage/unit-tests.xml
+        if-no-files-found: error
 
     - name: Upload coverage report
+      if: always() && steps.coverage_tests.outcome != 'skipped'
       uses: actions/upload-artifact@v4
       with:
         name: coverage-report
         path: |
           build_coverage/coverage_html
-          build_coverage/coverage.info
+          build_coverage/*.info
+          build_coverage/coverage-summary.*
+          build_coverage/lcov.log
+          build_coverage/repeat/coverage-summary.*
+          build_coverage/repeat/unit-tests.xml
+          build_coverage/repeat/lcov.log
+
+    - name: Validate the public report on eligible runs
+      id: public
+      run: |
+        eligible=$(jq -r '.eligible | if type == "boolean" then . else error("Invalid eligibility") end' build_coverage/coverage-summary.json)
+        if [[ "$eligible" == "true" ]]; then
+          python3 -B DevTools/coverage_site.py --input build_coverage --output "$RUNNER_TEMP/preview" \
+            --revision "$GITHUB_SHA" --repository "$GITHUB_REPOSITORY"
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
+        fi
+
+  quality:
+    name: Test quality and reliability
+    outputs:
+      artifact: test-quality-${{ github.run_attempt }}
+    if: always() && !cancelled()
+    needs: [client, build-and-test, process-windows, integration, coverage, coverage-reach]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/reports
+      - name: Assess test outcomes, coverage and first attempts
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUALITY_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          export QUALITY_STARTED=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          python3 -B DevTools/test_quality.py "$RUNNER_TEMP/reports" "$RUNNER_TEMP/quality" --github
+      - name: Summarize quality findings
+        if: always() && !cancelled()
+        run: cat "$RUNNER_TEMP/quality/quality.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: test-quality-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/quality
+          if-no-files-found: error
+
+  pages:
+    needs: [build-and-test, coverage, quality]
+    if: github.ref == 'refs/heads/develop' && github.event_name != 'pull_request' && needs.coverage.outputs.publishable == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      quality-artifact: ${{ needs.quality.outputs.artifact }}

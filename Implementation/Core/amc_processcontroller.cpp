@@ -42,10 +42,10 @@ Abstract: This is a stub class definition of CWorkingFileProcess
 
 #include <vector>
 #include <algorithm>
-#include <functional>
+#include <iomanip>
+#include <sstream>
 #include <thread>
-#include <array>
-#include <cstring>
+#include <cerrno>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -56,166 +56,381 @@ Abstract: This is a stub class definition of CWorkingFileProcess
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-#include <sys/time.h>
+#include <signal.h>
 #include <fcntl.h>
-#include <poll.h>
+#include <sys/ioctl.h>
 #endif
 
 using namespace AMC;
 
 
-void processControllerStdoutCallback(CProcessController* pController, const std::string& output) {
-
-    if (pController == nullptr)
-        return;
-
-    std::string processed;
-    processed.reserve(output.size());
-
-    for (size_t i = 0; i < output.size(); ++i) {
-        if (output[i] == '\r') {
-
-            if (!processed.empty()) {
-                pController->printToStdOut(processed);
-                processed = "";
-            }
-        }
-        else if (output[i] == '\n') {
-            if (!processed.empty()) {
-                pController->printToStdOut(processed);
-                processed = "";
-            }
-        }
-        else {
-            processed += output[i];
-        }
-    }
-
-}
-
-void processControllerStderrCallback(CProcessController* pController, const std::string& output) {
-
-    if (pController == nullptr)
-        return;
-
-    std::string processed;
-    processed.reserve(output.size());
-
-    for (size_t i = 0; i < output.size(); ++i) {
-        if (output[i] == '\r') {
-            // skip carriage return
-            if (!processed.empty()) {
-                pController->printToStdOut(processed);
-                processed = "";
-            }
-        }
-        else if (output[i] == '\n') {
-            if (!processed.empty()) {
-                pController->printToStdOut(processed);
-                processed = "";
-            }
-        }
-        else {
-            processed += output[i];
-        }
-    }
-
-}
-
-
+namespace {
 #ifdef _WIN32
+	using Handle = std::unique_ptr<void, decltype(&CloseHandle)>;
 
-static void processControllerReadPipe(CProcessController* pController, HANDLE pipeHandle, std::function<void(CProcessController* pController, const std::string&)> callback)
-{
-    std::array<char, AMC_PROCESSCONTROLLER_PIPEREADBUFFER> readBufferUTF8;
-    DWORD bytesRead = 0;
+	struct CPipe {
+		Handle reader{ nullptr, CloseHandle };
+		Handle writer{ nullptr, CloseHandle };
 
-    while (true) {
-        bool bSuccess = ReadFile(pipeHandle, readBufferUTF8.data (), (DWORD) (readBufferUTF8.size () - 1), &bytesRead, nullptr);
-        if (!bSuccess || bytesRead == 0)
-            break;
+		CPipe()
+		{
+			SECURITY_ATTRIBUTES security = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
+			HANDLE readHandle, writeHandle;
+			if (!CreatePipe(&readHandle, &writeHandle, &security, 0))
+				throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTCREATEPROCESSPIPE);
+			reader.reset(readHandle);
+			writer.reset(writeHandle);
+			if (!SetHandleInformation(reader.get(), HANDLE_FLAG_INHERIT, 0))
+				throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTCREATEPROCESSPIPE);
+		}
 
-        if (bytesRead >= AMC_PROCESSCONTROLLER_PIPEREADBUFFER)
-            throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTREADPROCESSPIPE);
+		size_t available()
+		{
+			DWORD pending = 0;
+			if (!PeekNamedPipe(reader.get(), nullptr, 0, nullptr, &pending, nullptr)) {
+				if (GetLastError() == ERROR_BROKEN_PIPE)
+					return 0;
+				throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTREADPROCESSPIPE);
+			}
+			return pending;
+		}
 
-        readBufferUTF8.at (bytesRead) = '\0';
+		size_t read(char* buffer, size_t capacity)
+		{
+			DWORD count = 0;
+			if (!ReadFile(reader.get(), buffer, DWORD(capacity), &count, nullptr))
+				throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTREADPROCESSPIPE);
+			return count;
+		}
+	};
 
-        callback(pController, std::string (readBufferUTF8.data ()));
-    }
+	class CChildProcess {
+		Handle m_Process{ nullptr, CloseHandle };
+	public:
+		CPipe output, error;
+
+		CChildProcess(const std::string& path, const std::string& directory, const std::string& arguments,
+			const std::map<std::string, std::string>& variables)
+		{
+			auto executable = AMCCommon::CUtils::UTF8toUTF16(path);
+			auto cwd = AMCCommon::CUtils::UTF8toUTF16(directory);
+			auto command = L"\"" + executable + L"\" " + AMCCommon::CUtils::UTF8toUTF16(arguments);
+			std::wstring environment;
+			for (const auto& entry : variables)
+				environment += AMCCommon::CUtils::UTF8toUTF16(entry.first + "=" + entry.second) + L'\0';
+			environment += L'\0';
+
+			// Limit inheritance to this child's standard handles, including during concurrent launches.
+			SECURITY_ATTRIBUTES security = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
+			Handle input(CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &security,
+				OPEN_EXISTING, 0, nullptr), CloseHandle);
+			if (input.get() == INVALID_HANDLE_VALUE)
+				throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED);
+			HANDLE handles[] = { input.get(), output.writer.get(), error.writer.get() };
+			SIZE_T bytes = 0;
+			InitializeProcThreadAttributeList(nullptr, 1, 0, &bytes);
+			std::vector<unsigned char> storage(bytes);
+			auto list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(storage.data());
+			if (!InitializeProcThreadAttributeList(list, 1, 0, &bytes))
+				throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED);
+			std::unique_ptr<_PROC_THREAD_ATTRIBUTE_LIST, decltype(&DeleteProcThreadAttributeList)>
+				attributes(list, DeleteProcThreadAttributeList);
+			if (!UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles,
+				sizeof(handles), nullptr, nullptr))
+				throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED);
+
+			STARTUPINFOEXW startup = {};
+			startup.lpAttributeList = list;
+			startup.StartupInfo.cb = sizeof(startup);
+			startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+			startup.StartupInfo.hStdInput = input.get();
+			startup.StartupInfo.hStdOutput = output.writer.get();
+			startup.StartupInfo.hStdError = error.writer.get();
+			PROCESS_INFORMATION process = {};
+			if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, TRUE,
+				CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT,
+				environment.data(), cwd.c_str(), &startup.StartupInfo, &process))
+				throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED, std::to_string(GetLastError()));
+
+			m_Process.reset(process.hProcess);
+			CloseHandle(process.hThread);
+			output.writer.reset();
+			error.writer.reset();
+		}
+
+		bool finished(int32_t& exitCode)
+		{
+			auto result = WaitForSingleObject(m_Process.get(), 0);
+			if (result == WAIT_TIMEOUT)
+				return false;
+			DWORD code;
+			if (result != WAIT_OBJECT_0 || !GetExitCodeProcess(m_Process.get(), &code))
+				throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED);
+			exitCode = static_cast<int32_t>(code);
+			m_Process.reset();
+			return true;
+		}
+
+		void stop() noexcept
+		{
+			if (m_Process) {
+				TerminateProcess(m_Process.get(), 1);
+				WaitForSingleObject(m_Process.get(), INFINITE);
+				m_Process.reset();
+			}
+		}
+
+		~CChildProcess() { stop(); }
+	};
+#else
+	struct CPipe {
+		int reader, writer;
+
+		CPipe()
+		{
+			int ends[2];
+			if (pipe2(ends, O_CLOEXEC) != 0)
+				throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTCREATEPROCESSPIPE);
+			reader = ends[0];
+			writer = ends[1];
+		}
+
+		CPipe(const CPipe&) = delete;
+		CPipe& operator=(const CPipe&) = delete;
+
+		void closeWriter()
+		{
+			close(writer);
+			writer = -1;
+		}
+
+		~CPipe()
+		{
+			close(reader);
+			if (writer >= 0)
+				closeWriter();
+		}
+
+		size_t available()
+		{
+			int count = 0;
+			if (ioctl(reader, FIONREAD, &count) < 0)
+				throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTREADPROCESSPIPE);
+			return size_t(count);
+		}
+
+		size_t read(char* buffer, size_t capacity)
+		{
+			ssize_t count;
+			do {
+				count = ::read(reader, buffer, capacity);
+			} while (count < 0 && errno == EINTR);
+			if (count < 0)
+				throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTREADPROCESSPIPE);
+			return size_t(count);
+		}
+	};
+
+	class CChildProcess {
+		pid_t m_PID = -1;
+
+		pid_t wait(int& status, int flags) noexcept
+		{
+			pid_t result;
+			do {
+				result = waitpid(m_PID, &status, flags);
+			} while (result < 0 && errno == EINTR);
+			if (result != 0)
+				m_PID = -1;
+			return result;
+		}
+	public:
+		CPipe output, error;
+
+		CChildProcess(const std::string& path, const std::string& directory, const std::string& arguments,
+			const std::map<std::string, std::string>& variables)
+		{
+			std::vector<std::string> tokens{ path }, environment;
+			std::istringstream input(arguments);
+			std::string token;
+			while (input >> std::quoted(token))
+				tokens.push_back(token);
+			for (const auto& entry : variables)
+				environment.push_back(entry.first + "=" + entry.second);
+
+			std::vector<char*> argv, envp;
+			for (auto& arg : tokens)
+				argv.push_back(arg.data());
+			argv.push_back(nullptr);
+			for (auto& entry : environment)
+				envp.push_back(entry.data());
+			envp.push_back(nullptr);
+
+			// A successful exec closes the startup pipe. A failed exec is distinct from exit 127.
+			CPipe startup;
+			m_PID = fork();
+			if (m_PID < 0)
+				throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED, "fork");
+			if (m_PID == 0) {
+				// No allocations, locks or logging between fork and exec.
+				if (dup2(output.writer, STDOUT_FILENO) >= 0 && dup2(error.writer, STDERR_FILENO) >= 0 &&
+					chdir(directory.c_str()) == 0)
+					execve(path.c_str(), argv.data(), envp.data());
+				const int failure = errno;
+				while (write(startup.writer, &failure, sizeof(failure)) < 0 && errno == EINTR) {}
+				_exit(127);
+			}
+			startup.closeWriter();
+			output.closeWriter();
+			error.closeWriter();
+			int failure = 0;
+			ssize_t count;
+			do {
+				count = ::read(startup.reader, &failure, sizeof(failure));
+			} while (count < 0 && errno == EINTR);
+			if (count != 0) {
+				stop();
+				throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED, std::to_string(failure));
+			}
+		}
+
+		bool finished(int32_t& exitCode)
+		{
+			int status = 0;
+			auto result = wait(status, WNOHANG);
+			if (result < 0)
+				throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED, "waitpid");
+			if (!result)
+				return false;
+			exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+			return true;
+		}
+
+		void stop() noexcept
+		{
+			if (m_PID <= 0)
+				return;
+			int status = 0;
+			kill(m_PID, SIGTERM);
+			for (int i = 0; i < 20; ++i) {
+				if (wait(status, WNOHANG) != 0)
+					return;
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			}
+			kill(m_PID, SIGKILL);
+			wait(status, 0);
+		}
+
+		~CChildProcess() { stop(); }
+	};
+#endif
+
+	// Keep incomplete lines across reads, independently for each stream.
+	class CProcessOutput {
+		CProcessController& m_Controller;
+		void (CProcessController::*m_Emit)(const std::string&);
+		std::string m_Line;
+	public:
+		CProcessOutput(CProcessController& controller, void (CProcessController::*emit)(const std::string&))
+			: m_Controller(controller), m_Emit(emit) {}
+
+		void flush()
+		{
+			if (!m_Line.empty()) {
+				(m_Controller.*m_Emit)(m_Line);
+				m_Line.clear();
+			}
+		}
+
+		size_t consume(CPipe& pipe, size_t pending)
+		{
+			char data[AMC_PROCESSCONTROLLER_PIPEREADBUFFER];
+			if (!pending)
+				return 0;
+			size_t count = pipe.read(data, std::min(pending, sizeof(data)));
+			for (size_t i = 0; i < count; ++i) {
+				if (data[i] == '\r' || data[i] == '\n')
+					flush();
+				else
+					m_Line += data[i];
+			}
+			return count;
+		}
+
+		void drain(CPipe& pipe)
+		{
+			size_t pending = pipe.available();
+			while (pending) {
+				size_t count = consume(pipe, pending);
+				if (!count)
+					break;
+				pending -= count;
+			}
+			flush();
+		}
+	};
+
+	std::string directoryPath(WProcessDirectory directory)
+	{
+		auto instance = directory.lock();
+		if (!instance)
+			throw ELibMCInterfaceException(LIBMC_ERROR_WORKINGDIRECTORYCEASEDTOEXIST);
+		if (!instance->isActive())
+			throw ELibMCInterfaceException(LIBMC_ERROR_WORKINGDIRECTORYHASBEENCLEANED);
+		auto path = instance->getWorkingDirectory();
+		if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(path))
+			throw ELibMCInterfaceException(LIBMC_ERROR_WORKINGDIRECTORYNOTFOUND, path);
+		return path;
+	}
 }
 
-
-
-
-#endif // _WIN32
-
-CProcessController::CProcessController(const std::string& sAbsoluteExecutableName, WProcessDirectory pExecutableDirectory, AMCCommon::PChrono pGlobalChrono, AMC::PLogger pLogger)
-	: m_sAbsoluteExecutableName (sAbsoluteExecutableName),
-	m_nSystemStartTime(0),
-	m_pGlobalChrono (pGlobalChrono),
-	m_Status(eProcessControllerStatus::ProcessNotStarted),
-    m_bTerminateThread (false),
-    m_pLogger (pLogger),
-    m_nExitCode (0),
-    m_nTimeoutInMs (0),
-    m_bVerboseLogging (false)
-
-
+CProcessController::CProcessController(const std::string& sAbsoluteExecutableName, WProcessDirectory pExecutableDirectory,
+	AMCCommon::PChrono pGlobalChrono, AMC::PLogger pLogger)
+	: m_sAbsoluteExecutableName(sAbsoluteExecutableName), m_pExecutableDirectory(pExecutableDirectory),
+	m_pWorkingDirectory(pExecutableDirectory), m_sProcessSubsystemName("process"),
+	m_Status(eProcessControllerStatus::ProcessNotStarted), m_bVerboseLogging(false),
+	m_bTerminateThread(false), m_nExitCode(0), m_pLogger(pLogger)
 {
-	if (pGlobalChrono.get() == nullptr)
+	if (!pGlobalChrono || !pLogger)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-    if (pLogger.get() == nullptr)
-        throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-
-
-	m_nSystemStartTime = pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
-    m_pExecutableDirectory = pExecutableDirectory;
-    m_pWorkingDirectory = pExecutableDirectory;
-    m_sProcessSubsystemName = "process";
-
 }
 
 CProcessController::~CProcessController()
 {
-
+	terminateProcess();
 }
-
 
 eProcessControllerStatus CProcessController::getStatus()
 {
 	return m_Status;
 }
 
-
-
 uint64_t CProcessController::getRunTimeInMilliseconds()
 {
-    return getRunTimeInMicroseconds() / 1000ULL;
+	return getRunTimeInMicroseconds() / 1000ULL;
 }
 
 uint64_t CProcessController::getRunTimeInMicroseconds()
 {
-    uint64_t nCurrentTime = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
-    if (nCurrentTime < m_nSystemStartTime)
-        throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSCONTROLTIMEISINVALID);
-
-    uint64_t nRunTimeInMicroseconds = nCurrentTime - m_nSystemStartTime;
-    return nRunTimeInMicroseconds;
-
+	std::lock_guard<std::mutex> lock(m_TimeMutex);
+	if (m_Status == eProcessControllerStatus::ProcessNotStarted)
+		return 0;
+	auto end = m_Status == eProcessControllerStatus::ProcessStarted ? std::chrono::steady_clock::now() : m_EndTime;
+	return std::chrono::duration_cast<std::chrono::microseconds>(end - m_StartTime).count();
 }
-
 
 void CProcessController::setWorkingDirectory(WProcessDirectory pDirectory)
 {
-
-   
-    m_pWorkingDirectory = pDirectory;
-
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
+	if (m_Status != eProcessControllerStatus::ProcessNotStarted)
+		throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSHASALREADYBEENSTARTED);
+	directoryPath(pDirectory);
+	m_pWorkingDirectory = pDirectory;
 }
-
 
 void CProcessController::addEnvironmentVariable(const std::string & sVariableName, const std::string & sValue)
 {
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
 	if (m_EnvironmentVariables.size () >= AMC_PROCESSCONTROLLER_MAXVARIABLECOUNT)
 		throw ELibMCInterfaceException(LIBMC_ERROR_REACHEDENVIRONMENTVARIABLELIMIT, sVariableName);
 
@@ -235,12 +450,14 @@ void CProcessController::addEnvironmentVariable(const std::string & sVariableNam
 
 bool CProcessController::environmentVariableExists(const std::string & sVariableName)
 {
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
 	auto iIter = m_EnvironmentVariables.find(sVariableName);
 	return (iIter != m_EnvironmentVariables.end());
 }
 
 void CProcessController::removeEnvironmentVariable(const std::string & sVariableName)
 {
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
     if (m_Status != eProcessControllerStatus::ProcessNotStarted)
         throw ELibMCInterfaceException(LIBMC_ERROR_ENVIRONMENTVARIABLECHANGEAFTERSTART, sVariableName);
 
@@ -252,11 +469,13 @@ void CProcessController::removeEnvironmentVariable(const std::string & sVariable
 
 uint32_t CProcessController::getEnvironmentVariableCount()
 {
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
 	return (uint32_t)m_EnvironmentVariableKeys.size();
 }
 
 void CProcessController::getEnvironmentVariableByIndex(const uint32_t nVariableIndex, std::string & sVariableName, std::string & sValue)
 {
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
 	if ((size_t)nVariableIndex >= m_EnvironmentVariableKeys.size())
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDENVIRONMENTVARIABLEINDEX, std::to_string (nVariableIndex) + "/" + std::to_string (m_EnvironmentVariableKeys.size()));
 
@@ -273,6 +492,7 @@ void CProcessController::getEnvironmentVariableByIndex(const uint32_t nVariableI
 
 void CProcessController::clearEnvironmentVariables()
 {
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
     if (m_Status != eProcessControllerStatus::ProcessNotStarted)
         throw ELibMCInterfaceException(LIBMC_ERROR_ENVIRONMENTVARIABLECHANGEAFTERSTART);
 
@@ -281,370 +501,86 @@ void CProcessController::clearEnvironmentVariables()
 }
 
 
-void CProcessController::startProcess(const std::string & sArgumentString, uint32_t nTimeOutInMs)
+void CProcessController::startProcess(const std::string& sArgumentString, uint32_t nTimeOutInMs)
 {
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
+	if (m_Status != eProcessControllerStatus::ProcessNotStarted)
+		throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSHASALREADYBEENSTARTED);
 
-    if (m_Status != eProcessControllerStatus::ProcessNotStarted)
-        throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSHASALREADYBEENSTARTED);
+	directoryPath(m_pExecutableDirectory);
+	auto directory = directoryPath(m_pWorkingDirectory);
+	if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(m_sAbsoluteExecutableName))
+		throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSEXECUTABLENOTFOUND, m_sAbsoluteExecutableName);
 
-    m_sArgumentString = sArgumentString;
-    m_nTimeoutInMs = nTimeOutInMs;
-
-    m_Status = eProcessControllerStatus::ProcessStarted;
-
-#ifdef _WIN32
-    m_Thread = std::make_unique<std::thread> (&CProcessController::processControllerRunProcessWinAPI, this);
-#else 
-    m_Thread = std::make_unique<std::thread>(&CProcessController::processControllerRunProcessLinux, this);
-#endif // _WIN32
-
+	std::lock_guard<std::mutex> timeLock(m_TimeMutex);
+	m_StartTime = std::chrono::steady_clock::now();
+	m_Status = eProcessControllerStatus::ProcessStarted;
+	try {
+		m_Thread = std::thread(&CProcessController::runProcess, this, directory, sArgumentString, nTimeOutInMs);
+	}
+	catch (...) {
+		m_Status = eProcessControllerStatus::ProcessNotStarted;
+		throw;
+	}
 }
 
 void CProcessController::terminateProcess()
 {
-    m_bTerminateThread = true;
-
-    if (m_Thread.get() != nullptr) {
-        if (m_Thread->joinable()) {
-            m_Thread->join();
-            m_Thread.reset();
-        }
-    }
-
-    m_Status = eProcessControllerStatus::ProcessTerminated;
+	std::lock_guard<std::mutex> lock(m_ControlMutex);
+	if (m_Thread.joinable()) {
+		m_bTerminateThread = true;
+		m_Thread.join();
+	}
 }
 
-
-void CProcessController::processControllerRunProcessWinAPI ()
+void CProcessController::runProcess(std::string directory, std::string arguments, uint32_t timeout)
 {
+	auto status = eProcessControllerStatus::ProcessTerminated;
+	int32_t exitCode = -1;
+	try {
+		CChildProcess child(m_sAbsoluteExecutableName, directory, arguments, m_EnvironmentVariables);
+		CProcessOutput output(*this, &CProcessController::printToStdOut);
+		CProcessOutput error(*this, &CProcessController::printToStdErr);
 
-#ifdef _WIN32
-    try {
+		// Read one block per stream per iteration so neither can starve the other or the deadline.
+		while (true) {
+			if (child.finished(exitCode)) {
+				status = eProcessControllerStatus::ProcessFinished;
+				break;
+			}
+			if (m_bTerminateThread || (timeout && getRunTimeInMilliseconds() >= timeout)) {
+				if (!m_bTerminateThread)
+					status = eProcessControllerStatus::ProcessTimedOut;
+				child.stop();
+				break;
+			}
+			auto readOutput = output.consume(child.output, child.output.available());
+			auto readError = error.consume(child.error, child.error.available());
+			if (!readOutput && !readError)
+				std::this_thread::sleep_for(std::chrono::milliseconds(2));
+		}
 
-        auto pExecutableDirectoryInstance = m_pExecutableDirectory.lock();
-        if (pExecutableDirectoryInstance.get() == nullptr)
-            throw ELibMCInterfaceException(LIBMC_ERROR_WORKINGDIRECTORYCEASEDTOEXIST);
+		// Drain pending bytes without waiting for EOF from any descendant holding a pipe.
+		output.drain(child.output);
+		error.drain(child.error);
+		if (status == eProcessControllerStatus::ProcessTimedOut)
+			m_pLogger->logMessage("Process timed out after " + std::to_string(timeout) + " milliseconds.",
+				m_sProcessSubsystemName, eLogLevel::FatalError);
+	}
+	catch (...) {
+		// No exception may escape the worker, including a failure of the logger itself.
+		try {
+			m_pLogger->logMessage("Failed to start or monitor process " + m_sAbsoluteExecutableName,
+				m_sProcessSubsystemName, eLogLevel::CriticalError);
+		}
+		catch (...) {}
+	}
 
-        std::string sWorkingDirectory = pExecutableDirectoryInstance->getWorkingDirectory();
-
-        if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(m_sAbsoluteExecutableName))
-            throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSEXECUTABLENOTFOUND, m_sAbsoluteExecutableName);
-        if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sWorkingDirectory))
-            throw ELibMCInterfaceException(LIBMC_ERROR_WORKINGDIRECTORYNOTFOUND, m_sAbsoluteExecutableName);
-
-        std::wstring sExecutablePathW = AMCCommon::CUtils::UTF8toUTF16(m_sAbsoluteExecutableName);
-        std::wstring sWorkingDirectoryW = AMCCommon::CUtils::UTF8toUTF16(sWorkingDirectory);
-        std::wstring sArgumentStringW = AMCCommon::CUtils::UTF8toUTF16(m_sArgumentString);
-
-        SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE };
-        HANDLE hStdOutRead = 0;
-        HANDLE hStdOutWrite = 0;
-        HANDLE hStdErrRead = 0;
-        HANDLE hStdErrWrite = 0;
-
-        uint64_t nStartTime = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
-
-        try {
-
-            if (!CreatePipe(&hStdOutRead, &hStdOutWrite, &sa, 0))
-                throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTCREATEPROCESSPIPE, "stdout");
-
-            if (!CreatePipe(&hStdErrRead, &hStdErrWrite, &sa, 0))
-                throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTCREATEPROCESSPIPE, "stderr");
-
-            SetHandleInformation(hStdOutRead, HANDLE_FLAG_INHERIT, 0);
-            SetHandleInformation(hStdErrRead, HANDLE_FLAG_INHERIT, 0);
-
-            STARTUPINFOW si = {};
-            PROCESS_INFORMATION pi = {};
-            si.cb = sizeof(si);
-            si.dwFlags |= STARTF_USESTDHANDLES;
-            si.hStdOutput = hStdOutWrite;
-            si.hStdError = hStdErrWrite;
-            si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
-
-            // Environment block
-            std::wstring sEnvironmentBlockW;
-            for (auto iEnvironmentVarIter : m_EnvironmentVariables) {
-                std::string sEnvironmentVariable = iEnvironmentVarIter.first + "=" + iEnvironmentVarIter.second;
-                std::wstring sEnvironmentVariableW = AMCCommon::CUtils::UTF8toUTF16(sEnvironmentVariable);
-                sEnvironmentBlockW += sEnvironmentVariableW + L'\0';
-            }
-            sEnvironmentBlockW += L'\0';
-
-            std::wstring commandLine = L"\"" + sExecutablePathW + L"\" " + sArgumentStringW;
-
-            // Must be mutable
-            std::vector<wchar_t> cmdBuffer(commandLine.begin(), commandLine.end());
-            cmdBuffer.push_back(L'\0');
-
-            // Must be mutable
-            std::vector<wchar_t> environmentBuffer(sEnvironmentBlockW.begin(), sEnvironmentBlockW.end());
-            environmentBuffer.push_back(L'\0');
-
-
-            BOOL bSuccess = CreateProcessW(
-                sExecutablePathW.c_str(),
-                cmdBuffer.data(),
-                nullptr,
-                nullptr,
-                TRUE,
-                CREATE_UNICODE_ENVIRONMENT,
-                (LPVOID)environmentBuffer.data(),
-                sWorkingDirectoryW.c_str(),
-                &si,
-                &pi
-            );
-
-            CloseHandle(hStdOutWrite);
-            hStdOutWrite = 0;
-
-            CloseHandle(hStdErrWrite);
-            hStdErrWrite = 0;
-
-            if (!bSuccess) {
-                throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED, std::to_string(GetLastError()));
-            }
-
-            bool bTerminated = false;
-
-            std::thread stdoutThread(processControllerReadPipe, this, hStdOutRead, processControllerStdoutCallback);
-            std::thread stderrThread(processControllerReadPipe, this, hStdErrRead, processControllerStderrCallback);
-
-
-            while (true) {
-
-                uint64_t nCurrentTime = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
-                if (m_nTimeoutInMs > 0) {
-                    uint64_t elapsedMs = (nCurrentTime - nStartTime) / 1000;
-                    if (elapsedMs > m_nTimeoutInMs) {
-                        m_pLogger->logMessage ("Process timed out after " + std::to_string(m_nTimeoutInMs) + " milliseconds. Terminating.", "process", AMC::eLogLevel::FatalError);
-
-                        TerminateProcess(pi.hProcess, 1);
-                        m_Status = eProcessControllerStatus::ProcessTimedOut;
-                        break;
-                    }
-                }
-
-                DWORD waitResult = WaitForSingleObject(pi.hProcess, 100); // 100ms polling
-
-                if (waitResult == WAIT_OBJECT_0) {
-                    break; // Process exited normally
-                }
-
-                if (m_bTerminateThread) {
-                    TerminateProcess(pi.hProcess, 1);
-                    bTerminated = true;
-                    break;
-                }
-
-                Sleep(10); // Reduce CPU usage slightly
-            }
-
-            DWORD exitCode = 0;
-            if (GetExitCodeProcess(pi.hProcess, &exitCode)) {
-                m_nExitCode = static_cast<int>(exitCode);
-            }
-            else {
-                m_nExitCode = -1; // or special error value
-            }
-
-            stdoutThread.join();
-            stderrThread.join();
-
-            CloseHandle(hStdOutRead);
-            hStdOutRead = 0;
-
-            CloseHandle(hStdErrRead);
-            hStdErrRead = 0;
-
-            CloseHandle(pi.hProcess);
-            CloseHandle(pi.hThread);
-
-            if (m_Status == eProcessControllerStatus::ProcessStarted) {
-                m_Status = eProcessControllerStatus::ProcessFinished;
-            }
-
-
-        }
-        catch (std::exception &)
-        {
-            if (hStdOutRead != nullptr)
-                CloseHandle(hStdOutRead);
-
-            if (hStdOutWrite != nullptr)
-                CloseHandle(hStdOutWrite);
-
-            if (hStdErrRead != nullptr)
-                CloseHandle(hStdErrRead);
-
-            if (hStdErrWrite != nullptr)
-                CloseHandle(hStdErrWrite);
-
-            m_Status = eProcessControllerStatus::ProcessTerminated;
-
-        }
-    }
-    catch (std::exception &) {
-        m_Status = eProcessControllerStatus::ProcessTerminated;
-    }
-#else
-    throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSHANDLINGNOTIMPLEMENTEDONPLATFORM);
-#endif //_WIN32
-
+	std::lock_guard<std::mutex> lock(m_TimeMutex);
+	m_EndTime = std::chrono::steady_clock::now();
+	m_nExitCode = exitCode;
+	m_Status = status;
 }
-
-void CProcessController::processControllerRunProcessLinux() {
-#ifndef _WIN32
-
-    auto pExecutableDirectoryInstance = m_pExecutableDirectory.lock();
-    if (pExecutableDirectoryInstance.get() == nullptr)
-        throw ELibMCInterfaceException(LIBMC_ERROR_WORKINGDIRECTORYCEASEDTOEXIST);
-
-    std::string sWorkingDirectory = pExecutableDirectoryInstance->getWorkingDirectory();
-
-    if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(m_sAbsoluteExecutableName))
-        throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSEXECUTABLENOTFOUND, m_sAbsoluteExecutableName);
-    if (!AMCCommon::CUtils::fileOrPathExistsOnDisk(sWorkingDirectory))
-        throw ELibMCInterfaceException(LIBMC_ERROR_WORKINGDIRECTORYNOTFOUND, m_sAbsoluteExecutableName);
-
-
-    int stdoutPipe[2];
-    int stderrPipe[2];
-
-    if (pipe(stdoutPipe) != 0)
-        throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTCREATEPROCESSPIPE, "stdout");
-
-    if (pipe(stderrPipe) != 0)
-        throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTCREATEPROCESSPIPE, "stderr");
-
-    pid_t pid = fork();
-    if (pid < 0) {
-        throw ELibMCInterfaceException(LIBMC_ERROR_CREATEPROCESSFAILED, "fork failed");
-    }
-
-    if (pid == 0) {
-        // Child process
-        dup2(stdoutPipe[1], STDOUT_FILENO);
-        dup2(stderrPipe[1], STDERR_FILENO);
-
-        close(stdoutPipe[0]);
-        close(stdoutPipe[1]);
-        close(stderrPipe[0]);
-        close(stderrPipe[1]);
-
-        // Set working directory
-        if (chdir(sWorkingDirectory.c_str()) != 0) {
-            _exit(127);
-        }
-
-        // Build arguments
-        std::vector<std::string> args = { m_sAbsoluteExecutableName };
-        if (!m_sArgumentString.empty()) {
-            std::istringstream iss(m_sArgumentString);
-            std::string token;
-            while (iss >> std::quoted(token))
-                args.push_back(token);
-        }
-
-        std::vector<char*> argv;
-        for (auto& arg : args)
-            argv.push_back(const_cast<char*>(arg.c_str()));
-        argv.push_back(nullptr);
-
-        // Build environment
-        std::vector<std::string> envStrings;
-        for (auto& [key, value] : m_EnvironmentVariables)
-            envStrings.push_back(key + "=" + value);
-        std::vector<char*> envp;
-        for (auto& env : envStrings)
-            envp.push_back(const_cast<char*>(env.c_str()));
-        envp.push_back(nullptr);
-
-        execve(m_sAbsoluteExecutableName.c_str(), argv.data(), envp.data());
-        _exit(127); // execve failed
-    }
-
-    // Parent process
-    close(stdoutPipe[1]);
-    close(stderrPipe[1]);
-
-    int stdoutFd = stdoutPipe[0];
-    int stderrFd = stderrPipe[0];
-
-    std::array<char, AMC_PROCESSCONTROLLER_PIPEREADBUFFER> buffer;
-    bool processRunning = true;
-    uint64_t nStartTime = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
-
-    while (processRunning) {
-        struct pollfd fds[2];
-        fds[0].fd = stdoutFd;
-        fds[0].events = POLLIN;
-        fds[1].fd = stderrFd;
-        fds[1].events = POLLIN;
-
-        int ret = poll(fds, 2, 100); // 100 ms timeout
-        if (ret > 0) {
-            for (int i = 0; i < 2; ++i) {
-                if (fds[i].revents & POLLIN) {
-                    ssize_t count = read(fds[i].fd, buffer.data(), buffer.size() - 1);
-                    if (count > 0) {
-                        buffer[count] = '\0';
-                        std::string output(buffer.data());
-                        if (i == 0)
-                            processControllerStdoutCallback(this, output);
-                        else
-                            processControllerStderrCallback(this, output);
-                    }
-                }
-            }
-        }
-
-        // Check timeout
-        if (m_nTimeoutInMs > 0) {
-            uint64_t nCurrentTime = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
-            if ((nCurrentTime - nStartTime) / 1000 > m_nTimeoutInMs) {
-                m_pLogger->logMessage("Process timed out after " + std::to_string(m_nTimeoutInMs) + " milliseconds. Terminating.", "process", AMC::eLogLevel::FatalError);
-                kill(pid, SIGKILL);
-                m_Status = eProcessControllerStatus::ProcessTimedOut;
-                processRunning = false;
-            }
-        }
-
-        // Check termination
-        if (m_bTerminateThread) {
-            kill(pid, SIGTERM);
-            m_Status = eProcessControllerStatus::ProcessTerminated;
-            processRunning = false;
-        }
-
-        // Check if child exited
-        int status = 0;
-        pid_t result = waitpid(pid, &status, WNOHANG);
-        if (result > 0) {
-            if (WIFEXITED(status)) {
-                m_nExitCode = WEXITSTATUS(status);
-            }
-            else {
-                m_nExitCode = -1;
-            }
-            processRunning = false;
-        }
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-
-    close(stdoutFd);
-    close(stderrFd);
-
-    if (m_Status == eProcessControllerStatus::ProcessStarted)
-        m_Status = eProcessControllerStatus::ProcessFinished;
-
-#else
-    throw ELibMCInterfaceException(LIBMC_ERROR_PROCESSHANDLINGNOTIMPLEMENTEDONPLATFORM);
-#endif
-}
-
 
 int32_t CProcessController::getExitCode()
 {
@@ -654,20 +590,27 @@ int32_t CProcessController::getExitCode()
 
 void CProcessController::printToStdOut(const std::string& sLine)
 {
-	m_StdOutBuffer.push_back(sLine);
+	{
+		std::lock_guard<std::mutex> lock(m_OutputMutex);
+		m_StdOutBuffer.push_back(sLine);
+	}
     if (m_bVerboseLogging)
         m_pLogger->logMessage(sLine, m_sProcessSubsystemName, AMC::eLogLevel::Message);
 }
 
 void CProcessController::printToStdErr(const std::string& sLine)
 {
-	m_StdErrBuffer.push_back(sLine);
+	{
+		std::lock_guard<std::mutex> lock(m_OutputMutex);
+		m_StdErrBuffer.push_back(sLine);
+	}
     if (m_bVerboseLogging)
         m_pLogger->logMessage(sLine, m_sProcessSubsystemName, AMC::eLogLevel::Warning);
 }
 
 void CProcessController::clearOutputBuffers()
 {
+	std::lock_guard<std::mutex> lock(m_OutputMutex);
 	m_StdOutBuffer.clear();
 	m_StdErrBuffer.clear();
 }

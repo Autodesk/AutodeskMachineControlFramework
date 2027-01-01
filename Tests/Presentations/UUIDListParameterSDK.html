@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="UUIDListParameterSDK">
+<meta name="amcf-group-title" content="UUID list parameters">
+<meta name="amcf-group-summary" content="How part selections preserve order, normalize IDs, enforce limits and keep edits independent.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp">
+<meta name="amcf-source-commit" content="771cb3b125d343c5486ae5c2f4bb3781d35c882e">
+<meta name="amcf-source-blob" content="c2552b73239902c5ddb310d531c2a5dd5419a782">
+<meta name="amcf-source-state" content="committed">
+<title>UUIDListParameterSDK · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand a{color:var(--accent);text-decoration:none}
+.brand a:hover{text-decoration:underline}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">UUIDListParameterSDK</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Ordered" data-line="663" data-description="Preserve the order of selected parts" aria-labelledby="heading-Ordered">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>01 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Ordered</div>
+          <h1 id="heading-Ordered">Preserve the order of selected parts</h1>
+          <p class="explain">The operator chooses B before A. The parameter is declared ordered, so persisting and reloading the list must preserve the selection sequence.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first UUID is B and the second is A.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The first UUID is B and the second is A.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">B then A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">store</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">B then A</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetUUID(<span class="digit">0</span>) == f.b &amp;&amp; items-&gt;GetUUID(<span class="digit">1</span>) == f.a);</code>
+        <template>registerTest(&quot;Ordered&quot;, &quot;Preserve the order of selected parts&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.store({f.b, f.a});
+    auto items = f.parts();
+    assertTrue(items-&gt;GetUUID(0) == f.b &amp;&amp; items-&gt;GetUUID(1) == f.a);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="EmptyDefault" data-line="669" data-description="Read an empty selection" aria-labelledby="heading-EmptyDefault">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>02 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>EmptyDefault</div>
+          <h1 id="heading-EmptyDefault">Read an empty selection</h1>
+          <p class="explain">No parts have been selected on a new job. Read the typed list and check its canonical representation before the first write.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The count is zero and JSON is an empty array.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The count is zero and JSON is an empty array.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">new job</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">parts</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">[ ]</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetCount() == <span class="digit">0</span> &amp;&amp; items-&gt;ToJSON() == <span class="str">&quot;[]&quot;</span>);</code>
+        <template>registerTest(&quot;EmptyDefault&quot;, &quot;Read an empty selection&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto items = f.parts();
+    assertTrue(items-&gt;GetCount() == 0 &amp;&amp; items-&gt;ToJSON() == &quot;[]&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Normalize" data-line="674" data-description="Normalize UUID spelling" aria-labelledby="heading-Normalize">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>03 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>Normalize</div>
+          <h1 id="heading-Normalize">Normalize UUID spelling</h1>
+          <p class="explain">Add an uppercase identifier. Read the first element and query membership using both spellings to check that storage and search agree.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stored UUID is lowercase and both searches succeed.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The stored UUID is lowercase and both searches succeed.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">uppercase</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">add</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">lowercase</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetUUID(<span class="digit">0</span>) == f.a &amp;&amp; items-&gt;Contains(f.upper) &amp;&amp; items-&gt;Contains(f.a));</code>
+        <template>registerTest(&quot;Normalize&quot;, &quot;Normalize UUID spelling&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto items = f.list({f.upper});
+    assertTrue(items-&gt;GetUUID(0) == f.a &amp;&amp; items-&gt;Contains(f.upper) &amp;&amp; items-&gt;Contains(f.a));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Duplicate" data-line="679" data-description="Detect a duplicate after normalization" aria-labelledby="heading-Duplicate">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>04 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Duplicate</div>
+          <h1 id="heading-Duplicate">Detect a duplicate after normalization</h1>
+          <p class="explain">Start with the lowercase identifier and add it again in uppercase. The original item must survive a failed insertion unchanged.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>INVALIDUUIDLIST leaves one item.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — INVALIDUUIDLIST leaves one item.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">add a</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">1 item</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetCount() == <span class="digit">1</span> &amp;&amp; items-&gt;GetUUID(<span class="digit">0</span>) == f.a);</code>
+        <template>registerTest(&quot;Duplicate&quot;, &quot;Detect a duplicate after normalization&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto items = f.list({f.a});
+    expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        items-&gt;Add(f.upper);
+    });
+    assertTrue(items-&gt;GetCount() == 1 &amp;&amp; items-&gt;GetUUID(0) == f.a);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidItems" data-line="687" data-description="Exclude malformed and nil identifiers" aria-labelledby="heading-InvalidItems">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>05 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>InvalidItems</div>
+          <h1 id="heading-InvalidItems">Exclude malformed and nil identifiers</h1>
+          <p class="explain">A malformed token and the all-zero UUID both represent unsuitable part identities. Try each against the same empty list.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both additions fail with INVALIDUUIDLIST and the list stays empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — Both additions fail with INVALIDUUIDLIST and the list stays empty.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">bad or nil</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">add</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">0 items</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetCount() == <span class="digit">0</span>);</code>
+        <template>registerTest(&quot;InvalidItems&quot;, &quot;Exclude malformed and nil identifiers&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto items = f.parts();
+    expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        items-&gt;Add(&quot;invalid&quot;);
+    });
+    expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        items-&gt;Add(Utils::createEmptyUUID());
+    });
+    assertTrue(items-&gt;GetCount() == 0);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="PastEnd" data-line="698" data-description="Check the list index boundary" aria-labelledby="heading-PastEnd">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>06 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>PastEnd</div>
+          <h1 id="heading-PastEnd">Check the list index boundary</h1>
+          <p class="explain">Read index one of a single-item list. The first unused slot must raise the list-specific SDK error.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns INVALIDUUIDLISTINDEX.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The SDK returns INVALIDUUIDLISTINDEX.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">1 item</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">index 1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDUUIDLISTINDEX, [&amp;]() {
+        f.list({f.a})-&gt;GetUUID(<span class="digit">1</span>);
+    });</code>
+        <template>registerTest(&quot;PastEnd&quot;, &quot;Check the list index boundary&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLISTINDEX, [&amp;]() {
+        f.list({f.a})-&gt;GetUUID(1);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Remove" data-line="704" data-description="Remove by normalized identity" aria-labelledby="heading-Remove">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>07 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>Remove</div>
+          <h1 id="heading-Remove">Remove by normalized identity</h1>
+          <p class="explain">Delete the first of two parts using uppercase spelling. A repeat removal must report absence and the remaining part moves to the first position.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first call succeeds and only B remains.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The first call succeeds and only B remains.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">A and B</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">remove A</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">B</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetCount() == <span class="digit">1</span> &amp;&amp; items-&gt;GetUUID(<span class="digit">0</span>) == f.b);</code>
+        <template>registerTest(&quot;Remove&quot;, &quot;Remove by normalized identity&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto items = f.list({f.a, f.b});
+    assertTrue(items-&gt;Remove(f.upper) &amp;&amp; !items-&gt;Remove(f.a));
+    assertTrue(items-&gt;GetCount() == 1 &amp;&amp; items-&gt;GetUUID(0) == f.b);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidSearch" data-line="710" data-description="Treat malformed searches as misses" aria-labelledby="heading-InvalidSearch">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>08 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>InvalidSearch</div>
+          <h1 id="heading-InvalidSearch">Treat malformed searches as misses</h1>
+          <p class="explain">Query and remove a malformed token from an existing selection. These lookups should have no side effects on the valid part.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both operations return false and A stays selected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — Both operations return false and A stays selected.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">find bad</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">A</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!items-&gt;Contains(<span class="str">&quot;bad&quot;</span>) &amp;&amp; !items-&gt;Remove(<span class="str">&quot;bad&quot;</span>) &amp;&amp; items-&gt;Contains(f.a));</code>
+        <template>registerTest(&quot;InvalidSearch&quot;, &quot;Treat malformed searches as misses&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto items = f.list({f.a});
+    assertTrue(!items-&gt;Contains(&quot;bad&quot;) &amp;&amp; !items-&gt;Remove(&quot;bad&quot;) &amp;&amp; items-&gt;Contains(f.a));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Membership" data-line="715" data-description="Search the persisted list" aria-labelledby="heading-Membership">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>09 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Membership</div>
+          <h1 id="heading-Membership">Search the persisted list</h1>
+          <p class="explain">Use the state predicate directly after storing two parts. Check both case normalization and an absent but valid UUID.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The uppercase A matches and C does not.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The uppercase A matches and C does not.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">A and B</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">find A or C</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">yes and no</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.state.UUIDListParameterContains(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;parts&quot;</span>, f.c));</code>
+        <template>registerTest(&quot;Membership&quot;, &quot;Search the persisted list&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.store({f.a, f.b});
+    assertTrue(f.state.UUIDListParameterContains(&quot;job&quot;, &quot;parts&quot;, f.upper));
+    assertTrue(!f.state.UUIDListParameterContains(&quot;job&quot;, &quot;parts&quot;, f.c));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MalformedProbe" data-line="721" data-description="Ignore malformed membership input" aria-labelledby="heading-MalformedProbe">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>10 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>MalformedProbe</div>
+          <h1 id="heading-MalformedProbe">Ignore malformed membership input</h1>
+          <p class="explain">A caller submits a fragment of a stored UUID. A raw substring search could incorrectly report a match.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The state predicate returns false.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The state predicate returns false.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">stored A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">fragment</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">false</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.state.UUIDListParameterContains(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;parts&quot;</span>, <span class="str">&quot;aaaaaaaa&quot;</span>));</code>
+        <template>registerTest(&quot;MalformedProbe&quot;, &quot;Ignore malformed membership input&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.store({f.a});
+    assertTrue(!f.state.UUIDListParameterContains(&quot;job&quot;, &quot;parts&quot;, &quot;aaaaaaaa&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InputOwnership" data-line="726" data-description="Snapshot the caller list on write" aria-labelledby="heading-InputOwnership">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>11 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>InputOwnership</div>
+          <h1 id="heading-InputOwnership">Snapshot the caller list on write</h1>
+          <p class="explain">Store a list and then clear the original SDK object. The stored job must own an independent copy of the serialized selection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The original is empty and the job still has A.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The original is empty and the job still has A.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="158.25" fill="#b5ccdc" font-size="15" text-anchor="middle" class="">store and clear</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">A retained</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetCount() == <span class="digit">0</span> &amp;&amp; f.parts()-&gt;Contains(f.a));</code>
+        <template>registerTest(&quot;InputOwnership&quot;, &quot;Snapshot the caller list on write&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto items = f.list({f.a});
+    f.state.SetUUIDListParameter(&quot;job&quot;, &quot;parts&quot;, items.get());
+    items-&gt;Clear();
+    assertTrue(items-&gt;GetCount() == 0 &amp;&amp; f.parts()-&gt;Contains(f.a));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="OutputOwnership" data-line="733" data-description="Edit a fetched list privately" aria-labelledby="heading-OutputOwnership">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>12 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>OutputOwnership</div>
+          <h1 id="heading-OutputOwnership">Edit a fetched list privately</h1>
+          <p class="explain">Read a job list, add another part to the returned view and read the parameter again. Editing the view must require an explicit write to take effect.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The view has two parts while the job has one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The view has two parts while the job has one.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">read A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">add B</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">job has A</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetCount() == <span class="digit">2</span> &amp;&amp; f.parts()-&gt;GetCount() == <span class="digit">1</span>);</code>
+        <template>registerTest(&quot;OutputOwnership&quot;, &quot;Edit a fetched list privately&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.store({f.a});
+    auto items = f.parts();
+    items-&gt;Add(f.b);
+    assertTrue(items-&gt;GetCount() == 2 &amp;&amp; f.parts()-&gt;GetCount() == 1);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Maximum" data-line="740" data-description="Reject an oversized selection" aria-labelledby="heading-Maximum">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>13 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>Maximum</div>
+          <h1 id="heading-Maximum">Reject an oversized selection</h1>
+          <p class="explain">The job allows two parts. Start at capacity and submit a third part to ensure validation protects the last valid selection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The error leaves the original pair unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The error leaves the original pair unchanged.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">2 stored</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">submit 3</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">2 retained</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.parts()-&gt;ToJSON() == before);</code>
+        <template>registerTest(&quot;Maximum&quot;, &quot;Reject an oversized selection&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.store({f.a, f.b});
+    auto before = f.parts()-&gt;ToJSON();
+    expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        f.store({f.a, f.b, f.c});
+    });
+    assertTrue(f.parts()-&gt;ToJSON() == before);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Minimum" data-line="749" data-description="Protect a required selection" aria-labelledby="heading-Minimum">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>14 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>Minimum</div>
+          <h1 id="heading-Minimum">Protect a required selection</h1>
+          <p class="explain">Create a parameter that requires one part and defaults to A. Attempt to replace it with an empty list through the SDK.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The empty write fails and A remains selected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The empty write fails and A remains selected.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">minimum 1</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">submit 0</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">A retained</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.UUIDListParameterContains(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;required&quot;</span>, f.a));</code>
+        <template>registerTest(&quot;Minimum&quot;, &quot;Protect a required selection&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto definition = std::make_shared&lt;AMC::CUUIDListDefinition&gt;(true, 1, 2);
+    definition-&gt;addDefaultItem(f.a);
+    f.job-&gt;addNewUUIDListParameter(&quot;required&quot;, &quot;Required&quot;, definition);
+    expectSDKError(LIBMCENV_ERROR_INVALIDUUIDLIST, [&amp;]() {
+        f.state.SetUUIDListParameter(&quot;job&quot;, &quot;required&quot;, f.list({}).get());
+    });
+    assertTrue(f.state.UUIDListParameterContains(&quot;job&quot;, &quot;required&quot;, f.a));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Unordered" data-line="759" data-description="Canonicalize an unordered selection" aria-labelledby="heading-Unordered">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>15 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>Unordered</div>
+          <h1 id="heading-Unordered">Canonicalize an unordered selection</h1>
+          <p class="explain">Declare a second list with ordering disabled. Submit B followed by A and inspect the normalized parameter after persistence.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The stored order is A then B.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — The stored order is A then B.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">B then A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">unordered</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">A then B</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(items-&gt;GetUUID(<span class="digit">0</span>) == f.a &amp;&amp; items-&gt;GetUUID(<span class="digit">1</span>) == f.b);</code>
+        <template>registerTest(&quot;Unordered&quot;, &quot;Canonicalize an unordered selection&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto definition = std::make_shared&lt;AMC::CUUIDListDefinition&gt;(false, 0, 2);
+    f.job-&gt;addNewUUIDListParameter(&quot;set&quot;, &quot;Set&quot;, definition);
+    f.state.SetUUIDListParameter(&quot;job&quot;, &quot;set&quot;, f.list({f.b, f.a}).get());
+    auto items = own(f.state.GetUUIDListParameter(&quot;job&quot;, &quot;set&quot;));
+    assertTrue(items-&gt;GetUUID(0) == f.a &amp;&amp; items-&gt;GetUUID(1) == f.b);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NullWrite" data-line="767" data-description="Reject an absent list handle" aria-labelledby="heading-NullWrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>16 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>NullWrite</div>
+          <h1 id="heading-NullWrite">Reject an absent list handle</h1>
+          <p class="explain">A null pointer must be distinguishable from a deliberate empty selection. Try it after saving one part.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>INVALIDPARAM preserves the selection.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — INVALIDPARAM preserves the selection.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">A</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">null write</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">A</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.parts()-&gt;Contains(f.a));</code>
+        <template>registerTest(&quot;NullWrite&quot;, &quot;Reject an absent list handle&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.store({f.a});
+    expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        f.state.SetUUIDListParameter(&quot;job&quot;, &quot;parts&quot;, nullptr);
+    });
+    assertTrue(f.parts()-&gt;Contains(f.a));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="WrongType" data-line="775" data-description="Require a UUID list declaration" aria-labelledby="heading-WrongType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>17 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>WrongType</div>
+          <h1 id="heading-WrongType">Require a UUID list declaration</h1>
+          <p class="explain">Use a text field for all three typed state operations. None of the operations should infer the list type from a field name or its contents.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Read, write and search report PARAMETERISNOTAUUIDLIST.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — Read, write and search report PARAMETERISNOTAUUIDLIST.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">text</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">3 operations</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type errors</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, [&amp;]() {
+        own(f.state.GetUUIDListParameter(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;text&quot;</span>));
+    });</code>
+        <template>registerTest(&quot;WrongType&quot;, &quot;Require a UUID list declaration&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, [&amp;]() {
+        own(f.state.GetUUIDListParameter(&quot;job&quot;, &quot;text&quot;));
+    });
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, [&amp;]() {
+        f.state.SetUUIDListParameter(&quot;job&quot;, &quot;text&quot;, f.list({}).get());
+    });
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, [&amp;]() {
+        f.state.UUIDListParameterContains(&quot;job&quot;, &quot;text&quot;, f.a);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NullList" data-line="787" data-description="Reject a missing core list" aria-labelledby="heading-NullList">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; UUIDListParameterSDK</b><span>18 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>NullList</div>
+          <h1 id="heading-NullList">Reject a missing core list</h1>
+          <p class="explain">Construct a list wrapper with an empty core handle. Its explicit constructor must reject missing data even though an empty SDK list can be created normally.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Construction reports INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Part selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Part selection — Construction reports INVALIDPARAM.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">PART SELECTION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="71" y="76" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="91" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="71" y="106" width="50" height="10" rx="2" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">null</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="255" y="76" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="91" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="255" y="106" width="50" height="10" rx="2" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">wrap</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="439" y="76" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="91" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="439" y="106" width="50" height="10" rx="2" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">UUID list   ·   part selection</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        LibMCEnv::Impl::CUUIDList empty(nullptr);
+    });</code>
+        <template>registerTest(&quot;NullList&quot;, &quot;Reject a missing core list&quot;, mandatory, [this]() {
+    expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        LibMCEnv::Impl::CUUIDList empty(nullptr);
+    });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 18</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">UUIDListParameterSDK · 18 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="771cb3b125d343c5486ae5c2f4bb3781d35c882e · c2552b73239902c5ddb310d531c2a5dd5419a782">Source 771cb3b125d3 · Git blob c2552b732399</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<machinedefinition xmlns="http://schemas.autodesk.com/amc/testdefinitions/2020/02">
+<testdefinition xmlns="http://schemas.autodesk.com/amc/testdefinitions/2020/02">
 
 	<driver name="raylase" library="driver_raylase" type="raylase" />
 
@@ -26,7 +26,12 @@
 	</statemachine>
 	
 	
-	<test description="Raylase Connection Test">	
+	<libraries>
+		<library name="plugin_raylasetest" dll="%githash%_test_raylasetest" />
+		<library name="driver_raylase" dll="%githash%_driver_raylase" resources="%githash%_driver_raylase" />
+	</libraries>
+
+	<test description="Raylase Connection Test">
 	
 		<instance name="raylasetest" />
 	
@@ -34,4 +39,4 @@
 	
 	
 
-</machinedefinition>
+</testdefinition>

@@ -207,6 +207,11 @@ void CUnitTestGroup::assertDoubleRange(double dValue, double dMin, double dMax, 
 
 }
 
+eUnitTestCategory CUnitTestGroup::getTestCategory(const std::string& sTestName)
+{
+	return m_Tests.at(sTestName).getTestCategory();
+}
+
 void CUnitTestGroup::runTest(const std::string& sTestName)
 {
 	auto iIter = m_Tests.find(sTestName);

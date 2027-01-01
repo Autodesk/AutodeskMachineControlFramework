@@ -471,7 +471,7 @@ namespace AMC {
 
 		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
 		for (auto pParameter : m_ParameterList) {
-			pParameterGroup->addParameterInternal (pParameter->duplicate ());
+			pParameterGroup->addParameterInternal(pParameter->duplicate(pParameterGroup->m_Parameters));
 		}
 		pParameterGroup->m_ConfigurationMappings = m_ConfigurationMappings;
 		
@@ -764,7 +764,16 @@ namespace AMC {
 		std::lock_guard <std::mutex> lockGuard(m_GroupMutex);
 		LibMCAssertNotNull(pParameterGroup.get());
 
-		auto pDerivedParameter = std::make_shared<CParameter_Derived>(sName, pParameterGroup, sSourceParameterName);
+		PParameter pDerivedParameter;
+		if (pParameterGroup.get() == this) {
+			auto source = m_Parameters.find(sSourceParameterName);
+			if (source == m_Parameters.end())
+				throw ELibMCCustomException(LIBMC_ERROR_PARAMETERNOTFOUND, m_sName + "/" + sSourceParameterName);
+			pDerivedParameter = std::make_shared<CParameter_Derived>(sName, source->second);
+		}
+		else {
+			pDerivedParameter = std::make_shared<CParameter_Derived>(sName, pParameterGroup, sSourceParameterName);
+		}
 		if (m_pStateJournal.get () != nullptr) {
 			m_pStateJournal->registerAlias (getLocalParameterPath(sName), pDerivedParameter->getOriginalPath ());
 		}

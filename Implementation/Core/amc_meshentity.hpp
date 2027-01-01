@@ -78,7 +78,7 @@ namespace AMC {
 		std::vector<sMeshEntityEdge> m_Edges;
 		std::vector<sMeshEntityFace> m_Faces;		
 
-		bool checkEdgeOrientationWithFace(const sMeshEntityEdge& edge, const sMeshEntityFace& face, bool bEdgeIsOrientedAlongFace);
+		bool checkEdgeOrientationWithFace(const sMeshEntityEdge& edge, const sMeshEntityFace& face, bool& bEdgeIsOrientedAlongFace);
 		bool adjacentFacesAreConsistentlyOriented(const sMeshEntityEdge & edge);
 
 	public:

@@ -140,6 +140,7 @@ namespace AMCUnitTest {
 
 		// Lists all tests in the group
 		std::list<std::string> getTestNames();
+		eUnitTestCategory getTestCategory(const std::string& sTestName);
 		
 		// Returns a test group name
 		virtual std::string getTestGroupName () = 0;

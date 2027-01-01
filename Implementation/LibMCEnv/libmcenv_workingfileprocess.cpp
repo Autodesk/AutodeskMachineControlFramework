@@ -53,9 +53,6 @@ using namespace LibMCEnv::Impl;
 
 
 CWorkingFileProcess::CWorkingFileProcess(const std::string& sAbsoluteExecutableName, AMC::WProcessDirectory pExecutableDirectory)
-	: 
-	m_pExecutableDirectory(pExecutableDirectory),
-	m_pWorkingDirectory(pExecutableDirectory)
 {
 	auto pProcessDirectoryInstance = pExecutableDirectory.lock();
 	if (pProcessDirectoryInstance.get() == nullptr)
@@ -111,8 +108,7 @@ void CWorkingFileProcess::SetWorkingDirectory(IWorkingDirectory* pDirectory)
 	if (pDirectoryInstance == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 	
-	m_pWorkingDirectory = pDirectoryInstance->getProcessDirectory();
-	m_pProcessController->setWorkingDirectory(m_pWorkingDirectory);
+	m_pProcessController->setWorkingDirectory(pDirectoryInstance->getProcessDirectory());
 
 }
 
@@ -151,7 +147,8 @@ void CWorkingFileProcess::ClearEnvironmentVariables()
 
 void CWorkingFileProcess::StartProcess(const std::string & sArgumentString, LibMCEnv_uint32 nTimeOut)
 {
-	m_pProcessController->startProcess(sArgumentString, nTimeOut);
+	if (GetStatus() == LibMCEnv::eWorkingFileProcessStatus::ProcessNotStarted)
+		m_pProcessController->startProcess(sArgumentString, nTimeOut);
 }
 
 void CWorkingFileProcess::TerminateProcess()

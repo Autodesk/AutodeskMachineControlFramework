@@ -32,6 +32,7 @@ Abstract: This is a stub class definition of CMachineConfigurationXSDIterator
 */
 
 #include "libmcenv_machineconfigurationxsditerator.hpp"
+#include "libmcenv_configurationiterator.hpp"
 #include "libmcenv_interfaceexception.hpp"
 
 // Include custom headers here.
@@ -59,6 +60,16 @@ bool CMachineConfigurationXSDIterator::MoveNext()
     return m_pMachineConfigurationXSDIterator->MoveNext();
 }
 
+bool CMachineConfigurationXSDIterator::MovePrevious()
+{
+	return m_pMachineConfigurationXSDIterator->MovePrevious();
+}
+
+LibMCEnv_uint64 CMachineConfigurationXSDIterator::Count()
+{
+	return m_pMachineConfigurationXSDIterator->Count();
+}
+
 IMachineConfigurationXSD* CMachineConfigurationXSDIterator::GetCurrent()
 {
     auto pCurrentConfigurationXSD = m_pMachineConfigurationXSDIterator->GetCurrent();
@@ -71,7 +82,7 @@ IMachineConfigurationXSD* CMachineConfigurationXSDIterator::GetCurrent()
 
 IMachineConfigurationXSDIterator* CMachineConfigurationXSDIterator::Clone()
 {
-    throw ELibMCEnvInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED);
+	return new CMachineConfigurationXSDIterator(cloneConfigurationIterator(m_pMachineConfigurationXSDIterator));
 }
 
 

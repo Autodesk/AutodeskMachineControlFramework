@@ -131,7 +131,7 @@ namespace AMC {
 		return m_bChunkHasBeenArchived;
 	}
 
-	void CTelemetryDataChunk::writeToArchive(LibMCData::PTelemetrySession pTelemetrySession)
+	void CTelemetryDataChunk::writeToArchive(LibMCData::PTelemetrySession pTelemetrySession, uint64_t nSessionEnd)
 	{
 		if (pTelemetrySession.get() == nullptr)
 			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -153,6 +153,8 @@ namespace AMC {
 
 			nChunkStartTimestamp = m_nChunkStartTimestamp;
 			nChunkEndTimestamp = m_nChunkEndTimestamp;
+			if (nSessionEnd < nChunkEndTimestamp)
+				nChunkEndTimestamp = nSessionEnd < m_nMaxTimestamp ? m_nMaxTimestamp : nSessionEnd;
 			nChunkID = m_nTelemetryChunkID;
 			m_bChunkHasBeenArchived = true;
 		}
@@ -192,7 +194,19 @@ namespace AMC {
 
 	CTelemetryWriter::~CTelemetryWriter()
 	{
-
+		// The two most recent chunks stay writable during recording. Seal them on
+		// shutdown and retry any queued chunks that have not reached the journal.
+		for (auto& chunk : m_Chunks) {
+			try {
+				if (!chunk->hasBeenArchived()) {
+					chunk->makeReadOnly();
+					chunk->writeToArchive(m_pTelemetrySession, getCurrentTimestamp());
+				}
+			}
+			catch (...) {
+				// Destruction cannot propagate a storage failure. Try the remaining chunks.
+			}
+		}
 	}
 
 	PTelemetryDataChunk CTelemetryWriter::getOrCreateChunkByTimestamp(uint64_t nTimestamp)
@@ -296,27 +310,21 @@ namespace AMC {
 
 	void CTelemetryWriter::archiveOldChunksToDB()
 	{
-
-		bool bIsEmpty = false;
-		while (!bIsEmpty) {
-
-			PTelemetryDataChunk pChunkToArchive;
+		std::lock_guard<std::mutex> lock(m_DataMutex);
+		while (true) {
+			PTelemetryDataChunk chunk;
 			{
 				std::lock_guard<std::mutex> archiveLock(m_ArchiveQueueMutex);
-				bIsEmpty = m_ArchiveQueue.empty ();
-				if (bIsEmpty)
-					break;
-
-				pChunkToArchive = m_ArchiveQueue.front();
-				m_ArchiveQueue.pop();
+				if (m_ArchiveQueue.empty())
+					return;
+				chunk = m_ArchiveQueue.front();
 			}
 
-			{
-				std::lock_guard<std::mutex> lock(m_DataMutex);
-				pChunkToArchive->writeToArchive(m_pTelemetrySession);
-			}
+			// Only dequeue after a successful write so the next call can retry.
+			chunk->writeToArchive(m_pTelemetrySession);
+			std::lock_guard<std::mutex> archiveLock(m_ArchiveQueueMutex);
+			m_ArchiveQueue.pop();
 		}
-
 	}
 
 
@@ -615,6 +623,14 @@ namespace AMC {
 	{
 		if (pMarker.get() == nullptr)
 			throw ELibMCCustomException(LIBMC_ERROR_INVALIDPARAM, "Telemetry Marker is null");
+	}
+
+	CTelemetryScope& CTelemetryScope::operator=(CTelemetryScope&& other) noexcept
+	{
+		// Finish the displaced interval with the same cleanup as normal destruction.
+		CTelemetryScope replacement(std::move(other));
+		m_pMarker.swap(replacement.m_pMarker);
+		return *this;
 	}
 
 	CTelemetryScope::~CTelemetryScope()

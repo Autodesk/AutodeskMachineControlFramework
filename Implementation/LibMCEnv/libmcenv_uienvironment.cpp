@@ -33,6 +33,7 @@ Abstract: This is a stub class definition of CUIEnvironment
 
 #include "libmcenv_uienvironment.hpp"
 #include "libmcenv_interfaceexception.hpp"
+#include "libmcenv_parametertype.hpp"
 #include "libmcenv_xmldocument.hpp"
 #include "libmcenv_discretefielddata2d.hpp"
 #include "libmcenv_usermanagementhandler.hpp"
@@ -363,18 +364,6 @@ std::string CUIEnvironment::GetMachineParameterGroupParameterDescription(const s
 }
 
 // Maps an internal parameter data type to the plugin-facing enum.
-static LibMCEnv::eParameterDataType parameterDataTypeToEnum(AMC::eParameterDataType eType)
-{
-    switch (eType) {
-        case AMC::eParameterDataType::String: return LibMCEnv::eParameterDataType::String;
-        case AMC::eParameterDataType::UUID: return LibMCEnv::eParameterDataType::UUID;
-        case AMC::eParameterDataType::Integer: return LibMCEnv::eParameterDataType::Integer;
-        case AMC::eParameterDataType::Double: return LibMCEnv::eParameterDataType::Double;
-        case AMC::eParameterDataType::Bool: return LibMCEnv::eParameterDataType::Bool;
-        default: return LibMCEnv::eParameterDataType::Unknown;
-    }
-}
-
 LibMCEnv::eParameterDataType CUIEnvironment::GetMachineParameterGroupParameterType(const std::string& sMachineInstance, const std::string& sParameterGroup, const std::string& sParameterName)
 {
     auto pParameterHandler = m_pUISystemState->getStateMachineData()->getParameterHandler(sMachineInstance);
@@ -445,10 +434,11 @@ IScalarFunction* CUIEnvironment::GetUIPropertyAsScalarFunction(const std::string
 
     // A <scalarfunction> form field holds its value as text and names the parameter whose declaration applies.
     if ((pScalarFunctionDefinition.get() == nullptr) && pGroup->hasParameter(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE)) {
-        std::string sInstanceName, sGroupName, sParameterName;
-        AMC::CStateMachineData::extractParameterDetailsFromDotString(pGroup->getParameterValueByName(AMC_SCALARFUNCTION_UIPARAMETERREFERENCE), sInstanceName, sGroupName, sParameterName, false, true);
-        auto pBoundGroup = m_pUISystemState->getStateMachineData()->getParameterHandler(sInstanceName)->findGroup(sGroupName, true);
+        std::string sParameterName;
+        auto pBoundGroup = findBoundParameterGroup(pGroup.get(), AMC_SCALARFUNCTION_UIPARAMETERREFERENCE, sParameterName);
         pScalarFunctionDefinition = pBoundGroup->getScalarFunctionDefinitionByName(sParameterName);
+        if (pScalarFunctionDefinition.get() == nullptr)
+            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION, sElementPath + " is not bound to a scalar function parameter");
     }
 
     AMC::PScalarFunction pScalarFunction;
@@ -506,6 +496,8 @@ IUUIDList* CUIEnvironment::GetUIPropertyAsUUIDList(const std::string& sElementPa
     std::string sParameterName;
     auto pBoundGroup = findBoundParameterGroup(pGroup.get(), AMC_UUIDLIST_UIPARAMETERREFERENCE, sParameterName);
     auto pDefinition = pBoundGroup->getUUIDListDefinitionByName(sParameterName);
+    if (pDefinition.get() == nullptr)
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_PARAMETERISNOTAUUIDLIST, sElementPath + " is not bound to a UUID list parameter");
 
     AMC::PUUIDList pUUIDList;
     CUUIDList::translateUUIDListErrors([&]() {
@@ -810,7 +802,7 @@ void CUIEnvironment::setExternalEventParameters(const std::string& sParametersJS
     if (!sParametersJSON.empty()) {
         m_ExternalEventParameters->Parse(sParametersJSON.c_str());
 
-        if (m_ExternalEventParameters->HasParseError())
+        if (m_ExternalEventParameters->HasParseError() || !m_ExternalEventParameters->IsObject())
             throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTPARSEEVENTPARAMETERJSON);
     }
 }

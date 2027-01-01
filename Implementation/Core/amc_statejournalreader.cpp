@@ -36,6 +36,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "libmc_exceptiontypes.hpp"
 #include <iostream>
 #include <mutex>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -399,32 +400,14 @@ namespace AMC {
 	PStateJournalReaderChunk CStateJournalReader::findChunkForTimestamp(uint64_t targetTimestamp) 
 	{
 
-		if (m_Chunks.size() == 0)
+		// The first chunk ending at or after the timestamp may still follow a gap.
+		auto chunk = std::lower_bound(m_Chunks.begin(), m_Chunks.end(), targetTimestamp,
+			[](const PStateJournalReaderChunk& entry, uint64_t stamp) {
+				return entry->getEndTimeStamp() < stamp;
+			});
+		if (chunk == m_Chunks.end() || (*chunk)->getStartTimeStamp() > targetTimestamp)
 			return nullptr;
-
-		size_t left = 0;
-		size_t right = m_Chunks.size() - 1;
-
-		while (left <= right) {
-			size_t mid = left + (right - left) / 2;
-			auto & pChunk = m_Chunks.at (mid);
-
-			if (pChunk->getStartTimeStamp() <= targetTimestamp && targetTimestamp <= pChunk->getEndTimeStamp()) {
-				// Found the correct chunk
-				return pChunk;
-			}
-			else if (targetTimestamp < pChunk->getStartTimeStamp()) {
-				// Search the left half
-				right = mid - 1;
-			}
-			else {
-				// Search the right half
-				left = mid + 1;
-			}
-		}
-
-		// Return nullptr if no valid chunk is found
-		return nullptr;
+		return *chunk;
 	}
 
 }

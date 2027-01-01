@@ -48,7 +48,8 @@ namespace AMC {
 
 		for (int i = 0; i < 3; i++) {
 			for (int j = 0; j < 3; j++) {
-				transform.m_Matrix[j][i] = transform3MF.m_Fields[j][i];
+				// 3MF applies row vectors. The SDK composes transforms using column vectors.
+				transform.m_Matrix[i][j] = transform3MF.m_Fields[j][i];
 			}
 
 			transform.m_Translation[i] = transform3MF.m_Fields[3][i];
@@ -64,7 +65,7 @@ namespace AMC {
 
 		for (int i = 0; i < 3; i++) {
 			for (int j = 0; j < 3; j++) {
-				transform3MF.m_Fields[j][i] = (float)transform.m_Matrix[j][i];
+				transform3MF.m_Fields[j][i] = (float)transform.m_Matrix[i][j];
 			}
 
 			transform3MF.m_Fields[3][i] = (float)transform.m_Translation[i];;

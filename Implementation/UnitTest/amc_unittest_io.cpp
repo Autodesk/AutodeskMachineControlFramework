@@ -54,12 +54,9 @@ void CUnitTestStdIO::logMessageString(const std::string& sMessage)
 
 void CUnitTestStdIO::writeFixedLengthStringLeftAligned(const std::string& sString, size_t nLength)
 {
-	if (sString.length() > nLength) {
-		std::cout << sString.substr(0, nLength);
-	}
-	else {
-		std::cout << sString << std::string(nLength - sString.length(), ' ');
-	}
+	std::cout << sString;
+	if (sString.length() < nLength)
+		std::cout << std::string(nLength - sString.length(), ' ');
 
 }
 

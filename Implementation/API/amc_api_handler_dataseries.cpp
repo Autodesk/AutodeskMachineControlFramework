@@ -32,12 +32,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "amc_dataserieshandler.hpp"
 #include "libmc_interfaceexception.hpp"
-#include "common_utils.hpp"
+#include "amc_api_visualization.hpp"
 
 using namespace AMC;
 
 CAPIHandler_DataSeries::CAPIHandler_DataSeries(PSystemState pSystemState)
-	: CAPIHandler(pSystemState->getClientHash()), m_pSystemState(pSystemState)
+	: CAPIHandler(pSystemState ? pSystemState->getClientHash() : ""), m_pSystemState(pSystemState)
 {
 	if (pSystemState.get() == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -64,11 +64,7 @@ PAPIResponse CAPIHandler_DataSeries::handleRequest(const std::string& sURI, cons
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
 	// Extract UUID from URI: "api/dataseries/{uuid}"
-	auto sParameterString = sURI.substr(getBaseURI().length());
-	if ((sParameterString.length() < 37) || (sParameterString[0] != '/'))
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-
-	std::string sDataSeriesUUID = AMCCommon::CUtils::normalizeUUIDString(sParameterString.substr(1, 36));
+	auto sDataSeriesUUID = parseVisualizationPath(sURI.substr(getBaseURI().length()));
 
 	auto pDataSeriesHandler = m_pSystemState->getDataSeriesHandlerInstance();
 	auto pDataSeries = pDataSeriesHandler->findDataSeries(sDataSeriesUUID, false);

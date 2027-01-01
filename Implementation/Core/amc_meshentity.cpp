@@ -188,7 +188,7 @@ namespace AMC {
 
 					auto iIter = edgeMap.find(key);
 					if (iIter == edgeMap.end()) {
-						sMeshEntityEdge newEdge;
+						sMeshEntityEdge newEdge{};
 						newEdge.m_nFlags = 0;
 						newEdge.m_nEdgeID = 0;
 						newEdge.m_nNodeIDs[0] = key.first;
@@ -209,6 +209,7 @@ namespace AMC {
 
 		}
 
+		m_Edges.clear();
 		m_Edges.reserve(edgeMap.size());
 		uint32_t nID = 1;
 		for (auto& edgeIter : edgeMap) {
@@ -286,7 +287,7 @@ namespace AMC {
 
 					auto iIter = edgeMap.find(key);
 					if (iIter == edgeMap.end()) {
-						sMeshEntityEdge newEdge;
+						sMeshEntityEdge newEdge{};
 						newEdge.m_nFlags = 0;
 						newEdge.m_nEdgeID = 0;
 						newEdge.m_nNodeIDs[0] = key.first;
@@ -307,6 +308,7 @@ namespace AMC {
 			
 		}	
 
+		m_Edges.clear();
 		m_Edges.reserve(edgeMap.size());
 		uint32_t nID = 1;
 		for (auto & edgeIter : edgeMap) {
@@ -573,7 +575,7 @@ namespace AMC {
 	}
 
 
-	bool CMeshEntity::checkEdgeOrientationWithFace(const sMeshEntityEdge& edge, const sMeshEntityFace& face, bool bEdgeIsOrientedAlongFace)
+	bool CMeshEntity::checkEdgeOrientationWithFace(const sMeshEntityEdge& edge, const sMeshEntityFace& face, bool& bEdgeIsOrientedAlongFace)
 	{
 		uint32_t nNodeID1 = edge.m_nNodeIDs[0];
 		uint32_t nNodeID2 = edge.m_nNodeIDs[1];

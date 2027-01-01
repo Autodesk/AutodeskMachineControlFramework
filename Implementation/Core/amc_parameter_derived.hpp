@@ -49,9 +49,12 @@ namespace AMC {
 
 		std::string m_sName;
 		PParameterGroup m_pParameterGroup;
+		// Local reads already hold the owning group's mutex. Retain the source, not its owner.
+		PParameter m_pLocalSource;
 		std::string m_sSourceParameterName;
 
 	public:
+		CParameter_Derived(const std::string& sName, PParameter pLocalSource);
 		CParameter_Derived(const std::string & sName, PParameterGroup pParameterGroup, std::string sSourceParameterName);
 		virtual ~CParameter_Derived();
 
@@ -75,7 +78,7 @@ namespace AMC {
 
 		virtual std::string getOriginalPath() override;
 
-		virtual PParameter duplicate() override;
+		virtual PParameter duplicate(const std::map<std::string, PParameter>& targetParameters) override;
 
 		virtual uint64_t getChangeCounter() override;
 

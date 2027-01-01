@@ -34,13 +34,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_toolpathhandler.hpp"
 
 #include "libmc_interfaceexception.hpp"
-#include "common_utils.hpp"
+#include "amc_api_visualization.hpp"
 
 using namespace AMC;
 
-class CAPIRenderPointCloudResponse : public CAPIFixedFloatBufferResponse {
+class CAPIPointCloudResponse : public CAPIFixedFloatBufferResponse {
 public:
-	CAPIRenderPointCloudResponse(AMC::CScatterplot* pScatterplot)
+	CAPIPointCloudResponse(AMC::CScatterplot* pScatterplot)
 		: CAPIFixedFloatBufferResponse("application/binary")
 	{
 		if (pScatterplot != nullptr) {
@@ -58,7 +58,7 @@ public:
 };
 
 CAPIHandler_PointCloud::CAPIHandler_PointCloud(PSystemState pSystemState)
-	: CAPIHandler(pSystemState->getClientHash()), m_pSystemState(pSystemState)
+	: CAPIHandler(pSystemState ? pSystemState->getClientHash() : ""), m_pSystemState(pSystemState)
 {
 	if (pSystemState.get() == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -85,20 +85,14 @@ PAPIResponse CAPIHandler_PointCloud::handleRequest(const std::string& sURI, cons
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
 	// Extract UUID from URI: "api/pointcloud/{uuid}" or "api/pointcloud/{uuid}/{csv|parquet}"
-	auto sParameterString = sURI.substr(getBaseURI().length());
-	if ((sParameterString.length() < 37) || (sParameterString[0] != '/'))
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-
 	std::string sExportFormat;
-	if (sParameterString.length() > 37) {
-		if (sParameterString[37] != '/')
-			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-		sExportFormat = AMCCommon::CUtils::toLowerString(sParameterString.substr(38));
-		if ((sExportFormat != AMC_API_POINTCLOUD_EXPORT_CSV) && (sExportFormat != AMC_API_POINTCLOUD_EXPORT_PARQUET))
+	auto sScatterplotUUID = parseVisualizationPath(sURI.substr(getBaseURI().length()), &sExportFormat);
+	if (!sExportFormat.empty()) {
+		sExportFormat = AMCCommon::CUtils::toLowerString(sExportFormat);
+		if (sExportFormat != AMC_API_POINTCLOUD_EXPORT_CSV && sExportFormat != AMC_API_POINTCLOUD_EXPORT_PARQUET)
 			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 	}
 
-	std::string sScatterplotUUID = AMCCommon::CUtils::normalizeUUIDString(sParameterString.substr(1, 36));
 	auto pToolpathHandler = m_pSystemState->getToolpathHandlerInstance();
 	auto pScatterplot = pToolpathHandler->restoreScatterplot(sScatterplotUUID, false);
 	if (pScatterplot.get() == nullptr)
@@ -118,6 +112,6 @@ PAPIResponse CAPIHandler_PointCloud::handleRequest(const std::string& sURI, cons
 		return pResponse;
 	}
 
-	return std::make_shared<CAPIRenderPointCloudResponse>(pScatterplot.get());
+	return std::make_shared<CAPIPointCloudResponse>(pScatterplot.get());
 }
 

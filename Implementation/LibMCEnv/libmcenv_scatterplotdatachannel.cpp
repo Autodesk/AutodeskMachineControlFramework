@@ -54,17 +54,17 @@ CScatterPlotDataChannel* CScatterPlotDataChannel::makeFrom(IScatterPlotDataChann
     if (pDataChannel == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
-    auto pReturnDataChannel = new CScatterPlotDataChannel(pDataChannel->GetChannelIdentifier());
+    auto pReturnDataChannel = std::make_unique<CScatterPlotDataChannel>(pDataChannel->GetChannelIdentifier());
 
-    auto pDataColumns = pDataChannel->ListScatterPlotDataColumns();
+    std::unique_ptr<IScatterPlotDataColumnIterator> pDataColumns(pDataChannel->ListScatterPlotDataColumns());
 
     while (pDataColumns->MoveNext())
     {
-        auto pDataColumn = dynamic_cast<IScatterPlotDataColumn*>(pDataColumns->GetCurrent());
-        pReturnDataChannel->AddScatterPlotDataColumn(pDataColumn);
+        std::unique_ptr<IScatterPlotDataColumn> pDataColumn(pDataColumns->GetCurrentScatterPlotDataColumn());
+        pReturnDataChannel->AddScatterPlotDataColumn(pDataColumn.get());
     }
 
-    return pReturnDataChannel;
+    return pReturnDataChannel.release();
 }
 
 std::string CScatterPlotDataChannel::GetChannelIdentifier()
@@ -80,7 +80,7 @@ void CScatterPlotDataChannel::AddScatterPlotDataColumn(IScatterPlotDataColumn* p
     auto sColumnIdentifier = pColumnInstance->GetColumnIdentifier();
 
     if (m_DataColumnsMap.find(sColumnIdentifier) == m_DataColumnsMap.end())
-        m_DataColumnsMap[sColumnIdentifier] = std::unique_ptr<IScatterPlotDataColumn>(pColumnInstance);
+        m_DataColumnsMap[sColumnIdentifier].reset(CScatterPlotDataColumn::makeFrom(pColumnInstance));
     else
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM); // Todo : Exception
 }

@@ -31,6 +31,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "libmcenv_stateenvironment.hpp"
 #include "libmcenv_interfaceexception.hpp"
+#include "libmcenv_parametertype.hpp"
 
 #include "libmcenv_signalhandler.hpp"
 #include "libmcenv_signaltrigger.hpp"
@@ -235,21 +236,18 @@ void CStateEnvironment::ClearUnhandledSignalsOfType(const std::string& sSignalTy
 
 ISignalHandler* CStateEnvironment::GetUnhandledSignalByUUID(const std::string& sUUID, const bool bMustExist)
 {
-	std::string sNormalizedSignalUUID = AMCCommon::CUtils::normalizeUUIDString (sUUID);
+	auto sNormalizedSignalUUID = AMCCommon::CUtils::normalizeUUIDString(sUUID);
+	auto pSignals = m_pSystemState->getStateSignalHandlerInstance();
+	auto pClock = m_pSystemState->getGlobalChronoInstance();
 
-	AMC::eAMCSignalPhase signalPhase = m_pSystemState->stateSignalHandler()->getSignalPhase(sNormalizedSignalUUID);
+	std::string sSignalName, sParameterData;
+	if (pSignals->findQueuedSignal(sNormalizedSignalUUID, m_sInstanceName, pClock->getElapsedMicroseconds(), sSignalName, sParameterData))
+		return new CSignalHandler(pSignals, m_sInstanceName, sSignalName, sNormalizedSignalUUID, sParameterData, pClock);
 
-	if (signalPhase == AMC::eAMCSignalPhase::InQueue) {
-		return new CSignalHandler(m_pSystemState->getStateSignalHandlerInstance(), sNormalizedSignalUUID, m_pSystemState->getGlobalChronoInstance());
-	}
-	else {
-		if (bMustExist)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SIGNALUUIDNOTACTIVE, "signal uuid not in queue: " + sNormalizedSignalUUID);
+	if (bMustExist)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SIGNALUUIDNOTACTIVE, "signal uuid not in queue: " + sNormalizedSignalUUID);
 
-		return nullptr;
-	}
-
-
+	return nullptr;
 }
 
 bool CStateEnvironment::HasBuildJob(const std::string& sBuildUUID)
@@ -570,22 +568,6 @@ std::string CStateEnvironment::GetParameterGroupParameterDescription(const std::
 }
 
 // Maps an internal parameter data type to the plugin-facing enum.
-static LibMCEnv::eParameterDataType parameterDataTypeToEnum(AMC::eParameterDataType eType)
-{
-	switch (eType) {
-		case AMC::eParameterDataType::String: return LibMCEnv::eParameterDataType::String;
-		case AMC::eParameterDataType::UUID: return LibMCEnv::eParameterDataType::UUID;
-		case AMC::eParameterDataType::Integer: return LibMCEnv::eParameterDataType::Integer;
-		case AMC::eParameterDataType::Double: return LibMCEnv::eParameterDataType::Double;
-		case AMC::eParameterDataType::Bool: return LibMCEnv::eParameterDataType::Bool;
-		case AMC::eParameterDataType::ScalarFunction: return LibMCEnv::eParameterDataType::ScalarFunction;
-		case AMC::eParameterDataType::Asset: return LibMCEnv::eParameterDataType::Asset;
-		case AMC::eParameterDataType::Enum: return LibMCEnv::eParameterDataType::Enum;
-		case AMC::eParameterDataType::UUIDList: return LibMCEnv::eParameterDataType::UUIDList;
-		default: return LibMCEnv::eParameterDataType::Unknown;
-	}
-}
-
 LibMCEnv::eParameterDataType CStateEnvironment::GetParameterGroupParameterType(const std::string& sParameterGroup, const std::string& sParameterName)
 {
 	if (!m_pParameterHandler->hasGroup(sParameterGroup))
@@ -1672,7 +1654,8 @@ ITelemetryChannel* CStateEnvironment::FindTelemetryChannel(const std::string& sC
 	std::string sIdentifier = m_sInstanceName + "." + sChannelIdentifier;
 
 	auto pTelemetryHandler = m_pSystemState->getTelemetryHandlerInstance();
-	pTelemetryHandler->findChannelByIdentifier(sIdentifier, true);
+	if (!pTelemetryHandler->findChannelByIdentifier(sIdentifier, bFailIfNotExisting))
+		return nullptr;
 
 	return new CTelemetryChannel(pTelemetryHandler, m_sInstanceName, sChannelIdentifier);
 

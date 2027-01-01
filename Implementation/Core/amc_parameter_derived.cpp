@@ -40,6 +40,13 @@ namespace AMC {
 
 
 
+	CParameter_Derived::CParameter_Derived(const std::string& sName, PParameter pLocalSource)
+		: m_sName(sName), m_pLocalSource(pLocalSource)
+	{
+		LibMCAssertNotNull(pLocalSource.get());
+		m_sSourceParameterName = pLocalSource->getName();
+	}
+
 	CParameter_Derived::CParameter_Derived(const std::string& sName, PParameterGroup pParameterGroup, std::string sSourceParameterName)
 		: m_sName (sName), m_pParameterGroup(pParameterGroup), m_sSourceParameterName(sSourceParameterName)
 	{
@@ -62,6 +69,8 @@ namespace AMC {
 
 	std::string CParameter_Derived::getDescription() const
 	{
+		if (m_pLocalSource)
+			return m_pLocalSource->getDescription();
 		std::string sDescription, sDefaultValue;
 		m_pParameterGroup->getParameterInfoByName(m_sSourceParameterName, sDescription, sDefaultValue);
 
@@ -70,6 +79,8 @@ namespace AMC {
 
 	std::string CParameter_Derived::getDefaultValue() const
 	{
+		if (m_pLocalSource)
+			return m_pLocalSource->getDefaultValue();
 		std::string sDescription, sDefaultValue;
 		m_pParameterGroup->getParameterInfoByName(m_sSourceParameterName, sDescription, sDefaultValue);
 
@@ -79,7 +90,7 @@ namespace AMC {
 
 	std::string CParameter_Derived::getStringValue() const
 	{
-		return m_pParameterGroup->getParameterValueByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getStringValue() : m_pParameterGroup->getParameterValueByName(m_sSourceParameterName);
 
 	}
 
@@ -91,7 +102,7 @@ namespace AMC {
 
 	double CParameter_Derived::getDoubleValue() const
 	{
-		return m_pParameterGroup->getDoubleParameterValueByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getDoubleValue() : m_pParameterGroup->getDoubleParameterValueByName(m_sSourceParameterName);
 	}
 
 	void CParameter_Derived::setDoubleValue(const double dValue, uint64_t nAbsoluteTimeStamp)
@@ -101,7 +112,7 @@ namespace AMC {
 
 	int64_t CParameter_Derived::getIntValue() const
 	{
-		return m_pParameterGroup->getIntParameterValueByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getIntValue() : m_pParameterGroup->getIntParameterValueByName(m_sSourceParameterName);
 	}
 
 	void CParameter_Derived::setIntValue(const int64_t nValue, uint64_t nAbsoluteTimeStamp)
@@ -111,7 +122,7 @@ namespace AMC {
 
 	bool CParameter_Derived::getBoolValue() const
 	{
-		return m_pParameterGroup->getBoolParameterValueByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getBoolValue() : m_pParameterGroup->getBoolParameterValueByName(m_sSourceParameterName);
 	}
 
 	void CParameter_Derived::setBoolValue(const bool bValue, uint64_t nAbsoluteTimeStamp)
@@ -121,43 +132,46 @@ namespace AMC {
 
 	eParameterDataType CParameter_Derived::getDataType() const
 	{
-		return m_pParameterGroup->getParameterDataTypeByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getDataType() : m_pParameterGroup->getParameterDataTypeByName(m_sSourceParameterName);
 	}
 
 
-	PParameter CParameter_Derived::duplicate()
+	PParameter CParameter_Derived::duplicate(const std::map<std::string, PParameter>& targetParameters)
 	{
+		// A local alias is always declared after its source, including in the copy.
+		if (m_pLocalSource)
+			return std::make_shared<CParameter_Derived>(m_sName, targetParameters.at(m_sSourceParameterName));
 		return std::make_shared<CParameter_Derived>(m_sName, m_pParameterGroup, m_sSourceParameterName);
 	}
 
 	PScalarFunctionDefinition CParameter_Derived::getScalarFunctionDefinition() const
 	{
-		return m_pParameterGroup->getScalarFunctionDefinitionByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getScalarFunctionDefinition() : m_pParameterGroup->getScalarFunctionDefinitionByName(m_sSourceParameterName);
 	}
 
 	PAssetDefinition CParameter_Derived::getAssetDefinition() const
 	{
-		return m_pParameterGroup->getAssetDefinitionByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getAssetDefinition() : m_pParameterGroup->getAssetDefinitionByName(m_sSourceParameterName);
 	}
 
 	PEnumDefinition CParameter_Derived::getEnumDefinition() const
 	{
-		return m_pParameterGroup->getEnumDefinitionByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getEnumDefinition() : m_pParameterGroup->getEnumDefinitionByName(m_sSourceParameterName);
 	}
 
 	PUUIDListDefinition CParameter_Derived::getUUIDListDefinition() const
 	{
-		return m_pParameterGroup->getUUIDListDefinitionByName(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getUUIDListDefinition() : m_pParameterGroup->getUUIDListDefinitionByName(m_sSourceParameterName);
 	}
 
 	std::string CParameter_Derived::getOriginalPath()
 	{
-		return m_pParameterGroup->getOriginalParameterPath(m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getOriginalPath() : m_pParameterGroup->getOriginalParameterPath(m_sSourceParameterName);
 	}
 
 	uint64_t CParameter_Derived::getChangeCounter()
 	{
-		return m_pParameterGroup->getChangeCounterOf (m_sSourceParameterName);
+		return m_pLocalSource ? m_pLocalSource->getChangeCounter() : m_pParameterGroup->getChangeCounterOf(m_sSourceParameterName);
 	}
 
 

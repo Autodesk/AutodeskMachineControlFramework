@@ -67,8 +67,8 @@ void CDataTableCSVWriteOptions::SetSeparator(const std::string & sSeparator)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCSVSEPARATOR, "invalid CSV separator: " + sSeparator);
 
     char ch = sSeparator.at(0);
-    if ((ch < 32) || (ch > 127))
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCSVSEPARATOR, "CSV Separator is no ASCII character");
+    if ((ch < DATATABLE_MINCSVSEPARATOR) || (ch >= DATATABLE_MAXCSVSEPARATOR))
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDCSVSEPARATOR, "CSV separator must be printable ASCII");
 
     m_sSeparator = ch;
 }

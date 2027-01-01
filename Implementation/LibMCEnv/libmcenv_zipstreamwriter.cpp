@@ -90,7 +90,7 @@ void CZIPEntryStreamWriter::Seek(const LibMCEnv_uint64 nWritePosition)
 
 bool CZIPEntryStreamWriter::IsFinished()
 {
-    return m_pZIPWriter->IsFinished();
+    return m_pZIPWriter->IsFinished() || m_pZIPWriter->GetOpenEntryID() != m_nEntryID;
 }
 
 void CZIPEntryStreamWriter::WriteData(const LibMCEnv_uint64 nDataBufferSize, const LibMCEnv_uint8* pDataBuffer)
@@ -112,7 +112,10 @@ void CZIPEntryStreamWriter::WriteLine(const std::string& sLine)
 
 void CZIPEntryStreamWriter::Finish()
 {
-    m_pZIPWriter->Finish();
+    if (IsFinished())
+        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_ZIPSTREAMALREADYFINISHED);
+
+    m_pZIPWriter->FinishCurrentEntry();
 }
 
 void CZIPEntryStreamWriter::CopyFrom(IStreamReader* pStreamReader)
@@ -193,15 +196,12 @@ void CZIPStreamWriter::Discard()
 
 void CZIPStreamWriter::CreateZIPEntryFromStream(const std::string& sFileName, IStreamReader* pStreamReader) 
 {
-    m_pZIPWriter->FinishCurrentEntry();
-
     if (pStreamReader == nullptr)
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
     uint32_t nCurrentEntryID = m_pZIPWriter->StartNewEntry(sFileName, m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970());
 
     auto pWriter = std::make_unique<CZIPEntryStreamWriter>(m_pZIPWriter, nCurrentEntryID, m_sUUID, sFileName);
-    pStreamReader->Seek(0);
     pWriter->CopyFrom(pStreamReader);
 }
 
@@ -233,7 +233,8 @@ bool CZIPStreamWriter::IsFinished()
 
 IStreamReader* CZIPStreamWriter::GetStreamReader()
 {
-    m_pZIPWriter->Finish();
+    if (!IsFinished())
+        Finish();
 
     auto pStorage = m_pDataModel->CreateStorage();
     auto pStream = pStorage->RetrieveStream (m_sUUID);

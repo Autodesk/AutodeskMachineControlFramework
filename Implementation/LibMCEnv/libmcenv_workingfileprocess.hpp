@@ -63,10 +63,6 @@ namespace Impl {
 
 class CWorkingFileProcess : public virtual IWorkingFileProcess, public virtual CBase {
 private:
-
-	AMC::WProcessDirectory m_pExecutableDirectory;
-	AMC::WProcessDirectory m_pWorkingDirectory;
-
 	AMC::PProcessController m_pProcessController;
 
 public:

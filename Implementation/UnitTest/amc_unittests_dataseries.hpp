@@ -133,7 +133,11 @@ namespace AMCUnitTest {
 			assertTrue(usage >= pSeries->getMemoryUsageInBytes());
 
 			handler.unloadDataSeries(seriesUUID);
+			assertFalse(handler.hasDataSeries(seriesUUID));
+			auto other = handler.createDataSeries("other");
 			handler.unloadAllEntities();
+			assertFalse(handler.hasDataSeries(other->getUUID()));
+			assertTrue(handler.getMemoryUsageInBytes() == 0);
 		}
 	};
 

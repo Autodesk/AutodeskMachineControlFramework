@@ -46,20 +46,13 @@ namespace AMC {
 
 	bool CDataSeriesHandler::hasDataSeries(const std::string& sDataSeriesUUID)
 	{
-		std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sDataSeriesUUID);
-		auto iIter = m_Entities.find(sNormalizedUUID);
-
-		if (iIter == m_Entities.end()) {
-			return false;
-		}
-
-		return true;
-
+		return findDataSeries(sDataSeriesUUID, false) != nullptr;
 	}
 
 	PDataSeries CDataSeriesHandler::findDataSeries(const std::string& sDataSeriesUUID, bool bFailIfNotExistent)
 	{
 		std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sDataSeriesUUID);
+		std::lock_guard<std::mutex> lock(m_Mutex);
 		auto iIter = m_Entities.find(sNormalizedUUID);
 
 		if (iIter == m_Entities.end()) {
@@ -78,6 +71,7 @@ namespace AMC {
 		std::string sUUID = AMCCommon::CUtils::createUUID();
 		auto pDataSeries = std::make_shared<AMC::CDataSeries> (sUUID, sName);
 
+		std::lock_guard<std::mutex> lock(m_Mutex);
 		m_Entities.insert(std::make_pair (sUUID, pDataSeries));
 
 		return pDataSeries;
@@ -85,16 +79,21 @@ namespace AMC {
 
 	void CDataSeriesHandler::unloadDataSeries(const std::string& sDataSeriesUUID)
 	{
-
+		auto id = AMCCommon::CUtils::normalizeUUIDString(sDataSeriesUUID);
+		std::lock_guard<std::mutex> lock(m_Mutex);
+		if (!m_Entities.erase(id))
+			throw ELibMCCustomException(LIBMC_ERROR_DATASERIESNOTFOUND, id);
 	}
 
 	void CDataSeriesHandler::unloadAllEntities()
 	{
-
+		std::lock_guard<std::mutex> lock(m_Mutex);
+		m_Entities.clear();
 	}
 
 	uint64_t CDataSeriesHandler::getMemoryUsageInBytes()
 	{
+		std::lock_guard<std::mutex> lock(m_Mutex);
 		uint64_t nUsage = 0;
 		for (auto& entityPair : m_Entities) {
 			auto pSeries = entityPair.second;

@@ -34,12 +34,20 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "amc_unittest_group.hpp"
 #include "amc_unittest_io.hpp"
+#include "../Test/Support/amc_test_report.hpp"
 
 #include <vector>
 #include <map>
 
 namespace AMCUnitTest {
 
+	struct sRunOptions {
+		std::string group;
+		std::string test;
+		bool listOnly = false;
+		uint32_t seed = 0;
+		uint32_t repeat = 1;
+	};
 
 	class CUnitTestFramework : public CUnitTestOwner {
 	private:
@@ -55,9 +63,7 @@ namespace AMCUnitTest {
 
 		void registerTestGroup(PUnitTestGroup pTestGroup);
 
-		uint32_t runAllTests ();
-
-		uint32_t countTests();
+		void runTests(AMCTest::CTestReport& report, const sRunOptions& options, uint32_t iteration);
 
 		void logTestWarning(const std::string& sMessage) override;
 

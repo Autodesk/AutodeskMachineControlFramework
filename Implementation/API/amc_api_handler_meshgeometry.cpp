@@ -34,13 +34,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_meshhandler.hpp"
 
 #include "libmc_interfaceexception.hpp"
-#include "common_utils.hpp"
+#include "amc_api_visualization.hpp"
 
 using namespace AMC;
 
-class CAPIRenderGeometryResponse : public CAPIFixedFloatBufferResponse {
+class CAPIMeshGeometryResponse : public CAPIFixedFloatBufferResponse {
 public:
-	CAPIRenderGeometryResponse(CMeshEntity* pMeshEntity)
+	CAPIMeshGeometryResponse(CMeshEntity* pMeshEntity)
 		: CAPIFixedFloatBufferResponse("application/binary")
 	{
 		if (pMeshEntity == nullptr)
@@ -61,7 +61,7 @@ public:
 };
 
 CAPIHandler_MeshGeometry::CAPIHandler_MeshGeometry(PSystemState pSystemState)
-	: CAPIHandler(pSystemState->getClientHash()), m_pSystemState(pSystemState)
+	: CAPIHandler(pSystemState ? pSystemState->getClientHash() : ""), m_pSystemState(pSystemState)
 {
 	if (pSystemState.get() == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -87,14 +87,13 @@ PAPIResponse CAPIHandler_MeshGeometry::handleRequest(const std::string& sURI, co
 	if (requestType != eAPIRequestType::rtGet)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
-	auto sParameterString = sURI.substr(getBaseURI().length());
-	if ((sParameterString.length() < 37) || (sParameterString[0] != '/'))
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
+	auto sMeshUUID = parseVisualizationPath(sURI.substr(getBaseURI().length()));
 
-	std::string sMeshUUID = AMCCommon::CUtils::normalizeUUIDString(sParameterString.substr(1, 36));
 	auto pMeshHandler = m_pSystemState->getMeshHandlerInstance();
-	auto pMeshEntity = pMeshHandler->findMeshEntity(sMeshUUID, true);
+	auto pMeshEntity = pMeshHandler->findMeshEntity(sMeshUUID, false);
+	if (!pMeshEntity)
+		return nullptr;
 
-	return std::make_shared<CAPIRenderGeometryResponse>(pMeshEntity.get());
+	return std::make_shared<CAPIMeshGeometryResponse>(pMeshEntity.get());
 }
 

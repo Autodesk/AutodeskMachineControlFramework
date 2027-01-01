@@ -31,262 +31,281 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
-
-#include <windows.h>
 #include <winsock2.h>
 #include <ws2tcpip.h>
 #else
-
-#define INVALID_SOCKET 0
-
+#include <cerrno>
+#include <fcntl.h>
+#include <netdb.h>
+#include <poll.h>
 #include <sys/socket.h>
-#include <netinet/in.h>
-#include <sys/types.h>
-#include <arpa/inet.h>
-#include <string.h>
-
 #include <unistd.h>
-
-#endif //_WIN32
-
-
-
-#include <stdlib.h>
-#include <stdio.h>
+#endif
 
 #include "libmcenv_tcpipinstance.hpp"
 #include "libmcenv_interfaceexception.hpp"
-#include <iostream>
+
+#include <algorithm>
+#include <climits>
 
 using namespace LibMCEnv::Impl;
 
-#define TCPIPSOCKET_MAXRECEIVECOUNT 1024 * 1024 * 256
-#define TCPIPSOCKET_MAXSENDCOUNT 1024 * 1024 * 256
-
-CTCPIPSocketConnection::CTCPIPSocketConnection(const std::string& sIPAddress, uint32_t nPort)
-    : m_Socket (INVALID_SOCKET)
-{
+namespace {
+	using Clock = std::chrono::steady_clock;
+	constexpr size_t maxTransfer = 256 * 1024 * 1024;
 #ifdef _WIN32
-    struct addrinfo* result = NULL;
-    struct addrinfo* ptr = NULL;
-    struct addrinfo hints;
+	using Socket = SOCKET;
+	constexpr Socket invalidSocket = INVALID_SOCKET;
+	constexpr int sendFlags = 0;
 
-    int iResult;
+	void closeSocket(Socket socket) { closesocket(socket); }
+	bool retryIO() { return WSAGetLastError() == WSAEWOULDBLOCK; }
 
-    ZeroMemory(&hints, sizeof(hints));
-    hints.ai_family = AF_UNSPEC;
-    hints.ai_socktype = SOCK_STREAM;
-    hints.ai_protocol = IPPROTO_TCP; 
-
-    std::string sPort = std::to_string(nPort);
-
-    iResult = getaddrinfo(sIPAddress.c_str(), sPort.c_str(), &hints, &result);
-    if (iResult != 0) {
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTGETADDRESSINFO, "could not get address info: " + std::to_string (iResult));
-    }
-
-    if (result == nullptr)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTGETADDRESSINFO, "invalid address info: " + sIPAddress + ":" + std::to_string (nPort));
-
-    SOCKET ConnectSocket = INVALID_SOCKET;
-
-    for (ptr = result; ptr != NULL; ptr = ptr->ai_next) {
-
-        // Create a SOCKET for connecting to server
-        ConnectSocket = socket(ptr->ai_family, ptr->ai_socktype,
-            ptr->ai_protocol);
-        if (ConnectSocket == INVALID_SOCKET) {
-            freeaddrinfo(result);
-            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTCREATESOCKET, "socket failed with error: " + std::to_string(WSAGetLastError()));
-        }
-
-        // Connect to server.
-        iResult = connect(ConnectSocket, ptr->ai_addr, (int)ptr->ai_addrlen);
-        if (iResult == SOCKET_ERROR) {
-            closesocket(ConnectSocket);
-            ConnectSocket = INVALID_SOCKET;
-            continue;
-        }
-        break;
-    }
-
-    freeaddrinfo(result);
-
-    if (ConnectSocket == INVALID_SOCKET)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTCONNECT, "could not connect to " + sIPAddress + ":" + sPort);
-
-    m_Socket = ConnectSocket;
+	bool setNonblocking(Socket socket)
+	{
+		u_long enabled = 1;
+		return ioctlsocket(socket, FIONBIO, &enabled) == 0;
+	}
 #else
+	using Socket = int;
+	constexpr Socket invalidSocket = -1;
+	constexpr int sendFlags = MSG_NOSIGNAL;
 
-    struct sockaddr_in serv_addr;
+	void closeSocket(Socket socket) { close(socket); }
+	bool retryIO() { return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR; }
 
-    int iResult;
+	bool setNonblocking(Socket socket)
+	{
+		int flags = fcntl(socket, F_GETFL);
+		return flags >= 0 && fcntl(socket, F_SETFL, flags | O_NONBLOCK) == 0;
+	}
+#endif
 
-    memset (&serv_addr, 0, sizeof (serv_addr));
-    serv_addr.sin_family = AF_INET;
-    serv_addr.sin_port = htons (nPort);
+	// Use a single monotonic deadline across fragments. A zero timeout still
+	// polls once so callers can consume data already queued by the OS.
+	int waitForSocket(Socket socket, bool writing, Clock::time_point deadline)
+	{
+		for (;;) {
+			auto remaining = std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now()).count();
+			int ms = static_cast<int>(std::clamp<int64_t>(remaining, 0, INT_MAX));
+#ifdef _WIN32
+			fd_set ready, errors;
+			FD_ZERO(&ready);
+			FD_ZERO(&errors);
+			FD_SET(socket, &ready);
+			FD_SET(socket, &errors);
+			timeval timeout{ms / 1000, (ms % 1000) * 1000};
+			int result = select(0, writing ? nullptr : &ready, writing ? &ready : nullptr, &errors, &timeout);
+			if (result == SOCKET_ERROR && WSAGetLastError() == WSAEINTR)
+				continue;
+#else
+			pollfd descriptor{socket, static_cast<short>(writing ? POLLOUT : POLLIN), 0};
+			int result = poll(&descriptor, 1, ms);
+			if (result < 0 && errno == EINTR)
+				continue;
+#endif
+			if (result != 0 || Clock::now() >= deadline)
+				return result;
+		}
+	}
 
-    iResult = inet_pton (AF_INET, sIPAddress.c_str (), &serv_addr.sin_addr);
-    if (iResult <= 0) {
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTGETADDRESSINFO, "could not get address info (#" + std::to_string (iResult) + ")");
-    }
+	bool connectSocket(Socket socket, const addrinfo& endpoint, Clock::time_point deadline)
+	{
+		if (!setNonblocking(socket))
+			return false;
+		if (connect(socket, endpoint.ai_addr, static_cast<int>(endpoint.ai_addrlen)) == 0)
+			return true;
+#ifdef _WIN32
+		if (!retryIO())
+			return false;
+		int length = sizeof(int);
+#else
+		if (errno != EINPROGRESS)
+			return false;
+		socklen_t length = sizeof(int);
+#endif
+		if (waitForSocket(socket, true, deadline) <= 0)
+			return false;
+		int error = 0;
+		return getsockopt(socket, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &length) == 0 && !error;
+	}
+}
 
+CTCPIPSocketConnection::CTCPIPSocketConnection(const std::string& sIPAddress, uint32_t nPort, uint32_t nTimeoutInMs)
+	: m_Socket(invalidSocket), m_TimeoutInMs(nTimeoutInMs)
+{
+	if (nPort == 0 || nPort > 65535)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
-    int sockfd = 0;
-    sockfd = socket (AF_INET, SOCK_STREAM, 0);
-    if (sockfd < 0)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTCREATESOCKET);
+	addrinfo hints{};
+#ifdef _WIN32
+	hints.ai_family = AF_UNSPEC;
+#else
+	hints.ai_family = AF_INET;
+	hints.ai_flags = AI_NUMERICHOST;
+#endif
+	hints.ai_socktype = SOCK_STREAM;
+	hints.ai_protocol = IPPROTO_TCP;
+	addrinfo* addresses = nullptr;
+	if (getaddrinfo(sIPAddress.c_str(), std::to_string(nPort).c_str(), &hints, &addresses) != 0 || !addresses)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTGETADDRESSINFO, sIPAddress);
 
-    m_Socket = sockfd;
+	std::unique_ptr<addrinfo, decltype(&freeaddrinfo)> owner(addresses, &freeaddrinfo);
+	const auto deadline = Clock::now() + std::chrono::milliseconds(m_TimeoutInMs);
+	for (auto* entry = addresses; entry; entry = entry->ai_next) {
+		Socket candidate = socket(entry->ai_family, entry->ai_socktype, entry->ai_protocol);
+		if (candidate == invalidSocket)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTCREATESOCKET);
 
-
-    iResult = connect (sockfd, (struct sockaddr*) &serv_addr, sizeof (serv_addr));
-    if (iResult < 0) {
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTCONNECT, "could not connect to " + sIPAddress + " (#" + std::to_string (iResult) + ")");
-    }
-
-
-#endif //_WIN32
-
-
+		if (connectSocket(candidate, *entry, deadline)) {
+			m_Socket = candidate;
+			return;
+		}
+		closeSocket(candidate);
+	}
+	throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTCONNECT, sIPAddress + ":" + std::to_string(nPort));
 }
 
 CTCPIPSocketConnection::~CTCPIPSocketConnection()
 {
-    disconnect();
+	disconnect();
 }
-
 
 void CTCPIPSocketConnection::sendBuffer(const uint8_t* pBuffer, size_t nCount)
 {
-    if (nCount > TCPIPSOCKET_MAXSENDCOUNT)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SENDCOUNTEXCEEDSMAXIMUM);
+	if (nCount > maxTransfer)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SENDCOUNTEXCEEDSMAXIMUM);
+	if (!isConnected())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SOCKETNOTCONNECTED);
+	if (!pBuffer && nCount)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
 
-    if (nCount > 0) {
-        if (m_Socket == INVALID_SOCKET)
-            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SOCKETNOTCONNECTED);
-
-        if (pBuffer == nullptr)
-            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
-
-#ifdef _WIN32
-        int iResult = send(m_Socket, (const char*)pBuffer, (int) nCount, 0);
-        if (iResult == SOCKET_ERROR) {
-            disconnect();
-            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SENDERROR, "could not send data to socket: " + std::to_string(WSAGetLastError()));
-        } 
-
-#else
-        int iResult = send(m_Socket, (const char*)pBuffer, (int) nCount, 0);
-        if (iResult < 0) {
-            disconnect();
-            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SENDERROR);
-        } 
-#endif //_WIN32
-
-    }
+	const auto deadline = Clock::now() + std::chrono::milliseconds(m_TimeoutInMs);
+	size_t sent = 0;
+	while (sent < nCount) {
+		if (waitForSocket(m_Socket, true, deadline) > 0) {
+			auto count = send(m_Socket, reinterpret_cast<const char*>(pBuffer + sent), static_cast<int>(nCount - sent), sendFlags);
+			if (count > 0) {
+				sent += count;
+				continue;
+			}
+			if (count < 0 && retryIO() && Clock::now() < deadline)
+				continue;
+		}
+		// Once a prefix has been sent it is unsafe to retry the whole message.
+		disconnect();
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SENDERROR);
+	}
 }
-
 
 bool CTCPIPSocketConnection::waitForData(uint32_t timeOutInMS)
 {
-    if (m_Socket == INVALID_SOCKET)
-        return false;
-
-#ifdef _WIN32
-    struct timeval timeout;
-    struct fd_set fds;
-#else
-    timeval timeout;
-    fd_set fds;
-#endif
-
-    timeout.tv_sec = (timeOutInMS / 1000);
-    timeout.tv_usec = (timeOutInMS % 1000) * 1000;
-
-    FD_ZERO(&fds);
-    FD_SET(m_Socket, &fds);
-
-    int selectionResult = select (0, &fds, 0, 0, &timeout);
-
-    return selectionResult > 0;
-
+	if (!isConnected())
+		return false;
+	if (!m_Pending.empty())
+		return true;
+	const auto deadline = Clock::now() + std::chrono::milliseconds(timeOutInMS);
+	int ready = waitForSocket(m_Socket, false, deadline);
+	if (!ready)
+		return false;
+	if (ready > 0) {
+		char byte;
+		auto count = recv(m_Socket, &byte, 1, MSG_PEEK);
+		if (count > 0)
+			return true;
+		if (count == 0) {
+			disconnect();
+			return false;
+		}
+		if (retryIO())
+			return false;
+	}
+	disconnect();
+	throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_RECEIVEERROR);
 }
 
-
-void CTCPIPSocketConnection::receiveBuffer(std::vector<uint8_t>& Buffer, size_t nCount, bool bMustReceiveAll, uint32_t nTimeOutInMs)
+void CTCPIPSocketConnection::receiveBuffer(std::vector<uint8_t>& buffer, size_t count, bool fixed, uint32_t timeoutInMs)
 {
-    if (nCount > TCPIPSOCKET_MAXRECEIVECOUNT)
-        throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_RECEIVECOUNTEXCEEDSMAXIMUM);
-
-    if (nCount > 0) {
-        if (m_Socket == INVALID_SOCKET)
-            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SOCKETNOTCONNECTED);
-
-        size_t oldSize = Buffer.size();
-        Buffer.resize(oldSize + nCount);
-
-        uint32_t totalBytesReceived = 0;
-
-        while (totalBytesReceived < nCount) {
-
-            uint8_t* pData = &Buffer[oldSize + totalBytesReceived];
-	        int64_t totalBytesToReceive = nCount - totalBytesReceived;
-
-            int bytesReceived = recv(m_Socket, (char*)pData, (int)totalBytesToReceive, 0);
-
-            if (bytesReceived == 0) {
-                disconnect();
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONNECTIONCLOSED);
-            }
-
-            if (bytesReceived < 0)
-#ifdef _WIN32
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_RECEIVEERROR, "socket receive error: " + std::to_string(WSAGetLastError()));
-#else
-                throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_RECEIVEERROR);
-#endif
-
-            totalBytesReceived += bytesReceived;
-            if (!bMustReceiveAll)
-                break;
-
-        }
-
-        if (totalBytesReceived != nCount)
-            Buffer.resize(oldSize + totalBytesReceived);
-    }
+	receiveUntil(buffer, count, fixed, Clock::now() + std::chrono::milliseconds(timeoutInMs));
 }
 
+void CTCPIPSocketConnection::receiveUntil(std::vector<uint8_t>& buffer, size_t count, bool fixed, Clock::time_point deadline)
+{
+	if (count > maxTransfer)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_RECEIVECOUNTEXCEEDSMAXIMUM);
+	if (!isConnected())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SOCKETNOTCONNECTED);
+	if (!count)
+		return;
+
+	// An incomplete fixed packet stays available for the next read.
+	if (m_Pending.size() >= count || (!fixed && !m_Pending.empty())) {
+		auto end = m_Pending.begin() + (std::min)(count, m_Pending.size());
+		buffer.insert(buffer.end(), m_Pending.begin(), end);
+		m_Pending.erase(m_Pending.begin(), end);
+		return;
+	}
+
+	const size_t offset = buffer.size();
+	buffer.resize(offset + count);
+	size_t received = m_Pending.size();
+	std::copy(m_Pending.begin(), m_Pending.end(), buffer.begin() + offset);
+	m_Pending.clear();
+	while (received < count) {
+		int ready = waitForSocket(m_Socket, false, deadline);
+		if (!ready) {
+			m_Pending.assign(buffer.begin() + offset, buffer.begin() + offset + received);
+			buffer.resize(offset);
+			return;
+		}
+		if (ready > 0) {
+			auto bytes = recv(m_Socket, reinterpret_cast<char*>(buffer.data() + offset + received),
+				static_cast<int>(count - received), 0);
+			if (bytes > 0) {
+				received += bytes;
+				if (!fixed)
+					break;
+				continue;
+			}
+			if (bytes == 0) {
+				disconnect();
+				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONNECTIONCLOSED);
+			}
+			if (retryIO())
+				continue;
+		}
+		disconnect();
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_RECEIVEERROR);
+	}
+	buffer.resize(offset + received);
+}
 
 void CTCPIPSocketConnection::disconnect()
 {
-#ifdef _WIN32
-    if (m_Socket != INVALID_SOCKET) {
-        closesocket(m_Socket);
-    }
-#else
-    if (m_Socket != INVALID_SOCKET) {
-	close (m_Socket);
-    }
-    
-
-#endif //_WIN32
-
-    m_Socket = INVALID_SOCKET;
+	if (isConnected())
+		closeSocket(m_Socket);
+	m_Socket = invalidSocket;
+	m_Pending.clear();
 }
 
 bool CTCPIPSocketConnection::isConnected()
 {
-    return (m_Socket != INVALID_SOCKET);
+	return m_Socket != invalidSocket;
 }
 
 void CTCPIPSocketConnection::initializeNetworking()
 {
 #ifdef _WIN32
-    WSADATA wsaData;
-    WSAStartup(MAKEWORD(2, 2), &wsaData);
-#endif //_WIN32
-
+	struct Winsock {
+		Winsock()
+		{
+			WSADATA data{};
+			if (WSAStartup(MAKEWORD(2, 2), &data) != 0)
+				throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_COULDNOTCREATESOCKET);
+		}
+		~Winsock() { WSACleanup(); }
+	};
+	static Winsock networking;
+#endif
 }
 

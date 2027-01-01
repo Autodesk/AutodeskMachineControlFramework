@@ -32,6 +32,7 @@ Abstract: This is a stub class definition of CMachineConfigurationTypeIterator
 */
 
 #include "libmcenv_machineconfigurationtypeiterator.hpp"
+#include "libmcenv_configurationiterator.hpp"
 #include "libmcenv_interfaceexception.hpp"
 
 // Include custom headers here.
@@ -59,6 +60,16 @@ bool CMachineConfigurationTypeIterator::MoveNext()
     return m_pMachineConfigurationTypeIterator->MoveNext();
 }
 
+bool CMachineConfigurationTypeIterator::MovePrevious()
+{
+	return m_pMachineConfigurationTypeIterator->MovePrevious();
+}
+
+LibMCEnv_uint64 CMachineConfigurationTypeIterator::Count()
+{
+	return m_pMachineConfigurationTypeIterator->Count();
+}
+
 IMachineConfigurationType* CMachineConfigurationTypeIterator::GetCurrent()
 {
     auto pCurrentConfigurationType = m_pMachineConfigurationTypeIterator->GetCurrent();
@@ -71,5 +82,5 @@ IMachineConfigurationType* CMachineConfigurationTypeIterator::GetCurrent()
 
 IMachineConfigurationTypeIterator* CMachineConfigurationTypeIterator::Clone()
 {
-    throw ELibMCEnvInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED);
+	return new CMachineConfigurationTypeIterator(cloneConfigurationIterator(m_pMachineConfigurationTypeIterator), m_pStateMachineData, m_pDataModel, m_pResourcePackage);
 }

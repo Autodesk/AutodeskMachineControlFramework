@@ -7803,10 +7803,10 @@
 			<param name="ChannelInstance" type="optionalclass" class="TelemetryChannel" pass="return" description="Channel instance. NULL if Channel does not exist." />
 		</method>		
 		
-		<method name="GetUnhandledSignalByUUID" description="Retrieves an InQueue or InProcess signal from the current state machine by UUID.">
+		<method name="GetUnhandledSignalByUUID" description="Retrieves a queued signal from the current state machine by UUID.">
 			<param name="UUID" type="string" pass="in" description="Name" />
-			<param name="MustExist" type="bool" pass="in" description="The call fails if MustExist is true and not signal with UUID does exist or a signal with UUID has been handled, failed, cleared or timedout already." />
-			<param name="Handler" type="optionalclass" class="SignalHandler" pass="return" description="Signal handler instance. Returns null, if signal does not exist." />
+			<param name="MustExist" type="bool" pass="in" description="If true, fail when the UUID does not identify a pending signal on this machine." />
+			<param name="Handler" type="optionalclass" class="SignalHandler" pass="return" description="Signal handler, or null if no matching signal is queued and MustExist is false." />
 		</method>
 		
 		<method name="GetDriverLibrary" description="Returns the driver type and library lookup for a specific registered driver.">

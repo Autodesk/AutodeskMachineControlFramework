@@ -228,7 +228,10 @@ LibMCData_uint32 CMachineConfigurationType::GetLatestXSDNumericVersion()
 
 IMachineConfigurationXSD* CMachineConfigurationType::FindXSDByUUID(const std::string & sXSDUUID)
 {
-	return CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, sXSDUUID);
+	std::unique_ptr<IMachineConfigurationXSD> pXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, sXSDUUID));
+	if (pXSD->GetTypeUUID() != m_sUUID)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_MACHINECONFIGURATIONTYPEMISMATCH, sXSDUUID);
+	return pXSD.release();
 }
 
 IMachineConfigurationXSD* CMachineConfigurationType::FindXSDByNumericVersion(const LibMCData_uint32 nXSDNumericVersion)
@@ -272,37 +275,42 @@ IMachineConfigurationXSD* CMachineConfigurationType::RegisterNewXSD(const std::s
 
 IMachineConfigurationVersion* CMachineConfigurationType::CreateDefaultConfiguration(const std::string& sXSDUUID, const std::string& sDefaultXML, const std::string& sTimeStampUTC)
 {
-	return CMachineConfigurationVersion::createDefaultConfigurationForXSD(m_pSQLHandler, sXSDUUID, sDefaultXML, sTimeStampUTC);
+	std::unique_ptr<IMachineConfigurationXSD> pXSD(FindXSDByUUID(sXSDUUID));
+	return CMachineConfigurationVersion::createDefaultConfigurationForXSD(m_pSQLHandler, pXSD->GetUUID(), sDefaultXML, sTimeStampUTC);
 }
 
 IMachineConfigurationVersionIterator* CMachineConfigurationType::ListAllConfigurationVersions()
-{	
+{
 	auto pReturnIterator = std::make_unique<CMachineConfigurationVersionIterator>();
-
-	auto pXSDIterator = ListXSDVersions();
+	std::unique_ptr<IMachineConfigurationXSDIterator> pXSDIterator(ListXSDVersions());
 	while (pXSDIterator->MoveNext()) {
-		auto pXSDVersion = pXSDIterator->GetCurrent();
-		if (pXSDVersion != nullptr) {
-			auto pVersionIterator = ListConfigurationVersionsForXSD(pXSDVersion->GetUUID());
-			while (pVersionIterator->MoveNext()) {
-				auto pConfigurationVersion = dynamic_cast<CMachineConfigurationVersion*>(pVersionIterator->GetCurrent());
-				if (pConfigurationVersion != nullptr)
-					pReturnIterator->AddVersion(CMachineConfigurationVersion::makeSharedFrom(pConfigurationVersion));
-			}
+		std::unique_ptr<IMachineConfigurationXSD> pXSD(pXSDIterator->GetCurrent());
+		std::unique_ptr<IMachineConfigurationVersionIterator> pVersions(
+			CMachineConfigurationVersion::listConfigurationVersionsForXSD(m_pSQLHandler, pXSD->GetUUID()));
+		while (pVersions->MoveNext()) {
+			std::shared_ptr<IMachineConfigurationVersion> pVersion(pVersions->GetCurrent());
+			pReturnIterator->AddVersion(std::dynamic_pointer_cast<CMachineConfigurationVersion>(pVersion));
 		}
 	}
-
 	return pReturnIterator.release();
 }
 
 IMachineConfigurationVersionIterator* CMachineConfigurationType::ListConfigurationVersionsForXSD(const std::string& sXSDUUID)
 {
-	return CMachineConfigurationVersion::listConfigurationVersionsForXSD(m_pSQLHandler, sXSDUUID);
+	std::unique_ptr<IMachineConfigurationXSD> pXSD(FindXSDByUUID(sXSDUUID));
+	return CMachineConfigurationVersion::listConfigurationVersionsForXSD(m_pSQLHandler, pXSD->GetUUID());
 }
 
 IMachineConfigurationVersion* CMachineConfigurationType::FindConfigurationVersionByUUID(const std::string & sVersionUUID)
 {
-	return CMachineConfigurationVersion::findConfigurationVersionByUUID(m_pSQLHandler, sVersionUUID);
+	std::unique_ptr<IMachineConfigurationVersion> pVersion(CMachineConfigurationVersion::findConfigurationVersionByUUID(m_pSQLHandler, sVersionUUID));
+	if (!pVersion)
+		return nullptr;
+
+	std::unique_ptr<IMachineConfigurationXSD> pXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, pVersion->GetXSDUUID()));
+	if (pXSD->GetTypeUUID() != m_sUUID)
+		return nullptr;
+	return pVersion.release();
 }
 
 IMachineConfigurationVersion* CMachineConfigurationType::GetActiveConfigurationVersion()
@@ -347,13 +355,13 @@ void CMachineConfigurationType::SetActiveConfigurationVersion(const std::string&
 	std::string sNormalizedUUID = AMCCommon::CUtils::normalizeUUIDString(sVersionUUID);
 
 	// Validate if the configuration version exists and matches this type
-	auto pVersion = CMachineConfigurationVersion::findConfigurationVersionByUUID(m_pSQLHandler, sNormalizedUUID);
+	std::unique_ptr<IMachineConfigurationVersion> pVersion(CMachineConfigurationVersion::findConfigurationVersionByUUID(m_pSQLHandler, sNormalizedUUID));
 	if (pVersion == nullptr)
 		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONVERSIONBYUUID, "Configuration version with UUID =  " + sVersionUUID + " is not found");
 
 	// Ensure this version belongs to the current configuration type
 	std::string sVersionXSDUUID = pVersion->GetXSDUUID();
-	auto pXSD = CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, sVersionXSDUUID);
+	std::unique_ptr<IMachineConfigurationXSD> pXSD(CMachineConfigurationXSD::findXSDByUUID(m_pSQLHandler, sVersionXSDUUID));
 	if (pXSD == nullptr)
 		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_COULDNOTFINDMACHINECONFIGURATIONXSDBYUUID, "Configuration XSD with UUID =  " + sVersionXSDUUID + " is not found");
 

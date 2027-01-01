@@ -319,15 +319,13 @@ std::string CBuild::AddBinaryData(const std::string& sIdentifier, const std::str
 	}
 	
 
-	auto sDataUUID = AMCCommon::CUtils::createUUID();
+	auto sStreamUUID = AMCCommon::CUtils::createUUID();
 	uint64_t nTimeStamp = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
 
-	pStorage->StoreNewStream(sDataUUID, sName, sMIMEType, LibMCData::CInputVector<uint8_t>(pContentBuffer, nContentBufferSize), sNormalizedUserUUID, nTimeStamp);
+	pStorage->StoreNewStream(sStreamUUID, sName, sMIMEType, LibMCData::CInputVector<uint8_t>(pContentBuffer, nContentBufferSize), sNormalizedUserUUID, nTimeStamp);
 
-	auto pStorageStream = pStorage->RetrieveStream(sDataUUID);
-	pBuildJob->AddJobData(sIdentifier, sName, pStorageStream, LibMCData::eCustomDataType::CustomBinaryData, sNormalizedUserUUID, nTimeStamp);
-
-	return sDataUUID;
+	auto pStorageStream = pStorage->RetrieveStream(sStreamUUID);
+	return pBuildJob->AddJobData(sIdentifier, sName, pStorageStream, LibMCData::eCustomDataType::CustomBinaryData, sNormalizedUserUUID, nTimeStamp);
 
 }
 

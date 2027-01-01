@@ -265,7 +265,7 @@ std::string CBuildExecution::AddBinaryData(const std::string & sIdentifier, cons
 {
 	auto pStorage = m_pDataModel->CreateStorage();
 
-	auto sDataUUID = AMCCommon::CUtils::createUUID();
+	auto sStreamUUID = AMCCommon::CUtils::createUUID();
 
 	std::string sNormalizedUserUUID;
 	if (sUserUUID.empty()) {
@@ -275,14 +275,12 @@ std::string CBuildExecution::AddBinaryData(const std::string & sIdentifier, cons
 		sNormalizedUserUUID = AMCCommon::CUtils::normalizeUUIDString(sUserUUID);
 	}
 
-	pStorage->StoreNewStream(sDataUUID, sName, sMIMEType, LibMCData::CInputVector<uint8_t>(pContentBuffer, nContentBufferSize), sNormalizedUserUUID, m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970());
+	pStorage->StoreNewStream(sStreamUUID, sName, sMIMEType, LibMCData::CInputVector<uint8_t>(pContentBuffer, nContentBufferSize), sNormalizedUserUUID, m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970());
 
 	auto nAbsoluteTimeStamp = m_pGlobalChrono->getUTCTimeStampInMicrosecondsSince1970();
 
-	auto pStorageStream = pStorage->RetrieveStream(sDataUUID);
-	m_pExecution->AddJobExecutionData(sIdentifier, sName, pStorageStream, LibMCData::eCustomDataType::CustomBinaryData, sNormalizedUserUUID, nAbsoluteTimeStamp);
-
-	return sDataUUID;
+	auto pStorageStream = pStorage->RetrieveStream(sStreamUUID);
+	return m_pExecution->AddJobExecutionData(sIdentifier, sName, pStorageStream, LibMCData::eCustomDataType::CustomBinaryData, sNormalizedUserUUID, nAbsoluteTimeStamp);
 }
 
 std::string CBuildExecution::AttachTempStream(const std::string& sIdentifier, const std::string& sName, const std::string& sUserUUID, IBaseTempStreamWriter* pStreamWriterInstance)

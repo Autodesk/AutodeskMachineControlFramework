@@ -72,7 +72,7 @@ LibMCEnv_uint32 CModbusTCPDigitalIOStatus::GetBaseAddress()
 
 bool CModbusTCPDigitalIOStatus::GetValue(const LibMCEnv_uint32 nIndex)
 {
-    if (nIndex > m_Data.size())
+    if (nIndex >= m_Data.size())
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSIOINDEX);
 
     return m_Data.at(nIndex);

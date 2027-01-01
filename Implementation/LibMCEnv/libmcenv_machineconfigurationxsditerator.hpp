@@ -87,6 +87,8 @@ public:
 	virtual ~CMachineConfigurationXSDIterator();
 
 	bool MoveNext() override;
+	bool MovePrevious() override;
+	LibMCEnv_uint64 Count() override;
 
 	IMachineConfigurationXSD* GetCurrent() override;
 

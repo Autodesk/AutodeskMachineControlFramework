@@ -119,37 +119,21 @@ void CDataSeries::GetAllEntries(LibMCEnv_uint64 nEntryArrayBufferSize, LibMCEnv_
 
 void CDataSeries::SetAllEntries(const LibMCEnv_uint64 nEntryArrayBufferSize, const LibMCEnv::sTimeStreamEntry * pEntryArrayBuffer)
 {
-	m_pDataSeries->increaseVersion();
+	// Validate the full input before invalidating other readers' data and version.
+	if (nEntryArrayBufferSize && !pEntryArrayBuffer)
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+	for (uint64_t index = 1; index < nEntryArrayBufferSize; ++index) {
+		if (pEntryArrayBuffer[index - 1].m_TimestampInMicroSeconds >= pEntryArrayBuffer[index].m_TimestampInMicroSeconds)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_DATASERIESTIMESTAMPSNOTINCREMENTING, "Data series time stamps not incrementing: " + m_pDataSeries->getName());
+	}
 
 	auto& entries = m_pDataSeries->getEntries();
-	entries.clear();
-
-	if (pEntryArrayBuffer != nullptr) {
-		const LibMCEnv::sTimeStreamEntry* pSource = pEntryArrayBuffer;
-		const LibMCEnv::sTimeStreamEntry* pPrev = nullptr;
-
-		entries.resize(nEntryArrayBufferSize);
-		if (nEntryArrayBufferSize > 0) {
-
-			AMC::sDataSeriesEntry* pTarget = entries.data();
-
-			for (uint64_t nIndex = 0; nIndex < nEntryArrayBufferSize; nIndex++) {
-
-				if (pPrev != nullptr) {
-					if (pPrev->m_TimestampInMicroSeconds >= pSource->m_TimestampInMicroSeconds)
-						throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_DATASERIESTIMESTAMPSNOTINCREMENTING, "Data series time stamps not incrementing: " + m_pDataSeries->getName());
-				}
-
-				pPrev = pSource;
-
-				pTarget->m_dValue = pSource->m_Value;
-				pTarget->m_nTimeStampInMicroSeconds = pSource->m_TimestampInMicroSeconds;
-				pTarget++;
-				pSource++;
-			}
-		}
-
+	entries.resize(nEntryArrayBufferSize);
+	for (size_t index = 0; index < entries.size(); ++index) {
+		entries[index].m_dValue = pEntryArrayBuffer[index].m_Value;
+		entries[index].m_nTimeStampInMicroSeconds = pEntryArrayBuffer[index].m_TimestampInMicroSeconds;
 	}
+	m_pDataSeries->increaseVersion();
 }
 
 void CDataSeries::SampleJournalVariable(IJournalVariable* pJournalVariable, const LibMCEnv_uint64 nStartTimeStamp, const LibMCEnv_uint64 nEndTimeStamp, const LibMCEnv_uint32 nNumberOfSamples) 

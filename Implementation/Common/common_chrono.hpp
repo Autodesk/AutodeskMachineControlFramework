@@ -58,7 +58,7 @@ namespace AMCCommon {
 		public:
 		
 			CChrono ();
-			~CChrono ();
+			virtual ~CChrono ();
 		
 			// Returns Absolute UTC Time Stamp microseconds since 1970
 			uint64_t getUTCTimeStampInMicrosecondsSince1970();
@@ -72,7 +72,7 @@ namespace AMCCommon {
 			// Returns Monotonic Elapsed Time in microseconds since instance creation
 			// This time is NOT affected by system clock adjustments (NTP, manual changes)
 			// Use this for timing and delays, NOT for absolute timestamps
-			uint64_t getElapsedMicroseconds();
+			virtual uint64_t getElapsedMicroseconds();
 
 			// Sleeps for some seconds
 			static void sleepSeconds(const uint64_t seconds);

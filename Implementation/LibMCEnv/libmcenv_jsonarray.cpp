@@ -68,12 +68,12 @@ CJSONArray::~CJSONArray()
 
 LibMCEnv_uint64 CJSONArray::GetElementCount()
 {
-	return m_pInstance->MemberCount();
+	return m_pInstance->Size();
 }
 
 LibMCEnv::eJSONObjectType CJSONArray::GetElementType(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, "invalid JSON member index: #" + std::to_string (nIndex));
 
 	auto& member = (*m_pInstance)[(rapidjson::SizeType)nIndex];
@@ -98,19 +98,23 @@ LibMCEnv::eJSONObjectType CJSONArray::GetElementType(const LibMCEnv_uint64 nInde
 
 std::string CJSONArray::GetValue(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, "invalid JSON member index: #" + std::to_string(nIndex));
 
 	auto& member = (*m_pInstance)[(rapidjson::SizeType)nIndex];
+	if (!member.IsString())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_JSONMEMBERHASINVALIDTYPE);
 	return member.GetString();
 }
 
 std::string CJSONArray::GetUUIDValue(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, "invalid JSON member index: #" + std::to_string(nIndex));
 
 	auto& member = (*m_pInstance)[(rapidjson::SizeType)nIndex];
+	if (!member.IsString())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_JSONMEMBERHASINVALIDTYPE);
 	std::string sUUIDValue(member.GetString());
 
 	return AMCCommon::CUtils::normalizeUUIDString(sUUIDValue);
@@ -120,7 +124,7 @@ std::string CJSONArray::GetUUIDValue(const LibMCEnv_uint64 nIndex)
 
 LibMCEnv_int64 CJSONArray::GetIntegerValue(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX);
 
 	auto& member = (*m_pInstance)[(rapidjson::SizeType)nIndex];
@@ -138,7 +142,7 @@ LibMCEnv_int64 CJSONArray::GetIntegerValue(const LibMCEnv_uint64 nIndex)
 
 LibMCEnv_double CJSONArray::GetDoubleValue(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, "invalid JSON member index: #" + std::to_string(nIndex));
 
 	auto& member = (*m_pInstance)[(rapidjson::SizeType) nIndex];
@@ -160,11 +164,11 @@ LibMCEnv_double CJSONArray::GetDoubleValue(const LibMCEnv_uint64 nIndex)
 
 bool CJSONArray::GetBoolValue(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, "invalid JSON member index: #" + std::to_string(nIndex));
 
 	auto& member = (*m_pInstance)[(rapidjson::SizeType)nIndex];
-	if (!member.IsBool())
+	if (member.IsBool())
 		return member.GetBool();
 
 	if (member.IsInt64() || member.IsInt()) {
@@ -181,7 +185,7 @@ bool CJSONArray::GetBoolValue(const LibMCEnv_uint64 nIndex)
 
 IJSONObject * CJSONArray::GetObjectValue(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, "invalid JSON member index: #" + std::to_string(nIndex));
 
 	auto pMember = &(*m_pInstance)[(rapidjson::SizeType)nIndex];
@@ -195,7 +199,7 @@ IJSONObject * CJSONArray::GetObjectValue(const LibMCEnv_uint64 nIndex)
 
 IJSONArray * CJSONArray::GetArrayValue(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX);
 
 	auto pMember = &(*m_pInstance)[(rapidjson::SizeType)nIndex];
@@ -208,13 +212,10 @@ IJSONArray * CJSONArray::GetArrayValue(const LibMCEnv_uint64 nIndex)
 
 void CJSONArray::RemoveElement(const LibMCEnv_uint64 nIndex)
 {
-	if (nIndex >= m_pInstance->MemberCount())
+	if (nIndex >= m_pInstance->Size())
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDJSONMEMBERINDEX, "invalid JSON member index: #" + std::to_string(nIndex));
 
-	auto iter = m_pInstance->MemberBegin() + nIndex;
-
-	m_pInstance->RemoveMember(iter);
-
+	m_pInstance->Erase(m_pInstance->Begin() + nIndex);
 }
 
 void CJSONArray::AddValue(const std::string & sValue)

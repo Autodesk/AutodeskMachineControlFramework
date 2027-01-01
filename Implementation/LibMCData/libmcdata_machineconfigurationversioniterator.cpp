@@ -75,5 +75,7 @@ IMachineConfigurationVersion* CMachineConfigurationVersionIterator::GetCurrent()
 
 IMachineConfigurationVersionIterator* CMachineConfigurationVersionIterator::Clone()
 {
-    throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED);
+	auto copy = std::make_unique<CMachineConfigurationVersionIterator>();
+	copy->m_List = m_List;
+	return copy.release();
 }

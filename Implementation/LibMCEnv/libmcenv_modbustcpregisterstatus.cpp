@@ -71,7 +71,7 @@ LibMCEnv_uint32 CModbusTCPRegisterStatus::GetBaseAddress()
 
 LibMCEnv_uint16 CModbusTCPRegisterStatus::GetValue(const LibMCEnv_uint32 nIndex)
 {
-    if (nIndex > m_Data.size())
+    if (nIndex >= m_Data.size())
         throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSREGISTERINDEX);
 
     return m_Data.at(nIndex);
