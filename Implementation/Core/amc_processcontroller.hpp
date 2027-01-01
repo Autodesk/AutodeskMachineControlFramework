@@ -46,6 +46,8 @@ Abstract: This is the class declaration of CProcessController
 #include <thread>
 #include <atomic>
 #include <list>
+#include <chrono>
+#include <mutex>
 
 namespace AMC {
 
@@ -69,30 +71,28 @@ private:
 	std::string m_sAbsoluteExecutableName;
 	WProcessDirectory m_pExecutableDirectory;
 	WProcessDirectory m_pWorkingDirectory;
-	std::string m_sArgumentString;
+
 	std::string m_sProcessSubsystemName;
 
 	std::atomic<eProcessControllerStatus> m_Status;
 	std::atomic<bool> m_bVerboseLogging;
 	std::atomic<bool> m_bTerminateThread;
 	std::atomic<int32_t> m_nExitCode;
-	std::atomic<uint32_t> m_nTimeoutInMs;
-	AMCCommon::PChrono m_pGlobalChrono;
+	std::mutex m_ControlMutex;
+	std::mutex m_TimeMutex;
+	std::mutex m_OutputMutex;
+	std::chrono::steady_clock::time_point m_StartTime, m_EndTime;
 
 	std::list<std::string> m_StdOutBuffer;
 	std::list<std::string> m_StdErrBuffer;
 
-	uint64_t m_nSystemStartTime;
-
 	std::vector<std::string> m_EnvironmentVariableKeys;
 	std::map<std::string, std::string> m_EnvironmentVariables;
-	
-	std::unique_ptr<std::thread> m_Thread;
+
+	std::thread m_Thread;
 	PLogger m_pLogger;
 
-	void processControllerRunProcessWinAPI ();
-
-	void processControllerRunProcessLinux();
+	void runProcess(std::string directory, std::string arguments, uint32_t timeout);
 
 public:
 

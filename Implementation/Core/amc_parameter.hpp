@@ -39,6 +39,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <map>
 
 #include "amc_parametertype.hpp"
 #include "amc_scalarfunction.hpp"
@@ -75,7 +76,7 @@ namespace AMC {
 		virtual bool getBoolValue() const = 0;
 		virtual void setBoolValue(const bool bValue, uint64_t nAbsoluteTimeStamp) = 0;
 
-		virtual PParameter duplicate() = 0;
+		virtual PParameter duplicate(const std::map<std::string, PParameter>& targetParameters) = 0;
 
 		virtual std::string getOriginalPath() = 0;
 

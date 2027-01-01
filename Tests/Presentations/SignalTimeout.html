@@ -1,0 +1,1174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="SignalTimeout">
+<meta name="amcf-group-title" content="Signal timeouts">
+<meta name="amcf-group-summary" content="What happens when a signal reaches its deadline, a reply arrives late or a queued request expires.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_signallifecycle.cpp">
+<meta name="amcf-source-commit" content="04fa365bd990106382865174f54f85a27cba50fb">
+<meta name="amcf-source-blob" content="fae0ee8e1007d707df097f870be89660ca9fcba4">
+<meta name="amcf-source-state" content="committed">
+<title>SignalTimeout · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand a{color:var(--accent);text-decoration:none}
+.brand a:hover{text-decoration:underline}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.26cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.495cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.355cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:13px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">SignalTimeout</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Deadline" data-line="474" data-description="Time out at exactly the configured reaction deadline" aria-labelledby="heading-Deadline">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>01 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Deadline</div>
+          <h1 id="heading-Deadline">Expiry includes the deadline</h1>
+          <p class="explain">A move enters the queue with a 10 ms reaction limit. The manual clock advances exactly 10,000 µs before the timeout scan. Waiting even one extra microsecond to expire the command would leave it pending on this scan.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>TimedOut, with the terminal timestamp equal to the scan time.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reaction window · schematic</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reaction window · schematic — TimedOut, with the terminal timestamp equal to the scan time.">
+            <text x="85" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Enqueue</text>
+            <text x="408" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Deadline</text>
+            <text x="85" y="66" fill="#80c6ff" font-size="18" text-anchor="middle" class="">0 ms</text>
+            <text x="408" y="66" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">10 ms</text>
+            <path d="M85 114 L506 114" stroke="#58748a" stroke-width="3" fill="none" />
+            <path d="M85 83 L85 146" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M408 79 L408 154" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="85" cy="114" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <g class="step" style="--i:1">
+            <path d="M85 114H408" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="408" cy="114" r="8" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M408 127 L408 160" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(408 160) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="279.5" y="170" width="245" height="42" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="402" y="196.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">Scan at 10,000 µs</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">TimedOut   •   Terminal time = now</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; msg-&gt;getTerminalTimestamp() == f.now());</code>
+        <template>registerTest(&quot;Deadline&quot;, &quot;Time out at exactly the configured reaction deadline&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(10);
+    f.advance(10000);
+    f.expire();
+    assertTrue(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; msg-&gt;getTerminalTimestamp() == f.now());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="BeforeDeadline" data-line="481" data-description="One microsecond before expiry the message can still be claimed" aria-labelledby="heading-BeforeDeadline">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>02 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>BeforeDeadline</div>
+          <h1 id="heading-BeforeDeadline">One microsecond still counts</h1>
+          <p class="explain">A move has 1,000 µs to start. After 999 µs the test scans for timeouts and immediately claims the command. This boundary case catches a check that rounds elapsed time up to a whole millisecond.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The claim returns the original move. The timeout count stays at zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reaction window · schematic</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reaction window · schematic — The claim returns the original move. The timeout count stays at zero.">
+            <text x="85" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Enqueue</text>
+            <text x="408" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Deadline</text>
+            <text x="85" y="66" fill="#80c6ff" font-size="18" text-anchor="middle" class="">0 µs</text>
+            <text x="408" y="66" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">1,000 µs</text>
+            <path d="M85 114 L506 114" stroke="#58748a" stroke-width="3" fill="none" />
+            <path d="M85 83 L85 146" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M408 79 L408 154" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="85" cy="114" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <g class="step" style="--i:1">
+            <path d="M85 114H322" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="322" cy="114" r="8" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M322 127 L322 160" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(322 160) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="199.5" y="170" width="245" height="42" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="322" y="196.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">Scan at 999 µs</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Claim succeeds   •   0 timeouts</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.claim() == msg &amp;&amp; !f.count(<span class="str">&quot;timeout&quot;</span>));</code>
+        <template>registerTest(&quot;BeforeDeadline&quot;, &quot;One microsecond before expiry the message can still be claimed&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(1);
+    f.advance(999);
+    f.expire();
+    assertTrue(f.claim() == msg &amp;&amp; !f.count(&quot;timeout&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SingleCount" data-line="488" data-description="Repeated scans count one timeout and release the slot once" aria-labelledby="heading-SingleCount">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>03 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>SingleCount</div>
+          <h1 id="heading-SingleCount">Two scans count one timeout</h1>
+          <p class="explain">A 1 ms command waits for 1,001 µs. The test scans twice without moving the clock. The expired request should leave the queue once, while its UUID stays registered so the sender can inspect the outcome.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One timeout, three free slots and a live UUID.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Queue capacity</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Queue capacity — One timeout, three free slots and a live UUID.">
+            <text x="105" y="35" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">At 1,001 µs</text>
+            <text x="280" y="35" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Scan 1</text>
+            <text x="455" y="35" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Scan 2</text>
+            <g class="step" style="--i:0">
+            <rect x="27" y="64" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="96.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Waiting</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 90 L204 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 90) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="64" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="96.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 90 L384 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 90) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="64" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="96.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="122" y="183" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">Queue slots</text>
+            <rect x="206" y="157" width="84" height="40" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="248" y="182.6" fill="#62ead1" font-size="16" text-anchor="middle" class="">Free</text>
+            <rect x="308" y="157" width="84" height="40" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="350" y="182.6" fill="#62ead1" font-size="16" text-anchor="middle" class="">Free</text>
+            <rect x="410" y="157" width="84" height="40" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="452" y="182.6" fill="#62ead1" font-size="16" text-anchor="middle" class="">Free</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">1 timeout   •   UUID still registered</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.count(<span class="str">&quot;timeout&quot;</span>) == <span class="digit">1</span> &amp;&amp; f.live(msg) &amp;&amp; f.motor-&gt;getAvailableSignalQueueEntryCount(<span class="str">&quot;move&quot;</span>) == <span class="digit">3</span>);</code>
+        <template>registerTest(&quot;SingleCount&quot;, &quot;Repeated scans count one timeout and release the slot once&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(1);
+    f.advance(1001);
+    f.expire();
+    f.expire();
+    assertTrue(f.count(&quot;timeout&quot;) == 1 &amp;&amp; f.live(msg) &amp;&amp; f.motor-&gt;getAvailableSignalQueueEntryCount(&quot;move&quot;) == 3);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MixedDeadlines" data-line="496" data-description="Expire only the middle request without disturbing FIFO order" aria-labelledby="heading-MixedDeadlines">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>04 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>MixedDeadlines</div>
+          <h1 id="heading-MixedDeadlines">The middle request expires first</h1>
+          <p class="explain">Three moves enter in order with limits of 50, 1 and 10 ms. At 2 ms only B has expired. The scan must check beyond the queue head and remove B without changing the order of the surviving requests.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>B times out. The next two claims return A, then C.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Queue order</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Queue order — B times out. The next two claims return A, then C.">
+            <g class="step" style="--i:0">
+            <rect x="27" y="29" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="61.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">A   /   50 ms</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 55 L204 55" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 55) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="29" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="61.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">B   /   1 ms</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 55 L384 55" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 55) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="29" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="61.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">C   /   10 ms</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M280 83 L280 109" stroke="#ffbb6e" stroke-width="2" fill="none" />
+            <text x="280" y="130" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">Scan at 2 ms removes B</text>
+            </g>
+            <g class="step" style="--i:4">
+            <rect x="27" y="163" width="146" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="190.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">A</text>
+            <path d="M183 185 L376 185" stroke="#62ead1" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(376 185) rotate(0)" stroke="#62ead1" stroke-width="2" fill="none"/>
+            <rect x="387" y="163" width="146" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="190.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">C</text>
+            </g>
+            <g class="step" style="--i:5">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Claim order    A → C</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(b-&gt;getPhase() == Phase::TimedOut &amp;&amp; f.claim() == a &amp;&amp; f.claim() == c);</code>
+        <template>registerTest(&quot;MixedDeadlines&quot;, &quot;Expire only the middle request without disturbing FIFO order&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto a = f.add(50);
+    auto b = f.add(1);
+    auto c = f.add(10);
+    f.advance(2000);
+    f.expire();
+    assertTrue(b-&gt;getPhase() == Phase::TimedOut &amp;&amp; f.claim() == a &amp;&amp; f.claim() == c);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RelativeStart" data-line="505" data-description="Compute each deadline relative to its own enqueue time" aria-labelledby="heading-RelativeStart">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>05 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>RelativeStart</div>
+          <h1 id="heading-RelativeStart">Each move has its own clock</h1>
+          <p class="explain">Two commands have the same 10 ms limit, but B arrives 9,999 µs after A. One microsecond later the test runs the timeout scan. A has used its full allowance while B has barely begun waiting.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>A is TimedOut. B remains InQueue.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Staggered starts · schematic</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Staggered starts · schematic — A is TimedOut. B remains InQueue.">
+            <text x="107" y="33" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0 µs</text>
+            <text x="285" y="33" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">9,999 µs</text>
+            <text x="436" y="33" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">10,000 µs</text>
+            <path d="M436 42 L436 205" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <text x="49" y="92" fill="#f2f8fc" font-size="20" text-anchor="middle" class="">A</text>
+            <text x="49" y="172" fill="#f2f8fc" font-size="20" text-anchor="middle" class="">B</text>
+            <path d="M107 86H436" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="107" cy="86" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="436" cy="86" r="6" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <g class="step" style="--i:1">
+            <text x="244" y="73" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">10 ms elapsed</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M285 166H436" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="285" cy="166" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="436" cy="166" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="359" y="150" fill="#62ead1" font-size="16" text-anchor="middle" class="">1 µs elapsed</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">At the scan    A → TimedOut   /   B → InQueue</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(a-&gt;getPhase() == Phase::TimedOut &amp;&amp; b-&gt;getPhase() == Phase::InQueue);</code>
+        <template>registerTest(&quot;RelativeStart&quot;, &quot;Compute each deadline relative to its own enqueue time&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto a = f.add(10);
+    f.advance(9999);
+    auto b = f.add(10);
+    f.advance(1);
+    f.expire();
+    assertTrue(a-&gt;getPhase() == Phase::TimedOut &amp;&amp; b-&gt;getPhase() == Phase::InQueue);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SkipExpiredHead" data-line="514" data-description="A claim skips an expired message before the periodic scan" aria-labelledby="heading-SkipExpiredHead">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>06 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>SkipExpiredHead</div>
+          <h1 id="heading-SkipExpiredHead">A claim skips the expired head</h1>
+          <p class="explain">A has a 1 ms limit and B has the default 100 ms. At 1 ms the test claims a move directly, before any periodic scan. The claim itself must expire A and continue to the first live request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The claim returns B and marks A TimedOut.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Claim at 1 ms</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Claim at 1 ms — The claim returns B and marks A TimedOut.">
+            <text x="126" y="37" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Head of queue</text>
+            <text x="432" y="37" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Next in line</text>
+            <rect x="37.5" y="60" width="177" height="44" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="126" y="87.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">A   /   1 ms</text>
+            <rect x="343.5" y="60" width="177" height="44" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="432" y="87.95" fill="#80c6ff" font-size="17" text-anchor="middle" class="">B   /   100 ms</text>
+            <g class="step" style="--i:1">
+            <path d="M126 111 L126 150" stroke="#ffbb6e" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(126 150) rotate(90)" stroke="#ffbb6e" stroke-width="2" fill="none"/>
+            <rect x="37.5" y="161" width="177" height="44" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="126" y="188.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M432 111 L432 150" stroke="#62ead1" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(432 150) rotate(90)" stroke="#62ead1" stroke-width="2" fill="none"/>
+            <rect x="343.5" y="161" width="177" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="432" y="188.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">Claimed</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Claim returns B   •   A has expired</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.claim() == b &amp;&amp; a-&gt;getPhase() == Phase::TimedOut);</code>
+        <template>registerTest(&quot;SkipExpiredHead&quot;, &quot;A claim skips an expired message before the periodic scan&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto a = f.add(1);
+    auto b = f.add();
+    f.advance(1000);
+    assertTrue(f.claim() == b &amp;&amp; a-&gt;getPhase() == Phase::TimedOut);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="PeekExpires" data-line="521" data-description="A peek removes expired entries without consuming a live one" aria-labelledby="heading-PeekExpires">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>07 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>PeekExpires</div>
+          <h1 id="heading-PeekExpires">A peek leaves live work queued</h1>
+          <p class="explain">The first move expires at 1 ms. The caller peeks using claim(false), which checks deadlines without taking ownership of the next command. The first entry expires and the caller sees B still waiting.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>B remains InQueue and the timeout count is one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Peek at 1 ms</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Peek at 1 ms — B remains InQueue and the timeout count is one.">
+            <text x="126" y="37" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Head of queue</text>
+            <text x="432" y="37" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Next in line</text>
+            <rect x="37.5" y="60" width="177" height="44" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="126" y="87.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">A   /   1 ms</text>
+            <rect x="343.5" y="60" width="177" height="44" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="432" y="87.95" fill="#80c6ff" font-size="17" text-anchor="middle" class="">B   /   100 ms</text>
+            <g class="step" style="--i:1">
+            <path d="M126 111 L126 150" stroke="#ffbb6e" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(126 150) rotate(90)" stroke="#ffbb6e" stroke-width="2" fill="none"/>
+            <rect x="37.5" y="161" width="177" height="44" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="126" y="188.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M432 111 L432 150" stroke="#62ead1" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(432 150) rotate(90)" stroke="#62ead1" stroke-width="2" fill="none"/>
+            <rect x="343.5" y="161" width="177" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="432" y="188.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">InQueue</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Peek returns B   •   1 timeout</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.claim(false) == b &amp;&amp; b-&gt;getPhase() == Phase::InQueue &amp;&amp; f.count(<span class="str">&quot;timeout&quot;</span>) == <span class="digit">1</span>);</code>
+        <template>registerTest(&quot;PeekExpires&quot;, &quot;A peek removes expired entries without consuming a live one&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    f.add(1);
+    auto b = f.add();
+    f.advance(1000);
+    assertTrue(f.claim(false) == b &amp;&amp; b-&gt;getPhase() == Phase::InQueue &amp;&amp; f.count(&quot;timeout&quot;) == 1);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ActiveWork" data-line="528" data-description="A reaction deadline does not limit processing duration" aria-labelledby="heading-ActiveWork">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>08 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>ActiveWork</div>
+          <h1 id="heading-ActiveWork">The deadline limits waiting time</h1>
+          <p class="explain">A worker claims the move immediately. The clock then advances 200 ms, far beyond the 1 ms reaction limit. A timeout scan runs before the worker finishes. The limit applies only while a command waits in the queue.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The move finishes as Handled with zero timeouts.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Processing lifetime · schematic</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Processing lifetime · schematic — The move finishes as Handled with zero timeouts.">
+            <text x="80" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Claim</text>
+            <text x="209" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1 ms limit</text>
+            <text x="461" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">200 ms</text>
+            <path d="M209 53 L209 211" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M80 123 L461 123" stroke="#58748a" stroke-width="4" fill="none" />
+            <g class="step" style="--i:1">
+            <path d="M80 123H461" fill="none" stroke="#62ead1" stroke-width="5" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="80" cy="123" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <circle cx="461" cy="123" r="6" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="242" y="100" width="158" height="46" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="321" y="128.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">InProcess</text>
+            <text x="461" y="177" fill="#f2f8fc" font-size="17" text-anchor="middle" class="">Scan + finish</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Handled   •   0 timeouts</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::Handled &amp;&amp; !f.count(<span class="str">&quot;timeout&quot;</span>));</code>
+        <template>registerTest(&quot;ActiveWork&quot;, &quot;A reaction deadline does not limit processing duration&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(1);
+    f.claim();
+    f.advance(200000);
+    f.expire();
+    f.finish(msg);
+    assertTrue(msg-&gt;getPhase() == Phase::Handled &amp;&amp; !f.count(&quot;timeout&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NoLateSuccess" data-line="537" data-description="A timeout cannot be overwritten by a late result" aria-labelledby="heading-NoLateSuccess">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>09 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>NoLateSuccess</div>
+          <h1 id="heading-NoLateSuccess">A late result cannot undo expiry</h1>
+          <p class="explain">The timeout scan has already marked the move TimedOut when a success reply arrives with a payload. The test checks the phase, result data and handled counter so a late reply cannot silently publish a result.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>TimedOut persists. Result data stays empty and handled stays zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Reply after expiry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Reply after expiry — TimedOut persists. Result data stays empty and handled stays zero.">
+            <text x="100" y="45" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Scan at 1 ms</text>
+            <text x="280" y="45" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Late reply</text>
+            <text x="460" y="45" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Final phase</text>
+            <g class="step" style="--i:0">
+            <rect x="27" y="68" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="100.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 94 L204 94" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 94) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="68" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="100.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Finish</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 94 L384 94" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 94) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="68" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="100.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="181" fill="#b5ccdc" font-size="19" text-anchor="middle" class="">Result data = empty</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Handled count remains 0</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; msg-&gt;getResultDataJSON().empty() &amp;&amp; !f.count(<span class="str">&quot;handled&quot;</span>));</code>
+        <template>registerTest(&quot;NoLateSuccess&quot;, &quot;A timeout cannot be overwritten by a late result&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(1);
+    f.advance(1000);
+    f.expire();
+    f.finish(msg, &quot;late&quot;);
+    assertTrue(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; msg-&gt;getResultDataJSON().empty() &amp;&amp; !f.count(&quot;handled&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NoLateFailure" data-line="545" data-description="A timeout cannot be converted to a failure" aria-labelledby="heading-NoLateFailure">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>10 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>NoLateFailure</div>
+          <h1 id="heading-NoLateFailure">A late failure cannot replace expiry</h1>
+          <p class="explain">After the timeout scan, a handler sends a failure carrying the message “jammed”. The test checks that the original timeout remains the terminal outcome and the rejected failure leaves no error text or extra failure count.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>TimedOut persists. The error stays empty and failed stays zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Failure after expiry</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Failure after expiry — TimedOut persists. The error stays empty and failed stays zero.">
+            <text x="100" y="45" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Scan at 1 ms</text>
+            <text x="280" y="45" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Late reply</text>
+            <text x="460" y="45" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Final phase</text>
+            <g class="step" style="--i:0">
+            <rect x="27" y="68" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="100.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 94 L204 94" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 94) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="68" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="100.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">Fail</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 94 L384 94" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 94) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="68" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="100.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="181" fill="#b5ccdc" font-size="19" text-anchor="middle" class="">Error string = empty</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Failure count remains 0</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; msg-&gt;getErrorMessage().empty() &amp;&amp; !f.count(<span class="str">&quot;failed&quot;</span>));</code>
+        <template>registerTest(&quot;NoLateFailure&quot;, &quot;A timeout cannot be converted to a failure&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(1);
+    f.advance(1000);
+    f.expire();
+    f.fail(msg);
+    assertTrue(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; msg-&gt;getErrorMessage().empty() &amp;&amp; !f.count(&quot;failed&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LateClaim" data-line="553" data-description="A previously peeked signal cannot enter processing after its deadline" aria-labelledby="heading-LateClaim">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>11 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>LateClaim</div>
+          <h1 id="heading-LateClaim">A claim at the deadline is too late</h1>
+          <p class="explain">The clock reaches the 1 ms deadline before the registry receives a request to start processing by UUID. No scan has run. The transition itself must recognize the expired command and remove it from the waiting queue.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The move becomes TimedOut and the queue is empty.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Direct transition · schematic</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Direct transition · schematic — The move becomes TimedOut and the queue is empty.">
+            <text x="85" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Enqueue</text>
+            <text x="408" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Deadline</text>
+            <text x="85" y="66" fill="#80c6ff" font-size="18" text-anchor="middle" class="">0 µs</text>
+            <text x="408" y="66" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">1,000 µs</text>
+            <path d="M85 114 L506 114" stroke="#58748a" stroke-width="3" fill="none" />
+            <path d="M85 83 L85 146" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M408 79 L408 154" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="85" cy="114" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <g class="step" style="--i:1">
+            <path d="M85 114H408" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="408" cy="114" r="8" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M408 127 L408 160" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(408 160) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="279.5" y="170" width="245" height="42" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="402" y="196.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">Start by UUID at 1 ms</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">TimedOut   •   Empty queue</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; f.slot-&gt;queueIsEmpty());</code>
+        <template>registerTest(&quot;LateClaim&quot;, &quot;A previously peeked signal cannot enter processing after its deadline&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(1);
+    f.advance(1000);
+    f.registry-&gt;changeSignalPhaseToInProcess(msg-&gt;getUUID(), f.now());
+    assertTrue(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; f.slot-&gt;queueIsEmpty());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LateResult" data-line="560" data-description="Enforce the deadline on a direct reply between timeout scans" aria-labelledby="heading-LateResult">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>12 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>LateResult</div>
+          <h1 id="heading-LateResult">A reply can arrive between scans</h1>
+          <p class="explain">The caller submits a direct completion 2,001 µs after a move with a 2 ms limit entered the queue. No one claimed the command and no scan has run. The completion path must enforce the missed deadline itself.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The move becomes TimedOut and the timeout count is one.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Direct completion · schematic</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Direct completion · schematic — The move becomes TimedOut and the timeout count is one.">
+            <text x="85" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Enqueue</text>
+            <text x="408" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Deadline</text>
+            <text x="85" y="66" fill="#80c6ff" font-size="18" text-anchor="middle" class="">0 µs</text>
+            <text x="408" y="66" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">2,000 µs</text>
+            <path d="M85 114 L506 114" stroke="#58748a" stroke-width="3" fill="none" />
+            <path d="M85 83 L85 146" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M408 79 L408 154" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="85" cy="114" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <g class="step" style="--i:1">
+            <path d="M85 114H477" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="477" cy="114" r="8" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M477 127 L477 160" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(477 160) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="279.5" y="170" width="245" height="42" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="402" y="196.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">Reply at 2,001 µs</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">TimedOut   •   1 timeout</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; f.count(<span class="str">&quot;timeout&quot;</span>) == <span class="digit">1</span>);</code>
+        <template>registerTest(&quot;LateResult&quot;, &quot;Enforce the deadline on a direct reply between timeout scans&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(2);
+    f.advance(2001);
+    f.finish(msg);
+    assertTrue(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; f.count(&quot;timeout&quot;) == 1);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LateFailure" data-line="567" data-description="Enforce the deadline when a queued message is failed without a claim" aria-labelledby="heading-LateFailure">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>13 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>LateFailure</div>
+          <h1 id="heading-LateFailure">Expiry takes priority at the cutoff</h1>
+          <p class="explain">A handler reports a failure on a queued move exactly 2,000 µs after submission. The reaction limit is 2 ms. The failure path must recognize that the deadline has already been reached, even without a timeout scan.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The move times out. The failure counter stays at zero.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Direct failure · schematic</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Direct failure · schematic — The move times out. The failure counter stays at zero.">
+            <text x="85" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Enqueue</text>
+            <text x="408" y="36" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Deadline</text>
+            <text x="85" y="66" fill="#80c6ff" font-size="18" text-anchor="middle" class="">0 µs</text>
+            <text x="408" y="66" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">2,000 µs</text>
+            <path d="M85 114 L506 114" stroke="#58748a" stroke-width="3" fill="none" />
+            <path d="M85 83 L85 146" stroke="#80c6ff" stroke-width="2" fill="none" />
+            <path d="M408 79 L408 154" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="85" cy="114" r="6" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <g class="step" style="--i:1">
+            <path d="M85 114H408" fill="none" stroke="#ffbb6e" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <circle cx="408" cy="114" r="8" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M408 127 L408 160" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(408 160) rotate(90)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            <rect x="279.5" y="170" width="245" height="42" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="402" y="196.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">Fail at 2,000 µs</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">TimedOut   •   0 failures</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; !f.count(<span class="str">&quot;failed&quot;</span>));</code>
+        <template>registerTest(&quot;LateFailure&quot;, &quot;Enforce the deadline when a queued message is failed without a claim&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add(2);
+    f.advance(2000);
+    f.fail(msg);
+    assertTrue(msg-&gt;getPhase() == Phase::TimedOut &amp;&amp; !f.count(&quot;failed&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LongUptime" data-line="574" data-description="A one hour deadline remains precise past 32-bit uptime" aria-labelledby="heading-LongUptime">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>14 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>LongUptime</div>
+          <h1 id="heading-LongUptime">A one-hour limit stays precise</h1>
+          <p class="explain">The clock advances five billion microseconds before the test queues a move with a one-hour limit. Two scans straddle the deadline by a single microsecond. This catches timestamp truncation after the 32-bit range is exceeded.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Queued at 3,599,999,999 µs of waiting. Timed out one tick later.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">One-hour deadline</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="One-hour deadline — Queued at 3,599,999,999 µs of waiting. Timed out one tick later.">
+            <text x="280" y="42" fill="#f2f8fc" font-size="19" text-anchor="middle" class="">Queue after 5,000,000,000 µs of uptime</text>
+            <g class="step" style="--i:1">
+            <rect x="35" y="88" width="226" height="56" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="148" y="122.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">3,599,999,999 µs</text>
+            <text x="148" y="187" fill="#80c6ff" font-size="20" text-anchor="middle" class="">InQueue</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M267 116 L294 116" stroke="#62ead1" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(294 116) rotate(0)" stroke="#62ead1" stroke-width="2" fill="none"/>
+            <text x="280" y="73" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">+1 µs</text>
+            <rect x="298" y="88" width="226" height="56" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="411" y="122.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">3,600,000,000 µs</text>
+            <text x="411" y="187" fill="#ffbb6e" font-size="20" text-anchor="middle" class="">TimedOut</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">The two scans differ by one clock tick</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(msg-&gt;getPhase() == Phase::TimedOut);</code>
+        <template>registerTest(&quot;LongUptime&quot;, &quot;A one hour deadline remains precise past 32-bit uptime&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    f.advance(5000000000ULL);
+    auto msg = f.add(3600000);
+    f.advance(3599999999ULL);
+    f.expire();
+    assertTrue(msg-&gt;getPhase() == Phase::InQueue);
+    f.advance(1);
+    f.expire();
+    assertTrue(msg-&gt;getPhase() == Phase::TimedOut);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingTimeout" data-line="585" data-description="A removed signal has no reaction timeout" aria-labelledby="heading-MissingTimeout">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>15 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>MissingTimeout</div>
+          <h1 id="heading-MissingTimeout">A removed UUID has no timeout</h1>
+          <p class="explain">The registry finalizes a queued message and removes its UUID. A subsequent lookup asks for that message’s reaction timeout. Returning the queue default would make the removed message look as though it still existed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The lookup raises LIBMC_ERROR_SIGNALNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Registry lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Registry lookup — The lookup raises LIBMC_ERROR_SIGNALNOTFOUND.">
+            <text x="100" y="53" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Registered</text>
+            <text x="280" y="53" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Finalize</text>
+            <text x="460" y="53" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Lookup</text>
+            <g class="step" style="--i:0">
+            <rect x="27" y="90" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="122.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">UUID</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 116 L204 116" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 116) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="90" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="122.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Removed</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 116 L384 116" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 116) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="90" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="122.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">No match</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="198" fill="#f2f8fc" font-size="18" text-anchor="middle" class="mono">getReactionTimeout(id)</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">LIBMC_ERROR_SIGNALNOTFOUND</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectError</span>(LIBMC_ERROR_SIGNALNOTFOUND, [&amp;]() { f.registry-&gt;getReactionTimeout(msg-&gt;getUUID()); });</code>
+        <template>registerTest(&quot;MissingTimeout&quot;, &quot;A removed signal has no reaction timeout&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto msg = f.add();
+    f.registry-&gt;finalizeSignal(msg-&gt;getUUID());
+    expectError(LIBMC_ERROR_SIGNALNOTFOUND, [&amp;]() { f.registry-&gt;getReactionTimeout(msg-&gt;getUUID()); });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="TimeoutRecovery" data-line="591" data-description="A new signal can fill and complete in a slot vacated by timeout" aria-labelledby="heading-TimeoutRecovery">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; SignalTimeout</b><span>16 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>TimeoutRecovery</div>
+          <h1 id="heading-TimeoutRecovery">A timeout frees the stop slot</h1>
+          <p class="explain">The stop queue holds just one request. The first command times out at 1 ms. A second trigger then uses the released slot and the receiver acknowledges it. The original trigger must still report its own timeout.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The retry completes while the first trigger remains TimedOut.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Single-slot recovery</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Single-slot recovery — The retry completes while the first trigger remains TimedOut.">
+            <text x="100" y="38" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">First stop</text>
+            <text x="280" y="38" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">At 1 ms</text>
+            <text x="460" y="38" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">Retry</text>
+            <g class="step" style="--i:0">
+            <rect x="27" y="64" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="96.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">A in slot</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M176 90 L204 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 90) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="207" y="64" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="96.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Slot free</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M356 90 L384 90" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 90) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="387" y="64" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="96.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">B in slot</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M100 122 L100 158" stroke="#ffbb6e" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(100 158) rotate(90)" stroke="#ffbb6e" stroke-width="2" fill="none"/>
+            <path d="M460 122 L460 158" stroke="#62ead1" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(460 158) rotate(90)" stroke="#62ead1" stroke-width="2" fill="none"/>
+            <rect x="28" y="165" width="144" height="44" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="192.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">TimedOut</text>
+            <rect x="388" y="165" width="144" height="44" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="192.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">Handled</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">One slot   •   Two independent outcomes</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(retry-&gt;HasBeenHandled() &amp;&amp; trigger-&gt;GetSignalPhase() == SDKPhase::TimedOut);</code>
+        <template>registerTest(&quot;TimeoutRecovery&quot;, &quot;A new signal can fill and complete in a slot vacated by timeout&quot;, mandatory, [this]() {
+    CSignalFixture f;
+    auto trigger = f.prepare(&quot;stop&quot;);
+    trigger-&gt;TryTriggerWithTimeout(1);
+    f.advance(1000);
+    f.expire();
+    auto retry = f.prepare(&quot;stop&quot;);
+    retry-&gt;Trigger();
+    f.receiver(*retry)-&gt;SignalHandled();
+    assertTrue(retry-&gt;HasBeenHandled() &amp;&amp; trigger-&gt;GetSignalPhase() == SDKPhase::TimedOut);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 16</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">SignalTimeout · 16 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_signallifecycle.cpp" data-file="Implementation/UnitTest/amc_unittests_signallifecycle.cpp" target="_blank" rel="noopener"></a>
+    <p title="04fa365bd990106382865174f54f85a27cba50fb · fae0ee8e1007d707df097f870be89660ca9fcba4">Source 04fa365bd990 · Git blob fae0ee8e1007</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

@@ -254,7 +254,7 @@ IModelDataMeshInstance * CModelDataComponentInstance::GetSolidMesh(const LibMCEn
 {
 	if (nIndex < m_Solids.size()) {
 		auto& iter = m_Solids.at(nIndex);
-		return new CModelDataMeshInstance(m_pModel, iter.first, iter.second, m_pMeshHandler);
+		return new CModelDataMeshInstance(m_pModel, iter.first, GetAbsoluteTransform(), iter.second, m_pMeshHandler);
 	}
 	else {
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDSOLIDINDEX);
@@ -271,7 +271,7 @@ IModelDataMeshInstance * CModelDataComponentInstance::GetSupportMesh(const LibMC
 {
 	if (nIndex < m_Supports.size()) {
 		auto& iter = m_Supports.at(nIndex);
-		return new CModelDataMeshInstance (m_pModel, iter.first.first, iter.second, m_pMeshHandler);
+		return new CModelDataMeshInstance (m_pModel, iter.first.first, GetAbsoluteTransform(), iter.second, m_pMeshHandler);
 	}
 	else {
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDSUPPORTINDEX);

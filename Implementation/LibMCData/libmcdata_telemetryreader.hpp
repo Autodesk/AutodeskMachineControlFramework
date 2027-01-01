@@ -165,7 +165,6 @@ private:
 
     std::string m_sStartTime;
 
-    uint64_t m_nGlobalStartTimeStamp;
     uint64_t m_nGlobalEndTimeStamp;
 
     std::vector<PTelemetryReaderChannel> m_Channels;

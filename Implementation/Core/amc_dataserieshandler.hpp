@@ -34,6 +34,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <memory>
 #include <map>
+#include <mutex>
 #include <string>
 
 #include "amc_dataseries.hpp"
@@ -50,6 +51,7 @@ namespace AMC {
 	class CDataSeriesHandler {
 	private:
 	
+		std::mutex m_Mutex;
 		std::map<std::string, PDataSeries> m_Entities;
 
 	public:

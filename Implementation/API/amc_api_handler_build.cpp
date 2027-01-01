@@ -349,6 +349,9 @@ void CAPIHandler_Build::handleToolpathRequest(CJSONWriter& writer, const uint8_t
 
 			}
 		}
+		else {
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDLAYERINDEX);
+		}
 	}
 
 
@@ -601,6 +604,10 @@ void CAPIHandler_Build::handleUpdateBuildRequest(CJSONWriter& writer, const uint
 	if (jsonRequest.hasValue (AMC_API_KEY_UPLOAD_BUILDJOBSTATUS))
 		sNewStatus = jsonRequest.getRawString(AMC_API_KEY_UPLOAD_BUILDJOBSTATUS, LIBMC_ERROR_INVALIDNEWBUILDSTATUS);
 
+	// Validate the full request before persisting a rename.
+	if (!sNewStatus.empty() && sNewStatus != "archived" && sNewStatus != "validated")
+		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDNEWBUILDSTATUS, sNewStatus);
+
 	auto pDataModel = m_pSystemState->getDataModelInstance();
 	auto pBuildJobHandler = pDataModel->CreateBuildJobHandler();
 	auto pBuildJob = pBuildJobHandler->RetrieveJob(buildUUID);
@@ -608,18 +615,10 @@ void CAPIHandler_Build::handleUpdateBuildRequest(CJSONWriter& writer, const uint
 	if (!sNewName.empty())
 		pBuildJob->ChangeName(sNewName);
 
-	if (!sNewStatus.empty()) {
-		if (sNewStatus == "archived") {
-			pBuildJob->ArchiveJob();
-
-		} else if (sNewStatus == "validated") {
-			pBuildJob->UnArchiveJob();		
-		}
-		else {
-			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDNEWBUILDSTATUS, sNewStatus);
-		}
-		
-	}
+	if (sNewStatus == "archived")
+		pBuildJob->ArchiveJob();
+	else if (sNewStatus == "validated")
+		pBuildJob->UnArchiveJob();
 
 	writeJobDetailsEx(writer, pBuildJob);
 }

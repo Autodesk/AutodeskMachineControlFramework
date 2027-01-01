@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-view="@VIEW@" data-root="@ROOT@">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>AMCF coverage · @VIEW@</title>
+  <link rel="stylesheet" href="@ROOT@dashboard.css">
+  <script src="@ROOT@dashboard.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="@ROOT@../index.html" aria-label="Machine Control Framework home">
+        <svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="#102f4b" d="M1 25 18 15l17 10-17 10z"/>
+          <path fill="#3084e0" stroke="white" stroke-width="1.8" d="M1 18 18 8l17 10-17 10z"/>
+          <path fill="#08a79e" stroke="white" stroke-width="1.8" d="M1 11 18 1l17 10-17 10z"/>
+        </svg>
+        AMCF <span>Machine Control Framework</span>
+      </a>
+      <nav aria-label="Coverage">
+        <a href="@ROOT@index.html" id="Overview">Overview</a>
+        <a href="@ROOT@history/index.html" id="History">History</a>
+        <a href="@ROOT@reliability/index.html" id="Reliability">Reliability</a>
+        <a href="@ROOT@../unit-tests/index.html">Test descriptions</a>
+      </nav>
+      <a class="github" id="repo">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="title">
+      <div>
+        <h1 id="heading">Unit test coverage</h1>
+        <div class="meta">
+          <span class="branch"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 5v6M12 5c0 5-8 1-8 6"/><circle cx="4" cy="3" r="2"/><circle cx="4" cy="13" r="2"/><circle cx="12" cy="3" r="2"/></svg>develop</span>
+          <a id="revision"></a>
+          <time id="time"></time>
+        </div>
+      </div>
+      <a class="button" href="@ROOT@latest/index.html">Open LCOV report <span aria-hidden="true">↗</span></a>
+    </div>
+    <noscript>Enable JavaScript for the dashboard or open the HTML report above.</noscript>
+    <div id="metrics"></div>
+    <section id="chart" hidden>
+      <div class="toolbar">
+        <h2>Production coverage</h2>
+        <div class="tabs" aria-label="Trend metric" role="group"></div>
+      </div>
+      <div id="plot"></div>
+    </section>
+    <section>
+      <div class="toolbar">
+        <div><h2 id="table-title">Production modules</h2><span class="count" id="count"></span></div>
+        <label id="filter">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 5 5"/></svg>
+          <input type="search" placeholder="Find module or file" aria-label="Find module or file">
+        </label>
+      </div>
+      <div class="scroll"><table aria-labelledby="table-title"><thead></thead><tbody></tbody></table></div>
+      <div class="footnote" id="note"></div>
+    </section>
+    <footer>
+      <div>Production metrics exclude test code. The LCOV report includes test sources.<div id="warnings"></div></div>
+      <a id="alternate"></a>
+    </footer>
+  </main>
+  <script type="application/json" id="data">@DATA@</script>
+</body>
+</html>

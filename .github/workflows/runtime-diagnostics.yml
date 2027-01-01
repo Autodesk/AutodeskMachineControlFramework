@@ -1,0 +1,51 @@
+name: Runtime diagnostics
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Initial shuffle seed (1 to 4294967295, blank uses the run ID)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [address, undefined, thread, stress]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'develop' || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc g++ cmake golang uuid-dev libssl-dev
+
+      - name: Build and run diagnostics
+        env:
+          MODE: ${{ matrix.mode }}
+          SEED: ${{ inputs.seed }}
+          CC: gcc
+          CXX: g++
+        run: bash DevTools/runtime_diagnostics.sh "$MODE" "${SEED:-$((GITHUB_RUN_ID % 4294967295 + 1))}"
+
+      - name: Save diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.mode }}-${{ github.run_attempt }}
+          path: build_coverage/diagnostics/${{ matrix.mode }}/reports/*
+          if-no-files-found: warn
+          retention-days: 14

@@ -121,7 +121,7 @@ namespace AMC {
 		bool getBoolValue() const override;
 		void setBoolValue(const bool bValue, uint64_t nAbsoluteTimeStamp) override;
 
-		virtual PParameter duplicate() override;
+		virtual PParameter duplicate(const std::map<std::string, PParameter>& targetParameters) override;
 
 		virtual std::string getOriginalPath() override;
 

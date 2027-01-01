@@ -89,6 +89,9 @@ IToolpathLayer * CToolpathAccessor::LoadLayer(const LibMCEnv_uint32 nLayerIndex)
 {
 	auto pToolpathEntity = m_pToolpathHandler->findToolpathEntity(m_sStorageUUID, true);
 
+	if (nLayerIndex >= pToolpathEntity->getLayerCount())
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLAYERINDEX);
+
 	return new CToolpathLayer(pToolpathEntity->readLayer (nLayerIndex, m_pToolpathHandler->getDisabledParts (m_sStorageUUID)));
 }
 

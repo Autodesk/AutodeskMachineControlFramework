@@ -774,10 +774,10 @@ namespace AMCUnitTest {
 			std::string sUUIDA = AMCCommon::CUtils::createUUID();
 			std::string sUUIDB = AMCCommon::CUtils::createUUID();
 			std::string sUUIDOther = AMCCommon::CUtils::createUUID();
-			fixture.m_pStorage->StoreNewStream(sUUIDA, "archive.zip", "application/zip", buffer, sUserUUID, getCurrentTimestamp());
-			std::this_thread::sleep_for(std::chrono::milliseconds(5));
-			fixture.m_pStorage->StoreNewStream(sUUIDB, "archive.zip", "application/zip", buffer, sUserUUID, getCurrentTimestamp());
-			fixture.m_pStorage->StoreNewStream(sUUIDOther, "other.zip", "application/zip", buffer, sUserUUID, getCurrentTimestamp());
+			const uint64_t nTimestamp = 1700000000000000ULL;
+			fixture.m_pStorage->StoreNewStream(sUUIDA, "archive.zip", "application/zip", buffer, sUserUUID, nTimestamp);
+			fixture.m_pStorage->StoreNewStream(sUUIDB, "archive.zip", "application/zip", buffer, sUserUUID, nTimestamp + 1000000);
+			fixture.m_pStorage->StoreNewStream(sUUIDOther, "other.zip", "application/zip", buffer, sUserUUID, nTimestamp);
 
 			std::string sList = fixture.m_pStorage->ListStreamUUIDsByName("archive.zip");
 			assertTrue(sList == sUUIDB + "," + sUUIDA, "Newest first: " + sList);

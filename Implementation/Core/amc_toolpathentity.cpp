@@ -390,6 +390,8 @@ namespace AMC {
 
 	PToolpathPart CToolpathEntity::getPart(uint32_t nIndex)
 	{
+		if (nIndex >= m_PartList.size())
+			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDINDEX);
 		return m_PartList[nIndex];
 	}
 
@@ -692,7 +694,7 @@ namespace AMC {
 	void CToolpathEntity::getBinaryMetaDataBySchema(const std::string& sRelationshipSchema, uint64_t nMetaDataBufferSize, uint64_t* pMetaDataNeededCount, uint8_t* pMetaDataBuffer)
 	{
 		std::lock_guard<std::mutex> lockGuard(m_Mutex);
-		auto pMetaData = findBinaryMetaData(sRelationshipSchema, true);
+		auto pMetaData = findUniqueBinaryMetaDataBySchema(sRelationshipSchema, true);
 
 		uint64_t nStreamSize = pMetaData->GetStreamSize();
 

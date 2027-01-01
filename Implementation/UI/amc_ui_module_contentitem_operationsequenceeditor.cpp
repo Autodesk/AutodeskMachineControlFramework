@@ -573,8 +573,11 @@ POperationSequence CUIModule_ContentOperationSequenceEditor::parseSequenceFromJS
 		auto pOperation = pSequence->insertOperation(pSequence->getOperationCount(), sType, sUUID);
 
 		auto iEnabledIter = operationValue.FindMember("enabled");
-		if ((iEnabledIter != operationValue.MemberEnd()) && iEnabledIter->value.IsBool())
+		if (iEnabledIter != operationValue.MemberEnd()) {
+			if (!iEnabledIter->value.IsBool())
+				throw ELibMCCustomException(LIBMC_ERROR_INVALIDOPERATIONSEQUENCEJSON, sContext + ": enabled must be a boolean");
 			pOperation->setEnabled(iEnabledIter->value.GetBool());
+		}
 
 		pOperation->setComment(jsonMemberString(operationValue, "comment"));
 

@@ -34,24 +34,35 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_meshhandler.hpp"
 
 #include "libmc_interfaceexception.hpp"
-#include "common_utils.hpp"
+#include "amc_api_visualization.hpp"
 
 using namespace AMC;
 
-class CAPIRenderEdgesResponse : public CAPIFixedFloatBufferResponse {
+class CAPIMeshEdgesResponse : public CAPIFixedFloatBufferResponse {
+private:
+	static bool isVisible(const sMeshEntityEdge& edge)
+	{
+		return edge.m_nValence == 1 || edge.m_nAngleInDegrees > 45;
+	}
+
 public:
-	CAPIRenderEdgesResponse(CMeshEntity* pMeshEntity)
+	CAPIMeshEdgesResponse(CMeshEntity* pMeshEntity)
 		: CAPIFixedFloatBufferResponse("application/binary")
 	{
 		if (pMeshEntity == nullptr)
 			throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
 		size_t nEdgeCount = pMeshEntity->getEdgeCount();
-		resizeTo(nEdgeCount * 6);
+		size_t nVisibleCount = 0;
+		for (size_t nEdgeID = 1; nEdgeID <= nEdgeCount; nEdgeID++) {
+			if (isVisible(pMeshEntity->getEdge(nEdgeID)))
+				nVisibleCount++;
+		}
+		resizeTo(nVisibleCount * 6);
 
 		for (size_t nEdgeID = 1; nEdgeID <= nEdgeCount; nEdgeID++) {
 			auto& edge = pMeshEntity->getEdge(nEdgeID);
-			if (edge.m_nAngleInDegrees > 45) {
+			if (isVisible(edge)) {
 				std::array<sMeshEntityNode, 2> Nodes;
 				pMeshEntity->getEdgeNodes(nEdgeID, Nodes.at(0), Nodes.at(1));
 				for (uint32_t nNodeIndex = 0; nNodeIndex < 2; nNodeIndex++) {
@@ -64,7 +75,7 @@ public:
 };
 
 CAPIHandler_MeshEdges::CAPIHandler_MeshEdges(PSystemState pSystemState)
-	: CAPIHandler(pSystemState->getClientHash()), m_pSystemState(pSystemState)
+	: CAPIHandler(pSystemState ? pSystemState->getClientHash() : ""), m_pSystemState(pSystemState)
 {
 	if (pSystemState.get() == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -90,14 +101,13 @@ PAPIResponse CAPIHandler_MeshEdges::handleRequest(const std::string& sURI, const
 	if (requestType != eAPIRequestType::rtGet)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
-	auto sParameterString = sURI.substr(getBaseURI().length());
-	if ((sParameterString.length() < 37) || (sParameterString[0] != '/'))
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
+	auto sMeshUUID = parseVisualizationPath(sURI.substr(getBaseURI().length()));
 
-	std::string sMeshUUID = AMCCommon::CUtils::normalizeUUIDString(sParameterString.substr(1, 36));
 	auto pMeshHandler = m_pSystemState->getMeshHandlerInstance();
-	auto pMeshEntity = pMeshHandler->findMeshEntity(sMeshUUID, true);
+	auto pMeshEntity = pMeshHandler->findMeshEntity(sMeshUUID, false);
+	if (!pMeshEntity)
+		return nullptr;
 
-	return std::make_shared<CAPIRenderEdgesResponse>(pMeshEntity.get());
+	return std::make_shared<CAPIMeshEdgesResponse>(pMeshEntity.get());
 }
 

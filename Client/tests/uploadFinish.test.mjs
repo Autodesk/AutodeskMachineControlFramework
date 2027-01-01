@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { importCore } from "./support/coreLoader.mjs";
 
 const AMCApplication = await importCore ("common/AMCApplication.js");
+const AMCUpload = await importCore ("common/AMCImplementation_Upload.js");
 const AMCUploadState = await importCore ("common/AMCImplementation_UploadState.js");
 
 const ITEM_UUID = "00000000-0000-4000-8000-000000000001";
@@ -26,13 +27,14 @@ globalThis.FileReader = class {
 	}
 };
 
-function flushPromises () {
-	return new Promise ((resolve) => setImmediate (resolve));
-}
-
-async function settle () {
-	for (let i = 0; i < 20; i++)
-		await flushPromises ();
+// File reads and checksum calculation may take any number of event loop turns.
+// Wait for the upload to report its outcome, including an unexpected one.
+function observeUpload (state) {
+	const { promise, resolve } = Promise.withResolvers ();
+	const callbacks = { complete: 0, error: 0, done: promise };
+	state._onComplete = () => { callbacks.complete++; resolve (); };
+	state._onError = () => { callbacks.error++; resolve (); };
+	return callbacks;
 }
 
 // finish: how the /upload/finish request ends ("resolve" or "reject").
@@ -59,33 +61,30 @@ function createUpload (finish) {
 	state.setChosenFile (new File ([new Uint8Array (1024)], "part.mp4", { type: "video/mp4" }));
 	state.generateUploadID ();
 
-	const callbacks = { complete: 0, error: 0 };
-	state._onComplete = () => { callbacks.complete++; };
-	state._onError = () => { callbacks.error++; };
-
-	return { app, state, requests, callbacks };
+	return { app, state, requests, callbacks: observeUpload (state) };
 }
 
 for (const [label, start] of [
 	["image", (app, state) => app.performImageUpload (state, "onsuccess", "onfailure")],
 	["build", (app, state) => app.performJobUpload (state, "onsuccess", "onfailure")],
 ]) {
-	test (`${label} upload: the finish request has no timeout`, async () => {
+	test (`${label} upload: the finish request has no timeout`, { timeout: 5000 }, async () => {
 		const { app, state, requests, callbacks } = createUpload ("resolve");
 		start (app, state);
-		await settle ();
+		await callbacks.done;
 
 		const finish = requests.posts.find ((post) => post.url.endsWith ("/finish"));
 		assert.ok (finish, "finish request sent");
 		assert.equal (finish.config?.timeout, 0);
 		assert.equal (callbacks.complete, 1);
+		assert.equal (callbacks.error, 0);
 		assert.deepEqual (requests.events.map ((event) => event.eventName), ["onsuccess"]);
 	});
 
-	test (`${label} upload: a failed finish request is reported to the upload state`, async () => {
+	test (`${label} upload: a failed finish request is reported to the upload state`, { timeout: 5000 }, async () => {
 		const { app, state, requests, callbacks } = createUpload ("reject");
 		start (app, state);
-		await settle ();
+		await callbacks.done;
 
 		assert.equal (callbacks.error, 1);
 		assert.equal (callbacks.complete, 0);
@@ -100,9 +99,10 @@ for (const [label, start] of [
 	["image", (app, state) => app.performImageUpload (state, "onsuccess", "onfailure")],
 	["build", (app, state) => app.performJobUpload (state, "onsuccess", "onfailure")],
 ]) {
-	test (`${label} upload: a failed finish of a replaced upload leaves the newer upload alone`, async () => {
+	test (`${label} upload: a failed finish of a replaced upload leaves the newer upload alone`, { timeout: 5000 }, async (t) => {
 		const { app, state, requests } = createUpload ("resolve");
 
+		const failUpload = t.mock.method (AMCUpload.prototype, "failUpload");
 		const pendingFinishes = [];
 		app.axiosPostRequest = (url, data, config) => {
 			requests.posts.push ({ url, data, config });
@@ -114,26 +114,26 @@ for (const [label, start] of [
 		};
 
 		start (app, state);
-		await settle ();
-		assert.equal (pendingFinishes.length, 1, "first finish request pending");
+		await t.waitFor (() => assert.equal (pendingFinishes.length, 1, "first finish request pending"));
 
-		const second = { complete: 0, error: 0 };
 		state.setChosenFile (new File ([new Uint8Array (1024)], "second.mp4", { type: "video/mp4" }));
 		const secondUploadID = state.generateUploadID ();
-		state._onComplete = () => { second.complete++; };
-		state._onError = () => { second.error++; };
+		const second = observeUpload (state);
 		start (app, state);
-		await settle ();
-		assert.equal (pendingFinishes.length, 2, "second finish request pending");
+		await t.waitFor (() => assert.equal (pendingFinishes.length, 2, "second finish request pending"));
 
-		pendingFinishes[0].reject (new Error ("checksum mismatch"));
-		await settle ();
+		const failure = new Error ("checksum mismatch");
+		pendingFinishes[0].reject (failure);
+		// The replaced upload must process the rejection without touching the newer state.
+		await t.waitFor (() => assert.equal (failUpload.mock.callCount (), 1));
+		assert.equal (failUpload.mock.calls[0].arguments[0], failure);
 		assert.equal (second.error, 0, "newer upload not failed");
 		assert.equal (state.getUploadID (), secondUploadID, "newer upload still active");
 
 		pendingFinishes[1].resolve ({ data: { contextuuid: CONTEXT_UUID } });
-		await settle ();
+		await second.done;
 		assert.equal (second.complete, 1);
+		assert.equal (second.error, 0);
 		assert.deepEqual (requests.events.map ((event) => event.eventName), ["onsuccess"]);
 	});
 }

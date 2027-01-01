@@ -127,16 +127,17 @@ void CScalarFunction::GetPoints(LibMCEnv_uint64 nXValuesBufferSize, LibMCEnv_uin
 	if (pYValuesNeededCount != nullptr)
 		*pYValuesNeededCount = nCount;
 
+	// Report both required counts, but only publish coordinates if both destinations fit.
+	if (((pXValuesBuffer != nullptr) && (nXValuesBufferSize < nCount)) ||
+		((pYValuesBuffer != nullptr) && (nYValuesBufferSize < nCount)))
+		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_BUFFERTOOSMALL);
+
 	if (pXValuesBuffer != nullptr) {
-		if (nXValuesBufferSize < nCount)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_BUFFERTOOSMALL);
 		for (size_t nIndex = 0; nIndex < points.size(); nIndex++)
 			pXValuesBuffer[nIndex] = points[nIndex].m_dX;
 	}
 
 	if (pYValuesBuffer != nullptr) {
-		if (nYValuesBufferSize < nCount)
-			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_BUFFERTOOSMALL);
 		for (size_t nIndex = 0; nIndex < points.size(); nIndex++)
 			pYValuesBuffer[nIndex] = points[nIndex].m_dY;
 	}

@@ -56,7 +56,16 @@ CXMLDocumentNodeInstance::~CXMLDocumentNodeInstance()
 
 bool CXMLDocumentNodeInstance::checkXMLNodeName(const std::string& sNodeName)
 {
-	return true;
+	// Match the XML parser's name character rules, including UTF-8 bytes.
+	auto isStart = [](unsigned char ch) {
+		return (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '_' || ch == ':' || ch >= 0x80;
+	};
+	if (sNodeName.empty() || !isStart(sNodeName.front()))
+		return false;
+
+	return std::all_of(sNodeName.begin() + 1, sNodeName.end(), [isStart](unsigned char ch) {
+		return isStart(ch) || (ch >= '0' && ch <= '9') || ch == '-' || ch == '.';
+	});
 }
 
 void CXMLDocumentNodeInstance::extractFromPugiNode(pugi::xml_document* pXMLDocument, pugi::xml_node* pXMLNode, bool bIsRoot)

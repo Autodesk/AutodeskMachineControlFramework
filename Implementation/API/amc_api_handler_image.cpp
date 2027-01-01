@@ -34,7 +34,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "libmc_interfaceexception.hpp"
 #include "libmcdata_dynamic.hpp"
-#include "common_utils.hpp"
+#include "amc_api_visualization.hpp"
 
 #include <vector>
 #include <memory>
@@ -43,7 +43,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 using namespace AMC;
 
 CAPIHandler_Image::CAPIHandler_Image(PSystemState pSystemState)
-	: CAPIHandler(pSystemState->getClientHash()), m_pSystemState(pSystemState)
+	: CAPIHandler(pSystemState ? pSystemState->getClientHash() : ""), m_pSystemState(pSystemState)
 {
 	if (pSystemState.get() == nullptr)
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
@@ -72,11 +72,7 @@ PAPIResponse CAPIHandler_Image::handleRequest(const std::string& sURI, const eAP
 		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
 
 	// Extract the UUID from the URI: "api/image/{uuid}"
-	auto sParameterString = sURI.substr(getBaseURI().length());
-	if (sParameterString.length() < 37 || sParameterString[0] != '/')
-		throw ELibMCInterfaceException(LIBMC_ERROR_INVALIDPARAM);
-
-	std::string sParameterUUID = AMCCommon::CUtils::normalizeUUIDString(sParameterString.substr(1, 36));
+	auto sParameterUUID = parseVisualizationPath(sURI.substr(getBaseURI().length()));
 
 	// First look in core resources for UUID
 	auto pCoreResourcePackage = m_pSystemState->uiHandler()->getCoreResourcePackage();
@@ -91,7 +87,7 @@ PAPIResponse CAPIHandler_Image::handleRequest(const std::string& sURI, const eAP
 	// Then look in storage for uuid
 	auto pDataModel = m_pSystemState->getDataModelInstance();
 	auto pStorage = pDataModel->CreateStorage();
-	if (pStorage->StreamIsImage(sParameterUUID)) {
+	if (pStorage->StreamIsReady(sParameterUUID) && pStorage->StreamIsImage(sParameterUUID)) {
 
 		auto pStream = pStorage->RetrieveStream(sParameterUUID);
 		auto sContentType = pStream->GetMIMEType();

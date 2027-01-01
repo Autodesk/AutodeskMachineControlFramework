@@ -31,20 +31,28 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <string>
 #include <iostream>
+#include <charconv>
 #include <memory>
-#include <vector>
 
 #include "amc_unittest_framework.hpp"
 #include "amc_unittest_io.hpp"
 #include "amc_unittest_group.hpp"
 #include "amc_unittests.hpp"
 
-#include "common_utils.hpp"
-
 #define __STRINGIZE(x) #x
 #define __STRINGIZE_VALUE_OF(x) __STRINGIZE(x)
 
 using namespace AMCUnitTest;
+
+static uint32_t positiveNumber(const std::string& option, const std::string& text, uint32_t maximum)
+{
+	uint32_t value = 0;
+	auto end = text.data() + text.size();
+	auto parsed = std::from_chars(text.data(), end, value);
+	if (parsed.ec != std::errc() || parsed.ptr != end || value == 0 || value > maximum)
+		throw std::runtime_error(option + " requires an integer from 1 to " + std::to_string(maximum));
+	return value;
+}
 
 int main(int argc, char* argv[])
 {
@@ -54,24 +62,39 @@ int main(int argc, char* argv[])
 
 		std::string sGitHash = __STRINGIZE_VALUE_OF(__GITHASH);
 
-		std::vector<std::string> commandArguments;
-		for (int idx = 1; idx < argc; idx++)
-			commandArguments.push_back(argv[idx]);
-
-		for (size_t nIndex = 0; nIndex < commandArguments.size(); nIndex++) {
-			std::string sArgument = commandArguments[nIndex];
-
-
-			if (sArgument == "--githash") {
-				nIndex++;
-				if (nIndex >= commandArguments.size())
-					throw std::runtime_error("missing --githash value");
-
-				sGitHash = commandArguments[nIndex];				
+		std::string sJUnitFile;
+		sRunOptions options;
+		for (int idx = 1; idx < argc; idx++) {
+			std::string sArgument = argv[idx];
+			if (sArgument == "--help") {
+				std::cout << "amc_unittest [--list] [--group NAME] [--test NAME] [--junit FILE] [--githash HASH]\n             [--shuffle SEED] [--repeat COUNT]\n"
+					<< "Names are exact and case sensitive. Use --group with --test to select a single case.\n";
+				return 0;
 			}
-
-
+			if (sArgument == "--list") {
+				options.listOnly = true;
+				continue;
+			}
+			if (sArgument != "--githash" && sArgument != "--junit" && sArgument != "--group" && sArgument != "--test"
+				&& sArgument != "--shuffle" && sArgument != "--repeat")
+				throw std::runtime_error("unknown option: " + sArgument);
+			if (++idx >= argc || !argv[idx][0] || std::string(argv[idx]).find("--") == 0)
+				throw std::runtime_error("missing " + sArgument + " value");
+			if (sArgument == "--githash")
+				sGitHash = argv[idx];
+			else if (sArgument == "--junit")
+				sJUnitFile = argv[idx];
+			else if (sArgument == "--group")
+				options.group = argv[idx];
+			else if (sArgument == "--shuffle")
+				options.seed = positiveNumber(sArgument, argv[idx], UINT32_MAX);
+			else if (sArgument == "--repeat")
+				options.repeat = positiveNumber(sArgument, argv[idx], 1000);
+			else
+				options.test = argv[idx];
 		}
+		if (options.listOnly && !sJUnitFile.empty())
+			throw std::runtime_error("--list cannot create a JUnit report");
 
 		auto pTestIO = std::make_shared <CUnitTestStdIO>();
 		pTestIO->logMessageString("----------------------------------------------------------------------------------");
@@ -79,11 +102,26 @@ int main(int argc, char* argv[])
 		pTestIO->logMessageString("----------------------------------------------------------------------------------");
 		pTestIO->logMessageString("Using core git hash " + sGitHash + "...");
 
-		CUnitTests unitTests (pTestIO);
-		unitTests.runAllTests();
+		AMCTest::CTestReport report("amc_unittest", !options.group.empty() || !options.test.empty());
+		for (uint32_t iteration = 1; iteration <= options.repeat; ++iteration) {
+			// Recreate registrations and group fixtures while retaining every outcome.
+			CUnitTests unitTests(pTestIO);
+			unitTests.runTests(report, options, iteration);
+			if (options.seed)
+				options.seed = options.seed == UINT32_MAX ? 1 : options.seed + 1;
+		}
+		if (options.listOnly)
+			return 0;
+		const auto& result = report.result;
+		pTestIO->logMessageString("Tests attempted: " + std::to_string(result.m_nAttempted)
+			+ ", passed: " + std::to_string(result.m_nPassed)
+			+ ", mandatory failures: " + std::to_string(result.m_nMandatoryFailed)
+			+ ", optional failures: " + std::to_string(result.m_nOptionalFailed)
+			+ ", skipped: " + std::to_string(result.m_nSkipped)
+			+ ", setup errors: " + std::to_string(result.m_nSetupErrors));
 
-
-
+		report.save(sJUnitFile);
+		return result.successful() ? 0 : 1;
 	}
 	catch (std::exception& E)
 	{
@@ -95,8 +133,4 @@ int main(int argc, char* argv[])
 		std::cout << "Unhandled fatal exception!" << std::endl;
 		return -1;
 	}
-	
-	return 0;
-
-	
 }

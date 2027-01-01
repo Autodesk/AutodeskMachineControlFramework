@@ -173,9 +173,10 @@ namespace AMC {
 
 	void CStateMachineInstance::setCurrentStateInternal(PStateMachineState pCurrentState)
 	{
-		m_pCurrentState = pCurrentState;
+		// The test runner polls this pointer concurrently with the state worker.
+		std::atomic_store(&m_pCurrentState, pCurrentState);
 		if (pCurrentState.get() != nullptr) {
-			m_pSystemState->stateMachineData()->setInstanceStateName(m_sName, m_pCurrentState->getName());
+			m_pSystemState->stateMachineData()->setInstanceStateName(m_sName, pCurrentState->getName());
 		}
 		else {
 			m_pSystemState->stateMachineData()->setInstanceStateName(m_sName, "");
@@ -287,44 +288,40 @@ namespace AMC {
 		m_TerminateFuture = m_TerminateSignal.get_future();
 		
 		// Start Thread
-		m_Thread = std::thread(&CStateMachineInstance::executeThread, this);
+		try {
+			m_Thread = std::thread(&CStateMachineInstance::executeThread, this);
+		}
+		catch (...) {
+			m_TerminateFuture = std::future<void>();
+			setCurrentStateInternal(nullptr);
+			throw;
+		}
 
 	}
 
 
 	std::string CStateMachineInstance::getCurrentStateName()
 	{
-		if (m_pCurrentState.get() != nullptr) {
-			return m_pCurrentState->getName();
-		}
-		else
-			return "";
+		auto current = std::atomic_load(&m_pCurrentState);
+		return current ? current->getName() : "";
 
 	}
 
 	bool CStateMachineInstance::currentStateIsSuccessState()
 	{
-		if (m_pCurrentState.get() != nullptr) {
-			if (m_pCurrentState.get() == m_pSuccessState.get())
-				return true;
-		}
-		return false;
+		auto current = std::atomic_load(&m_pCurrentState);
+		return current && current == m_pSuccessState;
 	}
 
 	bool CStateMachineInstance::currentStateIsFailureState()
 	{
-		if (m_pCurrentState.get() != nullptr) {
-			if (m_pCurrentState.get() == m_pFailedState.get())
-				return true;
-		}
-		return false;
+		auto current = std::atomic_load(&m_pCurrentState);
+		return current && current == m_pFailedState;
 	}
 
 
 	void CStateMachineInstance::terminateThread()
 	{
-		m_pSystemState->logger()->logMessage("terminating " + m_sName + " instance thread", m_sName, eLogLevel::Message);
-
 		if (!threadIsRunning())
 			throw ELibMCCustomException(LIBMC_ERROR_THREADISNOTRUNNING, m_sName);
 
@@ -334,12 +331,16 @@ namespace AMC {
 		// Wait for thread to finish
 		m_Thread.join();
 
-		m_pSystemState->logger()->logMessage("instance thread terminated", m_sName, eLogLevel::Message);
-
 		// Clean up signals
 		m_TerminateFuture = std::future<void>();
-		m_TerminateSignal = std::promise<void>();
 		setCurrentStateInternal (nullptr);
+
+		try {
+			m_pSystemState->logger()->logMessage("instance thread terminated", m_sName, eLogLevel::Message);
+		}
+		catch (...) {
+			// A logging failure must not interrupt rollback of the remaining workers.
+		}
 	}
 
 

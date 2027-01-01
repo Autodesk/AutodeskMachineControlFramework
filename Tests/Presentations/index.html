@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unit test descriptions · AMCF</title>
+  <style>
+    :root{font:16px/1.5 "Segoe UI",Arial,sans-serif;color:#142c43;background:#f4f7fa;--sub:#4c6378;--line:#d6e1ea;--accent:#00766e}
+    *{box-sizing:border-box}
+    body,h1,h2,p,ul{margin:0}
+    [hidden]{display:none!important}
+    a{color:inherit;text-decoration:none}
+    button,input{color:inherit;font:inherit}
+    button{cursor:pointer;border:none;background:none}
+    :focus-visible{outline:3px solid #3084e0;outline-offset:3px}
+    svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    .wrap{width:min(1140px,92%);margin:auto}
+    header{background:white;border-bottom:1px solid var(--line)}
+    nav,.brand,.top,.toolbar,.search,.view,footer{display:flex;align-items:center}
+    nav,footer,.toolbar{justify-content:space-between;gap:16px}
+    nav{min-height:74px}
+    .brand{gap:10px;font-size:21px;font-weight:750;letter-spacing:-.7px}
+    .brand span{border-left:1px solid #c9d4df;padding-left:14px;margin-left:5px;font-weight:500;letter-spacing:0}
+    .brand span,nav>a:last-child,footer{font-size:14px;color:var(--sub)}
+    nav>a:last-child{font-weight:600;display:flex;align-items:center;gap:9px}
+    nav>a:hover,footer button:hover{color:var(--accent);text-decoration:underline}
+    .intro{position:relative;padding:50px 0 34px}
+    h1{font-size:clamp(34px,4.2vw,52px);line-height:1.14;letter-spacing:-.045em}
+    .intro p{margin-top:12px;font-size:18px;color:var(--sub);max-width:640px}
+    #stats{font-weight:650;color:var(--accent)}
+    .drawing{position:absolute;right:2%;top:12px;width:300px;height:160px}
+    .toolbar{margin:0 0 24px}
+    .search{background:white;border:1px solid #bdcddb;border-radius:9px;padding:0 16px;flex:1;gap:12px;color:var(--sub)}
+    .search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px #00867e1f}
+    input{border:0;outline:0!important;padding:13px 0;color:#142c43;min-width:0;width:100%;background:transparent}
+    input::placeholder{color:#576f83}
+    .view{padding:4px;gap:4px;background:#e4ecf2;border-radius:9px}
+    .view button{display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:600;color:var(--sub);padding:10px 19px;border-radius:6px}
+    .view button:hover{color:#142c43}
+    .view [aria-pressed=true]{background:white;color:#142c43;box-shadow:0 1px 4px #20395422}
+    #catalog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+    section{background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 3px #142c4305;min-width:0}
+    section:has(.cover:hover){border-color:#69b5ad;box-shadow:0 4px 16px #023c4d10}
+    .cover{display:block;height:100%;padding:23px;border-radius:12px}
+    .top{gap:14px}
+    .icon{width:48px;height:48px;padding:8px;background:#e3f6f2;color:var(--accent);border-radius:10px}
+    section:nth-child(3n+2) .icon{color:#245eab;background:#e9f2ff}
+    section:nth-child(3n) .icon{color:#5949a9;background:#f1edfc}
+    .count{font-size:14px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+    .arrow{margin-left:auto;width:20px;height:20px;color:#527085}
+    h2{margin:16px 0 1px;font-size:22px;letter-spacing:-.03em;line-height:1.25}
+    .cover:hover h2,.cover:hover .arrow{color:var(--accent)}
+    code{font:14px/1.5 Consolas,monospace;color:#475f75;overflow-wrap:anywhere}
+    .cover p{font-size:15px;margin-top:12px;color:var(--sub)}
+    ul{list-style:none;padding:0}
+    li a{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:13px 23px;border-top:1px solid #e7eef4;overflow-wrap:anywhere}
+    li:last-child a{border-radius:0 0 12px 12px}
+    li a:hover,li a:focus-visible{background:#edf8f7;color:#005d59}
+    li code{text-align:right}
+    #catalog.list{grid-template-columns:minmax(0,1fr)}
+    .list .cover{display:flex;align-items:center;gap:16px;height:auto;padding:16px 23px}
+    .list .top{margin-left:auto;order:1}
+    .list .icon,.list .cover p,#catalog:not(.list) ul{display:none}
+    .list h2{font-size:20px;margin:0}
+    #empty{text-align:center;background:white;border-radius:12px;padding:54px 14px}
+    #empty button{font-weight:600;color:var(--accent);margin-top:12px;text-decoration:underline}
+    footer{border-top:1px solid var(--line);margin:36px 0;padding-top:22px}
+    @media(max-width:980px){
+      #catalog{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .drawing{display:none}
+      .list .cover>code{display:none}
+    }
+    @media(max-width:680px){
+      .brand span{display:none}
+      nav{min-height:62px}
+      .intro{padding:30px 0 24px}
+      .intro p{font-size:16px}
+      .toolbar,footer{flex-direction:column;align-items:stretch}
+      .view button{flex:1;padding:8px}
+      #catalog{grid-template-columns:minmax(0,1fr);gap:13px}
+      .cover,.list .cover{padding:18px}
+      .list h2{font-size:18px}
+      .list .top{gap:6px;white-space:nowrap}
+      li a{flex-direction:column;gap:4px;padding:12px 18px}
+      li code{text-align:left}
+      .search{gap:8px;padding:0 12px}
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <defs>
+      <g id="arrow"><path d="M3 10H17M11 4l6 6-6 6"/></g>
+      <g id="icon-default"><path d="M5 5h22v22H5zM10 12h12m-12 5h12m-12 5h7"/></g>
+      <g id="icon-AssetParameterSDK"><path d="M5 3h13l7 7v17H5zM18 3v8h7"/><circle cx="14" cy="19" r="5"/><path d="m18 23 5 5"/></g>
+      <g id="icon-EnumParameterSDK"><path d="M3 8h7m6 0h13M3 16h15m6 0h5M3 24h4m6 0h16"/><circle cx="13" cy="8" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="10" cy="24" r="3"/></g>
+      <g id="icon-EnumerationSDK"><path d="m3 7 2 2 4-5M14 7h14m-14 9h14m-14 9h14"/><circle cx="6" cy="16" r="2.5"/><circle cx="6" cy="25" r="2.5"/></g>
+      <g id="icon-MeshEdgesAPI"><path d="m16 2 13 8v13l-13 7-13-7V10zM3 10l13 7 13-7M16 17v13M3 23l13-6 13 6M16 2v15"/></g>
+      <g id="icon-ParameterIntegration"><rect x="3" y="4" width="10" height="9" rx="2"/><rect x="19" y="19" width="10" height="9" rx="2"/><path d="M18 8h6v6m-3-3 3 3 3-3M14 24H8v-6m-3 3 3-3 3 3"/></g>
+      <g id="icon-ScalarFunctionSDK"><path d="M4 3v25h25M4 23l8-5m4-3 4-6m4-2h5"/><circle cx="14" cy="17" r="2.5"/><circle cx="22" cy="7" r="2.5"/></g>
+      <g id="icon-SignalTimeout"><circle cx="16" cy="18" r="11"/><path d="M13 3h6m-3 0v4m0 4v7l5 3m3-11 3-3"/></g>
+      <g id="icon-UIParameterBinding"><rect x="3" y="5" width="26" height="22" rx="2"/><path d="M3 11h26M8 16h5v5H8zM17 16h7m-7 5h5"/></g>
+      <g id="icon-UUIDListParameterSDK"><path d="M6 4v24m6-24v24M3 12h13M3 20h13m4-12h9m-9 8h9m-9 8h9"/></g>
+    </defs>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="Project">
+      <a class="brand" href="../../Documentation/Website/index.html" aria-label="Machine Control Framework home">
+        <svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true" style="stroke:white">
+          <path fill="#102f4b" d="M1 25 18 15l17 10-17 10z"/>
+          <path fill="#3084e0" d="M1 18 18 8l17 10-17 10z"/>
+          <path fill="#08a79e" d="M1 11 18 1l17 10-17 10z"/>
+        </svg>
+        AMCF <span>Machine Control Framework</span>
+      </a>
+      <a href="https://autodesk.github.io/AutodeskMachineControlFramework/coverage/">Unit test coverage <svg width="20" height="20" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>Unit test descriptions</h1>
+      <p><span id="stats" role="status"></span> Explore the setup, expected result and C++ assertions for each documented test.</p>
+      <svg class="drawing" viewBox="0 0 300 160" aria-hidden="true">
+        <defs>
+          <pattern id="grid" width="24" height="12" patternUnits="userSpaceOnUse"><path d="M0 0l24 12M24 0 0 12" stroke="#d7e4ee" stroke-width=".7"/></pattern>
+          <g id="plate"><path d="m0 0 79 36 79-36v8L79 44 0 8Z" fill="currentColor"/><path d="m0 0 79-36 79 36-79 36Z" fill="white"/><path d="M79 36v8" stroke="#fff"/><ellipse cx="79" rx="28" ry="12" fill="currentColor" fill-opacity=".15"/><ellipse cx="79" cy="4" rx="16" ry="6"/><path d="M28 0h4m94 0h4M77-23h4m-4 46h4" stroke-width="4"/></g>
+        </defs>
+        <path d="M0 111 166 32l134 61-158 67Z" fill="url(#grid)" stroke="none"/>
+        <g transform="translate(78 47)" stroke="currentColor" stroke-width="1.5">
+          <use href="#plate" y="58" color="#254866"/>
+          <use href="#plate" y="29" color="#3274ce"/>
+          <use href="#plate" color="#008d85"/>
+          <path d="M0 0v68M158 0v68M79 35v69" stroke-dasharray="2 5" stroke="#537795"/>
+          <path d="M-5-1h-29m29 66h-29m10-62v58m-4-53 4-6 4 6m-8 48 4 6 4-6M166 0l32-14h14" stroke="#7793a9" stroke-width="1.2"/>
+        </g>
+      </svg>
+    </div>
+    <div class="toolbar" hidden>
+      <label class="search">
+        <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 6 6"/></svg>
+        <input id="query" type="search" aria-label="Search groups and test descriptions" placeholder="Search groups and tests" autocomplete="off">
+      </label>
+      <div class="view" role="group" aria-label="View">
+        <button id="groups" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>Groups</button>
+        <button id="tests" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 4h1m4 0h11M2 10h1m4 0h11M2 16h1m4 0h11"/></svg>Tests</button>
+      </div>
+    </div>
+    <div id="catalog">
+    <!-- Generated by DevTools/presentation_site.py -->
+    <section>
+      <a class="cover" href="AssetParameterSDK.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-AssetParameterSDK"/></svg>
+          <span class="count">13 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Asset parameters</h2>
+        <code>AssetParameterSDK</code>
+        <p>How a machine finds a lens file, checks its class and keeps the right data after replacement.</p>
+      </a>
+      <ul>
+        <li><a href="AssetParameterSDK.html#Resolve"><span>Resolve the mapped lens</span><code>Resolve</code></a></li>
+        <li><a href="AssetParameterSDK.html#Unset"><span>Distinguish an empty asset slot</span><code>Unset</code></a></li>
+        <li><a href="AssetParameterSDK.html#Unmapped"><span>Require a configuration mapping</span><code>Unmapped</code></a></li>
+        <li><a href="AssetParameterSDK.html#UnknownSchema"><span>Reject an unknown schema</span><code>UnknownSchema</code></a></li>
+        <li><a href="AssetParameterSDK.html#MissingRecord"><span>Report a dangling reference</span><code>MissingRecord</code></a></li>
+        <li><a href="AssetParameterSDK.html#WrongClass"><span>Keep masks out of the lens slot</span><code>WrongClass</code></a></li>
+        <li><a href="AssetParameterSDK.html#ForeignType"><span>Keep assets inside their schema</span><code>ForeignType</code></a></li>
+        <li><a href="AssetParameterSDK.html#Metadata"><span>Keep identity and ownership together</span><code>Metadata</code></a></li>
+        <li><a href="AssetParameterSDK.html#BinaryData"><span>Read the exact correction bytes</span><code>BinaryData</code></a></li>
+        <li><a href="AssetParameterSDK.html#Replace"><span>Retain the old handle across replacement</span><code>Replace</code></a></li>
+        <li><a href="AssetParameterSDK.html#Clear"><span>Remove an asset reference</span><code>Clear</code></a></li>
+        <li><a href="AssetParameterSDK.html#MissingPath"><span>Distinguish two missing asset paths</span><code>MissingPath</code></a></li>
+        <li><a href="AssetParameterSDK.html#WrongType"><span>Refuse an asset read from text</span><code>WrongType</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="EnumParameterSDK.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-EnumParameterSDK"/></svg>
+          <span class="count">16 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Enum parameters</h2>
+        <code>EnumParameterSDK</code>
+        <p>How the state SDK reads and changes modes, rejects unknown keys and warns about deprecated choices.</p>
+      </a>
+      <ul>
+        <li><a href="EnumParameterSDK.html#SelectActive"><span>Switch to rapid travel</span><code>SelectActive</code></a></li>
+        <li><a href="EnumParameterSDK.html#DeclaredDefault"><span>Read the declared starting mode</span><code>DeclaredDefault</code></a></li>
+        <li><a href="EnumParameterSDK.html#ParameterType"><span>Distinguish an enum from text</span><code>ParameterType</code></a></li>
+        <li><a href="EnumParameterSDK.html#Compare"><span>Compare two selectable values</span><code>Compare</code></a></li>
+        <li><a href="EnumParameterSDK.html#RetiredWrite"><span>Refuse a retired selection</span><code>RetiredWrite</code></a></li>
+        <li><a href="EnumParameterSDK.html#InvalidWrite"><span>Reject an unknown option</span><code>InvalidWrite</code></a></li>
+        <li><a href="EnumParameterSDK.html#RetiredCompare"><span>Reject a retired comparison</span><code>RetiredCompare</code></a></li>
+        <li><a href="EnumParameterSDK.html#InvalidCompare"><span>Catch a typo in a comparison</span><code>InvalidCompare</code></a></li>
+        <li><a href="EnumParameterSDK.html#LegacyWrite"><span>Preserve a legacy machine choice</span><code>LegacyWrite</code></a></li>
+        <li><a href="EnumParameterSDK.html#WarnOnce"><span>Warn once per parameter path</span><code>WarnOnce</code></a></li>
+        <li><a href="EnumParameterSDK.html#DistinctWarnings"><span>Warn for each independent field</span><code>DistinctWarnings</code></a></li>
+        <li><a href="EnumParameterSDK.html#MissingGroup"><span>Name an absent group</span><code>MissingGroup</code></a></li>
+        <li><a href="EnumParameterSDK.html#MissingField"><span>Reject an undeclared field</span><code>MissingField</code></a></li>
+        <li><a href="EnumParameterSDK.html#TextRead"><span>Reject a string as an enum</span><code>TextRead</code></a></li>
+        <li><a href="EnumParameterSDK.html#TextWrite"><span>Protect a plain string from enum writes</span><code>TextWrite</code></a></li>
+        <li><a href="EnumParameterSDK.html#TextCompare"><span>Check the declaration before comparison</span><code>TextCompare</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="EnumerationSDK.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-EnumerationSDK"/></svg>
+          <span class="count">18 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Enumeration options</h2>
+        <code>EnumerationSDK</code>
+        <p>How plugins read option labels and status, and follow replacement chains for retired values.</p>
+      </a>
+      <ul>
+        <li><a href="EnumerationSDK.html#Catalog"><span>Find the travel mode catalog</span><code>Catalog</code></a></li>
+        <li><a href="EnumerationSDK.html#CountHistory"><span>Include historical options</span><code>CountHistory</code></a></li>
+        <li><a href="EnumerationSDK.html#FirstOption"><span>Read the first option as a tuple</span><code>FirstOption</code></a></li>
+        <li><a href="EnumerationSDK.html#LegacyOption"><span>Keep the legacy caption</span><code>LegacyOption</code></a></li>
+        <li><a href="EnumerationSDK.html#FinalOption"><span>Read the last retired option</span><code>FinalOption</code></a></li>
+        <li><a href="EnumerationSDK.html#PastEnd"><span>Keep outputs intact past the end</span><code>PastEnd</code></a></li>
+        <li><a href="EnumerationSDK.html#ExactKey"><span>Distinguish keys from labels</span><code>ExactKey</code></a></li>
+        <li><a href="EnumerationSDK.html#RetiredKnown"><span>Distinguish history from selection</span><code>RetiredKnown</code></a></li>
+        <li><a href="EnumerationSDK.html#ActiveStatus"><span>Read status by stable key</span><code>ActiveStatus</code></a></li>
+        <li><a href="EnumerationSDK.html#DeprecatedStatus"><span>Expose a deprecated option by name</span><code>DeprecatedStatus</code></a></li>
+        <li><a href="EnumerationSDK.html#ReplacementChain"><span>Follow two replacements</span><code>ReplacementChain</code></a></li>
+        <li><a href="EnumerationSDK.html#Idempotent"><span>Resolve an active key twice</span><code>Idempotent</code></a></li>
+        <li><a href="EnumerationSDK.html#UnknownStatus"><span>Reject an unknown status query</span><code>UnknownStatus</code></a></li>
+        <li><a href="EnumerationSDK.html#UnknownCaption"><span>Reject an unknown caption query</span><code>UnknownCaption</code></a></li>
+        <li><a href="EnumerationSDK.html#UnknownResolution"><span>Reject an unknown migration key</span><code>UnknownResolution</code></a></li>
+        <li><a href="EnumerationSDK.html#MissingCatalog"><span>Report a missing catalog</span><code>MissingCatalog</code></a></li>
+        <li><a href="EnumerationSDK.html#NullDefinition"><span>Reject a missing definition</span><code>NullDefinition</code></a></li>
+        <li><a href="EnumerationSDK.html#IndependentHandles"><span>Release one catalog handle</span><code>IndependentHandles</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="MeshEdgesAPI.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-MeshEdgesAPI"/></svg>
+          <span class="count">17 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Mesh edges</h2>
+        <code>MeshEdgesAPI</code>
+        <p>Which edges appear in a mesh outline and how the API sizes and fills the binary response.</p>
+      </a>
+      <ul>
+        <li><a href="MeshEdgesAPI.html#ExactSize"><span>Exclude the flat seam from the allocated byte count</span><code>ExactSize</code></a></li>
+        <li><a href="MeshEdgesAPI.html#SingleTriangle"><span>Keep all three exposed edges of a single triangle</span><code>SingleTriangle</code></a></li>
+        <li><a href="MeshEdgesAPI.html#FlatSeam"><span>Do not serialize a coplanar internal diagonal</span><code>FlatSeam</code></a></li>
+        <li><a href="MeshEdgesAPI.html#SharpFold"><span>Include a shared edge when the angle exceeds the display threshold</span><code>SharpFold</code></a></li>
+        <li><a href="MeshEdgesAPI.html#ShallowFold"><span>Exclude a crease below 45 degrees without padding</span><code>ShallowFold</code></a></li>
+        <li><a href="MeshEdgesAPI.html#Threshold"><span>Keep the visibility threshold strictly above 45 degrees</span><code>Threshold</code></a></li>
+        <li><a href="MeshEdgesAPI.html#VerticalEdges"><span>Preserve Z on an edge normal to the XY plane</span><code>VerticalEdges</code></a></li>
+        <li><a href="MeshEdgesAPI.html#EmptyEdges"><span>Represent an empty mesh with zero edge floats</span><code>EmptyEdges</code></a></li>
+        <li><a href="MeshEdgesAPI.html#Reload"><span>Read the same edge geometry after a repeated request</span><code>Reload</code></a></li>
+        <li><a href="MeshEdgesAPI.html#Missing"><span>Return a missing resource for an unregistered edge UUID</span><code>Missing</code></a></li>
+        <li><a href="MeshEdgesAPI.html#AfterUnload"><span>Preserve an old edge snapshot and reject a new request after unload</span><code>AfterUnload</code></a></li>
+        <li><a href="MeshEdgesAPI.html#NoID"><span>Reject a missing edge resource identifier</span><code>NoID</code></a></li>
+        <li><a href="MeshEdgesAPI.html#NoSuffix"><span>Reject unsupported edge export paths</span><code>NoSuffix</code></a></li>
+        <li><a href="MeshEdgesAPI.html#WrongMethod"><span>Reject non-GET requests for edge data</span><code>WrongMethod</code></a></li>
+        <li><a href="MeshEdgesAPI.html#SessionRequired"><span>Require a valid user session for mesh edges</span><code>SessionRequired</code></a></li>
+        <li><a href="MeshEdgesAPI.html#PanelBoundary"><span>Return four open boundary edges without a flat diagonal or padding</span><code>PanelBoundary</code></a></li>
+        <li><a href="MeshEdgesAPI.html#SolidEdges"><span>Report six sharp edges for a tetrahedron</span><code>SolidEdges</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="ParameterIntegration.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-ParameterIntegration"/></svg>
+          <span class="count">12 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Parameter integration</h2>
+        <code>ParameterIntegration</code>
+        <p>How a selection travels from a form to a saved configuration and through machine state transitions.</p>
+      </a>
+      <ul>
+        <li><a href="ParameterIntegration.html#TypeParity"><span>Report the same types to plugins and UI</span><code>TypeParity</code></a></li>
+        <li><a href="ParameterIntegration.html#AcceptMode"><span>Apply an operator choice explicitly</span><code>AcceptMode</code></a></li>
+        <li><a href="ParameterIntegration.html#AcceptList"><span>Pass a form selection to the machine</span><code>AcceptList</code></a></li>
+        <li><a href="ParameterIntegration.html#RevalidateLegacy"><span>Recheck the machine after a form opens</span><code>RevalidateLegacy</code></a></li>
+        <li><a href="ParameterIntegration.html#PersistMode"><span>Activate a saved mode</span><code>PersistMode</code></a></li>
+        <li><a href="ParameterIntegration.html#ProtectMode"><span>Validate configuration writes against the catalog</span><code>ProtectMode</code></a></li>
+        <li><a href="ParameterIntegration.html#MigrateMode"><span>Resolve a historical key during sync</span><code>MigrateMode</code></a></li>
+        <li><a href="ParameterIntegration.html#PersistList"><span>Synchronize a saved selection</span><code>PersistList</code></a></li>
+        <li><a href="ParameterIntegration.html#PersistCurve"><span>Apply a calibration from the editor</span><code>PersistCurve</code></a></li>
+        <li><a href="ParameterIntegration.html#PersistAsset"><span>Activate the recorded lens</span><code>PersistAsset</code></a></li>
+        <li><a href="ParameterIntegration.html#MachineMode"><span>Carry a selection between callbacks</span><code>MachineMode</code></a></li>
+        <li><a href="ParameterIntegration.html#MachineList"><span>Carry a part across a transition</span><code>MachineList</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="ScalarFunctionSDK.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-ScalarFunctionSDK"/></svg>
+          <span class="count">29 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Scalar functions</h2>
+        <code>ScalarFunctionSDK</code>
+        <p>How calibration curves interpolate, extrapolate and invert values, and copy point data into buffers.</p>
+      </a>
+      <ul>
+        <li><a href="ScalarFunctionSDK.html#ShortY"><span>Reject both arrays together</span><code>ShortY</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Coordinates"><span>Read a calibration point</span><code>Coordinates</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#PointIndex"><span>Reject the first missing point</span><code>PointIndex</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#QuerySizes"><span>Size both arrays before allocation</span><code>QuerySizes</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#BulkRead"><span>Keep coordinate pairs aligned</span><code>BulkRead</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#SingleAxis"><span>Read only one axis</span><code>SingleAxis</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#ShortX"><span>Reject an undersized first array</span><code>ShortX</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#DomainRange"><span>Find the interior peak</span><code>DomainRange</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Linear"><span>Use the local slope</span><code>Linear</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Clamp"><span>Hold the nearest endpoint</span><code>Clamp</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Step"><span>Switch exactly at the knot</span><code>Step</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Extend"><span>Extend each boundary slope</span><code>Extend</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#DomainError"><span>Stop at the declared domain</span><code>DomainError</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Inverse"><span>Recover the input on a rising curve</span><code>Inverse</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#FallingInverse"><span>Invert a falling calibration</span><code>FallingInverse</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Trend"><span>Preserve a declared trend</span><code>Trend</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#InverseLimit"><span>Reject inverse extrapolation</span><code>InverseLimit</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Flat"><span>Reject a nonunique inverse</span><code>Flat</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Singleton"><span>Keep a single point constant</span><code>Singleton</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#FiniteInputs"><span>Reject nonfinite queries</span><code>FiniteInputs</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#NoPoints"><span>Reject missing point storage</span><code>NoPoints</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#UnequalAxes"><span>Require paired arrays</span><code>UnequalAxes</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Capacity"><span>Enforce the point ceiling</span><code>Capacity</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#DuplicateX"><span>Reject a vertical segment</span><code>DuplicateX</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#NonfinitePoint"><span>Reject an infinite sample</span><code>NonfinitePoint</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#Serialization"><span>Restore a curve from its JSON</span><code>Serialization</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#MissingPath"><span>Distinguish a missing group from a missing curve</span><code>MissingPath</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#WrongType"><span>Refuse a text calibration</span><code>WrongType</code></a></li>
+        <li><a href="ScalarFunctionSDK.html#NullCurve"><span>Guard the SDK adapter</span><code>NullCurve</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="SignalTimeout.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-SignalTimeout"/></svg>
+          <span class="count">16 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>Signal timeouts</h2>
+        <code>SignalTimeout</code>
+        <p>What happens when a signal reaches its deadline, a reply arrives late or a queued request expires.</p>
+      </a>
+      <ul>
+        <li><a href="SignalTimeout.html#Deadline"><span>Time out at exactly the configured reaction deadline</span><code>Deadline</code></a></li>
+        <li><a href="SignalTimeout.html#BeforeDeadline"><span>One microsecond before expiry the message can still be claimed</span><code>BeforeDeadline</code></a></li>
+        <li><a href="SignalTimeout.html#SingleCount"><span>Repeated scans count one timeout and release the slot once</span><code>SingleCount</code></a></li>
+        <li><a href="SignalTimeout.html#MixedDeadlines"><span>Expire only the middle request without disturbing FIFO order</span><code>MixedDeadlines</code></a></li>
+        <li><a href="SignalTimeout.html#RelativeStart"><span>Compute each deadline relative to its own enqueue time</span><code>RelativeStart</code></a></li>
+        <li><a href="SignalTimeout.html#SkipExpiredHead"><span>A claim skips an expired message before the periodic scan</span><code>SkipExpiredHead</code></a></li>
+        <li><a href="SignalTimeout.html#PeekExpires"><span>A peek removes expired entries without consuming a live one</span><code>PeekExpires</code></a></li>
+        <li><a href="SignalTimeout.html#ActiveWork"><span>A reaction deadline does not limit processing duration</span><code>ActiveWork</code></a></li>
+        <li><a href="SignalTimeout.html#NoLateSuccess"><span>A timeout cannot be overwritten by a late result</span><code>NoLateSuccess</code></a></li>
+        <li><a href="SignalTimeout.html#NoLateFailure"><span>A timeout cannot be converted to a failure</span><code>NoLateFailure</code></a></li>
+        <li><a href="SignalTimeout.html#LateClaim"><span>A previously peeked signal cannot enter processing after its deadline</span><code>LateClaim</code></a></li>
+        <li><a href="SignalTimeout.html#LateResult"><span>Enforce the deadline on a direct reply between timeout scans</span><code>LateResult</code></a></li>
+        <li><a href="SignalTimeout.html#LateFailure"><span>Enforce the deadline when a queued message is failed without a claim</span><code>LateFailure</code></a></li>
+        <li><a href="SignalTimeout.html#LongUptime"><span>A one hour deadline remains precise past 32-bit uptime</span><code>LongUptime</code></a></li>
+        <li><a href="SignalTimeout.html#MissingTimeout"><span>A removed signal has no reaction timeout</span><code>MissingTimeout</code></a></li>
+        <li><a href="SignalTimeout.html#TimeoutRecovery"><span>A new signal can fill and complete in a slot vacated by timeout</span><code>TimeoutRecovery</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="UIParameterBinding.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-UIParameterBinding"/></svg>
+          <span class="count">22 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>UI parameter binding</h2>
+        <code>UIParameterBinding</code>
+        <p>How forms validate operator input against machine settings and handle existing legacy selections.</p>
+      </a>
+      <ul>
+        <li><a href="UIParameterBinding.html#ListType"><span>Reject a list bound to text</span><code>ListType</code></a></li>
+        <li><a href="UIParameterBinding.html#CurveType"><span>Require a calibration declaration</span><code>CurveType</code></a></li>
+        <li><a href="UIParameterBinding.html#Catalog"><span>Look up the form catalog</span><code>Catalog</code></a></li>
+        <li><a href="UIParameterBinding.html#MissingCatalog"><span>Report an unregistered editor catalog</span><code>MissingCatalog</code></a></li>
+        <li><a href="UIParameterBinding.html#ActiveChoice"><span>Preview a new travel mode</span><code>ActiveChoice</code></a></li>
+        <li><a href="UIParameterBinding.html#KeepLegacy"><span>Preserve a deprecated selection</span><code>KeepLegacy</code></a></li>
+        <li><a href="UIParameterBinding.html#NewLegacy"><span>Block a new deprecated selection</span><code>NewLegacy</code></a></li>
+        <li><a href="UIParameterBinding.html#Retired"><span>Refuse a retired form choice</span><code>Retired</code></a></li>
+        <li><a href="UIParameterBinding.html#UnknownChoice"><span>Catch an edited option key</span><code>UnknownChoice</code></a></li>
+        <li><a href="UIParameterBinding.html#UnboundEnum"><span>Require an enum reference</span><code>UnboundEnum</code></a></li>
+        <li><a href="UIParameterBinding.html#TextEnum"><span>Reject an enum reference to a string</span><code>TextEnum</code></a></li>
+        <li><a href="UIParameterBinding.html#BadPath"><span>Reject an incomplete reference</span><code>BadPath</code></a></li>
+        <li><a href="UIParameterBinding.html#MissingMachine"><span>Do not fall back to the local machine</span><code>MissingMachine</code></a></li>
+        <li><a href="UIParameterBinding.html#ListInput"><span>Read a bounded form selection</span><code>ListInput</code></a></li>
+        <li><a href="UIParameterBinding.html#UnboundList"><span>Require a list reference</span><code>UnboundList</code></a></li>
+        <li><a href="UIParameterBinding.html#ListLimit"><span>Apply the machine limit to a form</span><code>ListLimit</code></a></li>
+        <li><a href="UIParameterBinding.html#ListShape"><span>Reject an object as a list</span><code>ListShape</code></a></li>
+        <li><a href="UIParameterBinding.html#BoundStep"><span>Use the bound interpolation rule</span><code>BoundStep</code></a></li>
+        <li><a href="UIParameterBinding.html#CurveLimit"><span>Enforce the bound power ceiling</span><code>CurveLimit</code></a></li>
+        <li><a href="UIParameterBinding.html#CurveShape"><span>Reject malformed curve text</span><code>CurveShape</code></a></li>
+        <li><a href="UIParameterBinding.html#DirectCurve"><span>Read a directly declared curve</span><code>DirectCurve</code></a></li>
+        <li><a href="UIParameterBinding.html#PostedChoice"><span>Protect the submitted choice from polling</span><code>PostedChoice</code></a></li>
+      </ul>
+    </section>
+    <section>
+      <a class="cover" href="UUIDListParameterSDK.html">
+        <div class="top">
+          <svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-UUIDListParameterSDK"/></svg>
+          <span class="count">18 tests</span>
+          <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+        </div>
+        <h2>UUID list parameters</h2>
+        <code>UUIDListParameterSDK</code>
+        <p>How part selections preserve order, normalize IDs, enforce limits and keep edits independent.</p>
+      </a>
+      <ul>
+        <li><a href="UUIDListParameterSDK.html#Ordered"><span>Preserve the order of selected parts</span><code>Ordered</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#EmptyDefault"><span>Read an empty selection</span><code>EmptyDefault</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#Normalize"><span>Normalize UUID spelling</span><code>Normalize</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#Duplicate"><span>Detect a duplicate after normalization</span><code>Duplicate</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#InvalidItems"><span>Exclude malformed and nil identifiers</span><code>InvalidItems</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#PastEnd"><span>Check the list index boundary</span><code>PastEnd</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#Remove"><span>Remove by normalized identity</span><code>Remove</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#InvalidSearch"><span>Treat malformed searches as misses</span><code>InvalidSearch</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#Membership"><span>Search the persisted list</span><code>Membership</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#MalformedProbe"><span>Ignore malformed membership input</span><code>MalformedProbe</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#InputOwnership"><span>Snapshot the caller list on write</span><code>InputOwnership</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#OutputOwnership"><span>Edit a fetched list privately</span><code>OutputOwnership</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#Maximum"><span>Reject an oversized selection</span><code>Maximum</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#Minimum"><span>Protect a required selection</span><code>Minimum</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#Unordered"><span>Canonicalize an unordered selection</span><code>Unordered</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#NullWrite"><span>Reject an absent list handle</span><code>NullWrite</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#WrongType"><span>Require a UUID list declaration</span><code>WrongType</code></a></li>
+        <li><a href="UUIDListParameterSDK.html#NullList"><span>Reject a missing core list</span><code>NullList</code></a></li>
+      </ul>
+    </section>
+    <!-- End generated groups -->
+    </div>
+    <div id="empty" hidden>
+      <strong>No tests match your search.</strong><br>
+      <button id="clear">Clear search</button>
+    </div>
+    <footer><span>Autodesk Machine Control Framework</span><button id="back">Back to top ↑</button></footer>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const query = byId("query");
+    const catalog = byId("catalog");
+    const data = Array.from(catalog.querySelectorAll("section"), section => {
+      const group = section.querySelector("h2").textContent + " " + section.querySelector("code").textContent;
+      return {
+        section, count: section.querySelector(".count"),
+        cases: Array.from(section.querySelectorAll("li"), row => ({
+          row, text: (group + " " + row.querySelector("span").textContent + " " + row.querySelector("code").textContent).toLowerCase()
+        }))
+      };
+    });
+    function render(list) {
+      const words = query.value.toLowerCase().trim().split(/\s+/);
+      let groups = 0, tests = 0;
+      for (const entry of data) {
+        let matches = 0;
+        for (const item of entry.cases) {
+          item.row.hidden = !words.every(word => item.text.includes(word));
+          if (!item.row.hidden) matches++;
+        }
+        entry.section.hidden = !matches;
+        entry.count.textContent = matches + (matches === 1 ? " test" : " tests");
+        if (matches) groups++;
+        tests += matches;
+      }
+      catalog.classList.toggle("list", list);
+      byId("groups").setAttribute("aria-pressed", !list);
+      byId("tests").setAttribute("aria-pressed", list);
+      byId("stats").textContent = tests + (tests === 1 ? " test in " : " tests in ") + groups + (groups === 1 ? " group." : " groups.");
+      byId("empty").hidden = tests > 0;
+      const params = new URLSearchParams();
+      if (query.value) params.set("q", query.value);
+      if (list || query.value) params.set("view", list ? "tests" : "groups");
+      history.replaceState(null, "", "#" + params);
+    }
+    const initial = new URLSearchParams(location.hash.slice(1));
+    query.value = initial.get("q") || "";
+    query.oninput = () => render(!!query.value.trim());
+    byId("groups").onclick = () => render(false);
+    byId("tests").onclick = () => render(true);
+    byId("back").onclick = () => { window.scrollTo(0, 0); query.focus({preventScroll:true}); };
+    byId("clear").onclick = () => { query.value = ""; render(false); query.focus(); };
+    document.querySelector(".toolbar").hidden = false;
+    render(initial.get("view") === "tests" || (initial.has("q") && !initial.has("view")));
+  </script>
+</body>
+</html>

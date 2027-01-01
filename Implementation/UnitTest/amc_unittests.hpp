@@ -40,6 +40,35 @@ namespace AMCUnitTest {
 
 
 	class CUnitTests : public CUnitTestFramework {
+	private:
+		void registerDataTests();
+		void registerControlTests();
+		void registerOperationTests();
+		void registerOperationSDKTests();
+		void registerUserServiceTests();
+		void registerUITests();
+		void registerAdvancedUITests();
+		void registerGeometryTests();
+		void registerToolpathSDKTests();
+		void registerManufacturingTests();
+		void registerConfigurationSDKTests();
+		void registerRecipeSDKTests();
+		void registerFileIOTests();
+		void registerImageProcessingTests();
+		void registerTableExportTests();
+		void registerCommunicationTests();
+		void registerProcessTests();
+		void registerTelemetrySDKTests();
+		void registerVisualizationTests();
+		void registerSignalLifecycleTests();
+		void registerParameterIntegrityTests();
+		void registerBoundaryTests();
+		void registerAPITests();
+		void registerEnvironmentTests();
+		void registerPluginEnvironmentTests();
+		void registerImageTests();
+		void registerJournalReaderTests();
+		void registerContextTests();
 
 	public:
 

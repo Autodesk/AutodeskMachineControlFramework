@@ -1,0 +1,3 @@
+<operationsequence xmlns="http://schemas.autodesk.com/amc/operationsequence/2026/11" name="route" bindinggroup="settings">
+	<operation type="travel" speed="17" comment="factory"/>
+</operationsequence>

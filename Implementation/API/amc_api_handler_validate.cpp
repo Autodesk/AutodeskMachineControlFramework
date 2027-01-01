@@ -86,33 +86,28 @@ void CAPIHandler_Validate::handleValidateRequest(CJSONWriter& writer, const uint
 
 	auto pUIHandler = m_pSystemState->uiHandler();
 
-	try {
-		pUIHandler->handleEvent(sEventName, sSenderUUID, sFormValueJSON, "", pAuth);
+	auto result = pUIHandler->handleEvent(sEventName, sSenderUUID, sFormValueJSON, "", pAuth);
+	if (result.getErrorCode() == 0) {
 		writer.addBoolean(AMC_API_KEY_UI_FORMVALID, true);
+		return;
 	}
-	catch (ELibMCInterfaceException& ex) {
-		std::string sMessage = ex.what();
-		if (sMessage.size() >= VALIDATION_ERROR_PREFIX.size() &&
-		    sMessage.substr(0, VALIDATION_ERROR_PREFIX.size()) == VALIDATION_ERROR_PREFIX) {
 
-			std::string sErrorsJSON = sMessage.substr(VALIDATION_ERROR_PREFIX.size());
-			writer.addBoolean(AMC_API_KEY_UI_FORMVALID, false);
+	// handleEvent reports dispatch failures in the response, including plugin errors.
+	const auto sMessage = result.getErrorMessage();
+	if (sMessage.compare(0, VALIDATION_ERROR_PREFIX.size(), VALIDATION_ERROR_PREFIX) != 0)
+		throw ELibMCInterfaceException(result.getErrorCode(), sMessage);
 
-			rapidjson::Document errDoc;
-			errDoc.Parse(sErrorsJSON.c_str());
-
-			if (!errDoc.HasParseError() && errDoc.IsObject()) {
-				CJSONWriterObject errObject(writer);
-				errObject.copyFromObject(errDoc);
-				writer.addObject(AMC_API_KEY_UI_FORMERRORS, errObject);
-			}
-			else {
-				writer.addString(AMC_API_KEY_UI_FORMERRORS, sErrorsJSON);
-			}
-		}
-		else {
-			throw;
-		}
+	const auto sErrorsJSON = sMessage.substr(VALIDATION_ERROR_PREFIX.size());
+	writer.addBoolean(AMC_API_KEY_UI_FORMVALID, false);
+	rapidjson::Document errDoc;
+	errDoc.Parse(sErrorsJSON.c_str());
+	if (!errDoc.HasParseError() && errDoc.IsObject()) {
+		CJSONWriterObject errObject(writer);
+		errObject.copyFromObject(errDoc);
+		writer.addObject(AMC_API_KEY_UI_FORMERRORS, errObject);
+	}
+	else {
+		writer.addString(AMC_API_KEY_UI_FORMERRORS, sErrorsJSON);
 	}
 }
 

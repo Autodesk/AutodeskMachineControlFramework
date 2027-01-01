@@ -33,6 +33,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef __LIBMCDRIVER_TCPIPINSTANCE
 #define __LIBMCDRIVER_TCPIPINSTANCE
 
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -45,17 +46,25 @@ namespace Impl {
 
 	class CTCPIPSocketConnection {
 	private:
-		uint64_t m_Socket;
-	protected:
+#ifdef _WIN32
+		uintptr_t m_Socket;
+#else
+		int m_Socket;
+#endif
+		uint32_t m_TimeoutInMs;
+		std::vector<uint8_t> m_Pending;
+
 	public:
 
-		CTCPIPSocketConnection(const std::string & sIPAddress, uint32_t nPort); 
+		CTCPIPSocketConnection(const std::string & sIPAddress, uint32_t nPort, uint32_t nTimeoutInMs);
 		
 		~CTCPIPSocketConnection();
 		
 		void sendBuffer (const uint8_t * pBuffer, size_t nCount);
 
 		void receiveBuffer(std::vector<uint8_t>& Buffer, size_t nCount, bool bMustReceiveAll, uint32_t nTimeOutInMs);
+
+		void receiveUntil(std::vector<uint8_t>& buffer, size_t count, bool fixed, std::chrono::steady_clock::time_point deadline);
 
 		void disconnect();
 

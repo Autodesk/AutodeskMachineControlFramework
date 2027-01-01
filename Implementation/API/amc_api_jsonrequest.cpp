@@ -63,7 +63,7 @@ CAPIJSONImpl* CAPIJSONRequest::__construct(const uint8_t* pBodyData, const size_
 
 	auto pImpl = std::make_unique <CAPIJSONImpl>();
 	pImpl->m_Document.Parse((const char*)pBodyData, nBodySize);	
-	if (pImpl->m_Document.HasParseError ()) 
+	if (pImpl->m_Document.HasParseError() || !pImpl->m_Document.IsObject())
 		throw ELibMCInterfaceException(LIBMC_ERROR_COULDNOTPARSEJSONREQUEST);
 
 	return pImpl.release();

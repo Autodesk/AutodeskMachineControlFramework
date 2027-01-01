@@ -1,0 +1,1375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="EnumParameterSDK">
+<meta name="amcf-group-title" content="Enum parameters">
+<meta name="amcf-group-summary" content="How the state SDK reads and changes modes, rejects unknown keys and warns about deprecated choices.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp">
+<meta name="amcf-source-commit" content="771cb3b125d343c5486ae5c2f4bb3781d35c882e">
+<meta name="amcf-source-blob" content="c2552b73239902c5ddb310d531c2a5dd5419a782">
+<meta name="amcf-source-state" content="committed">
+<title>EnumParameterSDK · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand a{color:var(--accent);text-decoration:none}
+.brand a:hover{text-decoration:underline}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">EnumParameterSDK</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="SelectActive" data-line="309" data-description="Switch to rapid travel" aria-labelledby="heading-SelectActive">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>01 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>SelectActive</div>
+          <h1 id="heading-SelectActive">Switch to rapid travel</h1>
+          <p class="explain">The job starts in run mode. Select the second active key through the state SDK and read the selection back through the typed getter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The job now reports fast.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The job now reports fast.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">select fast</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">fast</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.GetEnumParameter(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>) == <span class="str">&quot;fast&quot;</span>);</code>
+        <template>registerTest(&quot;SelectActive&quot;, &quot;Switch to rapid travel&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.state.SetEnumParameter(&quot;job&quot;, &quot;mode&quot;, &quot;fast&quot;);
+    assertTrue(f.state.GetEnumParameter(&quot;job&quot;, &quot;mode&quot;) == &quot;fast&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DeclaredDefault" data-line="314" data-description="Read the declared starting mode" aria-labelledby="heading-DeclaredDefault">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>02 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>DeclaredDefault</div>
+          <h1 id="heading-DeclaredDefault">Read the declared starting mode</h1>
+          <p class="explain">The fixture declares run as the default. Read it before any state writes so initialization cannot depend on a previous selection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The SDK returns run.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">job.mode</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">default</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.GetEnumParameter(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>) == <span class="str">&quot;run&quot;</span>);</code>
+        <template>registerTest(&quot;DeclaredDefault&quot;, &quot;Read the declared starting mode&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    assertTrue(f.state.GetEnumParameter(&quot;job&quot;, &quot;mode&quot;) == &quot;run&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ParameterType" data-line="318" data-description="Distinguish an enum from text" aria-labelledby="heading-ParameterType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>03 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>ParameterType</div>
+          <h1 id="heading-ParameterType">Distinguish an enum from text</h1>
+          <p class="explain">The mode and text parameters both hold run. Query their metadata to check that the SDK preserves the different declarations.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Mode is an enum and text is a string.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — Mode is an enum and text is a string.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">same text</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">metadata</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">two types</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.GetParameterGroupParameterType(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;text&quot;</span>) == Type::String);</code>
+        <template>registerTest(&quot;ParameterType&quot;, &quot;Distinguish an enum from text&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    assertTrue(f.state.GetParameterGroupParameterType(&quot;job&quot;, &quot;mode&quot;) == Type::Enum);
+    assertTrue(f.state.GetParameterGroupParameterType(&quot;job&quot;, &quot;text&quot;) == Type::String);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Compare" data-line="323" data-description="Compare two selectable values" aria-labelledby="heading-Compare">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>04 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>Compare</div>
+          <h1 id="heading-Compare">Compare two selectable values</h1>
+          <p class="explain">Check the current and alternate keys against the same job. A successful comparison requires equality with the selection, beyond membership in the catalog.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Run matches and fast does not.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — Run matches and fast does not.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">compare</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">fast differs</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.state.EnumParameterIs(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>, <span class="str">&quot;fast&quot;</span>));</code>
+        <template>registerTest(&quot;Compare&quot;, &quot;Compare two selectable values&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    assertTrue(f.state.EnumParameterIs(&quot;job&quot;, &quot;mode&quot;, &quot;run&quot;));
+    assertTrue(!f.state.EnumParameterIs(&quot;job&quot;, &quot;mode&quot;, &quot;fast&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RetiredWrite" data-line="328" data-description="Refuse a retired selection" aria-labelledby="heading-RetiredWrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>05 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>RetiredWrite</div>
+          <h1 id="heading-RetiredWrite">Refuse a retired selection</h1>
+          <p class="explain">Start in fast mode and try to select old. Its migration target is run, so an implicit replacement would change the job.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>ENUMOPTIONRETIRED leaves fast selected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — ENUMOPTIONRETIRED leaves fast selected.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">fast</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">write old</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">fast</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.EnumParameterIs(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>, <span class="str">&quot;fast&quot;</span>));</code>
+        <template>registerTest(&quot;RetiredWrite&quot;, &quot;Refuse a retired selection&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.state.SetEnumParameter(&quot;job&quot;, &quot;mode&quot;, &quot;fast&quot;);
+    expectSDKError(LIBMCENV_ERROR_ENUMOPTIONRETIRED, [&amp;]() {
+        f.state.SetEnumParameter(&quot;job&quot;, &quot;mode&quot;, &quot;old&quot;);
+    });
+    assertTrue(f.state.EnumParameterIs(&quot;job&quot;, &quot;mode&quot;, &quot;fast&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidWrite" data-line="336" data-description="Reject an unknown option" aria-labelledby="heading-InvalidWrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>06 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>InvalidWrite</div>
+          <h1 id="heading-InvalidWrite">Reject an unknown option</h1>
+          <p class="explain">Write turbo, a key absent from the job catalog. Verify that validation occurs before the stored parameter can change.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>INVALIDENUMVALUE leaves run selected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — INVALIDENUMVALUE leaves run selected.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">write turbo</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.job-&gt;getParameterValueByName(<span class="str">&quot;mode&quot;</span>) == <span class="str">&quot;run&quot;</span>);</code>
+        <template>registerTest(&quot;InvalidWrite&quot;, &quot;Reject an unknown option&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.state.SetEnumParameter(&quot;job&quot;, &quot;mode&quot;, &quot;turbo&quot;);
+    });
+    assertTrue(f.job-&gt;getParameterValueByName(&quot;mode&quot;) == &quot;run&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RetiredCompare" data-line="343" data-description="Reject a retired comparison" aria-labelledby="heading-RetiredCompare">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>07 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>RetiredCompare</div>
+          <h1 id="heading-RetiredCompare">Reject a retired comparison</h1>
+          <p class="explain">An obsolete name in control logic should produce an actionable error even if it would simply compare unequal.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The comparison reports ENUMOPTIONRETIRED.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The comparison reports ENUMOPTIONRETIRED.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">old</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">compare</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">retired</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_ENUMOPTIONRETIRED, [&amp;]() {
+        f.state.EnumParameterIs(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>, <span class="str">&quot;old&quot;</span>);
+    });</code>
+        <template>registerTest(&quot;RetiredCompare&quot;, &quot;Reject a retired comparison&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_ENUMOPTIONRETIRED, [&amp;]() {
+        f.state.EnumParameterIs(&quot;job&quot;, &quot;mode&quot;, &quot;old&quot;);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InvalidCompare" data-line="349" data-description="Catch a typo in a comparison" aria-labelledby="heading-InvalidCompare">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>08 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>InvalidCompare</div>
+          <h1 id="heading-InvalidCompare">Catch a typo in a comparison</h1>
+          <p class="explain">Compare against RUN instead of the exact key. Returning false could send a state machine down the wrong branch.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The comparison reports INVALIDENUMVALUE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The comparison reports INVALIDENUMVALUE.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">RUN</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">compare</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">invalid key</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.state.EnumParameterIs(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>, <span class="str">&quot;RUN&quot;</span>);
+    });</code>
+        <template>registerTest(&quot;InvalidCompare&quot;, &quot;Catch a typo in a comparison&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.state.EnumParameterIs(&quot;job&quot;, &quot;mode&quot;, &quot;RUN&quot;);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LegacyWrite" data-line="355" data-description="Preserve a legacy machine choice" aria-labelledby="heading-LegacyWrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>09 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>LegacyWrite</div>
+          <h1 id="heading-LegacyWrite">Preserve a legacy machine choice</h1>
+          <p class="explain">The state plugin restores the deprecated slow mode from an older job. The typed predicate must recognize the stored key.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Slow remains selected.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — Slow remains selected.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">restore slow</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">slow</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.state.EnumParameterIs(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;mode&quot;</span>, <span class="str">&quot;slow&quot;</span>));</code>
+        <template>registerTest(&quot;LegacyWrite&quot;, &quot;Preserve a legacy machine choice&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.state.SetEnumParameter(&quot;job&quot;, &quot;mode&quot;, &quot;slow&quot;);
+    assertTrue(f.state.EnumParameterIs(&quot;job&quot;, &quot;mode&quot;, &quot;slow&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="WarnOnce" data-line="360" data-description="Warn once per parameter path" aria-labelledby="heading-WarnOnce">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>10 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>WarnOnce</div>
+          <h1 id="heading-WarnOnce">Warn once per parameter path</h1>
+          <p class="explain">Set slow, move away and select slow again. Count new log entries and inspect their severity and message so repeated cycles cannot flood the log.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>One warning identifies main.job.mode and mode.slow.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — One warning identifies main.job.mode and mode.slow.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">slow twice</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">log</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">1 warning</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(message.find(<span class="str">&quot;mode.slow&quot;</span>) != std::string::npos);</code>
+        <template>registerTest(&quot;WarnOnce&quot;, &quot;Warn once per parameter path&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto log = f.system()-&gt;getLoggerInstance();
+    auto first = log-&gt;getLogMessageHeadID();
+    for (auto value : {&quot;slow&quot;, &quot;run&quot;, &quot;slow&quot;})
+        f.state.SetEnumParameter(&quot;job&quot;, &quot;mode&quot;, value);
+    std::vector&lt;AMC::CLoggerEntry&gt; entries;
+    log-&gt;retrieveLogMessages(entries, first, log-&gt;getLogMessageHeadID(), AMC::eLogLevel::Unknown);
+    assertTrue(entries.size() == 1 &amp;&amp; entries.front().getlogLevel() == AMC::eLogLevel::Warning);
+    auto message = entries.front().getMessage();
+    assertTrue(message.find(&quot;main.job.mode&quot;) != std::string::npos);
+    assertTrue(message.find(&quot;mode.slow&quot;) != std::string::npos);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DistinctWarnings" data-line="373" data-description="Warn for each independent field" aria-labelledby="heading-DistinctWarnings">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>11 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>DistinctWarnings</div>
+          <h1 id="heading-DistinctWarnings">Warn for each independent field</h1>
+          <p class="explain">Two job parameters share a catalog. Select the deprecated key on both to ensure the first warning cannot suppress the second path.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Two new log entries are recorded.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — Two new log entries are recorded.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">2 fields</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">slow</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">2 warnings</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(log-&gt;getLogMessageHeadID() == first + <span class="digit">2</span>);</code>
+        <template>registerTest(&quot;DistinctWarnings&quot;, &quot;Warn for each independent field&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.job-&gt;addNewEnumParameter(&quot;backup&quot;, &quot;Backup&quot;, f.mode, &quot;run&quot;);
+    auto log = f.system()-&gt;getLoggerInstance();
+    auto first = log-&gt;getLogMessageHeadID();
+    f.state.SetEnumParameter(&quot;job&quot;, &quot;mode&quot;, &quot;slow&quot;);
+    f.state.SetEnumParameter(&quot;job&quot;, &quot;backup&quot;, &quot;slow&quot;);
+    assertTrue(log-&gt;getLogMessageHeadID() == first + 2);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingGroup" data-line="382" data-description="Name an absent group" aria-labelledby="heading-MissingGroup">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>12 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>MissingGroup</div>
+          <h1 id="heading-MissingGroup">Name an absent group</h1>
+          <p class="explain">Ask for a valid parameter name under an unknown group. The resulting diagnostic should identify the missing level of the path.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns PARAMETERGROUPNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The SDK returns PARAMETERGROUPNOTFOUND.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">absent</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">mode</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">no group</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND, [&amp;]() {
+        f.state.GetEnumParameter(<span class="str">&quot;absent&quot;</span>, <span class="str">&quot;mode&quot;</span>);
+    });</code>
+        <template>registerTest(&quot;MissingGroup&quot;, &quot;Name an absent group&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND, [&amp;]() {
+        f.state.GetEnumParameter(&quot;absent&quot;, &quot;mode&quot;);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingField" data-line="388" data-description="Reject an undeclared field" aria-labelledby="heading-MissingField">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>13 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>MissingField</div>
+          <h1 id="heading-MissingField">Reject an undeclared field</h1>
+          <p class="explain">Attempt to write a valid key into an unknown name within the existing job group. Check that the failed write cannot create a parameter.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports PARAMETERNOTFOUND and the name stays absent.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The SDK reports PARAMETERNOTFOUND and the name stays absent.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">job</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">absent</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">no field</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(!f.job-&gt;hasParameter(<span class="str">&quot;absent&quot;</span>));</code>
+        <template>registerTest(&quot;MissingField&quot;, &quot;Reject an undeclared field&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_PARAMETERNOTFOUND, [&amp;]() {
+        f.state.SetEnumParameter(&quot;job&quot;, &quot;absent&quot;, &quot;run&quot;);
+    });
+    assertTrue(!f.job-&gt;hasParameter(&quot;absent&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="TextRead" data-line="395" data-description="Reject a string as an enum" aria-labelledby="heading-TextRead">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>14 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>TextRead</div>
+          <h1 id="heading-TextRead">Reject a string as an enum</h1>
+          <p class="explain">A string happens to contain run. A typed getter must inspect the declaration even if the contents look like a supported mode.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns PARAMETERISNOTANENUM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The SDK returns PARAMETERISNOTANENUM.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">text</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type error</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.state.GetEnumParameter(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;text&quot;</span>);
+    });</code>
+        <template>registerTest(&quot;TextRead&quot;, &quot;Reject a string as an enum&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.state.GetEnumParameter(&quot;job&quot;, &quot;text&quot;);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="TextWrite" data-line="401" data-description="Protect a plain string from enum writes" aria-labelledby="heading-TextWrite">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>15 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>TextWrite</div>
+          <h1 id="heading-TextWrite">Protect a plain string from enum writes</h1>
+          <p class="explain">Attempt to change the string parameter through the enum setter. Read its raw value after rejection to catch unintended writes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The text remains run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The text remains run.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">text</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">write fast</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.job-&gt;getParameterValueByName(<span class="str">&quot;text&quot;</span>) == <span class="str">&quot;run&quot;</span>);</code>
+        <template>registerTest(&quot;TextWrite&quot;, &quot;Protect a plain string from enum writes&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.state.SetEnumParameter(&quot;job&quot;, &quot;text&quot;, &quot;fast&quot;);
+    });
+    assertTrue(f.job-&gt;getParameterValueByName(&quot;text&quot;) == &quot;run&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="TextCompare" data-line="408" data-description="Check the declaration before comparison" aria-labelledby="heading-TextCompare">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumParameterSDK</b><span>16 / 16</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>TextCompare</div>
+          <h1 id="heading-TextCompare">Check the declaration before comparison</h1>
+          <p class="explain">A plain string equals the requested key. Using that coincidence as an enum comparison would bypass catalog validation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The predicate raises PARAMETERISNOTANENUM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">State selection</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="State selection — The predicate raises PARAMETERISNOTANENUM.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">MACHINE PARAMETER</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">text</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">compare run</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type error</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">State SDK   ·   job.mode</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.state.EnumParameterIs(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;text&quot;</span>, <span class="str">&quot;run&quot;</span>);
+    });</code>
+        <template>registerTest(&quot;TextCompare&quot;, &quot;Check the declaration before comparison&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTANENUM, [&amp;]() {
+        f.state.EnumParameterIs(&quot;job&quot;, &quot;text&quot;, &quot;run&quot;);
+    });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 16</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">EnumParameterSDK · 16 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="771cb3b125d343c5486ae5c2f4bb3781d35c882e · c2552b73239902c5ddb310d531c2a5dd5419a782">Source 771cb3b125d3 · Git blob c2552b732399</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

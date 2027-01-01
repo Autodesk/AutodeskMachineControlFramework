@@ -76,5 +76,7 @@ IMachineConfigurationXSD* CMachineConfigurationXSDIterator::GetCurrent()
 
 IMachineConfigurationXSDIterator* CMachineConfigurationXSDIterator::Clone()
 {
-    throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED);
+	auto copy = std::make_unique<CMachineConfigurationXSDIterator>();
+	copy->m_List = m_List;
+	return copy.release();
 }

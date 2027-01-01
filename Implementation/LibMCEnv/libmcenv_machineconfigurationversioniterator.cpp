@@ -32,6 +32,7 @@ Abstract: This is a stub class definition of CMachineConfigurationVersionIterato
 */
 
 #include "libmcenv_machineconfigurationversioniterator.hpp"
+#include "libmcenv_configurationiterator.hpp"
 #include "libmcenv_interfaceexception.hpp"
 
 // Include custom headers here.
@@ -59,6 +60,16 @@ bool CMachineConfigurationVersionIterator::MoveNext()
 	return m_pMachineConfigurationVersionIterator->MoveNext();
 }
 
+bool CMachineConfigurationVersionIterator::MovePrevious()
+{
+	return m_pMachineConfigurationVersionIterator->MovePrevious();
+}
+
+LibMCEnv_uint64 CMachineConfigurationVersionIterator::Count()
+{
+	return m_pMachineConfigurationVersionIterator->Count();
+}
+
 IMachineConfigurationVersion * CMachineConfigurationVersionIterator::GetCurrent()
 {
     auto pCurrentConfigurationVersion = m_pMachineConfigurationVersionIterator->GetCurrent();
@@ -71,6 +82,6 @@ IMachineConfigurationVersion * CMachineConfigurationVersionIterator::GetCurrent(
 
 IMachineConfigurationVersionIterator* CMachineConfigurationVersionIterator::Clone()
 {
-    throw ELibMCEnvInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED);
+	return new CMachineConfigurationVersionIterator(cloneConfigurationIterator(m_pMachineConfigurationVersionIterator));
 }
 

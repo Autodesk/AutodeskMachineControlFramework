@@ -162,6 +162,9 @@ void CSignalTrigger::Trigger()
 
 bool CSignalTrigger::TryTrigger()
 {
+	if (!m_bIsPreparing)
+		return false;
+
 	auto pSignalInstance = m_pSignalHandler->getInstance(m_sInstanceName);
 	bool bSuccess = pSignalInstance->addNewInQueueSignal(m_sSignalName, m_sSignalUUID, m_pParameterGroup->serializeToJSON(), m_nReactionTimeOutInMs, m_pGlobalChrono->getElapsedMicroseconds());
 	if (bSuccess ) {
@@ -176,6 +179,9 @@ bool CSignalTrigger::TryTrigger()
 
 bool CSignalTrigger::TryTriggerWithTimeout(const LibMCEnv_uint32 nReactionTimeOutInMs)
 {
+	if (!m_bIsPreparing)
+		return false;
+
 	SetReactionTimeOut(nReactionTimeOutInMs);
 	return TryTrigger();
 }
@@ -190,7 +196,7 @@ bool CSignalTrigger::WaitForHandling(const LibMCEnv_uint32 nTimeOutInMillisecond
 
 	AMCCommon::CChrono chrono;
 
-	uint64_t nTimeOutTimeStamp = chrono.getUTCTimeStampInMicrosecondsSince1970() + (nTimeOutInMilliseconds * 1000ULL);
+	const uint64_t nWaitMicroseconds = nTimeOutInMilliseconds * 1000ULL;
 
 	if (m_bIsPreparing)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_SIGNALHASNOTBEENTRIGGERED);
@@ -210,7 +216,7 @@ bool CSignalTrigger::WaitForHandling(const LibMCEnv_uint32 nTimeOutInMillisecond
 			return true;
 		} 
 
-		bIsTimeOut = chrono.getUTCTimeStampInMicrosecondsSince1970() > nTimeOutTimeStamp;
+		bIsTimeOut = chrono.getElapsedMicroseconds() >= nWaitMicroseconds;
 
 		if (!bIsTimeOut) {			
 			chrono.sleepMilliseconds(AMC_SIGNAL_DEFAULT_WAITFOR_SLEEP_MS);

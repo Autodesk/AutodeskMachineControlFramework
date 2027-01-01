@@ -98,6 +98,8 @@ namespace AMC {
 		// be used to browse other layers in between.
 		void syncFrontendClientVariables(CParameterGroup* pGroup, CStateMachineData* pStateMachineData);
 
+		void retrieveBuildInformation(const std::string& sBuildUUID, uint32_t& nLayerCount, uint64_t& nPartStateVersion);
+
 		void handleCustomRequest(PAPIAuth pAuth, const std::string& requestType, const CAPIJSONRequest& requestData, CJSONWriter& response, CUIModule_UIEventHandler* pEventHandler) override;
 
 		void setBuildReference(CUIExpression buildUUID, CUIExpression executionUUID, CUIExpression scatterplotUUID);
@@ -119,8 +121,6 @@ namespace AMC {
 
 		// Returns the session's platform client variables after applying the synced references, or nullptr.
 		PParameterGroup findSyncedPlatformGroup(CUIFrontendState* pFrontendState, CStateMachineData* pStateMachineData);
-
-		void retrieveBuildInformation(const std::string& sBuildUUID, uint32_t& nLayerCount, uint64_t& nPartStateVersion);
 
 	public:
 

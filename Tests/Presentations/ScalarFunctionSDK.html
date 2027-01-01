@@ -1,0 +1,2087 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="ScalarFunctionSDK">
+<meta name="amcf-group-title" content="Scalar functions">
+<meta name="amcf-group-summary" content="How calibration curves interpolate, extrapolate and invert values, and copy point data into buffers.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp">
+<meta name="amcf-source-commit" content="771cb3b125d343c5486ae5c2f4bb3781d35c882e">
+<meta name="amcf-source-blob" content="c2552b73239902c5ddb310d531c2a5dd5419a782">
+<meta name="amcf-source-state" content="committed">
+<title>ScalarFunctionSDK · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand a{color:var(--accent);text-decoration:none}
+.brand a:hover{text-decoration:underline}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">ScalarFunctionSDK</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="ShortY" data-line="424" data-description="Reject both arrays together" aria-labelledby="heading-ShortY">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>01 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>ShortY</div>
+          <h1 id="heading-ShortY">Reject both arrays together</h1>
+          <p class="explain">A three-point calibration fits in X but Y has only two slots. Sentinels expose any coordinates published before the SDK rejects the request.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both counts are 3 and both data buffers stay untouched.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — Both counts are 3 and both data buffers stay untouched.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <text x="72" y="111" fill="#80c6ff" font-size="22" text-anchor="middle" class="">X</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="78.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="107.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">-1</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="78.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="107.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">-1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="78.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="107.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">-1</text>
+            </g>
+            <g class="step" style="--i:1">
+            <text x="72" y="184" fill="#80c6ff" font-size="22" text-anchor="middle" class="">Y</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="151.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="180.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">-2</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="151.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="180.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">-2</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="151.5" width="104" height="47" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="180.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">missing</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">3 points   ·   Y holds 2   ·   no writes</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x[<span class="digit">0</span>] == -<span class="digit">1</span> &amp;&amp; x[<span class="digit">1</span>] == -<span class="digit">1</span> &amp;&amp; x[<span class="digit">2</span>] == -<span class="digit">1</span> &amp;&amp; y[<span class="digit">0</span>] == -<span class="digit">2</span> &amp;&amp; y[<span class="digit">1</span>] == -<span class="digit">2</span>);</code>
+        <template>registerTest(&quot;ShortY&quot;, &quot;Reject both arrays together&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto curve = f.curve();
+    double x[] = {-1, -1, -1}, y[] = {-2, -2};
+    uint64_t nx = 0, ny = 0;
+    expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() {
+        curve-&gt;GetPoints(3, &amp;nx, x, 2, &amp;ny, y);
+    });
+    assertTrue(nx == 3 &amp;&amp; ny == 3);
+    assertTrue(x[0] == -1 &amp;&amp; x[1] == -1 &amp;&amp; x[2] == -1 &amp;&amp; y[0] == -2 &amp;&amp; y[1] == -2);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Coordinates" data-line="435" data-description="Read a calibration point" aria-labelledby="heading-Coordinates">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>02 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>Coordinates</div>
+          <h1 id="heading-Coordinates">Read a calibration point</h1>
+          <p class="explain">The fixture defines three points. Read the middle one by index and verify that the SDK preserves the X and Y coordinates in order.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Three points are available and index one is (1, 5).</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — Three points are available and index one is (1, 5).">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 218 L280 165 L455 60" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">index 1   ·   X = 1   ·   Y = 5</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;GetPointCount() == <span class="digit">3</span> &amp;&amp; x == <span class="digit">1</span> &amp;&amp; y == <span class="digit">5</span>);</code>
+        <template>registerTest(&quot;Coordinates&quot;, &quot;Read a calibration point&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto curve = f.curve();
+    double x = -1, y = -1;
+    curve-&gt;GetPoint(1, x, y);
+    assertTrue(curve-&gt;GetPointCount() == 3 &amp;&amp; x == 1 &amp;&amp; y == 5);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="PointIndex" data-line="442" data-description="Reject the first missing point" aria-labelledby="heading-PointIndex">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>03 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>PointIndex</div>
+          <h1 id="heading-PointIndex">Reject the first missing point</h1>
+          <p class="explain">Request a point at the count boundary with both outputs seeded. Even a failed read must leave the caller able to reuse its old pair.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The index error preserves both sentinels.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The index error preserves both sentinels.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">index 3</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">3 points</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">no writes</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x == <span class="digit">7</span> &amp;&amp; y == <span class="digit">8</span>);</code>
+        <template>registerTest(&quot;PointIndex&quot;, &quot;Reject the first missing point&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto curve = f.curve();
+    double x = 7, y = 8;
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTIONPOINTINDEX, [&amp;]() {
+        curve-&gt;GetPoint(3, x, y);
+    });
+    assertTrue(x == 7 &amp;&amp; y == 8);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="QuerySizes" data-line="451" data-description="Size both arrays before allocation" aria-labelledby="heading-QuerySizes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>04 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>QuerySizes</div>
+          <h1 id="heading-QuerySizes">Size both arrays before allocation</h1>
+          <p class="explain">Make the first call of a two-pass read with null destinations. The caller needs counts in coordinates to allocate matching X and Y buffers.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Each required count is three.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — Each required count is three.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <text x="72" y="111" fill="#80c6ff" font-size="22" text-anchor="middle" class="">X</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="78.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="107.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="78.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="107.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="78.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="107.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:1">
+            <text x="72" y="184" fill="#80c6ff" font-size="22" text-anchor="middle" class="">Y</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="151.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="180.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="151.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="180.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="151.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="180.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">null buffers   ·   query   ·   3 and 3</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nx == <span class="digit">3</span> &amp;&amp; ny == <span class="digit">3</span>);</code>
+        <template>registerTest(&quot;QuerySizes&quot;, &quot;Size both arrays before allocation&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    uint64_t nx = 0, ny = 0;
+    f.curve()-&gt;GetPoints(0, &amp;nx, nullptr, 0, &amp;ny, nullptr);
+    assertTrue(nx == 3 &amp;&amp; ny == 3);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="BulkRead" data-line="457" data-description="Keep coordinate pairs aligned" aria-labelledby="heading-BulkRead">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>05 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>BulkRead</div>
+          <h1 id="heading-BulkRead">Keep coordinate pairs aligned</h1>
+          <p class="explain">Copy both axes into arrays with a spare slot. Compare every coordinate and the trailing sentinels to detect overruns and shifted pairs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>X is 0, 1, 2 and Y is 0, 5, 15. The spare slots stay intact.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — X is 0, 1, 2 and Y is 0, 5, 15. The spare slots stay intact.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <text x="72" y="111" fill="#80c6ff" font-size="22" text-anchor="middle" class="">X</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="78.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="107.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="78.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="107.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="78.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="107.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">2</text>
+            </g>
+            <g class="step" style="--i:1">
+            <text x="72" y="184" fill="#80c6ff" font-size="22" text-anchor="middle" class="">Y</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="151.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="180.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="151.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="180.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">5</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="151.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="180.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">15</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">3 pairs   ·   4 slots   ·   1 untouched</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(y[<span class="digit">0</span>] == <span class="digit">0</span> &amp;&amp; y[<span class="digit">1</span>] == <span class="digit">5</span> &amp;&amp; y[<span class="digit">2</span>] == <span class="digit">15</span> &amp;&amp; y[<span class="digit">3</span>] == <span class="digit">8</span>);</code>
+        <template>registerTest(&quot;BulkRead&quot;, &quot;Keep coordinate pairs aligned&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double x[4] = {9, 9, 9, 9}, y[4] = {8, 8, 8, 8};
+    f.curve()-&gt;GetPoints(4, nullptr, x, 4, nullptr, y);
+    assertTrue(x[0] == 0 &amp;&amp; x[1] == 1 &amp;&amp; x[2] == 2 &amp;&amp; x[3] == 9);
+    assertTrue(y[0] == 0 &amp;&amp; y[1] == 5 &amp;&amp; y[2] == 15 &amp;&amp; y[3] == 8);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="SingleAxis" data-line="464" data-description="Read only one axis" aria-labelledby="heading-SingleAxis">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>06 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>SingleAxis</div>
+          <h1 id="heading-SingleAxis">Read only one axis</h1>
+          <p class="explain">Ask for Y values while supplying only the count pointer for X. A caller drawing a graph may already know the sample positions.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>X needs three slots and the Y values are 0, 5 and 15.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — X needs three slots and the Y values are 0, 5 and 15.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <text x="72" y="111" fill="#80c6ff" font-size="22" text-anchor="middle" class="">X</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="78.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="107.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="78.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="107.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="78.5" width="104" height="47" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="107.95" fill="#58748a" font-size="17" text-anchor="middle" class="">–</text>
+            </g>
+            <g class="step" style="--i:1">
+            <text x="72" y="184" fill="#80c6ff" font-size="22" text-anchor="middle" class="">Y</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="151.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="180.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="151.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="180.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">5</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="151.5" width="104" height="47" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="180.95" fill="#62ead1" font-size="17" text-anchor="middle" class="">15</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">skip X   ·   read Y   ·   0, 5, 15</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(nx == <span class="digit">3</span> &amp;&amp; y[<span class="digit">0</span>] == <span class="digit">0</span> &amp;&amp; y[<span class="digit">1</span>] == <span class="digit">5</span> &amp;&amp; y[<span class="digit">2</span>] == <span class="digit">15</span>);</code>
+        <template>registerTest(&quot;SingleAxis&quot;, &quot;Read only one axis&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    uint64_t nx = 0;
+    double y[3] = {};
+    f.curve()-&gt;GetPoints(0, &amp;nx, nullptr, 3, nullptr, y);
+    assertTrue(nx == 3 &amp;&amp; y[0] == 0 &amp;&amp; y[1] == 5 &amp;&amp; y[2] == 15);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ShortX" data-line="471" data-description="Reject an undersized first array" aria-labelledby="heading-ShortX">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>07 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ShortX</div>
+          <h1 id="heading-ShortX">Reject an undersized first array</h1>
+          <p class="explain">The caller supplies enough room for Y but only two X values. Check that the first failed capacity check prevents any coordinate writes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>BUFFERTOOSMALL preserves both arrays.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — BUFFERTOOSMALL preserves both arrays.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <text x="72" y="111" fill="#80c6ff" font-size="22" text-anchor="middle" class="">X</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="78.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="107.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">1</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="78.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="107.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">2</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="78.5" width="104" height="47" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="107.95" fill="#ffbb6e" font-size="17" text-anchor="middle" class="">missing</text>
+            </g>
+            <g class="step" style="--i:1">
+            <text x="72" y="184" fill="#80c6ff" font-size="22" text-anchor="middle" class="">Y</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="108" y="151.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="160" y="180.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">3</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="230" y="151.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="282" y="180.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">4</text>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="352" y="151.5" width="104" height="47" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="404" y="180.95" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">5</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">X holds 2   ·   3 points   ·   no writes</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(x[<span class="digit">0</span>] == <span class="digit">1</span> &amp;&amp; x[<span class="digit">1</span>] == <span class="digit">2</span> &amp;&amp; y[<span class="digit">0</span>] == <span class="digit">3</span> &amp;&amp; y[<span class="digit">1</span>] == <span class="digit">4</span> &amp;&amp; y[<span class="digit">2</span>] == <span class="digit">5</span>);</code>
+        <template>registerTest(&quot;ShortX&quot;, &quot;Reject an undersized first array&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double x[2] = {1, 2}, y[3] = {3, 4, 5};
+    expectSDKError(LIBMCENV_ERROR_BUFFERTOOSMALL, [&amp;]() {
+        f.curve()-&gt;GetPoints(2, nullptr, x, 3, nullptr, y);
+    });
+    assertTrue(x[0] == 1 &amp;&amp; x[1] == 2 &amp;&amp; y[0] == 3 &amp;&amp; y[1] == 4 &amp;&amp; y[2] == 5);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DomainRange" data-line="479" data-description="Find the interior peak" aria-labelledby="heading-DomainRange">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>08 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>DomainRange</div>
+          <h1 id="heading-DomainRange">Find the interior peak</h1>
+          <p class="explain">Use an asymmetric domain and a maximum between the endpoints. An implementation looking only at the first and last points would miss the peak.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The domain is -2 to 4 and the range is -3 to 9.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The domain is -2 to 4 and the range is -3 to 9.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">-2 to 4</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">peak at 0</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">-3 to 9</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(lo == -<span class="digit">3</span> &amp;&amp; hi == <span class="digit">9</span>);</code>
+        <template>registerTest(&quot;DomainRange&quot;, &quot;Find the interior peak&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double x[] = {-2, 0, 4}, y[] = {1, 9, -3};
+    auto curve = own(f.state.CreateScalarFunction(3, x, 3, y));
+    double lo = 0, hi = 0;
+    curve-&gt;GetDomain(lo, hi);
+    assertTrue(lo == -2 &amp;&amp; hi == 4);
+    curve-&gt;GetRange(lo, hi);
+    assertTrue(lo == -3 &amp;&amp; hi == 9);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Linear" data-line="489" data-description="Use the local slope" aria-labelledby="heading-Linear">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>09 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>Linear</div>
+          <h1 id="heading-Linear">Use the local slope</h1>
+          <p class="explain">The first interval rises by five and the second by ten. Evaluate halfway through each segment to distinguish interpolation from a single line across the endpoints.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>At 0.5 the output is 2.5 and at 1.5 it is 10.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — At 0.5 the output is 2.5 and at 1.5 it is 10.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 218 L280 165 L455 60" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M367.5 112.5 L367.5 218" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 112.5 L367.5 112.5" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="367.5" cy="112.5" r="7" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="412.5" y="103" fill="#ffbb6e" font-size="15" text-anchor="middle" class="mono">Y = 10</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">0.5 and 1.5   ·   linear   ·   2.5 and 10</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;Evaluate(<span class="digit">0</span>.<span class="digit">5</span>) == <span class="digit">2</span>.<span class="digit">5</span> &amp;&amp; curve-&gt;Evaluate(<span class="digit">1</span>.<span class="digit">5</span>) == <span class="digit">10</span>);</code>
+        <template>registerTest(&quot;Linear&quot;, &quot;Use the local slope&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto curve = f.curve();
+    assertTrue(curve-&gt;GetInterpolation() == LibMCEnv::eScalarFunctionInterpolation::Linear);
+    assertTrue(curve-&gt;Evaluate(0.5) == 2.5 &amp;&amp; curve-&gt;Evaluate(1.5) == 10);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Clamp" data-line="495" data-description="Hold the nearest endpoint" aria-labelledby="heading-Clamp">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>10 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>Clamp</div>
+          <h1 id="heading-Clamp">Hold the nearest endpoint</h1>
+          <p class="explain">Sample outside both sides of the default curve. A clamp policy should hold the first and last values regardless of distance.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The low side returns zero and the high side returns 15.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The low side returns zero and the high side returns 15.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 218 L280 165 L455 60" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <path d="M65 218 L105 218" stroke="#62ead1" stroke-width="3" fill="none" />
+            <path d="M455 60 L495 60" stroke="#62ead1" stroke-width="3" fill="none" />
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">-1 and 3   ·   clamp   ·   0 and 15</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;Evaluate(-<span class="digit">1</span>) == <span class="digit">0</span> &amp;&amp; curve-&gt;Evaluate(<span class="digit">3</span>) == <span class="digit">15</span>);</code>
+        <template>registerTest(&quot;Clamp&quot;, &quot;Hold the nearest endpoint&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto curve = f.curve();
+    assertTrue(curve-&gt;GetExtrapolation() == LibMCEnv::eScalarFunctionExtrapolation::Clamp);
+    assertTrue(curve-&gt;Evaluate(-1) == 0 &amp;&amp; curve-&gt;Evaluate(3) == 15);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Step" data-line="501" data-description="Switch exactly at the knot" aria-labelledby="heading-Step">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>11 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>Step</div>
+          <h1 id="heading-Step">Switch exactly at the knot</h1>
+          <p class="explain">Configure a step curve and sample either side of the middle knot. A step holds the left value up to the next sample.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The output jumps from 0 to 5 at X = 1 and reaches 15 at X = 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The output jumps from 0 to 5 at X = 1 and reaches 15 at X = 2.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 218 H280 V165 H455 V60" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">0.99   ·   1.00   ·   2.00</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;Evaluate(<span class="digit">0</span>.<span class="digit">99</span>) == <span class="digit">0</span> &amp;&amp; curve-&gt;Evaluate(<span class="digit">1</span>) == <span class="digit">5</span> &amp;&amp; curve-&gt;Evaluate(<span class="digit">2</span>) == <span class="digit">15</span>);</code>
+        <template>registerTest(&quot;Step&quot;, &quot;Switch exactly at the knot&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.addCurve(Between::Step);
+    auto curve = f.power();
+    assertTrue(curve-&gt;GetInterpolation() == LibMCEnv::eScalarFunctionInterpolation::Step);
+    assertTrue(curve-&gt;Evaluate(0.99) == 0 &amp;&amp; curve-&gt;Evaluate(1) == 5 &amp;&amp; curve-&gt;Evaluate(2) == 15);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Extend" data-line="508" data-description="Extend each boundary slope" aria-labelledby="heading-Extend">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>12 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Extend</div>
+          <h1 id="heading-Extend">Extend each boundary slope</h1>
+          <p class="explain">Configure linear extrapolation. The left slope is five and the right slope is ten, so the two extensions must differ.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The curve gives -5 at X = -1 and 25 at X = 3.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The curve gives -5 at X = -1 and 25 at X = 3.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 218 L280 165 L455 60" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <path d="M65 230 L105 218" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M455 60 L495 36" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">-1 and 3   ·   extend   ·   -5 and 25</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;Evaluate(-<span class="digit">1</span>) == -<span class="digit">5</span> &amp;&amp; curve-&gt;Evaluate(<span class="digit">3</span>) == <span class="digit">25</span>);</code>
+        <template>registerTest(&quot;Extend&quot;, &quot;Extend each boundary slope&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.addCurve(Between::Linear, Outside::Linear);
+    auto curve = f.power();
+    assertTrue(curve-&gt;GetExtrapolation() == LibMCEnv::eScalarFunctionExtrapolation::Linear);
+    assertTrue(curve-&gt;Evaluate(-1) == -5 &amp;&amp; curve-&gt;Evaluate(3) == 25);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DomainError" data-line="515" data-description="Stop at the declared domain" aria-labelledby="heading-DomainError">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>13 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>DomainError</div>
+          <h1 id="heading-DomainError">Stop at the declared domain</h1>
+          <p class="explain">The mapped curve uses the error policy. Sample its exact endpoint before crossing it to distinguish an inclusive limit from a rejected endpoint.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>X = 2 gives 15 and X = 3 reports an out-of-domain error.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — X = 2 gives 15 and X = 3 reports an out-of-domain error.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 218 L280 165 L455 60" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">2 accepted   ·   3 rejected   ·   domain error</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN, [&amp;]() {
+        curve-&gt;Evaluate(<span class="digit">3</span>);
+    });</code>
+        <template>registerTest(&quot;DomainError&quot;, &quot;Stop at the declared domain&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.addCurve(Between::Linear, Outside::Error);
+    auto curve = f.power();
+    assertTrue(curve-&gt;GetExtrapolation() == LibMCEnv::eScalarFunctionExtrapolation::Error);
+    assertTrue(curve-&gt;Evaluate(2) == 15);
+    expectSDKError(LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN, [&amp;]() {
+        curve-&gt;Evaluate(3);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Inverse" data-line="525" data-description="Recover the input on a rising curve" aria-labelledby="heading-Inverse">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>14 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>Inverse</div>
+          <h1 id="heading-Inverse">Recover the input on a rising curve</h1>
+          <p class="explain">A free curve has no declared trend. Its strictly rising samples still give a unique inverse on the second interval.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The inverse of 10 is 1.5.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The inverse of 10 is 1.5.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 218 L280 165 L455 60" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M367.5 112.5 L367.5 218" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 112.5 L367.5 112.5" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="367.5" cy="112.5" r="7" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="412.5" y="103" fill="#ffbb6e" font-size="15" text-anchor="middle" class="mono">Y = 10</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">Y = 10   ·   invert   ·   X = 1.5</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;IsInvertible() &amp;&amp; curve-&gt;EvaluateInverse(<span class="digit">10</span>) == <span class="digit">1</span>.<span class="digit">5</span>);</code>
+        <template>registerTest(&quot;Inverse&quot;, &quot;Recover the input on a rising curve&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto curve = f.curve();
+    assertTrue(curve-&gt;GetMonotonicity() == LibMCEnv::eScalarFunctionMonotonicity::None);
+    assertTrue(curve-&gt;IsInvertible() &amp;&amp; curve-&gt;EvaluateInverse(10) == 1.5);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="FallingInverse" data-line="531" data-description="Invert a falling calibration" aria-labelledby="heading-FallingInverse">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>15 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>FallingInverse</div>
+          <h1 id="heading-FallingInverse">Invert a falling calibration</h1>
+          <p class="explain">A decreasing curve starts at 15 and falls to 5 before reaching zero. Invert a midpoint and a value below the range to check endpoint selection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Ten maps to 0.5 and the low clamp maps to X = 2.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — Ten maps to 0.5 and the low clamp maps to X = 2.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 60 L280 165 L455 218" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M192.5 112.5 L192.5 218" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 112.5 L192.5 112.5" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="192.5" cy="112.5" r="7" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="237.5" y="103" fill="#ffbb6e" font-size="15" text-anchor="middle" class="mono">Y = 10</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">Y = 10   ·   falling   ·   X = 0.5</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;EvaluateInverse(<span class="digit">10</span>) == <span class="digit">0</span>.<span class="digit">5</span> &amp;&amp; curve-&gt;EvaluateInverse(-<span class="digit">1</span>) == <span class="digit">2</span>);</code>
+        <template>registerTest(&quot;FallingInverse&quot;, &quot;Invert a falling calibration&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.addCurve(Between::Linear, Outside::Clamp, Trend::StrictlyDecreasing, true);
+    auto curve = f.power();
+    assertTrue(curve-&gt;GetMonotonicity() == LibMCEnv::eScalarFunctionMonotonicity::StrictlyDecreasing);
+    assertTrue(curve-&gt;EvaluateInverse(10) == 0.5 &amp;&amp; curve-&gt;EvaluateInverse(-1) == 2);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Trend" data-line="538" data-description="Preserve a declared trend" aria-labelledby="heading-Trend">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>16 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>Trend</div>
+          <h1 id="heading-Trend">Preserve a declared trend</h1>
+          <p class="explain">Compare non-strict and strict rising declarations on identical points. A plugin needs the actual declared constraint even when both sets of samples happen to rise strictly.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both declarations retain their distinct SDK values.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — Both declarations retain their distinct SDK values.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">same points</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">2 policies</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">2 trends</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(strict.power()-&gt;GetMonotonicity() == LibMCEnv::eScalarFunctionMonotonicity::StrictlyIncreasing);</code>
+        <template>registerTest(&quot;Trend&quot;, &quot;Preserve a declared trend&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.addCurve(Between::Linear, Outside::Clamp, Trend::Increasing);
+    CParameterFixture strict;
+    strict.addCurve(Between::Linear, Outside::Clamp, Trend::StrictlyIncreasing);
+    assertTrue(f.power()-&gt;GetMonotonicity() == LibMCEnv::eScalarFunctionMonotonicity::Increasing);
+    assertTrue(strict.power()-&gt;GetMonotonicity() == LibMCEnv::eScalarFunctionMonotonicity::StrictlyIncreasing);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="InverseLimit" data-line="546" data-description="Reject inverse extrapolation" aria-labelledby="heading-InverseLimit">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>17 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>InverseLimit</div>
+          <h1 id="heading-InverseLimit">Reject inverse extrapolation</h1>
+          <p class="explain">A descending curve uses an error policy. The inverse input exceeds the largest Y even though the last point has the smallest Y.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports SCALARFUNCTIONVALUEOUTOFDOMAIN.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The SDK reports SCALARFUNCTIONVALUEOUTOFDOMAIN.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 60 L280 165 L455 218" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">Y = 16   ·   limit 15   ·   error</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN, [&amp;]() {
+        curve-&gt;EvaluateInverse(<span class="digit">16</span>);
+    });</code>
+        <template>registerTest(&quot;InverseLimit&quot;, &quot;Reject inverse extrapolation&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.addCurve(Between::Linear, Outside::Error, Trend::Decreasing, true);
+    auto curve = f.power();
+    assertTrue(curve-&gt;GetMonotonicity() == LibMCEnv::eScalarFunctionMonotonicity::Decreasing);
+    expectSDKError(LIBMCENV_ERROR_SCALARFUNCTIONVALUEOUTOFDOMAIN, [&amp;]() {
+        curve-&gt;EvaluateInverse(16);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Flat" data-line="555" data-description="Reject a nonunique inverse" aria-labelledby="heading-Flat">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>18 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>Flat</div>
+          <h1 id="heading-Flat">Reject a nonunique inverse</h1>
+          <p class="explain">Two distinct input points give the same output. Verify the capability query and the failed inverse call agree about ambiguity.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The curve is not invertible and the call returns SCALARFUNCTIONNOTINVERTIBLE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The curve is not invertible and the call returns SCALARFUNCTIONNOTINVERTIBLE.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">0 and 1</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Y = 5</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">ambiguous</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_SCALARFUNCTIONNOTINVERTIBLE, [&amp;]() {
+        curve-&gt;EvaluateInverse(<span class="digit">5</span>);
+    });</code>
+        <template>registerTest(&quot;Flat&quot;, &quot;Reject a nonunique inverse&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double x[] = {0, 1}, y[] = {5, 5};
+    auto curve = own(f.state.CreateScalarFunction(2, x, 2, y));
+    assertTrue(!curve-&gt;IsInvertible());
+    expectSDKError(LIBMCENV_ERROR_SCALARFUNCTIONNOTINVERTIBLE, [&amp;]() {
+        curve-&gt;EvaluateInverse(5);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Singleton" data-line="564" data-description="Keep a single point constant" aria-labelledby="heading-Singleton">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>19 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">19</span>Singleton</div>
+          <h1 id="heading-Singleton">Keep a single point constant</h1>
+          <p class="explain">Create a function with one measured pair. Check the point itself and a distant value, then verify the SDK does not promise a unique inverse.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both evaluations yield 7 and inversion is unavailable.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — Both evaluations yield 7 and inversion is unavailable.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">1 point</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">clamp</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#62ead1" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">always 7</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(curve-&gt;Evaluate(<span class="digit">2</span>) == <span class="digit">7</span> &amp;&amp; curve-&gt;Evaluate(<span class="digit">100</span>) == <span class="digit">7</span> &amp;&amp; !curve-&gt;IsInvertible());</code>
+        <template>registerTest(&quot;Singleton&quot;, &quot;Keep a single point constant&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double x = 2, y = 7;
+    auto curve = own(f.state.CreateScalarFunction(1, &amp;x, 1, &amp;y));
+    assertTrue(curve-&gt;Evaluate(2) == 7 &amp;&amp; curve-&gt;Evaluate(100) == 7 &amp;&amp; !curve-&gt;IsInvertible());
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="FiniteInputs" data-line="570" data-description="Reject nonfinite queries" aria-labelledby="heading-FiniteInputs">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>20 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">20</span>FiniteInputs</div>
+          <h1 id="heading-FiniteInputs">Reject nonfinite queries</h1>
+          <p class="explain">Pass NaN into forward evaluation and infinity into the inverse. A clamp must never turn these invalid inputs into plausible machine values.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both queries fail with INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — Both queries fail with INVALIDPARAM.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">NaN or inf</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">evaluate</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        curve-&gt;Evaluate(std::numeric_limits&lt;double&gt;::quiet_NaN());
+    });</code>
+        <template>registerTest(&quot;FiniteInputs&quot;, &quot;Reject nonfinite queries&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto curve = f.curve();
+    expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        curve-&gt;Evaluate(std::numeric_limits&lt;double&gt;::quiet_NaN());
+    });
+    expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        curve-&gt;EvaluateInverse(std::numeric_limits&lt;double&gt;::infinity());
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NoPoints" data-line="580" data-description="Reject missing point storage" aria-labelledby="heading-NoPoints">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>21 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">21</span>NoPoints</div>
+          <h1 id="heading-NoPoints">Reject missing point storage</h1>
+          <p class="explain">Try to construct an empty curve, then omit each axis from a one-point request. Validate array presence before copying coordinates.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All three requests fail with INVALIDSCALARFUNCTION.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — All three requests fail with INVALIDSCALARFUNCTION.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="158.25" fill="#80c6ff" font-size="15" text-anchor="middle" class="">empty or null</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">create</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(<span class="digit">0</span>, nullptr, <span class="digit">0</span>, nullptr));
+    });</code>
+        <template>registerTest(&quot;NoPoints&quot;, &quot;Reject missing point storage&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double p = 1;
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(0, nullptr, 0, nullptr));
+    });
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(1, nullptr, 1, &amp;p));
+    });
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(1, &amp;p, 1, nullptr));
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnequalAxes" data-line="593" data-description="Require paired arrays" aria-labelledby="heading-UnequalAxes">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>22 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">22</span>UnequalAxes</div>
+          <h1 id="heading-UnequalAxes">Require paired arrays</h1>
+          <p class="explain">Provide two X values and just one Y value. Truncating the longer array would silently change the intended domain.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The factory reports INVALIDSCALARFUNCTION.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The factory reports INVALIDSCALARFUNCTION.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">2 X</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">1 Y</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(<span class="digit">2</span>, x, <span class="digit">1</span>, &amp;y));
+    });</code>
+        <template>registerTest(&quot;UnequalAxes&quot;, &quot;Require paired arrays&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double x[] = {0, 1}, y = 2;
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(2, x, 1, &amp;y));
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Capacity" data-line="600" data-description="Enforce the point ceiling" aria-labelledby="heading-Capacity">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>23 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">23</span>Capacity</div>
+          <h1 id="heading-Capacity">Enforce the point ceiling</h1>
+          <p class="explain">Build a ramp containing the maximum supported count and then add one more pair. Check the boundary with real allocated arrays.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The maximum succeeds and the next size fails.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The maximum succeeds and the next size fails.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">4096 points</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">add one</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(n + <span class="digit">1</span>, x.data(), n + <span class="digit">1</span>, x.data()));
+    });</code>
+        <template>registerTest(&quot;Capacity&quot;, &quot;Enforce the point ceiling&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    std::vector&lt;double&gt; x(AMC_SCALARFUNCTION_MAXPOINTS + 1);
+    for (size_t i = 0; i &lt; x.size(); ++i)
+        x[i] = static_cast&lt;double&gt;(i);
+    auto n = x.size() - 1;
+    assertTrue(own(f.state.CreateScalarFunction(n, x.data(), n, x.data()))-&gt;GetPointCount() == n);
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(n + 1, x.data(), n + 1, x.data()));
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DuplicateX" data-line="611" data-description="Reject a vertical segment" aria-labelledby="heading-DuplicateX">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>24 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">24</span>DuplicateX</div>
+          <h1 id="heading-DuplicateX">Reject a vertical segment</h1>
+          <p class="explain">Two points share an X but have different Y values. Such a segment has no single result at that coordinate.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Construction reports INVALIDSCALARFUNCTION.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — Construction reports INVALIDSCALARFUNCTION.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">X = 1</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Y = 2 or 3</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(<span class="digit">2</span>, x, <span class="digit">2</span>, y));
+    });</code>
+        <template>registerTest(&quot;DuplicateX&quot;, &quot;Reject a vertical segment&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double x[] = {1, 1}, y[] = {2, 3};
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(2, x, 2, y));
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NonfinitePoint" data-line="618" data-description="Reject an infinite sample" aria-labelledby="heading-NonfinitePoint">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>25 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">25</span>NonfinitePoint</div>
+          <h1 id="heading-NonfinitePoint">Reject an infinite sample</h1>
+          <p class="explain">A calibration sample has a finite X and an infinite Y. Check the factory catches the malformed point before creating a usable handle.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports INVALIDSCALARFUNCTION.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The SDK reports INVALIDSCALARFUNCTION.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">finite X</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">infinite Y</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(<span class="digit">1</span>, &amp;x, <span class="digit">1</span>, &amp;y));
+    });</code>
+        <template>registerTest(&quot;NonfinitePoint&quot;, &quot;Reject an infinite sample&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    double x = 0, y = std::numeric_limits&lt;double&gt;::infinity();
+    expectSDKError(LIBMCENV_ERROR_INVALIDSCALARFUNCTION, [&amp;]() {
+        own(f.state.CreateScalarFunction(1, &amp;x, 1, &amp;y));
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Serialization" data-line="625" data-description="Restore a curve from its JSON" aria-labelledby="heading-Serialization">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>26 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">26</span>Serialization</div>
+          <h1 id="heading-Serialization">Restore a curve from its JSON</h1>
+          <p class="explain">Serialize a free curve, assign it to the declared parameter and rebuild the SDK view. Compare the canonical payload and a midpoint after reload.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The JSON is stable and X = 1.5 still yields 10.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The JSON is stable and X = 1.5 still yields 10.">
+            <g class="step" style="--i:0">
+            <path d="M65 218 L495 218" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M65 38 L65 219" stroke="#58748a" stroke-width="2" fill="none" />
+            <text x="40" y="66" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">15</text>
+            <text x="40" y="170" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">5</text>
+            <text x="40" y="222" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            <path d="M65 60 L495 60" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 165 L495 165" stroke="#58748a" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            </g>
+            <path d="M105 218 L280 165 L455 60" fill="none" stroke="#62ead1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw"/>
+            <g class="step" style="--i:0">
+            <circle cx="105" cy="218" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="105" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">0</text>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="165" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">1</text>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="455" cy="60" r="7" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="455" y="244" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">2</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M367.5 112.5 L367.5 218" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <path d="M65 112.5 L367.5 112.5" stroke="#ffbb6e" stroke-width="2" fill="none" stroke-dasharray="6 6"/>
+            <circle cx="367.5" cy="112.5" r="7" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="412.5" y="103" fill="#ffbb6e" font-size="15" text-anchor="middle" class="mono">Y = 10</text>
+            </g>
+            <g class="step" style="--i:3">
+            <text x="280" y="282" fill="#b5ccdc" font-size="17" text-anchor="middle" class="">3 points   ·   JSON   ·   Y = 10</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(restored-&gt;ToJSON() == json &amp;&amp; restored-&gt;Evaluate(<span class="digit">1</span>.<span class="digit">5</span>) == <span class="digit">10</span>);</code>
+        <template>registerTest(&quot;Serialization&quot;, &quot;Restore a curve from its JSON&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    f.addCurve();
+    auto json = f.curve()-&gt;ToJSON();
+    f.job-&gt;setParameterValueByName(&quot;power&quot;, json);
+    auto restored = f.power();
+    assertTrue(restored-&gt;ToJSON() == json &amp;&amp; restored-&gt;Evaluate(1.5) == 10);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingPath" data-line="633" data-description="Distinguish a missing group from a missing curve" aria-labelledby="heading-MissingPath">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>27 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">27</span>MissingPath</div>
+          <h1 id="heading-MissingPath">Distinguish a missing group from a missing curve</h1>
+          <p class="explain">Read an absent group, then an absent field in the real job group. The diagnostics must identify the level at which the lookup failed.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The two calls report group and parameter errors respectively.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The two calls report group and parameter errors respectively.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">2 paths</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">lookup</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">2 errors</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERNOTFOUND, [&amp;]() {
+        f.power();
+    });</code>
+        <template>registerTest(&quot;MissingPath&quot;, &quot;Distinguish a missing group from a missing curve&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_PARAMETERGROUPNOTFOUND, [&amp;]() {
+        own(f.state.GetScalarFunctionParameter(&quot;absent&quot;, &quot;power&quot;));
+    });
+    expectSDKError(LIBMCENV_ERROR_PARAMETERNOTFOUND, [&amp;]() {
+        f.power();
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="WrongType" data-line="642" data-description="Refuse a text calibration" aria-labelledby="heading-WrongType">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>28 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">28</span>WrongType</div>
+          <h1 id="heading-WrongType">Refuse a text calibration</h1>
+          <p class="explain">A string parameter is present but has no curve definition. A typed getter must reject it before parsing the contents.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK reports PARAMETERISNOTASCALARFUNCTION.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The SDK reports PARAMETERISNOTASCALARFUNCTION.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">job.text</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">read curve</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">type error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION, [&amp;]() {
+        own(f.state.GetScalarFunctionParameter(<span class="str">&quot;job&quot;</span>, <span class="str">&quot;text&quot;</span>));
+    });</code>
+        <template>registerTest(&quot;WrongType&quot;, &quot;Refuse a text calibration&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_PARAMETERISNOTASCALARFUNCTION, [&amp;]() {
+        own(f.state.GetScalarFunctionParameter(&quot;job&quot;, &quot;text&quot;));
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NullCurve" data-line="648" data-description="Guard the SDK adapter" aria-labelledby="heading-NullCurve">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; ScalarFunctionSDK</b><span>29 / 29</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">29</span>NullCurve</div>
+          <h1 id="heading-NullCurve">Guard the SDK adapter</h1>
+          <p class="explain">Construct the SDK view without a core curve. Detect the invalid handle before it reaches any numerical operation.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The adapter reports INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Calibration</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Calibration — The adapter reports INVALIDPARAM.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">CALIBRATION</text>
+            </g>
+            <g class="step" style="--i:0">
+            <circle cx="96" cy="99" r="20" fill="#80c6ff" stroke="#0f2739" stroke-width="2"/>
+            <text x="96" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">1</text>
+            <rect x="22" y="129" width="148" height="48" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="96" y="159.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">null</text>
+            </g>
+            <g class="step" style="--i:1">
+            <path d="M175 145 L201 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(201 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:1">
+            <circle cx="280" cy="99" r="20" fill="#b5ccdc" stroke="#0f2739" stroke-width="2"/>
+            <text x="280" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">2</text>
+            <rect x="206" y="129" width="148" height="48" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="159.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">construct</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M359 145 L385 145" stroke="#58748a" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(385 145) rotate(0)" stroke="#58748a" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <circle cx="464" cy="99" r="20" fill="#ffbb6e" stroke="#0f2739" stroke-width="2"/>
+            <text x="464" y="105" fill="#112d41" font-size="18" text-anchor="middle" class="">3</text>
+            <rect x="390" y="129" width="148" height="48" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="464" y="159.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Scalar function SDK</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        LibMCEnv::Impl::CScalarFunction empty(nullptr);
+    });</code>
+        <template>registerTest(&quot;NullCurve&quot;, &quot;Guard the SDK adapter&quot;, mandatory, [this]() {
+    expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        LibMCEnv::Impl::CScalarFunction empty(nullptr);
+    });
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 29</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">ScalarFunctionSDK · 29 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="771cb3b125d343c5486ae5c2f4bb3781d35c882e · c2552b73239902c5ddb310d531c2a5dd5419a782">Source 771cb3b125d3 · Git blob c2552b732399</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

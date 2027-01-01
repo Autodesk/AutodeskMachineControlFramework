@@ -89,6 +89,8 @@ public:
 	virtual ~CMachineConfigurationTypeIterator();
 
 	bool MoveNext() override;
+	bool MovePrevious() override;
+	LibMCEnv_uint64 Count() override;
 
 	IMachineConfigurationType* GetCurrent() override;
 

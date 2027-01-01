@@ -32,6 +32,7 @@ Abstract: This is a stub class definition of CMachineConfigurationAssetIterator
 */
 
 #include "libmcenv_machineconfigurationassetiterator.hpp"
+#include "libmcenv_configurationiterator.hpp"
 #include "libmcenv_interfaceexception.hpp"
 
 // Include custom headers here.
@@ -59,6 +60,16 @@ bool CMachineConfigurationAssetIterator::MoveNext()
 	return m_pIterator->MoveNext();
 }
 
+bool CMachineConfigurationAssetIterator::MovePrevious()
+{
+	return m_pIterator->MovePrevious();
+}
+
+LibMCEnv_uint64 CMachineConfigurationAssetIterator::Count()
+{
+	return m_pIterator->Count();
+}
+
 IMachineConfigurationAsset * CMachineConfigurationAssetIterator::GetCurrent()
 {
 	auto pCurrentAsset = m_pIterator->GetCurrent();
@@ -70,5 +81,5 @@ IMachineConfigurationAsset * CMachineConfigurationAssetIterator::GetCurrent()
 
 IIterator* CMachineConfigurationAssetIterator::Clone()
 {
-	throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_NOTIMPLEMENTED);
+	return new CMachineConfigurationAssetIterator(cloneConfigurationIterator(m_pIterator), m_pDataModel);
 }

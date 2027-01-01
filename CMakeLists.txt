@@ -48,7 +48,25 @@ endif()
 
 option(INCLUDE_DRIVERS "Include the drivers in the build" ON)
 option(INCLUDE_TESTS "Include the test system in the build" OFF)
+option(INCLUDE_SDK_TESTS "Package the native test runner and signal example" OFF)
 option(ENABLE_COVERAGE "Enable coverage instrumentation (GCC/Clang)" OFF)
+set(AMCF_SANITIZER "" CACHE STRING "Linux runtime diagnostic: address, undefined or thread")
+set_property(CACHE AMCF_SANITIZER PROPERTY STRINGS "" address undefined thread)
+
+if(NOT AMCF_SANITIZER STREQUAL "")
+	if(ENABLE_COVERAGE OR NOT AMCF_SANITIZER MATCHES "^(address|undefined|thread)$")
+		message(FATAL_ERROR "Choose one AMCF_SANITIZER (address, undefined, thread) in a build without coverage")
+	endif()
+	if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$"
+			OR NOT CMAKE_C_COMPILER_ID MATCHES "^(GNU|Clang)$")
+		message(FATAL_ERROR "AMCF_SANITIZER requires Linux with GCC or Clang")
+	endif()
+	# Apply instrumentation before adding the test plugins. The supervisor,
+	# worker, loaded libraries and plugins need the same runtime.
+	add_compile_options(-g1 -O1 -fno-omit-frame-pointer -fno-sanitize-recover=all "-fsanitize=${AMCF_SANITIZER}")
+	set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -fsanitize=${AMCF_SANITIZER}")
+	set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -fsanitize=${AMCF_SANITIZER}")
+endif()
 
 set(CMAKE_AMCF_PLUGINNAME Examples/RemoteLPBF)
 
@@ -56,11 +74,6 @@ set(CMAKE_AMCF_PROJECTDIR ${PROJECT_BINARY_DIR})
 
 add_subdirectory(${CMAKE_AMCF_PLUGINNAME})
 set(CMAKE_CURRENT_PLUGINS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/${CMAKE_AMCF_PLUGINNAME})
-
-if(INCLUDE_TESTS)
-message(STATUS "Including Tests in build")
-add_subdirectory(Tests)
-endif()
 
 if(ENABLE_COVERAGE)
 	if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -82,6 +95,15 @@ if(ENABLE_COVERAGE)
 	else()
 		message(WARNING "Coverage enabled but compiler is not supported for --coverage")
 	endif()
+endif()
+
+# Test plugins must inherit the same coverage instrumentation as the core.
+if(INCLUDE_TESTS)
+	message(STATUS "Including Tests in build")
+	add_subdirectory(Tests)
+elseif(INCLUDE_SDK_TESTS)
+	add_subdirectory(Tests/SignalLoadTest)
+	add_subdirectory(Tests/ManufacturingTest)
 endif()
 
 set (CMAKE_CXX_STANDARD 17)
@@ -563,7 +585,7 @@ add_custom_target(copy_distribution_libraries ALL)
 
 add_custom_command(
 	TARGET copy_distribution_libraries POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E echo "creating output directory")
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_BINARY_DIR}/Output)
 
 add_custom_command(
 	TARGET copy_distribution_libraries POST_BUILD
@@ -576,7 +598,7 @@ add_custom_command(
 add_custom_target(create_core_resources ALL)
 add_custom_command(
 	TARGET create_core_resources POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E echo "creating core resources")
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${PROJECT_BINARY_DIR}/Output)
 
 add_custom_command(
 	TARGET create_core_resources POST_BUILD
@@ -749,12 +771,88 @@ endif(WIN32)
 ]]
 
 
-file(GLOB UNITTEST_SRC
+# Exercise UI configuration and event dispatch through the normal plugin ABI.
+add_library(amc_unittest_ui_plugin SHARED
+	Implementation/UnitTest/amc_unittest_uiplugin.cpp
+	Framework/PluginCpp/libmcui.cpp
+	Framework/PluginCpp/libmcui_base.cpp
+	Framework/InterfacesDev/libmcui_interfaceexception.cpp
+	Framework/InterfacesDev/libmcui_interfacewrapper.cpp
+)
+target_include_directories(amc_unittest_ui_plugin PRIVATE
+	Framework/InterfacesDev Framework/PluginCpp ${CMAKE_CURRENT_HEADERS_DEV_DIR})
+target_compile_definitions(amc_unittest_ui_plugin PRIVATE __LIBMCPLUGIN_EXPORTS __LIBMCUI_EXPORTS)
+set_target_properties(amc_unittest_ui_plugin PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+	# Each fixture reloads the plugin with a fresh LibMCEnv injection.
+	target_compile_options(amc_unittest_ui_plugin PRIVATE -fno-gnu-unique)
+endif()
+set_property(SOURCE Implementation/UnitTest/amc_unittests_ui.cpp Implementation/UnitTest/amc_unittests_advancedui.cpp APPEND PROPERTY
+	COMPILE_DEFINITIONS "AMC_TEST_UI_PLUGIN=\"$<TARGET_FILE:amc_unittest_ui_plugin>\"")
+
+set(UNITTEST_RUNNER_SRC
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_framework.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_group.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_console.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittest_io.cpp
+)
+
+# The context loads both plugin interfaces through its regular library registry.
+add_library(amc_unittest_context_plugin SHARED
+	Implementation/UnitTest/amc_unittest_contextplugin.cpp
+	Framework/PluginCpp/libmcplugin.cpp
+	Framework/PluginCpp/libmcplugin_base.cpp
+	Framework/InterfacesDev/libmcplugin_interfaceexception.cpp
+	Framework/InterfacesDev/libmcplugin_interfacewrapper.cpp
+	Examples/MinimalSystem/UI/mc_userinterface.cpp
+	Framework/PluginCpp/libmcui.cpp
+	Framework/PluginCpp/libmcui_base.cpp
+	Framework/InterfacesDev/libmcui_interfaceexception.cpp
+	Framework/InterfacesDev/libmcui_interfacewrapper.cpp
+)
+target_include_directories(amc_unittest_context_plugin PRIVATE
+	Framework/InterfacesDev Framework/PluginCpp ${CMAKE_CURRENT_HEADERS_DEV_DIR})
+target_compile_definitions(amc_unittest_context_plugin PRIVATE __LIBMCPLUGIN_EXPORTS __LIBMCUI_EXPORTS)
+set_target_properties(amc_unittest_context_plugin PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+	# Allow each context to unload the plugin and inject a fresh environment.
+	target_compile_options(amc_unittest_context_plugin PRIVATE -fno-gnu-unique)
+endif()
+set_property(SOURCE Implementation/UnitTest/amc_unittests_context.cpp APPEND PROPERTY
+	COMPILE_DEFINITIONS "AMC_TEST_CONTEXT_PLUGIN=\"$<TARGET_FILE:amc_unittest_context_plugin>\"")
+
+file(GLOB UNITTEST_SRC
+	${UNITTEST_RUNNER_SRC}
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_libmcdata.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_control.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operations.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_operationsdk.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_pluginenvironment.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_userservice.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_ui.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_advancedui.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_geometry.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_toolpathsdk.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_manufacturing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_configuration.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_recipes.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_fileio.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_imageprocessing.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_tableexport.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_loopback.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_communication.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_process.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_telemetrysdk.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_visualization.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_signallifecycle.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_parameterintegrity.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_boundaries.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_api.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_environment.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_images.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_journalreader.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/amc_unittests_context.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/PugiXML/pugixml.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Libraries/zlib/*.c
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Common/common_utils.cpp 
@@ -776,10 +874,28 @@ file(GLOB UNITTEST_SRC
   ${LIBMCDATA_SRC}
 )
 
+add_executable(amc_process_fixture Implementation/UnitTest/amc_process_fixture.cpp)
+set_source_files_properties(Implementation/UnitTest/amc_unittests_process.cpp PROPERTIES
+	COMPILE_DEFINITIONS "AMC_PROCESS_FIXTURE=\"$<TARGET_FILE:amc_process_fixture>\"")
 add_executable(amc_unittest ${UNITTEST_SRC})
+add_dependencies(amc_unittest amc_process_fixture)
+add_dependencies(amc_unittest copy_distribution_libraries create_core_resources amc_unittest_ui_plugin)
+set(AMC_TEST_RECIPE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Implementation/UnitTest/Resources")
+set(AMC_TEST_RECIPE_PACKAGE "${PROJECT_BINARY_DIR}/test_recipes.data")
+add_custom_command(OUTPUT "${AMC_TEST_RECIPE_PACKAGE}"
+	COMMAND ${BUILDRESOURCES_EXECUTABLE} "${AMC_TEST_RECIPE_DIR}/" "${AMC_TEST_RECIPE_PACKAGE}"
+	DEPENDS build_resources "${AMC_TEST_RECIPE_DIR}/route.xml"
+		"${AMC_TEST_RECIPE_DIR}/laser.xml" "${AMC_TEST_RECIPE_DIR}/laser_schema.xsd"
+	VERBATIM)
+add_custom_target(amc_test_recipes DEPENDS "${AMC_TEST_RECIPE_PACKAGE}")
+add_dependencies(amc_unittest amc_test_recipes)
+set_source_files_properties(Implementation/UnitTest/amc_unittests_operationsdk.cpp
+	Implementation/UnitTest/amc_unittests_configuration.cpp
+	Implementation/UnitTest/amc_unittests_pluginenvironment.cpp PROPERTIES
+	COMPILE_DEFINITIONS "AMC_TEST_RECIPE_PACKAGE=\"${AMC_TEST_RECIPE_PACKAGE}\"")
 
 if (MSVC)
-	# amc_unittests.cpp includes every test group and exceeds the default section limit of an object file.
+	# Large test groups can exceed the default section limit of an object file.
 	target_compile_options(amc_unittest PRIVATE /bigobj)
 endif()
 
@@ -811,6 +927,7 @@ target_include_directories(amc_unittest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Libr
 target_include_directories(amc_unittest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/)
 target_compile_options(amc_unittest PRIVATE "-D__GITHASH=${GLOBALGITHASH}")
 target_compile_options(amc_unittest PRIVATE "-D__LIBMCDATA_EXPORTS")
+add_dependencies(amc_unittest amc_unittest_context_plugin)
 
 if(WIN32)
 	
@@ -848,15 +965,32 @@ if(UNIX)
 endif()
 
 
-set_target_properties(amc_unittest
+# Exercise the real console with controlled failures, separate from the product suite.
+add_executable(amc_unittest_runner_fixture EXCLUDE_FROM_ALL
+	${UNITTEST_RUNNER_SRC}
+	Implementation/UnitTest/runner_fixture.cpp
+	Implementation/Common/common_utils.cpp
+	Libraries/PugiXML/pugixml.cpp
+	${LIBMC_SRC_DEP_CROSSGUID}
+)
+target_include_directories(amc_unittest_runner_fixture PRIVATE $<TARGET_PROPERTY:amc_unittest,INCLUDE_DIRECTORIES>)
+target_compile_definitions(amc_unittest_runner_fixture PRIVATE __GITHASH=${GLOBALGITHASH})
+target_link_libraries(amc_unittest_runner_fixture PRIVATE $<TARGET_PROPERTY:amc_unittest,LINK_LIBRARIES>)
+
+add_executable(amc_runner_tests EXCLUDE_FROM_ALL
+	Implementation/Test/amc_runner_tests.cpp
+	Implementation/Test/Support/amc_test_process.cpp
+	Libraries/PugiXML/pugixml.cpp
+)
+target_include_directories(amc_runner_tests PRIVATE Libraries/PugiXML Framework/PluginCpp)
+
+set_target_properties(amc_unittest amc_unittest_runner_fixture amc_runner_tests
     PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/Output"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${PROJECT_BINARY_DIR}/Output"
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${PROJECT_BINARY_DIR}/Output"
 	LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/Output"
 	
-	OUTPUT_NAME "amc_unittest"	
-
 	VS_DEBUGGER_WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/Output"	
     
 )
@@ -871,6 +1005,7 @@ set_target_properties(amc_unittest
 
 
 file(GLOB TEST_SRC
+	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Test/Support/amc_test_process.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Test/amc_test.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Test/amc_test_library.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/Implementation/Test/amc_test_console.cpp
@@ -922,6 +1057,26 @@ set_target_properties(amc_test
 	VS_DEBUGGER_WORKING_DIRECTORY "${PROJECT_BINARY_DIR}/Output"	
     
 )
+
+if(INCLUDE_SDK_TESTS OR INCLUDE_TESTS)
+	set(SDK_TEST_DIR "${PROJECT_BINARY_DIR}/DevPackage/Framework/Testing")
+	add_custom_target(stage_sdk_tests ALL
+		COMMAND ${CMAKE_COMMAND} -E make_directory "${SDK_TEST_DIR}"
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different
+			"$<TARGET_FILE:amc_test>"
+			"$<TARGET_FILE:libmctest_signalloadtest>"
+			"$<TARGET_FILE:libmctest_manufacturingtest>"
+			"${PROJECT_BINARY_DIR}/Output/${GLOBALGITHASH}_core.data"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/signalloadtest.xml"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/SignalLoadTest/mctest_signalloadtest.cpp"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/manufacturing.xml"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/ManufacturingTest/mctest_manufacturingtest.cpp"
+			"${CMAKE_CURRENT_SOURCE_DIR}/Tests/SignalLoadTest/README.md"
+			"${SDK_TEST_DIR}"
+		DEPENDS amc_test libmctest_signalloadtest libmctest_manufacturingtest create_core_resources
+		VERBATIM
+	)
+endif()
 
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT amc_server)
 

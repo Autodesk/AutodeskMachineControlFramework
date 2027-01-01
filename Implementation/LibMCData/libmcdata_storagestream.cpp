@@ -37,6 +37,8 @@ Abstract: This is a stub class definition of CStorageStream
 // Include custom headers here.
 #include "common_utils.hpp"
 #include "common_importstream_native.hpp"
+#include "PicoSHA2/picosha2.h"
+#include <algorithm>
 
 using namespace LibMCData::Impl;
 
@@ -246,5 +248,29 @@ AMCCommon::CImportStream* CStorageStream::getImportStream()
 
 void CStorageStream::EnsureSHA256IsValid()
 {
-	throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED, "SHA256 validation is not implemented in this version of the library.");
+	if (m_pImportStream->retrieveSize() != m_nSize)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDSHA256SUM);
+
+	// Storage callbacks share this stream. Leave the caller's read position unchanged.
+	auto nPosition = m_pImportStream->getPosition();
+	picosha2::hash256_one_by_one hasher;
+	std::vector<uint8_t> buffer(65536);
+	m_pImportStream->seekPosition(0, true);
+	try {
+		uint64_t nRemaining = m_nSize;
+		while (nRemaining > 0) {
+			auto nBytes = std::min<uint64_t>(nRemaining, buffer.size());
+			m_pImportStream->readBuffer(buffer.data(), nBytes, true);
+			hasher.process(buffer.begin(), buffer.begin() + nBytes);
+			nRemaining -= nBytes;
+		}
+	}
+	catch (...) {
+		m_pImportStream->seekPosition(nPosition, false);
+		throw;
+	}
+	m_pImportStream->seekPosition(nPosition, true);
+	hasher.finish();
+	if (picosha2::get_hash_hex_string(hasher) != m_sSHA2)
+		throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_INVALIDSHA256SUM);
 }

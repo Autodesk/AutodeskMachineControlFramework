@@ -100,6 +100,9 @@ std::string CTempStreamWriter::GetMIMEType()
 
 LibMCEnv_uint64 CTempStreamWriter::GetSize()
 {
+    if (m_bIsFinished)
+        return m_pStorage->RetrieveStream(m_sUUID)->GetSize();
+
     return m_pStorage->GetRandomWriteStreamSize(m_sUUID);
 }
 

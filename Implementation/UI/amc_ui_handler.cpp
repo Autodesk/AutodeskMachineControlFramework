@@ -702,6 +702,9 @@ template <class C> std::shared_ptr<C> mapInternalUIEnvInstance(std::shared_ptr<L
 
 void CUIHandler::ensureUIEventExists(const std::string& sEventName)
 {
+    if (!m_pUIEventHandler)
+        throw ELibMCCustomException(LIBMC_ERROR_EVENTNOTFOUND, sEventName);
+
     std::string sSenderUUID = AMCCommon::CUtils::createUUID();
     std::string sDummySessionUUID = AMCCommon::CUtils::createUUID();
     std::string sDummySessionKey = AMCCommon::CUtils::calculateRandomSHA256String(1);
@@ -832,13 +835,14 @@ CUIHandleEventResponse CUIHandler::handleEvent(const std::string& sEventName, co
             if (!document.IsObject())
                 throw ELibMCCustomException(LIBMC_ERROR_COULDNOTPARSEEVENTPARAMETERS, sEventName);
 
-
+            // Decode the entire form before changing any client variables.
+            std::vector<std::pair<std::string, std::string>> fields;
+            fields.reserve(document.MemberCount());
             for (rapidjson::Value::ConstMemberIterator itr = document.MemberBegin();
                 itr != document.MemberEnd(); ++itr)
             {
                 if (!itr->name.IsString())
                     throw ELibMCCustomException(LIBMC_ERROR_INVALIDEVENTPARAMETERS, sEventName);
-                std::string sEntityUUID = itr->name.GetString();
                 std::string sPayloadValue;
 
                 if (itr->value.IsString()) {
@@ -856,7 +860,12 @@ CUIHandleEventResponse CUIHandler::handleEvent(const std::string& sEventName, co
                 else
                     throw ELibMCCustomException(LIBMC_ERROR_INVALIDEVENTPARAMETERS, sEventName);
 
+                fields.emplace_back(itr->name.GetString(), std::move(sPayloadValue));
+            }
 
+            for (const auto& field : fields) {
+                const auto& sEntityUUID = field.first;
+                const auto& sPayloadValue = field.second;
                 if (pPage.get() != nullptr) {
                     auto pModuleItem = pPage->findModuleItemByUUID(sEntityUUID);
                     if (pModuleItem.get() != nullptr) {
@@ -869,8 +878,6 @@ CUIHandleEventResponse CUIHandler::handleEvent(const std::string& sEventName, co
                         }
                     }
                 }
-
-
             }
 
         }

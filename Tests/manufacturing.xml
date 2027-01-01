@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testdefinition xmlns="http://schemas.autodesk.com/amc/testdefinitions/2020/02">
+	<statemachine name="controller" description="Build controller" initstate="startup" failedstate="fatalerror" successstate="success" library="manufacturing">
+		<parametergroup name="job" description="Controller checkpoint">
+			<parameter name="completed" description="Acknowledged layers" type="int" default="0" persistent="531d41f4-655a-4df3-854b-a55d8a82bc28"/>
+			<parameter name="mode" description="Scenario" type="string" default="normal"/>
+		</parametergroup>
+		<signaldefinition name="probe" reactiontimeout="20" archivetime="30000"/>
+		<signaldefinition name="claimed" reactiontimeout="5000" archivetime="30000">
+			<parameter name="command" type="uuid"/>
+		</signaldefinition>
+		<state name="startup" repeatdelay="1">
+			<outstate target="build"/>
+			<outstate target="dispatch"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="dispatch" repeatdelay="1">
+			<outstate target="deposit"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="deposit" repeatdelay="1">
+			<outstate target="dispatch"/>
+			<outstate target="paused"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="paused" repeatdelay="1">
+			<outstate target="dispatch"/>
+		</state>
+		<state name="build" repeatdelay="1">
+			<outstate target="build"/>
+			<outstate target="recover"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="recover" repeatdelay="1">
+			<outstate target="build"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="shutdown" repeatdelay="1">
+			<outstate target="success"/>
+		</state>
+		<state name="success" repeatdelay="10"><outstate target="success"/></state>
+		<state name="fatalerror" repeatdelay="10"><outstate target="fatalerror"/></state>
+	</statemachine>
+
+	<statemachine name="station" description="Simulated manufacturing station" initstate="startup" failedstate="fatalerror" successstate="success" library="manufacturing">
+		<parametergroup name="job" description="Station checkpoint">
+			<parameter name="completed" description="Deposited layers" type="int" default="0" persistent="402af9ae-9393-4f16-8a11-e07a5f85e48b"/>
+			<parameter name="mode" description="Drive fault" type="string" default="normal"/>
+		</parametergroup>
+		<signaldefinition name="release" reactiontimeout="5000" archivetime="30000">
+			<parameter name="action" type="string"/>
+		</signaldefinition>
+		<signaldefinition name="command" queuesize="2" reactiontimeout="5000" archivetime="30000">
+			<parameter name="action" type="string"/>
+			<parameter name="layer" type="int"/>
+			<result name="completed" type="int"/>
+			<result name="fault" type="string"/>
+		</signaldefinition>
+		<state name="startup" repeatdelay="1">
+			<outstate target="listen"/>
+		</state>
+		<state name="listen" repeatdelay="1">
+			<outstate target="listen"/>
+			<outstate target="shutdown"/>
+		</state>
+		<state name="shutdown" repeatdelay="1">
+			<outstate target="success"/>
+		</state>
+		<state name="success" repeatdelay="10"><outstate target="success"/></state>
+		<state name="fatalerror" repeatdelay="10"><outstate target="fatalerror"/></state>
+	</statemachine>
+
+	<libraries>
+		<library name="manufacturing" dll="%githash%_test_manufacturingtest"/>
+	</libraries>
+
+	<test name="ProductionCycle" description="Connect, deposit three layers in order and shut down" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+	</test>
+	<test name="SignalTimeout" description="Discard a stale signal and continue with a valid build" timeout="15000">
+		<instance name="controller"/>
+		<instance name="station"/>
+		<override path="controller.job.mode" value="timeout"/>
+	</test>
+	<test name="DriverRecovery" description="Reconnect and retry the uncommitted layer exactly once" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recover"/>
+		<override path="station.job.mode" value="disconnect"/>
+	</test>
+	<test name="SafeAbort" description="Stop after a failed command without advancing either checkpoint" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="abort"/>
+		<override path="station.job.mode" value="disconnect"/>
+	</test>
+	<test name="ResumeJob" description="Restart after one layer and complete the remaining two from SQLite" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="pause"/>
+		<restart>
+			<override path="controller.job.mode" value="resume"/>
+			<override path="station.job.mode" value="resume"/>
+		</restart>
+	</test>
+	<test name="DuplicateLayer" description="Reject a replay of layer 1 without repeating motion, then finish the build" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="duplicate"/>
+	</test>
+	<test name="SkippedLayer" description="Reject layer 3 before layer 2 and preserve the last valid checkpoint" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="gap"/>
+	</test>
+	<test name="QueueBackpressure" description="Fill two motion slots, reject overflow, drain in order and retry the same command" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="queue"/>
+		<override path="station.job.mode" value="gated"/>
+	</test>
+	<test name="CancelQueuedLayers" description="Clear both pending deposits before motion and run a fresh build" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="clear"/>
+		<override path="station.job.mode" value="gated"/>
+	</test>
+	<test name="ExpiredLayer" description="Discard a stale deposit while preserving its valid replacement" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="expire"/>
+		<override path="station.job.mode" value="gated"/>
+	</test>
+	<test name="DelayedCompletion" description="Wait for the original claimed command after a local wait expires" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="delayed"/>
+		<override path="station.job.mode" value="hold"/>
+	</test>
+	<test name="CancelInFlight" description="Cancel a claimed layer before motion and stop at layer 1" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="cancel"/>
+		<override path="station.job.mode" value="hold"/>
+	</test>
+	<test name="InterlockTrip" description="Keep the drive disabled through reset and retry while an interlock is latched" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="interlock"/>
+		<override path="station.job.mode" value="interlock"/>
+	</test>
+	<test name="ResetFailure" description="Stop at layer 1 when the drive refuses a reset" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="resetfailure"/>
+		<override path="station.job.mode" value="resetfailure"/>
+	</test>
+	<test name="RetryExhausted" description="Stop after the only permitted retry disconnects again" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="exhausted"/>
+		<override path="station.job.mode" value="repeated"/>
+	</test>
+	<test name="UnconfirmedCommit" description="Reconcile an ambiguous failed command with the actual station position" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="unconfirmed"/>
+		<override path="station.job.mode" value="unconfirmed"/>
+	</test>
+	<test name="RestartUnconfirmedCommit" description="Recover separate checkpoints after a layer commits without a valid reply" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="interrupt"/>
+		<override path="station.job.mode" value="unconfirmed"/>
+		<restart>
+			<override path="controller.job.mode" value="reconcile"/>
+			<override path="station.job.mode" value="committed"/>
+		</restart>
+	</test>
+	<test name="RestartAfterAbort" description="Restart from the last successful layer after a drive disconnect" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="abort"/>
+		<override path="station.job.mode" value="disconnect"/>
+		<restart>
+			<override path="controller.job.mode" value="resume"/>
+			<override path="station.job.mode" value="resume"/>
+		</restart>
+	</test>
+	<test name="RestartCheckpointMismatch" description="Reject startup with a controller checkpoint ahead of the station" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="pause"/>
+		<restart>
+			<override path="controller.job.mode" value="ahead"/>
+			<override path="station.job.mode" value="resume"/>
+			<override path="controller.job.completed" value="2"/>
+		</restart>
+	</test>
+	<test name="SequenceOrder" description="Dispatch three published operations to the station in order" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipe"/>
+	</test>
+	<test name="SequenceSkipDisabled" description="Skip disabled motion between two enabled deposits" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeSkip"/>
+	</test>
+	<test name="SequencePause" description="Hold dispatch while paused and resume at the next operation" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipePause"/>
+	</test>
+	<test name="SequenceFault" description="Mark the execution failed on a drive disconnect without advancing the checkpoint" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeFault"/>
+		<override path="station.job.mode" value="disconnect"/>
+	</test>
+	<test name="SequenceRetry" description="Reset the drive and resume a failed recipe without depositing layer one twice" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeRetry"/>
+		<override path="station.job.mode" value="disconnect"/>
+	</test>
+	<test name="SequenceRevision" description="Publish an edit during motion while the active run stays on its initial revision" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeEdit"/>
+	</test>
+	<test name="SequenceRestart" description="Resume the stored recipe in another process after an acknowledged deposit" timeout="15000">
+		<instance name="station"/>
+		<instance name="controller"/>
+		<override path="controller.job.mode" value="recipeStop"/>
+		<restart>
+			<override path="controller.job.mode" value="recipeResume"/>
+			<override path="station.job.mode" value="resume"/>
+		</restart>
+	</test>
+</testdefinition>

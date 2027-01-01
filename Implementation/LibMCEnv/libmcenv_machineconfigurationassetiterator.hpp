@@ -68,6 +68,8 @@ public:
 	virtual ~CMachineConfigurationAssetIterator();
 
 	bool MoveNext() override;
+	bool MovePrevious() override;
+	LibMCEnv_uint64 Count() override;
 
 	IMachineConfigurationAsset * GetCurrent() override;
 

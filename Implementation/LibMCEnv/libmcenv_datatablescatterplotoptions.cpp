@@ -99,17 +99,17 @@ LibMCEnv_double CDataTableScatterPlotOptions::GetYAxisOffset()
 
 void CDataTableScatterPlotOptions::AddDataChannel(const std::string & sChannelIdentifier, const std::string & sColumnIdentifier, const LibMCEnv_double dScaleFactor, const LibMCEnv_double dOffsetFactor, const LibMCEnv_uint32 nColor)
 {
-    auto dataColumn = new CScatterPlotDataColumn(sColumnIdentifier, dScaleFactor, dOffsetFactor);
+    CScatterPlotDataColumn dataColumn(sColumnIdentifier, dScaleFactor, dOffsetFactor);
 
     auto channelIt = m_DataChannelsMap.find(sChannelIdentifier);
 
     if (channelIt != m_DataChannelsMap.end()) {
         auto& dataChannel = channelIt->second;
-        dataChannel->AddScatterPlotDataColumn(dataColumn);
+        dataChannel->AddScatterPlotDataColumn(&dataColumn);
     }
     else {
         auto dataChannel = std::make_unique<CScatterPlotDataChannel>(sChannelIdentifier);
-        dataChannel->AddScatterPlotDataColumn(dataColumn);
+        dataChannel->AddScatterPlotDataColumn(&dataColumn);
         m_DataChannelsMap[sChannelIdentifier] = std::move(dataChannel);
     }
 }

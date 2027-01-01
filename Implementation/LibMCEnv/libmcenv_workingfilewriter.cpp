@@ -36,8 +36,25 @@ Abstract: This is a stub class definition of CWorkingFileWriter
 
 // Include custom headers here.
 #include <array>
+#include <iomanip>
+#include <locale>
+#include <sstream>
 
 using namespace LibMCEnv::Impl;
+
+namespace {
+    std::string formatFixed(double value, uint32_t digits)
+    {
+        // A binary64 value needs at most 1074 fractional decimal places.
+        if (digits > 1074)
+            throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM);
+
+        std::ostringstream stream;
+        stream.imbue(std::locale::classic());
+        stream << std::fixed << std::setprecision(static_cast<int>(digits)) << value;
+        return stream.str();
+    }
+}
 
 /*************************************************************************************************************************
  Class definition of CWorkingFileWriter 
@@ -123,11 +140,11 @@ void CWorkingFileWriter::WriteLine(const std::string & sValue, const bool bUnixL
 
 void CWorkingFileWriter::WriteFixedFloat(const LibMCEnv_double dValue, const LibMCEnv_uint32 nDigits)
 {
-    WriteString(std::to_string(dValue));
+    WriteString(formatFixed(dValue, nDigits));
 }
 
 void CWorkingFileWriter::WriteFixedFloatLine(const LibMCEnv_double dValue, const LibMCEnv_uint32 nDigits, const bool bUnixLineEnding)
 {
-    WriteLine(std::to_string(dValue), bUnixLineEnding);
+    WriteLine(formatFixed(dValue, nDigits), bUnixLineEnding);
 }
 

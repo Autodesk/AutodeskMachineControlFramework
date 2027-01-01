@@ -40,6 +40,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "amc_xmldocumentnode.hpp"
 #include "amc_xmldocumentattribute.hpp"
 #include "common_utils.hpp"
+#include <charconv>
 
 #define LIBRARYKIND_PACKAGE_NAMESPACE "http://schemas.autodesk.com/amc/libraryentry/2026"
 
@@ -337,17 +338,17 @@ ILibraryEntry* CLibraryKind::ImportEntry(const std::string& sPackageXML, const s
 	std::string sName = readPackageAttribute(pRoot.get(), pNameSpace.get(), "name");
 	std::string sDescription = readPackageAttribute(pRoot.get(), pNameSpace.get(), "description");
 
-	uint32_t nPackageSchemaVersion = 0;
-	std::string sPackageVersionNumber;
-	try {
-		nPackageSchemaVersion = (uint32_t)std::stoul(readPackageAttribute(pRoot.get(), pNameSpace.get(), "schemaversion"));
-		sPackageVersionNumber = std::to_string(std::stoul(readPackageAttribute(pRoot.get(), pNameSpace.get(), "versionnumber")));
-	}
-	catch (std::logic_error&) {
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, "invalid version information in package");
-	}
-	if (nPackageSchemaVersion == 0)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, "invalid schema version in package");
+	auto readVersion = [&](const std::string& sAttribute) {
+		auto sValue = readPackageAttribute(pRoot.get(), pNameSpace.get(), sAttribute);
+		uint32_t nValue = 0;
+		auto pEnd = sValue.data() + sValue.size();
+		auto result = std::from_chars(sValue.data(), pEnd, nValue);
+		if (result.ec != std::errc() || result.ptr != pEnd || nValue == 0)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDLIBRARYPACKAGE, "invalid " + sAttribute + " in package");
+		return nValue;
+	};
+	const uint32_t nPackageSchemaVersion = readVersion("schemaversion");
+	const auto sPackageVersionNumber = std::to_string(readVersion("versionnumber"));
 
 	if (nPackageSchemaVersion > nRuntimeSchemaVersion)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_CONFIGURATIONSCHEMANOTREADABLE, "the package was written by newer software (" + m_pKind->GetSchemaType() + " v" + std::to_string(nPackageSchemaVersion) + ")");

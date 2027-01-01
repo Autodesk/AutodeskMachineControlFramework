@@ -42,6 +42,17 @@ Abstract: This is a stub class definition of CModbusTCPConnection
 
 using namespace LibMCEnv::Impl;
 
+namespace {
+	// Validate the full SDK inputs before narrowing them to the two wire words.
+	void validateRange(uint32_t address, uint64_t count, uint32_t maximum, LibMCEnvResult countError)
+	{
+		if (count == 0 || count > maximum)
+			throw ELibMCEnvInterfaceException(countError);
+		if (address > 65536u - count)
+			throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDPARAM, "Modbus address range exceeds 16 bits");
+	}
+}
+
 /*************************************************************************************************************************
  Class definition of CModbusTCPConnection 
 **************************************************************************************************************************/
@@ -95,6 +106,7 @@ LibMCEnv_uint16 CModbusTCPConnection::DiagnosisCall(const LibMCEnv_uint16 nSubFu
 
 IModbusTCPDigitalIOStatus* CModbusTCPConnection::ReadCoilStatus(const LibMCEnv_uint32 nStartAddress, const LibMCEnv_uint32 nBitCount)
 {
+	validateRange(nStartAddress, nBitCount, 2000, LIBMCENV_ERROR_MODBUSTCPINVALIDCOILSTATUSBITCOUNT);
 	auto digitalIOStatus = std::make_unique<CModbusTCPDigitalIOStatus>(nStartAddress);
 
 	m_pModbusConnectionInstance->readCoilStatus(nStartAddress, nBitCount, digitalIOStatus->getInternalData());
@@ -104,6 +116,7 @@ IModbusTCPDigitalIOStatus* CModbusTCPConnection::ReadCoilStatus(const LibMCEnv_u
 
 IModbusTCPDigitalIOStatus* CModbusTCPConnection::ReadInputStatus(const LibMCEnv_uint32 nStartAddress, const LibMCEnv_uint32 nBitCount)
 {
+	validateRange(nStartAddress, nBitCount, 2000, LIBMCENV_ERROR_MODBUSTCPINVALIDINPUTSTATUSBITCOUNT);
 	auto digitalIOStatus = std::make_unique<CModbusTCPDigitalIOStatus>(nStartAddress);
 
 	m_pModbusConnectionInstance->readInputStatus(nStartAddress, nBitCount, digitalIOStatus->getInternalData());
@@ -114,6 +127,7 @@ IModbusTCPDigitalIOStatus* CModbusTCPConnection::ReadInputStatus(const LibMCEnv_
 
 IModbusTCPRegisterStatus* CModbusTCPConnection::ReadHoldingRegisters(const LibMCEnv_uint32 nStartAddress, const LibMCEnv_uint32 nRegisterCount)
 {
+	validateRange(nStartAddress, nRegisterCount, 125, LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT);
 	auto registerStatus = std::make_unique<CModbusTCPRegisterStatus>(nStartAddress);
 
 	m_pModbusConnectionInstance->readHoldingRegisters(nStartAddress, nRegisterCount, registerStatus->getInternalData());
@@ -123,6 +137,7 @@ IModbusTCPRegisterStatus* CModbusTCPConnection::ReadHoldingRegisters(const LibMC
 
 IModbusTCPRegisterStatus* CModbusTCPConnection::ReadInputRegisters(const LibMCEnv_uint32 nStartAddress, const LibMCEnv_uint32 nRegisterCount)
 {
+	validateRange(nStartAddress, nRegisterCount, 125, LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT);
 	auto registerStatus = std::make_unique<CModbusTCPRegisterStatus>(nStartAddress);
 
 	m_pModbusConnectionInstance->readInputRegisters(nStartAddress, nRegisterCount, registerStatus->getInternalData());
@@ -135,11 +150,9 @@ IModbusTCPRegisterStatus* CModbusTCPConnection::ReadInputRegisters(const LibMCEn
 
 void CModbusTCPConnection::ForceMultipleCoils(const LibMCEnv_uint32 nStartAddress, const LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint8 * pBufferBuffer)
 {
-	if ((nBufferBufferSize == 0) || (pBufferBuffer == nullptr))
+	if (pBufferBuffer == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPCOILCOUNT);
-
-	if (nBufferBufferSize > MODBUSTCP_MAX_COILCOUNT)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPCOILCOUNT);
+	validateRange(nStartAddress, nBufferBufferSize, MODBUSTCP_MAX_COILCOUNT, LIBMCENV_ERROR_INVALIDMODBUSTCPCOILCOUNT);
 
 
 	std::vector<uint8_t> coilStatus;
@@ -153,11 +166,9 @@ void CModbusTCPConnection::ForceMultipleCoils(const LibMCEnv_uint32 nStartAddres
 void CModbusTCPConnection::PresetMultipleRegisters(const LibMCEnv_uint32 nStartAddress, const LibMCEnv_uint64 nBufferBufferSize, const LibMCEnv_uint16 * pBufferBuffer)
 {
 	std::vector<uint16_t> registerStatus;
-	if ((nBufferBufferSize == 0) || (pBufferBuffer == nullptr))
+	if (pBufferBuffer == nullptr)
 		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT);
-
-	if (nBufferBufferSize > MODBUSTCP_MAX_REGISTERCOUNT)
-		throw ELibMCEnvInterfaceException(LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT);
+	validateRange(nStartAddress, nBufferBufferSize, MODBUSTCP_MAX_REGISTERCOUNT, LIBMCENV_ERROR_INVALIDMODBUSTCPREGISTERCOUNT);
 
 	registerStatus.reserve(nBufferBufferSize);
 	for (uint32_t nIndex = 0; nIndex < nBufferBufferSize; nIndex++)

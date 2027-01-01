@@ -69,7 +69,7 @@ public:
 
 	IMachineConfigurationType* GetCurrent() override;
 
-	IMachineConfigurationVersionIterator* Clone() override;
+	IMachineConfigurationTypeIterator* Clone() override;
 
 };
 

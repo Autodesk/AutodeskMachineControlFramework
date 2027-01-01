@@ -70,5 +70,7 @@ IMachineConfigurationAsset* CMachineConfigurationAssetIterator::GetCurrent()
 
 IIterator* CMachineConfigurationAssetIterator::Clone()
 {
-	throw ELibMCDataInterfaceException(LIBMCDATA_ERROR_NOTIMPLEMENTED);
+	auto copy = std::make_unique<CMachineConfigurationAssetIterator>();
+	copy->m_List = m_List;
+	return copy.release();
 }

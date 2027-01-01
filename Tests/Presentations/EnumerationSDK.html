@@ -1,0 +1,1498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="amcf-test-group" content="EnumerationSDK">
+<meta name="amcf-group-title" content="Enumeration options">
+<meta name="amcf-group-summary" content="How plugins read option labels and status, and follow replacement chains for retired values.">
+<meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp">
+<meta name="amcf-source-commit" content="771cb3b125d343c5486ae5c2f4bb3781d35c882e">
+<meta name="amcf-source-blob" content="c2552b73239902c5ddb310d531c2a5dd5419a782">
+<meta name="amcf-source-state" content="committed">
+<title>EnumerationSDK · AMCF unit tests</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112b3d;--muted:#4b6170;--accent:#00776a;--line:#d1dee4;--paper:#fff;--sans:"Segoe UI",Arial,sans-serif;--mono:Consolas,"Liberation Mono",monospace;color:var(--ink);font-family:var(--sans);background:#dfe7ea}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center}
+button,input{color:inherit;font:inherit}
+button{border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:.55em;font-weight:600;white-space:nowrap;border-radius:.5em;transition:background .15s}
+button:hover{background:#e5f2f1}
+button:disabled{opacity:.34;cursor:default}
+:focus-visible{outline:3px solid #128ac5;outline-offset:3px}
+button svg,.brand svg{height:1.28em;width:1.28em;flex:none}
+button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#deck{width:min(100%,177.77778vh);width:min(100%,177.77778dvh);container-type:inline-size;background:var(--paper);box-shadow:0 12px 64px #0e273b18}
+header,footer,.brand,.controls,.actionbar,figcaption,.meta,.dialogTitle,.command{display:flex;align-items:center}
+header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-between}
+header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
+header{border-bottom:1px solid var(--line)}
+.brand{gap:.65em}
+.brand a{color:var(--accent);text-decoration:none}
+.brand a:hover{text-decoration:underline}
+.brand svg{height:1.55em;width:1.55em;color:var(--accent)}
+.brand b{letter-spacing:.045em;font-size:1.16em}
+.brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
+.brand strong{font:600 1em var(--mono);letter-spacing:-.03em}
+.controls{gap:.5em}
+header button,footer button{padding:.68em .96em}
+#full{padding:.68em}
+#menu,#back{border:1px solid var(--line)}
+.slide{height:44.45cqw;display:grid;grid-template-rows:1fr 8.65cqw;gap:2cqw;padding:2.4cqw 4cqw 2.2cqw}
+.slide[hidden]{display:none}
+.story{display:grid;grid-template-columns:45.7% 50%;gap:4.3%;align-items:center;min-height:0}
+.meta{gap:.8em;color:var(--accent);font:600 1.24cqw var(--mono)}
+.meta .num{font-variant-numeric:tabular-nums;color:#fff;padding:.26em .49em;background:var(--accent);border-radius:.28em}
+h1{font-size:3.04cqw;line-height:1.056;letter-spacing:-.04em;margin:1.3cqw 0 1.35cqw;text-wrap:balance}
+.explain{color:#334e5e;font-size:1.42cqw;line-height:1.45;margin:0;text-wrap:pretty}
+.outcome{border-left:.27cqw solid #04a58b;margin-top:1.75cqw;padding-left:1.1cqw;font-size:1.28cqw;line-height:1.3;font-weight:600;overflow-wrap:anywhere}
+.kicker{font-size:1cqw;line-height:1.3;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:block}
+.outcome .kicker{color:var(--accent);margin-bottom:.4em}
+figure{margin:0;border-radius:1cqw;overflow:hidden;background-color:#0d2436;background-image:linear-gradient(#8eb9cc0c 1px,transparent 1px),linear-gradient(90deg,#8eb9cc0c 1px,transparent 1px);background-size:2.3cqw 2.3cqw;color:#e3eff4}
+figcaption{padding:1cqw 1.45cqw .38cqw 1.8cqw;gap:1em}
+figcaption .kicker{color:#c3dfec}
+figcaption button{color:#70e8cf;font-size:1.08cqw;padding:.42em .55em}
+figcaption button:hover{background:#20445a}
+.art{display:block;width:100%;margin-bottom:.6cqw;font-family:var(--sans);font-weight:600}
+.mono,code,pre{font-family:var(--mono)}
+.art .mono{font-weight:400}
+@media screen and (prefers-reduced-motion:no-preference){
+ .playing .step{animation:appear .38s calc(.32s * var(--i)) backwards}
+ .playing .draw{animation:trace .72s ease-out backwards;stroke-dasharray:1;stroke-dashoffset:0}
+ @keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+ @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media screen and (prefers-reduced-motion:reduce){.replay{display:none}}
+.evidence{background:#f1f5f7;border:1px solid #dae4e9;border-radius:.72cqw;padding:1.02cqw 1.55cqw;display:flex;flex-direction:column;justify-content:center;gap:.75cqw}
+.actionbar{gap:1em;color:var(--muted)}
+.actionbar button{font-size:1.12cqw;color:var(--accent);padding:.35em .6em;margin-right:-.45em}
+.evidence code{font-size:1.235cqw;line-height:1.42;white-space:pre-wrap;overflow-wrap:anywhere}
+.multiline{padding:.45cqw 1.55cqw;gap:.12cqw}
+.multiline code{font-size:1.13cqw;line-height:1.28}
+.fn{color:#006e65;font-weight:bold}
+.str{color:#9e3f09}
+.digit{color:#5d42af}
+footer{border-top:1px solid var(--line);gap:1.55em}
+#position{font:600 1.14cqw var(--mono);white-space:nowrap}
+#progress{display:flex;flex:1;gap:.32cqw}
+#progress a{flex:1;display:grid;align-items:center;height:2.4cqw}
+#progress a::before{content:"";height:.4cqw;background:#d8e2e8;border-radius:1em}
+#progress a.seen::before{background:#6fc4b7}
+#progress a[aria-current]::before,#progress a:hover::before{background:var(--accent);height:.62cqw}
+#next{background:var(--ink);color:#fff;min-width:8.5cqw}
+#next:hover{background:var(--accent)}
+dialog{padding:0;border:1px solid var(--line);width:min(94vw,850px);max-height:88dvh;border-radius:16px;box-shadow:0 10px 60px #102f4555;color:var(--ink)}
+dialog::backdrop{background:#081c30a8}
+.dialogTitle{position:sticky;top:0;background:white;z-index:1;gap:16px;border-bottom:1px solid var(--line);padding:16px 24px}
+h2{font-size:22px;margin:0;overflow-wrap:anywhere}
+.close{padding:9px}
+#list{margin:0;padding:10px 16px 18px;list-style:none}
+#list a{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border-radius:7px;color:inherit;text-decoration:none}
+#list a:hover,#list a[aria-current]{background:#e2f5ef;color:#006458}
+#list code{font-size:14px}
+#list span{color:var(--accent);font:600 15px var(--mono)}
+#source{padding:22px 24px;overflow-wrap:anywhere}
+#source p{font-size:16px;margin:0 0 16px;line-height:1.4}
+#source pre{font-size:15px;line-height:1.65;white-space:pre-wrap;background:#f1f5f7;border:1px solid var(--line);padding:16px;border-radius:10px}
+#file{font:14px var(--mono);color:var(--accent)}
+.command{gap:12px;flex-wrap:wrap;margin-top:20px}
+.command button{background:#e4f6f2;color:#00675b;padding:10px 12px}
+#run{font-size:14px}
+.printhead{display:none}
+@media screen and (max-width:870px),screen and (max-height:490px){
+ #deck{width:100%;min-height:100dvh}
+ body{background:white;display:block}
+ header,footer{font-size:14px;height:68px;margin:0;padding:0 5vw;background:white}
+ .brand span,.brand i,#full{display:none}
+ .brand{gap:.55em;flex-wrap:wrap}
+ .brand strong{font-size:12px}
+ .slide{padding:26px 5vw 110px;display:block;height:auto}
+ .story{display:flex;flex-direction:column;gap:26px;align-items:stretch}
+ .meta{font-size:15px}
+ h1{font-size:clamp(32px,6.6vw,48px);margin:16px 0}
+ .explain{font-size:18px}
+ .outcome{margin-top:20px;font-size:17px;border-width:4px;padding-left:14px}
+ .kicker{font-size:12px}
+ figure{width:100%;max-width:640px;margin:auto;border-radius:12px;background-size:28px 28px}
+ figcaption{padding:12px 12px 5px 16px}
+ .replay,.actionbar button{font-size:14px}
+ .evidence{padding:12px 16px 20px;gap:12px;margin-top:20px;border-radius:10px}
+ .evidence code{font-size:15px}
+ footer{position:fixed;bottom:0;left:0;width:100%;z-index:2;gap:1em}
+ #position{font-size:15px}
+ #progress{gap:4px}
+ #progress a{height:36px}
+ #progress a::before{height:5px}
+ #progress a[aria-current]::before{height:8px}
+ #list a{grid-template-columns:30px 1fr;gap:4px}
+ #list code{grid-column:2}
+}
+@media screen and (max-width:610px){
+ #progress{display:none}
+ header,footer{padding:0 4vw}
+ .brand{max-width:58%}
+ .brand strong{width:100%;overflow-wrap:anywhere}
+ #position{font-size:13px}
+ .story{gap:18px}
+ footer button{padding:10px;gap:.4em}
+ .dialogTitle,#source{padding:14px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,#deck{width:1280px;display:block;box-shadow:none;background:white}
+ header,footer,button,dialog{display:none!important}
+ .slide,.slide[hidden]{display:grid;height:719px;grid-template-rows:44px 1fr 111px;padding:20px 50px 40px;gap:24px;break-after:page;break-inside:avoid}
+ .slide:last-of-type{break-after:auto}
+ .printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:16px}
+}
+</style>
+</head>
+<body>
+<div id="deck">
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">EnumerationSDK</strong>
+    </div>
+    <div class="controls">
+      <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>
+      <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="slide" id="Catalog" data-line="191" data-description="Find the travel mode catalog" aria-labelledby="heading-Catalog">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>01 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">01</span>Catalog</div>
+          <h1 id="heading-Catalog">Find the travel mode catalog</h1>
+          <p class="explain">The state looks up the registered travel modes by name. A plugin needs the internal name to remain distinct from the label it shows operators.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The key is mode and its description is Travel mode.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The key is mode and its description is Travel mode.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">mode</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">lookup</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Travel mode</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(e-&gt;GetName() == <span class="str">&quot;mode&quot;</span> &amp;&amp; e-&gt;GetDescription() == <span class="str">&quot;Travel mode&quot;</span>);</code>
+        <template>registerTest(&quot;Catalog&quot;, &quot;Find the travel mode catalog&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    assertTrue(e-&gt;GetName() == &quot;mode&quot; &amp;&amp; e-&gt;GetDescription() == &quot;Travel mode&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="CountHistory" data-line="196" data-description="Include historical options" aria-labelledby="heading-CountHistory">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>02 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">02</span>CountHistory</div>
+          <h1 id="heading-CountHistory">Include historical options</h1>
+          <p class="explain">The catalog contains two active modes, one deprecated option and two retired names. Reading the count tells an editor how much history it can enumerate.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>All five entries are visible.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — All five entries are visible.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">2 live</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">3 legacy</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">5 entries</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.options()-&gt;GetOptionCount() == <span class="digit">5</span>);</code>
+        <template>registerTest(&quot;CountHistory&quot;, &quot;Include historical options&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    assertTrue(f.options()-&gt;GetOptionCount() == 5);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="FirstOption" data-line="200" data-description="Read the first option as a tuple" aria-labelledby="heading-FirstOption">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>03 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">03</span>FirstOption</div>
+          <h1 id="heading-FirstOption">Read the first option as a tuple</h1>
+          <p class="explain">A plugin asks for option zero. Checking the key, display caption and status together catches a one-based index or swapped output fields.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The first row is run, Normal travel, active.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The first row is run, Normal travel, active.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">index 0</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Active</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(value == <span class="str">&quot;run&quot;</span> &amp;&amp; caption == <span class="str">&quot;Normal travel&quot;</span> &amp;&amp; status == Status::Active);</code>
+        <template>registerTest(&quot;FirstOption&quot;, &quot;Read the first option as a tuple&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    std::string value, caption;
+    Status status = Status::Retired;
+    e-&gt;GetOption(0, value, caption, status);
+    assertTrue(value == &quot;run&quot; &amp;&amp; caption == &quot;Normal travel&quot; &amp;&amp; status == Status::Active);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="LegacyOption" data-line="208" data-description="Keep the legacy caption" aria-labelledby="heading-LegacyOption">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>04 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">04</span>LegacyOption</div>
+          <h1 id="heading-LegacyOption">Keep the legacy caption</h1>
+          <p class="explain">Read the third row by position. Its display label remains useful for jobs saved before this mode was deprecated.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The key slow retains the caption Legacy and deprecated status.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The key slow retains the caption Legacy and deprecated status.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">index 2</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Legacy</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Deprecated</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(value == <span class="str">&quot;slow&quot;</span> &amp;&amp; caption == <span class="str">&quot;Legacy&quot;</span> &amp;&amp; status == Status::Deprecated);</code>
+        <template>registerTest(&quot;LegacyOption&quot;, &quot;Keep the legacy caption&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    std::string value, caption;
+    Status status = Status::Active;
+    f.options()-&gt;GetOption(2, value, caption, status);
+    assertTrue(value == &quot;slow&quot; &amp;&amp; caption == &quot;Legacy&quot; &amp;&amp; status == Status::Deprecated);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="FinalOption" data-line="215" data-description="Read the last retired option" aria-labelledby="heading-FinalOption">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>05 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">05</span>FinalOption</div>
+          <h1 id="heading-FinalOption">Read the last retired option</h1>
+          <p class="explain">The last entry was declared without a caption. The SDK should expose the fallback key even after the option has been retired.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Index four returns slowpath as both caption and value, marked retired.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — Index four returns slowpath as both caption and value, marked retired.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">index 4</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Retired</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(value == <span class="str">&quot;slowpath&quot;</span> &amp;&amp; caption == value &amp;&amp; status == Status::Retired);</code>
+        <template>registerTest(&quot;FinalOption&quot;, &quot;Read the last retired option&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    std::string value, caption;
+    Status status = Status::Active;
+    e-&gt;GetOption(e-&gt;GetOptionCount() - 1, value, caption, status);
+    assertTrue(value == &quot;slowpath&quot; &amp;&amp; caption == value &amp;&amp; status == Status::Retired);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="PastEnd" data-line="223" data-description="Keep outputs intact past the end" aria-labelledby="heading-PastEnd">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>06 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">06</span>PastEnd</div>
+          <h1 id="heading-PastEnd">Keep outputs intact past the end</h1>
+          <p class="explain">Request index five of a five-entry catalog. The caller seeds every output so even a partial write on rejection is visible.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The index error leaves both strings and the status unchanged.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The index error leaves both strings and the status unchanged.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">index 5</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">out of range</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">no writes</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(value == <span class="str">&quot;a&quot;</span> &amp;&amp; caption == <span class="str">&quot;b&quot;</span> &amp;&amp; status == Status::Deprecated);</code>
+        <template>registerTest(&quot;PastEnd&quot;, &quot;Keep outputs intact past the end&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    std::string value = &quot;a&quot;, caption = &quot;b&quot;;
+    Status status = Status::Deprecated;
+    expectSDKError(LIBMCENV_ERROR_INVALIDENUMOPTIONINDEX, [&amp;]() {
+        e-&gt;GetOption(e-&gt;GetOptionCount(), value, caption, status);
+    });
+    assertTrue(value == &quot;a&quot; &amp;&amp; caption == &quot;b&quot; &amp;&amp; status == Status::Deprecated);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ExactKey" data-line="233" data-description="Distinguish keys from labels" aria-labelledby="heading-ExactKey">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>07 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">07</span>ExactKey</div>
+          <h1 id="heading-ExactKey">Distinguish keys from labels</h1>
+          <p class="explain">An operator sees Rapid while the saved key is fast. Test membership with the key, the label and an uppercase variant to expose implicit aliasing.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Only the exact key fast is present.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — Only the exact key fast is present.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">fast</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Rapid or FAST</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">key only</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(e-&gt;HasOption(<span class="str">&quot;fast&quot;</span>) &amp;&amp; !e-&gt;HasOption(<span class="str">&quot;Rapid&quot;</span>) &amp;&amp; !e-&gt;HasOption(<span class="str">&quot;FAST&quot;</span>));</code>
+        <template>registerTest(&quot;ExactKey&quot;, &quot;Distinguish keys from labels&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    assertTrue(e-&gt;HasOption(&quot;fast&quot;) &amp;&amp; !e-&gt;HasOption(&quot;Rapid&quot;) &amp;&amp; !e-&gt;HasOption(&quot;FAST&quot;));
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="RetiredKnown" data-line="238" data-description="Distinguish history from selection" aria-labelledby="heading-RetiredKnown">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>08 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">08</span>RetiredKnown</div>
+          <h1 id="heading-RetiredKnown">Distinguish history from selection</h1>
+          <p class="explain">Query the old key without trying to select it. Migration tools must be able to identify a known retired value.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The old key exists and has retired status.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The old key exists and has retired status.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">old</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">catalog</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">Retired</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(e-&gt;HasOption(<span class="str">&quot;old&quot;</span>) &amp;&amp; e-&gt;GetOptionStatus(<span class="str">&quot;old&quot;</span>) == Status::Retired);</code>
+        <template>registerTest(&quot;RetiredKnown&quot;, &quot;Distinguish history from selection&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    assertTrue(e-&gt;HasOption(&quot;old&quot;) &amp;&amp; e-&gt;GetOptionStatus(&quot;old&quot;) == Status::Retired);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ActiveStatus" data-line="243" data-description="Read status by stable key" aria-labelledby="heading-ActiveStatus">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>09 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">09</span>ActiveStatus</div>
+          <h1 id="heading-ActiveStatus">Read status by stable key</h1>
+          <p class="explain">A lookup by the second active key verifies that named access reaches the same option and caption as the catalog.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Fast is active and displays Rapid.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — Fast is active and displays Rapid.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">fast</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Active</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">Rapid</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(e-&gt;GetOptionStatus(<span class="str">&quot;fast&quot;</span>) == Status::Active &amp;&amp; e-&gt;GetOptionCaption(<span class="str">&quot;fast&quot;</span>) == <span class="str">&quot;Rapid&quot;</span>);</code>
+        <template>registerTest(&quot;ActiveStatus&quot;, &quot;Read status by stable key&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    assertTrue(e-&gt;GetOptionStatus(&quot;fast&quot;) == Status::Active &amp;&amp; e-&gt;GetOptionCaption(&quot;fast&quot;) == &quot;Rapid&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="DeprecatedStatus" data-line="248" data-description="Expose a deprecated option by name" aria-labelledby="heading-DeprecatedStatus">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>10 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">10</span>DeprecatedStatus</div>
+          <h1 id="heading-DeprecatedStatus">Expose a deprecated option by name</h1>
+          <p class="explain">A saved job still uses slow. Its status tells the editor to preserve the value while discouraging a new selection.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Slow is deprecated and still resolves to slow.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — Slow is deprecated and still resolves to slow.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">slow</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">Deprecated</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">slow</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(e-&gt;GetOptionStatus(<span class="str">&quot;slow&quot;</span>) == Status::Deprecated &amp;&amp; e-&gt;ResolveValue(<span class="str">&quot;slow&quot;</span>) == <span class="str">&quot;slow&quot;</span>);</code>
+        <template>registerTest(&quot;DeprecatedStatus&quot;, &quot;Expose a deprecated option by name&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    assertTrue(e-&gt;GetOptionStatus(&quot;slow&quot;) == Status::Deprecated &amp;&amp; e-&gt;ResolveValue(&quot;slow&quot;) == &quot;slow&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="ReplacementChain" data-line="253" data-description="Follow two replacements" aria-labelledby="heading-ReplacementChain">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>11 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">11</span>ReplacementChain</div>
+          <h1 id="heading-ReplacementChain">Follow two replacements</h1>
+          <p class="explain">Old points to slowpath, which is also retired. Resolve the saved key to the end of the chain before a plugin selects a mode.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The resolved key is run.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The resolved key is run.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">old</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">run</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(f.options()-&gt;ResolveValue(<span class="str">&quot;old&quot;</span>) == <span class="str">&quot;run&quot;</span>);</code>
+        <template>registerTest(&quot;ReplacementChain&quot;, &quot;Follow two replacements&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    assertTrue(f.options()-&gt;ResolveValue(&quot;old&quot;) == &quot;run&quot;);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="Idempotent" data-line="257" data-description="Resolve an active key twice" aria-labelledby="heading-Idempotent">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>12 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">12</span>Idempotent</div>
+          <h1 id="heading-Idempotent">Resolve an active key twice</h1>
+          <p class="explain">Resolve the active fast key, then feed the result back through the same lookup. Repeated migration must leave a live choice alone.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Both resolutions produce fast.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — Both resolutions produce fast.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">fast</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">resolve twice</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">fast</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(key == <span class="str">&quot;fast&quot;</span> &amp;&amp; e-&gt;ResolveValue(key) == key);</code>
+        <template>registerTest(&quot;Idempotent&quot;, &quot;Resolve an active key twice&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto e = f.options();
+    auto key = e-&gt;ResolveValue(&quot;fast&quot;);
+    assertTrue(key == &quot;fast&quot; &amp;&amp; e-&gt;ResolveValue(key) == key);
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnknownStatus" data-line="263" data-description="Reject an unknown status query" aria-labelledby="heading-UnknownStatus">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>13 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">13</span>UnknownStatus</div>
+          <h1 id="heading-UnknownStatus">Reject an unknown status query</h1>
+          <p class="explain">The catalog has no turbo option. A missing key must be distinguishable from the default active status.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns INVALIDENUMVALUE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The SDK returns INVALIDENUMVALUE.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">turbo</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">status</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.options()-&gt;GetOptionStatus(<span class="str">&quot;turbo&quot;</span>);
+    });</code>
+        <template>registerTest(&quot;UnknownStatus&quot;, &quot;Reject an unknown status query&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.options()-&gt;GetOptionStatus(&quot;turbo&quot;);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnknownCaption" data-line="269" data-description="Reject an unknown caption query" aria-labelledby="heading-UnknownCaption">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>14 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">14</span>UnknownCaption</div>
+          <h1 id="heading-UnknownCaption">Reject an unknown caption query</h1>
+          <p class="explain">An empty key has no entry. Caption fallback is reserved for an existing option with an omitted label.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns INVALIDENUMVALUE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The SDK returns INVALIDENUMVALUE.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">empty key</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">caption</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.options()-&gt;GetOptionCaption(<span class="str">&quot;&quot;</span>);
+    });</code>
+        <template>registerTest(&quot;UnknownCaption&quot;, &quot;Reject an unknown caption query&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.options()-&gt;GetOptionCaption(&quot;&quot;);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="UnknownResolution" data-line="275" data-description="Reject an unknown migration key" aria-labelledby="heading-UnknownResolution">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>15 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">15</span>UnknownResolution</div>
+          <h1 id="heading-UnknownResolution">Reject an unknown migration key</h1>
+          <p class="explain">An import provides a key with no replacement history. Silently selecting the default could change how a job runs.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns INVALIDENUMVALUE.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The SDK returns INVALIDENUMVALUE.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">turbo</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">resolve</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.options()-&gt;ResolveValue(<span class="str">&quot;turbo&quot;</span>);
+    });</code>
+        <template>registerTest(&quot;UnknownResolution&quot;, &quot;Reject an unknown migration key&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_INVALIDENUMVALUE, [&amp;]() {
+        f.options()-&gt;ResolveValue(&quot;turbo&quot;);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="MissingCatalog" data-line="281" data-description="Report a missing catalog" aria-labelledby="heading-MissingCatalog">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>16 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">16</span>MissingCatalog</div>
+          <h1 id="heading-MissingCatalog">Report a missing catalog</h1>
+          <p class="explain">Ask the state environment for an unregistered enumeration. The caller needs to distinguish an absent catalog from an invalid option in a valid one.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The SDK returns ENUMERATIONNOTFOUND.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The SDK returns ENUMERATIONNOTFOUND.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">absent</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">lookup</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">no catalog</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_ENUMERATIONNOTFOUND, [&amp;]() {
+        own(f.state.GetEnumeration(<span class="str">&quot;absent&quot;</span>));
+    });</code>
+        <template>registerTest(&quot;MissingCatalog&quot;, &quot;Report a missing catalog&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    expectSDKError(LIBMCENV_ERROR_ENUMERATIONNOTFOUND, [&amp;]() {
+        own(f.state.GetEnumeration(&quot;absent&quot;));
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="NullDefinition" data-line="287" data-description="Reject a missing definition" aria-labelledby="heading-NullDefinition">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>17 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">17</span>NullDefinition</div>
+          <h1 id="heading-NullDefinition">Reject a missing definition</h1>
+          <p class="explain">Construct the SDK adapter with an empty definition handle. A failed initialization should be observable before a metadata getter dereferences it.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>Construction raises INVALIDPARAM.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — Construction raises INVALIDPARAM.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">null</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">construct</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#ffbb6e" font-size="18" text-anchor="middle" class="">error</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#ffbb6e" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence multiline">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">expectSDKError</span>(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        LibMCEnv::Impl::CEnumeration empty(nullptr);
+    });</code>
+        <template>registerTest(&quot;NullDefinition&quot;, &quot;Reject a missing definition&quot;, mandatory, [this]() {
+    expectSDKError(LIBMCENV_ERROR_INVALIDPARAM, [&amp;]() {
+        LibMCEnv::Impl::CEnumeration empty(nullptr);
+    });
+});</template>
+      </div>
+    </section>
+
+    <section class="slide" id="IndependentHandles" data-line="292" data-description="Release one catalog handle" aria-labelledby="heading-IndependentHandles">
+      <div class="printhead"><b>AMCF &nbsp; / &nbsp; Unit tests &nbsp; / &nbsp; EnumerationSDK</b><span>18 / 18</span></div>
+      <div class="story">
+        <div class="text">
+          <div class="meta"><span class="num">18</span>IndependentHandles</div>
+          <h1 id="heading-IndependentHandles">Release one catalog handle</h1>
+          <p class="explain">Acquire two SDK views of the same travel modes, release the first and read a caption through the second. This exercises independent wrapper lifetimes.</p>
+          <div class="outcome"><span class="kicker">Expected result</span>The surviving handle returns Normal travel.</div>
+        </div>
+        <figure>
+          <figcaption><span class="kicker">Option lookup</span><button type="button" class="replay" title="Replay diagram (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Replay</button></figcaption>
+          <svg class="art" viewBox="0 0 560 300" role="img" aria-label="Option lookup — The surviving handle returns Normal travel.">
+            <g class="step" style="--i:0">
+            <text x="280" y="40" fill="#b5ccdc" font-size="15" text-anchor="middle" class="mono">TRAVEL MODE CATALOG</text>
+            </g>
+            <g class="step" style="--i:0">
+            <rect x="20" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="68" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">run</text>
+            <rect x="126" y="71" width="96" height="34" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="174" y="93.25" fill="#62ead1" font-size="15" text-anchor="middle" class="">fast</text>
+            <rect x="232" y="71" width="96" height="34" rx="6" stroke="#ffbb6e" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="93.25" fill="#ffbb6e" font-size="15" text-anchor="middle" class="">slow</text>
+            <rect x="338" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="386" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">old</text>
+            <rect x="444" y="71" width="96" height="34" rx="6" stroke="#58748a" stroke-width="1.5" fill="#112d41"/>
+            <text x="492" y="93.25" fill="#58748a" font-size="15" text-anchor="middle" class="">slowpath</text>
+            </g>
+            <g class="step" style="--i:1">
+            <rect x="27" y="140" width="146" height="52" rx="6" stroke="#80c6ff" stroke-width="1.5" fill="#112d41"/>
+            <text x="100" y="172.3" fill="#80c6ff" font-size="18" text-anchor="middle" class="">2 handles</text>
+            </g>
+            <g class="step" style="--i:2">
+            <path d="M176 166 L204 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(204 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:2">
+            <rect x="207" y="140" width="146" height="52" rx="6" stroke="#b5ccdc" stroke-width="1.5" fill="#112d41"/>
+            <text x="280" y="172.3" fill="#b5ccdc" font-size="18" text-anchor="middle" class="">release 1</text>
+            </g>
+            <g class="step" style="--i:3">
+            <path d="M356 166 L384 166" stroke="#b5ccdc" stroke-width="2" fill="none" />
+            <path d="M-9 -5 L0 0 L-9 5" transform="translate(384 166) rotate(0)" stroke="#b5ccdc" stroke-width="2" fill="none"/>
+            </g>
+            <g class="step" style="--i:3">
+            <rect x="387" y="140" width="146" height="52" rx="6" stroke="#62ead1" stroke-width="1.5" fill="#112d41"/>
+            <text x="460" y="172.3" fill="#62ead1" font-size="18" text-anchor="middle" class="">1 readable</text>
+            </g>
+            <g class="step" style="--i:4">
+            <path d="M36 229 L524 229" stroke="#58748a" stroke-width="1" fill="none" />
+            <text x="280" y="268" fill="#62ead1" font-size="19" text-anchor="middle" class="">Catalog lookup</text>
+            </g>
+          </svg>
+        </figure>
+      </div>
+      <div class="evidence">
+        <div class="actionbar"><span class="kicker">C++ assertion</span><button type="button" class="code" title="View the C++ test and run command (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>View full test</button></div>
+        <code><span class="fn">assertTrue</span>(second-&gt;GetOptionCaption(<span class="str">&quot;run&quot;</span>) == <span class="str">&quot;Normal travel&quot;</span>);</code>
+        <template>registerTest(&quot;IndependentHandles&quot;, &quot;Release one catalog handle&quot;, mandatory, [this]() {
+    CParameterFixture f;
+    auto first = f.options();
+    auto second = f.options();
+    first.reset();
+    assertTrue(second-&gt;GetOptionCaption(&quot;run&quot;) == &quot;Normal travel&quot;);
+});</template>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span id="position">01 / 18</span>
+    <nav id="progress" aria-label="Jump to test"></nav>
+    <div class="controls">
+      <button id="back" title="Previous test (Left arrow)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Previous</button>
+      <button id="next" title="Next test (Right arrow)">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+    </div>
+  </footer>
+  <span id="announce" aria-live="polite" style="position:fixed;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></span>
+</div>
+<dialog id="indexDialog" aria-labelledby="indexTitle">
+  <div class="dialogTitle"><h2 id="indexTitle">EnumerationSDK · 18 tests</h2><button class="close" aria-label="Close test index"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <ol id="list"></ol>
+</dialog>
+<dialog id="sourceDialog" aria-labelledby="testName">
+  <div class="dialogTitle"><h2 id="testName"></h2><button class="close" aria-label="Close test source"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="source">
+    <p id="description"></p>
+    <a id="file" href="../../Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" data-file="Implementation/UnitTest/amc_unittests_parameterintegrity.cpp" target="_blank" rel="noopener"></a>
+    <p title="771cb3b125d343c5486ae5c2f4bb3781d35c882e · c2552b73239902c5ddb310d531c2a5dd5419a782">Source 771cb3b125d3 · Git blob c2552b732399</p>
+    <pre id="bodyCode"></pre>
+    <p>Run from the build directory</p>
+    <div class="command"><code id="run"></code><button id="copy">Copy command</button></div>
+  </div>
+</dialog>
+<script>
+(function start(){
+  const $ = id => document.getElementById(id);
+  const pages = Array.from(document.querySelectorAll('.slide'));
+  const group = $('group').textContent;
+  let index = 0;
+  const pad = n => String(n).padStart(2,'0');
+  function replay() {
+    const diagram = pages[index].querySelector('.art');
+    diagram.classList.remove('playing');
+    diagram.getBoundingClientRect();
+    diagram.classList.add('playing');
+  }
+  function show() {
+    index = Math.max(0, pages.findIndex(page => page.id === location.hash.slice(1)));
+    pages.forEach((page,i) => {
+      page.hidden = i !== index;
+      for (const link of [$('list').children[i].firstElementChild, $('progress').children[i]]) {
+        if (i === index) link.setAttribute('aria-current','page');
+        else link.removeAttribute('aria-current');
+        link.classList.toggle('seen', i < index);
+      }
+    });
+    $('position').textContent = pad(index + 1)+' / '+pages.length;
+    $('back').disabled = index === 0;
+    $('next').disabled = index === pages.length-1;
+    document.title = pages[index].id+' · '+group+' · AMCF';
+    $('announce').textContent = $('position').textContent+' '+pages[index].querySelector('h1').textContent;
+    window.scrollTo(0,0);
+    replay();
+  }
+  function go(i) {
+    if (pages[i] && i !== index) location.hash = pages[i].id;
+  }
+  function openSource(page) {
+    $('testName').textContent = page.id;
+    $('description').textContent = page.dataset.description;
+    $('file').textContent = $('file').dataset.file+'  ·  line '+page.dataset.line;
+    $('bodyCode').textContent = page.querySelector('template').content.textContent.trim();
+    $('run').textContent = './Output/amc_unittest --group '+group+' --test '+page.id;
+    $('copy').textContent = 'Copy command';
+    $('sourceDialog').showModal();
+    $('sourceDialog').scrollTop = 0;
+  }
+  pages.forEach((page,i) => {
+    const title = page.querySelector('h1').textContent;
+    const link = document.createElement('a');
+    link.href = '#'+page.id;
+    link.title = pad(i+1)+' · '+page.id;
+    link.setAttribute('aria-label',link.title+' · '+title);
+    $('progress').append(link);
+    const item = document.createElement('li');
+    const entry = link.cloneNode(false);
+    for(const [tag,value] of [['span',pad(i+1)],['b',title],['code',page.id]]) {
+      const field = document.createElement(tag);
+      field.textContent = value;
+      entry.append(field);
+    }
+    entry.onclick = () => $('indexDialog').close();
+    item.append(entry);
+    $('list').append(item);
+    page.querySelector('.replay').onclick = replay;
+    page.querySelector('.code').onclick = () => openSource(page);
+  });
+  $('back').onclick = () => go(index-1);
+  $('next').onclick = () => go(index+1);
+  $('menu').onclick = () => {
+    $('indexDialog').showModal();
+    $('list').querySelector('[aria-current]').focus({preventScroll:true});
+    $('list').querySelector('[aria-current]').scrollIntoView({block:'center'});
+  };
+  document.querySelectorAll('dialog').forEach(dialog => {
+    dialog.querySelector('.close').onclick = () => dialog.close();
+    dialog.onclick = event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+    };
+  });
+  $('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($('run').textContent);
+      $('copy').textContent = 'Copied';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents($('run'));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      $('copy').textContent = 'Command selected';
+    }
+  };
+  if (!document.fullscreenEnabled) $('full').style.display = 'none';
+  $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  document.addEventListener('keydown',e => {
+    if(e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown') go(index+1);
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp') go(index-1);
+    else if(e.key === 'Home') go(0);
+    else if(e.key === 'End') go(pages.length-1);
+    else if(e.key === 'i') $('menu').click();
+    else if(e.key === 'c') openSource(pages[index]);
+    else if(e.key === 'r') replay();
+    else return;
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange',show);
+  window.addEventListener('load',()=>window.scrollTo(0,0));
+  show();
+})();
+</script>
+</body>
+</html>

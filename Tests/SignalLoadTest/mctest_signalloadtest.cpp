@@ -29,6 +29,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 #include "libmcplugin_impl.hpp"
+#include "amc_test_support.hpp"
 
 using namespace LibMCPlugin::Impl;
 
@@ -46,6 +47,7 @@ __NODRIVERIMPORT
 class CSignalLoadData : public virtual CPluginData {
 public:
 	std::string m_sInstanceName;
+	std::string m_sFault = "none";
 	bool m_bIsPing;
 	bool m_bStarted;
 	uint32_t m_nSent;
@@ -88,6 +90,16 @@ public:
 		m_pPluginData->m_nSent = 0;
 		m_pPluginData->m_nReceived = 0;
 		m_pPluginData->m_nInFlight = 0;
+		if (!m_pPluginData->m_bIsPing && pStateEnvironment->HasParameterGroup("test")) {
+			AMCTest::delay(pStateEnvironment, pStateEnvironment->GetIntegerParameter("test", "delayms"));
+			auto& fault = m_pPluginData->m_sFault;
+			fault = pStateEnvironment->GetStringParameter("test", "fault");
+			if (fault == "fail") {
+				pStateEnvironment->SetNextState("fatalerror");
+				return;
+			}
+			AMCTest::require(fault == "none" || fault == "drop" || fault == "duplicate", "Unknown fault: " + fault);
+		}
 
 		pStateEnvironment->SetNextState("run");
 	}
@@ -116,8 +128,14 @@ public:
 		LibMCEnv::PSignalHandler pHandler;
 		while ((pHandler = pStateEnvironment->GetUnhandledSignal("signal_ping")) != nullptr) {
 			int64_t nCounter = pHandler->GetInteger("counter");
+			AMCTest::requireCounter("signal_ping", nCounter, m_pPluginData->m_nReceived);
+			++m_pPluginData->m_nReceived;
 			pHandler->SignalHandled();
 
+			if (nCounter == 1 && m_pPluginData->m_sFault == "drop")
+				continue;
+			if (nCounter == 1 && m_pPluginData->m_sFault == "duplicate")
+				nCounter = 0;
 			auto pReply = pStateEnvironment->PrepareSignal("ping", "signal_pong");
 			pReply->SetInteger("counter", nCounter);
 			pReply->Trigger();
@@ -138,9 +156,10 @@ public:
 	{
 		LibMCEnv::PSignalHandler pHandler;
 		while ((pHandler = pStateEnvironment->GetUnhandledSignal("signal_pong")) != nullptr) {
+			AMCTest::require(m_pPluginData->m_nInFlight > 0, "Unsolicited signal_pong");
+			AMCTest::requireCounter("signal_pong", pHandler->GetInteger("counter"), m_pPluginData->m_nReceived);
 			pHandler->SignalHandled();
-			if (m_pPluginData->m_nInFlight > 0)
-				m_pPluginData->m_nInFlight--;
+			m_pPluginData->m_nInFlight--;
 			m_pPluginData->m_nReceived++;
 		}
 	}
@@ -171,7 +190,7 @@ public:
 			handlePongSignals(pStateEnvironment);
 			sendPingBurst(pStateEnvironment);
 
-			if ((m_pPluginData->m_nReceived >= m_pPluginData->m_nMaxCount) && (m_pPluginData->m_nInFlight == 0)) {
+			if ((m_pPluginData->m_nReceived == m_pPluginData->m_nMaxCount) && (m_pPluginData->m_nInFlight == 0)) {
 				auto pStop = pStateEnvironment->PrepareSignal("pong", "signal_stop");
 				pStop->Trigger();
 				pStateEnvironment->SetNextState("success");
@@ -182,6 +201,7 @@ public:
 		}
 		else {
 			if (checkStopSignal(pStateEnvironment)) {
+				AMCTest::require(m_pPluginData->m_nReceived == m_pPluginData->m_nMaxCount, "Premature signal_stop");
 				pStateEnvironment->SetNextState("success");
 				return;
 			}
