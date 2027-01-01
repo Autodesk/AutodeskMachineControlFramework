@@ -489,6 +489,8 @@ Run focused checks from the build directory.
 ./Output/amc_unittest --group ParameterIntegration --repeat 3 --shuffle 71201 --junit parameters.xml
 ```
 
+Open the [unit test descriptions](Tests/Presentations/index.html) in a browser to browse groups or search for a test by name and description. The offline index and presentations are also published under `unit-tests/` with the project website. Run `python -B DevTools/presentation_site.py --refresh` after adding or renaming tests in a presentation.
+
 See the [investigation register](Documentation/Architectural-Weaknesses.md), [presentation creation guide](Tests/Presentations/CREATE_PRESENTATION.md) and [presentation audit guide](Tests/Presentations/SCAN_PRESENTATIONS.md).
 
 ### LibMC context tests

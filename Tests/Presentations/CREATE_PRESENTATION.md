@@ -25,6 +25,10 @@ Select-String -Path DevTools/required_tests.txt -SimpleMatch "unit/$group/"
 - Use an inline diagram if useful. Show the actual values or state transition, caption it, provide an accessible label and leave a readable final frame with reduced motion and in print. Avoid duplicate SVG IDs.
 - Update the title, header, index and print counters. Preserve keyboard navigation, direct case links, index, replay, source dialog, copy command and print styles. Verify the first, middle and last cases, both dialogs, narrow and desktop widths and one printed page per case. Long commands and code must remain reachable.
 
+## Add the group to the index
+
+Save the deck directly in this directory. Keep the **All groups** link to `index.html`. Use a short title and a one-sentence summary in the metadata below. The index takes each test link from its slide ID and registration description. Run `python -B DevTools/presentation_site.py --refresh` from the repository root and include the updated [index](index.html) with the deck. Check a direct test link and search for the new group. A default icon is provided for new groups.
+
 ## Record the source revision
 
 Use Git's canonical blob ID so line-ending conversion on Windows is consistent. From the root run
@@ -38,10 +42,12 @@ $state = if ($baseBlob -eq $blob) { 'committed' } else { 'working-tree' }
 $rev, $blob, $state
 ```
 
-Insert the following five unique meta elements inside `head`, substituting the actual values. Display abbreviated revision and blob in the source dialog as well.
+Insert the following unique meta elements inside `head`, substituting the actual values. Display abbreviated revision and blob in the source dialog as well.
 
 ```html
 <meta name="amcf-test-group" content="SignalTimeout">
+<meta name="amcf-group-title" content="Signal timeouts">
+<meta name="amcf-group-summary" content="What happens when a signal reaches its deadline, a reply arrives late or a queued request expires.">
 <meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_signallifecycle.cpp">
 <meta name="amcf-source-commit" content="FULL_40_HEX_REVISION">
 <meta name="amcf-source-blob" content="FULL_40_HEX_BLOB">

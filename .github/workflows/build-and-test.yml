@@ -242,6 +242,8 @@ jobs:
       run: |
         python3 -B DevTools/test_coverage_summary.py
         python3 -B DevTools/test_coverage_site.py
+        python3 -B DevTools/test_presentation_site.py
+        python3 -B DevTools/presentation_site.py
         python3 -B DevTools/test_coverage_baseline.py
         python3 -B DevTools/test_quality_checks.py
 

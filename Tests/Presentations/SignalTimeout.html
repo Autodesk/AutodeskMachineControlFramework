@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="amcf-test-group" content="SignalTimeout">
+<meta name="amcf-group-title" content="Signal timeouts">
+<meta name="amcf-group-summary" content="What happens when a signal reaches its deadline, a reply arrives late or a queued request expires.">
 <meta name="amcf-source-path" content="Implementation/UnitTest/amc_unittests_signallifecycle.cpp">
 <meta name="amcf-source-commit" content="04fa365bd990106382865174f54f85a27cba50fb">
 <meta name="amcf-source-blob" content="fae0ee8e1007d707df097f870be89660ca9fcba4">
@@ -26,6 +28,8 @@ header,footer,.actionbar,figcaption,.dialogTitle,.command{justify-content:space-
 header,footer{margin:0 4cqw;font-size:1.17cqw;height:5.9cqw}
 header{border-bottom:1px solid var(--line)}
 .brand{gap:.65em}
+.brand a{color:var(--accent);text-decoration:none}
+.brand a:hover{text-decoration:underline}
 .brand svg{height:1.55em;width:1.55em;color:var(--accent)}
 .brand b{letter-spacing:.045em;font-size:1.16em}
 .brand span{border-left:1px solid var(--line);margin-left:.5em;padding-left:1.06em;color:var(--muted)}
@@ -147,7 +151,7 @@ h2{font-size:22px;margin:0;overflow-wrap:anywhere}
   <header>
     <div class="brand">
       <svg viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M1 22L10 4H16L7 22ZM10 22L19 4H25L16 22ZM19 22L24 12L28 22Z"/></svg>
-      <b>AMCF</b><span>Unit tests</span><i aria-hidden="true">/</i><strong id="group">SignalTimeout</strong>
+      <a href="index.html" title="All unit test descriptions" aria-label="All unit test descriptions"><b>AMCF</b><span>All groups</span></a><i aria-hidden="true">/</i><strong id="group">SignalTimeout</strong>
     </div>
     <div class="controls">
       <button id="menu" title="Browse all tests (I)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>Test index</button>

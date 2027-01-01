@@ -94,12 +94,14 @@ footer a {white-space:nowrap; font-weight:600}
 #plot line {stroke:var(--border); stroke-width:1}
 #plot path {stroke:var(--accent); stroke-width:2.5}
 #plot circle {fill:var(--accent); stroke:white; stroke-width:2}
+@media(max-width:1100px) {
+  .brand span {display:none}
+}
 @media(max-width:1020px) {
   .metric {padding:17px 15px}
   .metric strong {font-size:30px}
   .metric small {font-size:12px}
   #metrics {gap:10px}
-  .brand span {display:none}
 }
 @media(max-width:850px) {
   #metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -139,10 +141,10 @@ footer a {white-space:nowrap; font-weight:600}
 [data-view="Reliability"] #plot rect {fill:var(--accent)}
 [data-view="Reliability"] #plot .incident {fill:#c3482d}
 [data-view="Reliability"] #plot rect:hover {opacity:.72}
-@media(max-width:480px) {
+@media(max-width:560px) {
   .bar {flex-wrap:wrap;gap:0}
   .brand {margin-top:10px}
-  nav {width:100%;justify-content:space-between}
+  nav {width:100%;justify-content:space-between;gap:8px;flex-wrap:wrap}
   nav a {padding-block:10px}
 }
 @media(max-width:370px) {.metric svg {display:none}}

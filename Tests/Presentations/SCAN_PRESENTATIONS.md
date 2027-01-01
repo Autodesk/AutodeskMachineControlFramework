@@ -1,6 +1,6 @@
 # Audit AMCF unit test presentations
 
-Run read-only from the repository root. Inventory the HTML files recursively under this directory. Compare every deck against the actual C++ group and test names. A passing test run says nothing about whether its explanatory page is accurate.
+Run read-only from the repository root. Check the [index](index.html) with `python -B DevTools/presentation_site.py` and report any stale listings. Inventory the presentation files separately. Compare every deck against the actual C++ group and test names. A passing test run says nothing about whether its explanatory page is accurate.
 
 ## Choose a baseline
 
@@ -100,6 +100,8 @@ for g,t in expected:
     wanted[g].add(t)
 found = {}
 for path in sorted(Path("Tests/Presentations").rglob("*.html")):
+    if path == Path("Tests/Presentations/index.html"):
+        continue
     doc = Deck()
     doc.feed(path.read_text("utf-8-sig"))
     doc.close()

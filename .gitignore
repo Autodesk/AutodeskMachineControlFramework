@@ -71,6 +71,7 @@ ClientV3/*.sln
 ClientV3/*.sw?
 
 Framework/HeadersCore/Go
+/Documentation/Website/unit-tests/
 Drivers/ScanLab/Dependencies
 Drivers/ScanLab/BinaryData
 Drivers/Marlin/BinaryData
